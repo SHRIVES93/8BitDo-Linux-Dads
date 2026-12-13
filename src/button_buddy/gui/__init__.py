@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import subprocess
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from .. import APP_NAME, PROJECT, ROOT, VERSION, config, doctor
@@ -109,10 +109,20 @@ class App(DevicePages, ResumePage):
         button(bar, "Check again", self.diagnose, True)
         button(bar, "Check tools", self.toggle_dependencies)
         button(bar, "Test TV refresh", self.test_refresh)
+        button(bar, "New test report", self.new_report)
         self.fixes = row(self.help)
         self.health = ScrolledText(self.help, bg=PANEL, fg=INK, height=9, relief="flat",
                                    padx=12, pady=10, wrap="word", state="disabled")
         self.health.pack(fill="both", expand=True)
+
+    def new_report(self):
+        if self.busy:
+            return
+        path = filedialog.asksaveasfilename(parent=self.root, title="Create a private draft",
+                                            initialfile="controller-test.json", defaultextension=".json")
+        if path:
+            self.run("Creating private draft", lambda: command("hardware", "new", path),
+                     lambda _: self.notice("Draft saved locally. Fill in both trials and review before sharing."))
 
     def repair(self, target):
         if self.busy:

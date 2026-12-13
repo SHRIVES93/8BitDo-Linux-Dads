@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## 0.27.0 — Extended Family
+
+Look up reviewed USB observations from the desktop or with button-buddy hardware list. Create private two-cycle reports from Troubleshoot and choose what to share.
+
 ## 0.26.0 — Have You Tried Turning It Off?
 
 Run local checks, see watcher and listener health separately and open the recommended repair screens. Tests and package changes still need your approval.

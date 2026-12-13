@@ -4,6 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
+from .. import compatibility
 from .commands import TOOL, command
 from .components import INK, PANEL, button, checkbox, message, row, table
 
@@ -94,6 +95,7 @@ class DevicePages:
         item = self.usb_data[port]
         lines = ["Gamepad inputs: " + (", ".join(item["gamepads"]) or "None identified"),
                  "All inputs: " + (", ".join(item["inputs"]) or "None")]
+        lines.append(compatibility.lookup(item["id"]))
         for hub in item["parents"]:
             lines.append(f"{hub['kind'].title()} {hub['port']}   {hub['wakeup']}")
         if item["xpad_candidate"]:

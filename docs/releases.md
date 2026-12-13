@@ -4,7 +4,7 @@
 
 # Button Buddy ’95 release plan
 
-Each version is a separately installable Git tag. Use the previous tag to go back one step. Until physical compatibility is documented, these are preview releases. GitHub builds and reports from real hardware are separate sources of evidence.
+Each preview tag is a separately installable source checkpoint. Use the newest preview for packaged builds. Use the previous tag to go back one step. Until physical compatibility is documented, these are preview releases. GitHub builds and reports from real hardware are separate sources of evidence.
 
 | Version | User outcome | Implementation and acceptance criteria |
 | --- | --- | --- |
@@ -31,10 +31,15 @@ Each version is a separately installable Git tag. Use the previous tag to go bac
 | 0.20.0 | [Quick setup](quick-setup.md) | Preview and verify a one-click USB reconnect setup on Plasma Wayland. Keep manual and Bluetooth choices in Advanced. |
 | 0.21.0 | [Xbox button TV refresh](reconnect.md) | Connect, tap Xbox once and verify a single TV refresh. Preserve the automatic trigger as an alternative. |
 | 0.22.0 | Back to Gaming | Lead with automatic setup and organize the guides by task. |
+| 0.23.0 | Dad Mode | Open automatic setup on Home, review prerequisites and keep manual options in Customize. |
+| 0.24.0 | Make It Yours | Keep explicit triggers and display settings during repair. |
+| 0.25.0 | Couch Commander | Launch Big Picture now and test suspend on request. |
+| 0.26.0 | Have You Tried Turning It Off? | Recommend repairs using local checks. |
+| 0.27.0 | Extended Family | Check field observations and create private drafts. |
 
-## Path to 1.0
+## Path to 1.0 — Bedtime Is Game Time
 
-Repeat physical testing with **0.21.0**, including the first standalone Xbox tap, subsequent Steam Guide behavior and the optional automatic trigger. Keep fixes and their regression tests separate. Run the [field checklist](hardware-notes.md#field-reports) using the packaged build, then record each result with the exact hardware and software versions. The original scripts provide useful context but do not establish results for this build.
+Repeat physical testing with **0.27.0**, including the first standalone Xbox tap, subsequent Steam Guide behavior and the optional automatic trigger. Keep fixes and their regression tests separate. Run the [field checklist](hardware-notes.md#field-reports) using the packaged build, then record each result with the exact hardware and software versions. The original scripts provide useful context but do not establish results for this build.
 
 | Milestone | Evidence needed | Current status |
 | --- | --- | --- |

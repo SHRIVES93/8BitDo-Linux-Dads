@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import re
 
-from . import ROOT
+from . import ROOT, compatibility
 
 RESULTS = ("untested", "pass", "fail", "uncertain")
 WAKE = ("untested", "controller-journal", "fallback-journal", "uncertain")
@@ -118,6 +118,8 @@ def register(commands):
 def configure(parser):
     parser.set_defaults(handler=lambda args: handle(parser, args))
     commands = parser.add_subparsers(dest="action", required=True)
+    catalog = commands.add_parser("list", help="show reviewed USB observations, optionally for one ID")
+    catalog.add_argument("identity", nargs="?")
     new = commands.add_parser("new", help="create a private draft without overwriting any file")
     new.add_argument("path", type=Path)
     for name in ("check", "matrix"):
@@ -133,6 +135,9 @@ def main(argv=None):
 
 def handle(parser, args):
     try:
+        if args.action == "list":
+            print(compatibility.lookup(args.identity) if args.identity else "\n".join(compatibility.matrix()))
+            return
         if args.action == "new":
             version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
             with open(args.path, "x", encoding="utf-8", opener=lambda path, flags: os.open(path, flags, 0o600)) as stream:

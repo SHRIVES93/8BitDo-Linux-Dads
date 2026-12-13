@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import time
 
-from . import config, dependencies, display, doctor, reconnect, session, usb
+from . import compatibility, config, dependencies, display, doctor, reconnect, session, usb
 
 FEATURES = ("gui", "usb", "display")
 DISPLAY_KEYS = ("WAKE_DISPLAY", "REFRESH_DISPLAY_DPMS", "REFRESH_DISPLAY_MODE")
@@ -100,6 +100,9 @@ def _controller(plan, port):
                     plan.trigger = trigger
                 break
     plan.checks.append(f"8BitDo {plan.identity} on {port}  •  USB wake {pad['wakeup']}")
+    model = compatibility.CATALOG.get(plan.identity)
+    if model:
+        plan.checks.append(f"Reported device • {model.name}. USB IDs can vary by mode.")
     if pad["wakeup"] in ("unsupported", "unavailable", "unreadable"):
         plan.checks.append("No readable USB wake switch for this receiver. Wake Linux first with a keyboard or power button.")
     elif pad["wakeup"] == "disabled":
