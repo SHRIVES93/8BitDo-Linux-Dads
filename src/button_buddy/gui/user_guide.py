@@ -15,7 +15,7 @@ TOPICS = {
         ("2   Review the plan",
          "Select your receiver on Home. Read the proposed changes, then choose Set everything up "
          "for me. Approve any required packages. If setup stops, fix the item shown and choose "
-         "Check again. Prefer manual control? Choose Advanced · Step by step."),
+         "Check again. Use Customize for individual settings or Bluetooth pairing."),
         ("3   Test while Linux is awake",
          "After connection, tap Xbox alone once. All screens go dark for two seconds. HDMI audio "
          "may briefly drop out. Later taps work normally until you reconnect. Steam may open Guide."),
@@ -27,14 +27,17 @@ TOPICS = {
         ("Find your controller",
          "Choose Refresh devices with the controller connected. Select the physical 8BitDo pad "
          "and check for gamepad input. The watcher covers pads sharing that USB ID."),
-        ("Use Xbox button  •  Default",
+        ("Refresh TV when",
+         "Choose First Xbox tap after connection or Controller reconnects, then Apply trigger. "
+         "The selector shows recognized saved settings; choosing a value alone changes nothing."),
+        ("First Xbox tap after connection  •  Default",
          "Press and release Xbox by itself after connecting. One successful tap refreshes all "
          "screens per connection. HDMI audio may pause for a moment."),
-        ("Refresh on reconnect",
+        ("Controller reconnects",
          "This replaces the tap. It needs a receiver whose gamepad input disappears and returns "
          "as you power the controller off and on. Reconnect after enabling it to test."),
         ("Stop or inspect",
-         "Stop watcher removes the controller trigger. Preview wake path shows the USB device "
+         "Turn off controller refresh removes the trigger. Preview wake path shows the USB device "
          "and hubs. Waking Linux itself depends on your firmware and hardware."),
     )),
     "Bluetooth": ("inspect", "Pair over Bluetooth", (
@@ -56,13 +59,15 @@ TOPICS = {
         ("One TV refresh is enough",
          "Choose Leave screens unchanged to rely on your controller. An automatic refresh "
          "affects all screens and may interrupt HDMI audio. Switching resolution can cause "
-         "loud soundbar noise and saving that option tests it immediately."),
+         "loud soundbar noise. Saving validates the selected modes; use Test resume actions "
+         "when you are ready to try them."),
         ("Save and check",
          "Set Delay in seconds to give your TV time to reconnect. Choose Save settings. "
-         "Under Service, check Status and choose Enable at login if you need the listener."),
+         "Check status, then enable Run actions after resume if you need the listener. "
+         "Enabling starts it now and at login. Test resume actions runs your saved actions now."),
     )),
-    "Service": ("settings", "Keep your working setup", (
-        ("Save for login",
+    "Recovery": ("settings", "Keep your working setup", (
+        ("Save setup for login",
          "Automatic setup offers this after verification. Upgrading? Save once while everything "
          "works. Desktop login checks saved preferences, enabled services and the managed TV "
          "shortcut. The controller can be off."),
@@ -70,10 +75,9 @@ TOPICS = {
          "Restore the saved setup without launching Steam or refreshing the TV. External edits "
          "can be replaced. Save again after intentional manual changes. Turn off login repair "
          "removes the saved copy and keeps current settings."),
-        ("Resume listener",
-         "Enable at login starts the listener now and at login. Disable stops just the listener. "
-         "Run saved actions actually performs your Steam and display actions now. "
-         "Use Status to inspect both the listener and login repair."),
+        ("Check status",
+         "Inspect the saved repair setup without running Steam or refreshing screens. "
+         "Resume activation and testing are together on After resume."),
     )),
     "Shortcut": ("ready", "A second chance for the TV", (
         ("1   Choose keys on Plasma 6 Wayland",
@@ -97,11 +101,11 @@ TOPICS = {
          "briefly blanks every display and can interrupt HDMI audio. If it works, check the "
          "receiver trigger and reconnect before your next Xbox tap."),
         ("Picture back, Steam missing",
-         "Check Resume listener, then After resume and the selected Steam client. "
-         "Use Check tools for missing software. New test report saves a private draft for "
+         "Check After resume, its status and the selected Steam client. "
+         "Use System checks for missing software. New test report saves a private draft for "
          "you to review before sharing."),
     )),
-    "Dependencies": ("coffee", "Check your tools", (
+    "System checks": ("coffee", "Check your tools", (
         ("Choose features",
          "Core tools and the desktop app are always checked. Select USB tools and Plasma "
          "display for receiver setup, or Bluetooth for pairing. Choose Check again."),
@@ -110,13 +114,13 @@ TOPICS = {
          "and may ask for authentication. If needed, use Copy terminal command and review it "
          "in a terminal before running it."),
         ("Return to setup",
-         "Choose Check again to verify the tools, then Back to app. Clearing a checkbox "
+         "Choose Check again to verify the tools, then return to Home. Clearing a checkbox "
          "leaves installed software in place."),
         ("Optional Decky integration",
          "The Decky section checks its loader service and Button Buddy plugin files separately. "
-         "Use the installation guides if needed, then Check Decky again. A running service "
+         "Choose Check Decky when you need it, and use the installation guides if needed. A running service "
          "does not confirm Steam loaded the tab or plugin; check the Quick Access Menu too. "
-         "Decky is optional and never prevents desktop setup from completing."),
+         "Desktop package checks run without scanning optional Decky installations."),
     )),
 }
 
@@ -206,13 +210,12 @@ class UserGuide:
         if app.busy:
             self.hint.configure(text="Please wait…")
             return
-        dependencies = bool(app.setup.pane.winfo_manager())
-        if dependencies != (self.topic == "Dependencies"):
-            app.toggle_dependencies(refresh=False)
         if self.topic == "Home":
             app.repair("Home")
         elif self.topic == "Troubleshoot":
-            app.hub.select(app.help)
+            app.open_troubleshoot()
+        elif self.topic == "System checks":
+            app.open_system_checks()
         elif self.topic in app.pages:
             app.open_settings(self.topic)
         self.window.destroy()

@@ -27,7 +27,7 @@ install:
 	install -m644 LICENSE "$(BASE)/share/licenses/8bitdo-linux/"
 	install -m644 README.md CONTRIBUTING.md CHANGELOG.md LICENSE "$(DOC)/"
 	install -m644 docs/*.md "$(DOC)/docs/"
-	set -e; for section in getting-started controllers customization power troubleshooting development; do \
+	set -e; for section in getting-started controllers customization power troubleshooting development architecture; do \
 		install -Dm644 -t "$(DOC)/docs/$$section" docs/$$section/*.md; \
 	done
 	install -Dm644 -t "$(DOC)/assets/guides" assets/guides/*.png

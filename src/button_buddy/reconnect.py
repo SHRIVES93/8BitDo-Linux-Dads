@@ -3,11 +3,12 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import time
 
-from . import ROOT, config, display, guide_button, session
+from . import ROOT, display, guide_button, session
 
 INPUTS = Path("/proc/bus/input/devices")
 UNIT = "button-buddy-reconnect.service"
@@ -41,8 +42,8 @@ def check_guide(usb_id, port=None):
             try:
                 guide_button.Joystick(path, node).close()
             except (OSError, ValueError) as exc:
-                raise ValueError(f"Xbox button unavailable. {exc} Check joystick access or use "
-                                 "Refresh on reconnect in USB & receiver.") from exc
+                raise ValueError(f"Xbox button unavailable. {exc} Check joystick access or choose "
+                                 "'Controller reconnects' in Customize → USB & receiver.") from exc
             return
     raise ValueError("Turn on the selected controller and let it connect first.")
 
@@ -124,6 +125,43 @@ def unit_text(usb_id, trigger="xbox"):
             "TimeoutStopSec=15\n\n[Install]\nWantedBy=default.target\n")
 
 
+def inspect_unit():
+    """Classify the on-disk watcher without adopting edits or following links.
+
+    Only an exact generated unit yields trusted settings. The legacy template
+    has no --trigger flag and remains recognized for upgrade and rollback.
+    Service-manager overrides are checked separately by setup and repair.
+    """
+    target = DIRECTORY / UNIT
+    result = {"state": "foreign", "id": None, "trigger": None}
+    try:
+        mode = target.lstat().st_mode
+    except FileNotFoundError:
+        return {**result, "state": "missing"}
+    if not stat.S_ISREG(mode):
+        return result
+    try:
+        content = target.read_text(encoding="utf-8")
+    except UnicodeError:
+        return result
+    if not content.startswith(MARKER):
+        return result
+    match = re.search(r" --id (2dc8:[0-9a-f]{4}) ", content)
+    if match:
+        for trigger in ("xbox", "connect", "legacy"):
+            if content == unit_text(match[1], trigger):
+                return {"state": "pristine", "id": match[1], "trigger": trigger}
+    return {**result, "state": "modified"}
+
+
+def managed_receiver():
+    """Return saved-profile settings only for a recognized generated watcher."""
+    unit = inspect_unit()
+    if unit["state"] not in ("missing", "pristine"):
+        raise ValueError("Custom controller watcher. Left unchanged; review its service file manually.")
+    return [unit["id"], unit["trigger"]] if unit["state"] == "pristine" else None
+
+
 def manager(*args):
     return subprocess.run(["systemctl", "--user", *args], check=True, timeout=30)
 
@@ -134,8 +172,7 @@ def control(args):
     if args.action == "status":
         subprocess.run(["systemctl", "--user", "--no-pager", "status", UNIT], timeout=15)
         return 0
-    if target.is_symlink() or (target.exists() and not target.read_text().startswith(MARKER)):
-        raise ValueError("A different service uses this filename. No changes made.")
+    managed_receiver()
     if not args.apply:
         print(unit_text(args.id, trigger) if args.action == "enable" else "Stop and remove " + UNIT)
         print("Preview only. Pass --apply to change this login service.")
@@ -200,10 +237,8 @@ def _change(args):
     from . import startup
     if args.action not in ("enable", "disable") or not args.apply:
         return control(args)
-    with config.transaction():
-        result = control(args)
-        startup.remember(receiver=[args.id, args.trigger] if args.action == "enable" else None)
-        return result
+    with startup.track_change(receiver=[args.id, args.trigger] if args.action == "enable" else None):
+        return control(args)
 
 
 def run_watch(args):

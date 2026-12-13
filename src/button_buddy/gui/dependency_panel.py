@@ -6,7 +6,7 @@ from tkinter import messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from .. import decky, dependencies
-from .components import INK, PANEL, button, message, row
+from .components import INK, PANEL, ScrollablePage, button, message, row
 
 
 class DependencyPanel:
@@ -14,14 +14,16 @@ class DependencyPanel:
 
     def __init__(self, app, body):
         self.app = app
-        self.pane = ttk.Frame(body, padding=(12, 10))
+        self.pane = ScrollablePage(body)
+        content = self.pane.content
         self.report = None
         self.package_plan_valid = False
         self.decky_report = None
-        ttk.Label(self.pane, text="Set up system tools", font=("sans", 14, "bold")).pack(anchor="w")
-        message(self.pane, "Core tools and the desktop app are always checked. Choose the extra features "
+        self.initialized = False
+        ttk.Label(content, text="Set up system tools", font=("sans", 14, "bold")).pack(anchor="w")
+        message(content, "Core tools and the desktop app are always checked. Choose the extra features "
                 "you use. Clearing a selection never removes software.")
-        choices = row(self.pane)
+        choices = row(content)
         self.options = {}
         self.selected = {}
         for name, label in (("bluetooth", "Bluetooth"), ("usb", "USB tools"), ("display", "Plasma display")):
@@ -29,19 +31,19 @@ class DependencyPanel:
             option = ttk.Checkbutton(choices, text=label, variable=self.selected[name], command=self.reset)
             option.pack(side="left", padx=(0, 18))
             self.options[name] = option
-        actions = row(self.pane)
+        actions = row(content)
         self.check_btn = button(actions, "Check again", self.check)
         self.install_btn = button(actions, "Install missing packages", self.install, True)
         self.copy_btn = button(actions, "Copy terminal command", self.copy)
-        self.summary = ScrolledText(self.pane, height=5, bg=PANEL, fg=INK, relief="flat", padx=10,
+        self.summary = ScrolledText(content, height=5, bg=PANEL, fg=INK, relief="flat", padx=10,
                                     pady=10, font=("monospace", 10), wrap="word", state="disabled")
         self.summary.pack(fill="both", expand=True, pady=(8, 0))
-        optional = ttk.Frame(self.pane, padding=(0, 12, 0, 0))
+        optional = ttk.Frame(content, padding=(0, 12, 0, 0))
         optional.pack(fill="both", expand=True)
-        ttk.Label(optional, text="Optional: Steam Big Picture / Decky", font=("sans", 12, "bold")).pack(anchor="w")
+        ttk.Label(optional, text="Optional: Button Buddy in Steam", font=("sans", 12, "bold")).pack(anchor="w")
         message(optional, "Decky adds Button Buddy to Steam. Desktop setup works without it.")
         links = row(optional)
-        self.decky_check_btn = button(links, "Check Decky again", self.check_decky)
+        self.decky_check_btn = button(links, "Check Decky", self.check_decky)
         self.decky_guide_btn = button(links, "Decky install / recovery",
                                       lambda: self.open_guide(decky.DECKY_GUIDE_URL))
         self.plugin_guide_btn = button(links, "Button Buddy plugin guide",
@@ -49,12 +51,18 @@ class DependencyPanel:
         self.decky_summary = ScrolledText(optional, height=5, bg=PANEL, fg=INK, relief="flat",
                                           padx=10, pady=10, font=("sans", 10), wrap="word", state="disabled")
         self.decky_summary.pack(fill="both", expand=True)
+        self.write_decky("Optional: choose Check Decky to inspect its loader and Button Buddy plugin. "
+                         "This check is separate from desktop requirements.")
+        self.reset()
 
     def open(self, feature=None):
-        defaults = dependencies.features()
-        for name, value in self.selected.items():
-            value.set(name in defaults or name == feature)
-        self.pane.pack(expand=True, fill="both")
+        if not self.initialized:
+            defaults = dependencies.features()
+            for name, value in self.selected.items():
+                value.set(name in defaults)
+            self.initialized = True
+        if feature in self.selected:
+            self.selected[feature].set(True)
         self.check()
 
     def selection(self):
@@ -65,6 +73,12 @@ class DependencyPanel:
         self.summary.delete("1.0", "end")
         self.summary.insert("end", text)
         self.summary.configure(state="disabled")
+
+    def write_decky(self, text):
+        self.decky_summary.configure(state="normal")
+        self.decky_summary.delete("1.0", "end")
+        self.decky_summary.insert("end", text)
+        self.decky_summary.configure(state="disabled")
 
     def reset(self, checking=False):
         self.report = None
@@ -110,7 +124,7 @@ class DependencyPanel:
 
     def run(self, label, operation=None):
         # Lock the selection while the worker checks it or applies the confirmed plan.
-        controls = [*self.options.values(), self.check_btn, self.app.deps_btn,
+        controls = [*self.options.values(), self.check_btn,
                     self.decky_check_btn, self.decky_guide_btn, self.plugin_guide_btn]
         for control in controls:
             control.state(["disabled"])
@@ -118,25 +132,23 @@ class DependencyPanel:
         self.copy_btn.state(["disabled"])
 
         def work():
+            if operation is None:
+                try:
+                    return None, decky.report()
+                except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+                    return None, {"loader": "unknown", "plugin": "unknown", "plugin_version": None}
             try:
-                report = operation() if operation is not None else None
+                return operation(), None
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
-                report = exc
-            try:
-                optional = decky.report()
-            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
-                optional = {"loader": "unknown", "plugin": "unknown", "plugin_version": None}
-            return report, optional
+                return exc, None
 
         def finish(result):
-            report, self.decky_report = result
+            report, optional = result
             for control in controls:
                 control.state(["!disabled"])
-            self.decky_summary.configure(state="normal")
-            self.decky_summary.delete("1.0", "end")
-            self.decky_summary.insert("end", decky.describe(self.decky_report))
-            self.decky_summary.configure(state="disabled")
             if operation is None:
+                self.decky_report = optional
+                self.write_decky(decky.describe(optional))
                 self.update_actions()
                 self.app.notice("Optional Decky check complete. Desktop requirements are unchanged.")
                 return

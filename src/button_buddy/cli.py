@@ -23,10 +23,8 @@ def command_name():
 def service(args):
     if args.command not in ("enable", "disable"):
         return session.service(args.command)
-    with config.transaction():
-        result = session.service(args.command)
-        startup.remember(listener=args.command == "enable")
-        return result
+    with startup.track_change(listener=args.command == "enable"):
+        return session.service(args.command)
 
 
 def parser():

@@ -19,7 +19,7 @@ The PC must receive a hardware wake signal before a desktop action can run. A li
 
 ## Inspect the connection
 
-Run `8bitdo-linux devices` to find the [USB port](usb.md). The command shows the receiver and its path through hubs to the host. Substitute your own receiver port for `1-8.1` in the commands below.
+Run `button-buddy devices` to find the [USB port](usb.md). The command shows the receiver and its path through hubs to the host. Substitute your own receiver port for `1-8.1` in the commands below.
 
 | State | Meaning |
 | --- | --- |
@@ -33,17 +33,17 @@ The helper refuses to enable a receiver with no usable wake flag. Enabling a par
 ## Try a temporary change
 
 ```sh
-8bitdo-linux wake 1-8.1
-8bitdo-linux wake 1-8.1 --parents
+button-buddy wake 1-8.1
+button-buddy wake 1-8.1 --parents
 ```
 
 Both commands only show a plan. Use `--parents` when the path includes a disabled USB hub that should also wake the computer. This option can affect other devices connected to those hubs. Root hubs, host controller and firmware settings are display-only. Check your motherboard's USB wake and standby power options if necessary.
 
-Apply your chosen plan as your regular user. Only `--apply` requests elevated permissions through `sudo`. The system utilities come from GNU coreutils. Persistence also uses `udevadm`. To install missing utilities, run `8bitdo-linux deps --features usb --apply`.
+Apply your chosen plan as your regular user. Only `--apply` requests elevated permissions through `sudo`. The system utilities come from GNU coreutils. Persistence also uses `udevadm`. To install missing utilities, run `button-buddy deps --features usb --apply`.
 
 ```sh
-8bitdo-linux wake 1-8.1 --parents --apply
-8bitdo-linux devices
+button-buddy wake 1-8.1 --parents --apply
+button-buddy devices
 ```
 
 Save work, suspend the PC and try waking it with the controller. Compare the system journal and the power indicator if the display stays black. A working USB wake path and a blank HDMI screen can occur together.
@@ -53,9 +53,9 @@ Linux can reset temporary settings after a disconnect, mode change or reboot. Th
 ## Keep the setting across boots
 
 ```sh
-8bitdo-linux wake 1-8.1 --undo --apply
-8bitdo-linux wake 1-8.1 --parents --persist
-8bitdo-linux wake 1-8.1 --parents --persist --apply
+button-buddy wake 1-8.1 --undo --apply
+button-buddy wake 1-8.1 --parents --persist
+button-buddy wake 1-8.1 --parents --persist --apply
 ```
 
 The preview prints the complete rule file. Installation writes `/etc/udev/rules.d/91-8bitdo-linux-1-8.1.rules`, applies the current settings and reloads udev. On future USB add events, each rule matches one kernel port and one vendor/product ID. A hub rule matches the hub even while the receiver is absent. The rule can match another unit of the same model in that port. Moving the receiver, changing modes or renumbering buses may require a new plan. Rerun `devices` after reboot to confirm the current path.
@@ -63,8 +63,8 @@ The preview prints the complete rule file. Installation writes `/etc/udev/rules.
 ## Remove a plan
 
 ```sh
-8bitdo-linux wake 1-8.1 --undo
-8bitdo-linux wake 1-8.1 --undo --apply
+button-buddy wake 1-8.1 --undo
+button-buddy wake 1-8.1 --undo --apply
 ```
 
 The first command previews the rollback. The second removes the managed record and restores flags that were originally disabled on matching hardware. It skips empty ports and changed IDs. It refuses to remove an edited rule. If the original device is unplugged, its live flag disappears on disconnect. If another configuration tool manages the same path, review the preview before restoring it.

@@ -93,6 +93,59 @@ class ReconnectTests(unittest.TestCase):
             self.assertFalse(unit.exists())
             self.assertIn(unittest.mock.call("disable", "--now", rc.UNIT), manager.call_args_list)
 
+    def test_inspector_distinguishes_generated_legacy_modified_and_foreign_units(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(rc, "DIRECTORY", Path(tmp)):
+            unit = Path(tmp) / rc.UNIT
+            self.assertEqual(rc.inspect_unit(), {"state": "missing", "id": None, "trigger": None})
+            self.assertIsNone(rc.managed_receiver())
+            self.assertFalse(unit.exists())
+            for trigger in ("legacy", "connect", "xbox"):
+                with self.subTest(trigger=trigger):
+                    text = rc.unit_text("2dc8:2031", trigger)
+                    unit.write_text(text)
+                    self.assertEqual(rc.inspect_unit(), {"state": "pristine", "id": "2dc8:2031",
+                                                         "trigger": trigger})
+                    self.assertEqual(rc.managed_receiver(), ["2dc8:2031", trigger])
+                    self.assertEqual(unit.read_text(), text)
+            for text, state in ((rc.unit_text("2dc8:2031") + "# local edit\n", "modified"),
+                                (rc.MARKER + "ExecStart=personal-command\n", "modified"),
+                                ("personal service", "foreign")):
+                with self.subTest(state=state, text=text):
+                    unit.write_text(text)
+                    self.assertEqual(rc.inspect_unit(), {"state": state, "id": None, "trigger": None})
+                    self.assertRaisesRegex(ValueError, "review.*manually", rc.managed_receiver)
+                    self.assertEqual(unit.read_text(), text)
+
+    def test_manual_changes_keep_locally_edited_marker_units_untouched(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(rc, "DIRECTORY", Path(tmp)), \
+                patch.object(rc, "manager") as manager:
+            unit = Path(tmp) / rc.UNIT
+            content = rc.unit_text("2dc8:2031") + "# preserve my override\n"
+            unit.write_text(content)
+            for command in (("enable", "--id", "2dc8:2031"), ("disable",)):
+                with self.subTest(command=command):
+                    args = cli.parser().parse_args(["reconnect", *command, "--apply"])
+                    with self.assertRaisesRegex(ValueError, "Left unchanged.*manually"):
+                        args.handler(args)
+                    self.assertEqual(unit.read_text(), content)
+            manager.assert_not_called()
+
+    def test_inspector_never_adopts_symlinks_or_nonregular_files(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(rc, "DIRECTORY", Path(tmp)):
+            unit = Path(tmp) / rc.UNIT
+            other = Path(tmp) / "other.service"
+            other.write_text(rc.unit_text("2dc8:2031"))
+            unit.symlink_to(other)
+            self.assertEqual(rc.inspect_unit()["state"], "foreign")
+            self.assertRaises(ValueError, rc.managed_receiver)
+            unit.unlink()
+            unit.symlink_to(Path(tmp) / "missing")
+            self.assertEqual(rc.inspect_unit()["state"], "foreign")
+            unit.unlink()
+            unit.mkdir()
+            self.assertEqual(rc.inspect_unit()["state"], "foreign")
+            self.assertEqual(other.read_text(), rc.unit_text("2dc8:2031"))
+
     def test_failed_enable_removes_the_new_unit(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(rc, "DIRECTORY", Path(tmp)), \
                 patch.dict(rc.os.environ, WAYLAND_DISPLAY="wayland-0"), \
@@ -121,8 +174,12 @@ class ReconnectTests(unittest.TestCase):
             self.skipTest("desktop Tk is covered on Linux")
         from src.button_buddy.gui import devices
         app = devices.DevicePages()
+        app.busy = False
         app.usb = object()
         app.root = object()
+        app.controller_unit = {"state": "missing", "id": None, "trigger": None}
+        app.refresh_trigger = Mock()
+        app.refresh_trigger.get.return_value = "First Xbox tap after connection"
         app.selected = Mock(return_value="1-11.2")
         app.usb_data = {"1-11.2": {"id": "2dc8:2031"}}
         app.notice = Mock()
@@ -135,7 +192,8 @@ class ReconnectTests(unittest.TestCase):
             with patch.object(devices, "command") as command:
                 app.run.call_args.args[1]()
                 command.assert_called_once_with("reconnect", "enable", "--id", "2dc8:2031", "--trigger", "xbox", "--apply")
-                app.enable_reconnect("connect")
+                app.refresh_trigger.get.return_value = "Controller reconnects"
+                app.enable_reconnect()
                 app.run.call_args.args[1]()
                 command.assert_called_with("reconnect", "enable", "--id", "2dc8:2031", "--trigger", "connect", "--apply")
         app.run.reset_mock()

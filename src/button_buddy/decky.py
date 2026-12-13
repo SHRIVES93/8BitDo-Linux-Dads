@@ -5,7 +5,8 @@ from pathlib import Path
 import re
 import shlex
 import stat
-import subprocess
+
+from . import systemd
 
 
 DECKY_GUIDE_URL = "https://github.com/SteamDeckHomebrew/decky-loader#installation"
@@ -18,19 +19,12 @@ PROPERTIES = ("LoadState", "ActiveState", "SubState", "Environment", "WorkingDir
 
 
 def _unit(user=False):
-    args = ("systemctl", *(("--user",) if user else ()), "--no-pager", "show", UNIT,
-            "--property=" + ",".join(PROPERTIES))
-    try:
-        proc = subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                              stderr=subprocess.DEVNULL, text=True, errors="replace", timeout=3)
-    except (OSError, subprocess.SubprocessError):
+    fields = systemd.unit_state(UNIT, user=user, properties=PROPERTIES)
+    if fields is None:
         return None
-    if len(proc.stdout) > MAX_METADATA:
-        return None
-    fields = dict(line.split("=", 1) for line in proc.stdout.splitlines() if "=" in line)
-    if fields.get("LoadState") == "not-found" and proc.returncode in (0, 1, 4):
+    if fields.get("LoadState") == "not-found":
         return {"LoadState": "not-found"}
-    if proc.returncode or fields.get("LoadState") not in ("loaded", "masked", "bad-setting", "error"):
+    if fields.get("LoadState") not in ("loaded", "masked", "bad-setting", "error"):
         return None
     return {key: fields.get(key, "") for key in PROPERTIES}
 

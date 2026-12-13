@@ -1,12 +1,9 @@
 # Your first game
 
-Plug in your receiver, power on your controller and stay signed in to Plasma Wayland for setup.
+1. [Install Button Buddy](install.md) using the package for your distribution or the Setup AppImage.
+2. Follow [first setup in the illustrated guide](../user-guide.md#first-setup). It takes you through Home's automatic setup and a test while Linux is awake.
+3. Use the guide's [screen map](../user-guide.md#find-a-screen) when you want to change a setting or fix a problem.
 
-- [Get the right package](../getting-started/install.md)
-- [Take the interface tour](../user-guide.md)
-- [Automatic setup](../quick-setup.md)
-- [Step by step](../setup.md)
-- [AppImage](../appimage.md)
-- [Flatpak checklist](../flatpak.md)
+For individual controls, open **Customize**. The [setup reference](../quick-setup.md) explains planned changes, preserved preferences and undo steps. [Bluetooth pairing](../controllers.md) and [PC wake](../power/README.md) have their own hardware requirements.
 
 [Back to Button Buddy](../../README.md)

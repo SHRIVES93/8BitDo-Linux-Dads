@@ -60,7 +60,7 @@ mode: single
 
 Save your work, leave Steam running and suspend the PC. Wait until it sleeps, then run the script or press the button once. Check the PC's power indicator. The button sends a packet without confirming the result.
 
-- **PC wakes, TV stays blank** — Wait for Steam to resume, turn on the controller, wait for the receiver connection, then hold Xbox and tap X with [the shortcut configured](../README.md#set-up-xbox--x).
+- **PC wakes, TV stays blank** — Turn on the controller, wait for the receiver connection, then tap Xbox alone once with the [default controller trigger](reconnect.md). If you need another refresh during the same connection, use the optional [Xbox + X shortcut](user-guide.md#repeat-the-refresh-with-xbox--x) when configured. Check the TV's selected input separately.
 - **PC stays asleep** — Recheck the wired MAC and wake flag. If Home Assistant runs in a container or on another VLAN, check whether broadcasts reach the PC's LAN. Keep the wake traffic local. No router port forwarding is needed.
 - **Suspend works, shutdown fails** — Check S5 support separately. Suspend is enough for the usual couch setup.
 

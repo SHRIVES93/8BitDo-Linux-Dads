@@ -29,7 +29,7 @@ class ShortcutWizard:
         self.key.pack(side="left", padx=(0, 10))
         self.key.bind("<<ComboboxSelected>>", self.reset)
         button(bar, "Check shortcut", self.check)
-        button(bar, "Check display tools", lambda: app.toggle_dependencies("display"))
+        button(bar, "Check display tools", lambda: app.open_system_checks("display"))
         self.feedback = ttk.Label(keyboard, wraplength=660, justify="left")
         self.feedback.pack(anchor="w", pady=10)
         bar = row(keyboard)

@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from src.button_buddy import decky
+from src.button_buddy import decky, systemd
 
 
 class DeckyDetectionTests(unittest.TestCase):
@@ -20,7 +20,7 @@ class DeckyDetectionTests(unittest.TestCase):
         stack.enter_context(patch.object(decky.Path, "home", return_value=self.home))
         self.system = {"LoadState": "not-found"}
         self.user = {"LoadState": "not-found"}
-        self.run = stack.enter_context(patch.object(decky.subprocess, "run", side_effect=self.invoke))
+        self.run = stack.enter_context(patch.object(systemd.subprocess, "run", side_effect=self.invoke))
 
     def invoke(self, args, **options):
         self.assertEqual(args[0], "systemctl")

@@ -1,8 +1,10 @@
 """Steam and display options for the shared desktop window."""
+import subprocess
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from .. import config, display
+from .. import config, display, session
+from .commands import command
 from .components import WARN, button, checkbox, message, row
 
 DISPLAY_KEYS = ("WAKE_DISPLAY", "REFRESH_DISPLAY_DPMS", "REFRESH_DISPLAY_MODE")
@@ -23,6 +25,19 @@ class ResumePage:
         self.loaded_settings, self.settings_revision = config.snapshot()
         self.values = {k: tk.StringVar(value=v) for k, v in self.loaded_settings.items()}
         v = self.values
+        bar = row(pane)
+        self.listener_at_login = False
+        self.resume_enabled = tk.BooleanVar(value=False)
+        self.resume_toggle = ttk.Checkbutton(bar, text="Run actions after resume",
+                                             variable=self.resume_enabled, command=self.change_resume_enabled)
+        self.resume_toggle.pack(side="left", padx=(0, 12))
+        self.resume_toggle.state(["disabled"])
+        button(bar, "Check status", self.check_resume_status)
+        button(bar, "Test resume actions", self.test_resume_actions)
+        self.resume_state = ttk.Label(pane, text="Check status to inspect the resume listener.", wraplength=690)
+        self.resume_state.pack(anchor="w", pady=(0, 5))
+        message(pane, "Enabling starts the listener now and at login. Save settings before testing; "
+                "the test runs your saved Steam and display actions.")
         bar = row(pane)
         ttk.Label(bar, text="Delay in seconds").pack(side="left")
         ttk.Spinbox(bar, from_=0, to=60, width=4, textvariable=v["RESUME_DELAY"]).pack(side="left", padx=12)
@@ -63,6 +78,65 @@ class ResumePage:
         bar = row(pane)
         button(bar, "Save settings", self.save, True)
         button(bar, "Reload settings", self.reload_settings)
+
+    def check_resume_status(self):
+        if not self.busy:
+            self.run("Checking resume actions", lambda: session.unit_state(session.UNIT), self.show_resume_status)
+
+    def show_resume_status(self, unit):
+        self.listener_at_login = unit.get("UnitFileState") == "enabled"
+        self.resume_enabled.set(self.listener_at_login)
+        loaded = unit.get("LoadState") == "loaded"
+        self.resume_toggle.state(["!disabled" if loaded else "disabled"])
+        if not loaded:
+            text = ("Resume service is missing. Reinstall Button Buddy and check again."
+                    if unit.get("LoadState") == "not-found" else
+                    "Resume status is unavailable. Check your desktop session and try again.")
+        else:
+            now = {"active": "running now", "inactive": "stopped now", "failed": "failed"}.get(
+                unit.get("ActiveState"), "current state unknown")
+            text = f"{'On' if self.listener_at_login else 'Off'} at login · {now}."
+        self.resume_state.configure(text=text)
+
+    def change_resume_enabled(self):
+        if self.busy:
+            self.resume_enabled.set(self.listener_at_login)
+            return
+        action = "enable" if self.resume_enabled.get() else "disable"
+        self.resume_toggle.state(["disabled"])
+
+        def work():
+            error = None
+            try:
+                command(action)
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+                error = exc
+            return session.unit_state(session.UNIT), error
+
+        def done(result):
+            unit, error = result
+            self.show_resume_status(unit)
+            if error:
+                messagebox.showerror("Resume actions", str(error), parent=self.root)
+
+        self.run("Updating resume actions", work, done)
+
+    def test_resume_actions(self):
+        if self.busy:
+            return
+        try:
+            values = config.load()
+            if values["REFRESH_DISPLAY_DPMS"] == "1" and not messagebox.askyesno(
+                    "Refresh all screens now?", REFRESH_NOTICE, default="no", parent=self.root):
+                return
+            if values["REFRESH_DISPLAY_MODE"] == "1" and not messagebox.askyesno(
+                    "Run display cycle now?", config.WARNING, default="no", parent=self.root):
+                return
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Settings", str(exc), parent=self.root)
+            return
+        self.run("Testing reviewed resume actions", lambda: session.resume(settings=values),
+                 lambda _: self.notice("Reviewed resume actions requested. Saved preferences are unchanged."))
 
     def set_settings(self, values, revision):
         self.loaded_settings, self.settings_revision = values, revision

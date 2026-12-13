@@ -27,12 +27,12 @@ The package workflow runs `tests/dependencies-smoke.sh` in disposable Arch, Debi
 The [TV shortcut wizard](../docs/display.md#map-a-controller-shortcut) works without the listener. If you want automatic resume actions, each desktop user can enable the listener independently. The package manager installs the unit and leaves activation to the user.
 
 ```sh
-8bitdo-linux enable
+button-buddy enable
 ```
 
 Repeat the command after an upgrade to restart an enabled listener. If you already use a Steam sleep hook, [avoid duplicate requests](../docs/display.md#keep-an-existing-big-picture-hook) before enabling.
 
-When switching from a home-directory install, run the original checkout’s `./uninstall.sh` first. Otherwise the user unit in the home directory can override the packaged unit. Before package removal, [disable reconnect refresh](../docs/reconnect.md#stop-and-remove-it) if enabled. Then [remove any TV shortcut created by the wizard](../docs/display.md#remove-the-shortcut) and disable the listener in each session that enabled it with `systemctl --user disable --now resume-display.service`. Undo any persistent USB wake changes separately by following the [wake guide](../docs/wake.md).
+When switching from a home-directory install, run the original checkout’s `./uninstall.sh` first. Otherwise the user unit in the home directory can override the packaged unit. Before package removal, follow the [canonical removal steps](../docs/getting-started/install.md#service-and-removal), including turning off login repair before stopping managed services.
 
 ## Prepare an AUR submission
 
@@ -61,6 +61,6 @@ The build installs the exact JavaScript dependencies in `plugins/decky/package-l
 
 The archive contains one `ButtonBuddy/` directory with `plugin.json`, `package.json`, `main.py`, `LICENSE`, `dist/index.js` and `bridge.py` when present. The explicit file list excludes source maps, tests, caches, credentials and `node_modules`. Fixed entry ordering, timestamps and permissions make repeated packaging of the same built bytes reproducible. The verifier checks the layout, metadata, ZIP integrity and checksum.
 
-The reusable Decky workflow tests and builds the ZIP and uploads **decky-plugin**. The Linux packages workflow calls it before the required **source** job. That job runs even when the dependency fails and explicitly rejects any Decky result other than success, so a skipped dependency cannot silently satisfy the existing branch gate. The final **linux-release** artifact includes the plugin ZIP and its checksum. Existing native and portable build checks continue to run.
+The reusable Decky workflow tests and builds the ZIP and uploads **decky-plugin**. The Linux packages workflow runs it alongside the host **source** tests so each can report failures independently. The required **bundle** job waits for both the native packages and Decky, runs even when a dependency fails or is skipped, and explicitly requires both results to be successful. The final **linux-release** artifact includes the plugin ZIP and its checksum. The other required build checks continue to run.
 
 The ZIP is suitable for manual installation through Decky. Plugin Store submission is a separate review process; see [Decky's template and distribution guidance](https://github.com/SteamDeckHomebrew/decky-plugin-template#distribution). Follow the [preview guide](../docs/decky.md) for installation and hardware validation.

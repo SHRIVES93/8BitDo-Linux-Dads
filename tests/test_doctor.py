@@ -77,6 +77,26 @@ class DoctorTests(unittest.TestCase):
         self.assertNotIn("decky", result)
         self.decky.assert_not_called()
 
+    def test_diagnostics_reuse_collected_user_services_including_unknown(self):
+        units = {doctor.reconnect.UNIT: {},
+                 doctor.session.UNIT: {"LoadState": "not-found"}}
+        with patch.object(doctor.systemd, "unit_state", return_value={"ActiveState": "active"}) as probe:
+            result = doctor.report(include_decky=False, user_units=units)
+        self.assertEqual(result["watcher"], "unknown")
+        self.assertEqual(result["listener"], "missing")
+        probe.assert_called_once_with("bluetooth.service", user=False,
+                                      properties=("LoadState", "ActiveState", "UnitFileState"))
+
+    def test_nonzero_missing_unit_is_not_an_unavailable_manager(self):
+        self.run.side_effect = None
+        for code in (1, 4):
+            with self.subTest(code=code):
+                self.run.return_value = subprocess.CompletedProcess([], code, "LoadState=not-found\n", "")
+                result = doctor.report(include_decky=False)
+                self.assertEqual(result["bluez"], "missing")
+                self.assertEqual(result["listener"], "missing")
+                self.assertNotIn("Check the systemd user manager", " ".join(result["guidance"]))
+
     def test_non_plasma_desktop_skips_kscreen_advice(self):
         os.environ["XDG_CURRENT_DESKTOP"] = "ubuntu:GNOME"
         self.release.write_text('ID=ubuntu\nVERSION_ID="24.04"\n')
@@ -149,7 +169,7 @@ class RepairTests(unittest.TestCase):
                     watcher="failed", big_picture=True, steam_hook=True, listener="inactive")
         self.assertEqual([v for _, v in repairs(data)], ["display", "USB & receiver", "bluetooth", "After resume"])
         data.update(usb=[dict(id="2dc8:2031", gamepad=True, wake="unavailable")], kscreen=True, steam_hook=False)
-        self.assertEqual([v for _, v in repairs(data)], ["Home", "Service", "USB & receiver"])
+        self.assertEqual([v for _, v in repairs(data)], ["Home", "After resume", "USB & receiver"])
         data.update(watcher="active", listener="active")
         self.assertEqual([v for _, v in repairs(data)], ["USB & receiver"])
         data.update(desktop="GNOME", watcher="failed")

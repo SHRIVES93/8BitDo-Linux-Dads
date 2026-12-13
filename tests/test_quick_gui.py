@@ -14,7 +14,7 @@ class QuickCallbacks(unittest.TestCase):
                 self.skipTest("Tk unavailable")
             raise
         self.view = QuickSetup.__new__(QuickSetup)
-        for key in ("app", "guide", "choice", "report", "submit", "hint", "skip", "advanced", "portrait", "welcome", "play_bar", "play"):
+        for key in ("app", "choice", "report", "submit", "hint", "skip", "portrait", "welcome", "play_bar", "play"):
             setattr(self.view, key, Mock())
         self.view.app.busy = False
         self.view.app.poses = dict.fromkeys(("coffee", "inspect", "setup", "ready"))
@@ -62,7 +62,6 @@ class QuickCallbacks(unittest.TestCase):
             self.view.app.values["OPEN_STEAM_BIG_PICTURE"].set.assert_called_once_with("0")
             self.assertEqual(self.view.app.settings_revision, "after-setup")
             self.assertEqual(self.view.app.loaded_settings, saved)
-            self.view.guide.remember.assert_called_once()
 
     def test_setup_refreshes_revision_without_losing_unrelated_unsaved_fields(self):
         plan = quicksetup.Plan(actions=["Keep existing Steam hook"], changes={"OPEN_STEAM_BIG_PICTURE": "0"})
@@ -85,6 +84,5 @@ class QuickCallbacks(unittest.TestCase):
             self.view.apply()
             self.view.apply()
             apply.assert_called_once()
-            self.view.guide.remember.assert_not_called()
             self.view.submit.state.assert_called_with(["disabled"])
             self.view.report.insert.assert_called_with("1.0", "Cancelled")

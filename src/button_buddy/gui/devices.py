@@ -1,12 +1,15 @@
 """USB and Bluetooth pages for the shared desktop window."""
 import shlex
+import subprocess
 import tkinter as tk
 from tkinter import messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from .. import compatibility
+from .. import compatibility, reconnect
 from .commands import TOOL, command
 from .components import INK, PANEL, button, checkbox, message, row, table
+
+TRIGGERS = {"First Xbox tap after connection": "xbox", "Controller reconnects": "connect"}
 
 
 class DevicePages:
@@ -16,7 +19,7 @@ class DevicePages:
         button(bar, "Refresh devices", self.scan_usb, True)
         button(bar, "Preview wake path", self.preview)
         button(bar, "Copy command", self.copy_plan)
-        button(bar, "Check USB tools", lambda: self.toggle_dependencies("usb"))
+        button(bar, "Check USB tools", lambda: self.open_system_checks("usb"))
         message(pane, "Connect a USB data cable or receiver. Select a device to see Linux input nodes and upstream hubs.")
         self.usb = table(row(pane), [("port", "Port", 80), ("name", "Device", 235),
                          ("id", "USB ID", 110), ("driver", "Driver", 110), ("wake", "Wake", 105)], 4)
@@ -25,15 +28,36 @@ class DevicePages:
                                    padx=10, pady=8, font=("monospace", 10), wrap="word")
         self.report.pack(fill="both", expand=True, pady=5)
         controls = row(pane)
-        button(controls, "Use Xbox button", self.enable_reconnect, True)
-        button(controls, "Refresh on reconnect", lambda: self.enable_reconnect("connect"))
-        button(controls, "Status", lambda: self.run("Checking reconnect service",
+        ttk.Label(controls, text="Refresh TV when").pack(side="left", padx=(0, 10))
+        self.refresh_trigger = ttk.Combobox(controls, state="readonly", values=list(TRIGGERS), width=29)
+        self.refresh_trigger.set("Choose a trigger")
+        self.refresh_trigger.pack(side="left", padx=(0, 10))
+        self.refresh_trigger.bind("<<ComboboxSelected>>", self.select_trigger)
+        self.trigger_apply = button(controls, "Apply trigger", self.enable_reconnect, True)
+        self.trigger_apply.state(["disabled"])
+        controls = row(pane)
+        button(controls, "Check status", lambda: self.run("Checking reconnect service",
                lambda: command("reconnect", "status"), self.report_text))
-        button(controls, "Stop watcher", self.disable_reconnect)
+        button(controls, "Turn off controller refresh", self.disable_reconnect)
         self.usb_data = {}
+        self.usb_problems = []
+        self.controller_unit = {"state": "unknown", "id": None, "trigger": None}
         self.report_text("Looking for controllers…")
 
-    def enable_reconnect(self, trigger="xbox"):
+    def select_trigger(self, _event=None):
+        selected = self.usb.selection()
+        device = self.usb_data.get(selected[0], {}) if selected else {}
+        ready = (self.refresh_trigger.get() in TRIGGERS and device.get("id", "").startswith("2dc8:")
+                 and self.controller_unit["state"] in ("missing", "pristine"))
+        self.trigger_apply.state(["!disabled" if ready else "disabled"])
+
+    def enable_reconnect(self):
+        if self.busy:
+            return
+        trigger = TRIGGERS.get(self.refresh_trigger.get())
+        if not trigger or self.controller_unit["state"] not in ("missing", "pristine"):
+            self.notice("Check the receiver and choose a refresh trigger first.")
+            return
         port = self.selected(self.usb)
         if not port:
             return
@@ -52,14 +76,17 @@ class DevicePages:
             return
         self.run("Enabling TV refresh",
                  lambda: command("reconnect", "enable", "--id", device["id"], "--trigger", trigger, "--apply"),
-                 self.report_text)
+                 lambda _: self.scan_usb("Controller refresh updated."))
 
     def disable_reconnect(self):
+        if self.busy:
+            return
         if messagebox.askyesno("Stop the TV watcher?",
                 "Stop and remove the controller TV refresh service?",
                 default="no", parent=self.root):
             self.run("Stopping reconnect refresh",
-                     lambda: command("reconnect", "disable", "--apply"), self.report_text)
+                     lambda: command("reconnect", "disable", "--apply"),
+                     lambda _: self.scan_usb("Controller refresh turned off."))
 
     def report_text(self, text):
         self.report.configure(state="normal")
@@ -67,20 +94,54 @@ class DevicePages:
         self.report.insert("end", text)
         self.report.configure(state="disabled")
 
-    def scan_usb(self):
-        def update(devices):
+    def scan_usb(self, notice=None):
+        def read():
+            problems = []
+            try:
+                devices = command("devices", "--json", as_json=True)
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+                devices = None
+                problems.append(f"USB device refresh: {exc}")
+            try:
+                unit = reconnect.inspect_unit()
+            except (OSError, ValueError) as exc:
+                unit = {"state": "unknown", "id": None, "trigger": None}
+                problems.append(f"Controller refresh status: {exc}")
+            return devices, unit, problems
+
+        def update(result):
+            devices, self.controller_unit, problems = result
+            self.usb_problems = problems
+            previous = self.usb.selection()
             self.usb.delete(*self.usb.get_children())
-            self.usb_data = {d["port"]: d for d in devices}
+            self.usb_data = {d["port"]: d for d in devices or ()}
             for port, d in self.usb_data.items():
                 self.usb.insert("", "end", iid=port, values=(port, d["name"] or "USB device", d["id"],
                                 ", ".join(d["drivers"]) or "Unbound", d["wakeup"]))
             if devices:
-                self.usb.selection_set(devices[0]["port"])
+                self.usb.selection_set(previous[0] if previous and previous[0] in self.usb_data else devices[0]["port"])
+                self.show_usb(None)
             else:
+                self.refresh_trigger.set("Choose a trigger")
+                self.trigger_apply.state(["disabled"])
                 self.report_text("No matching USB devices found. Check the cable and controller mode, "
                                  "or open Bluetooth for wireless pairing.")
-            self.notice(f"USB devices found: {len(devices)}")
-        self.run("Reading USB devices", lambda: command("devices", "--json", as_json=True), update)
+            if problems:
+                unit = self.controller_unit
+                if unit["state"] == "pristine":
+                    trigger = next((label for label, value in TRIGGERS.items() if value == unit["trigger"]),
+                                   "older reconnect trigger")
+                    observed = "Saved TV trigger: " + trigger + "."
+                elif unit["state"] == "missing":
+                    observed = "No saved controller refresh trigger."
+                else:
+                    observed = "Saved controller refresh state needs review. Check status before applying changes."
+                self.report_text("\n\n".join((notice or "Device refresh incomplete.", *problems, observed,
+                                             "Choose Refresh devices to try again.")))
+                self.notice((notice + " " if notice else "") + "Some details could not be refreshed. Check again.")
+            else:
+                self.notice(notice or f"USB devices found: {len(devices)}")
+        self.run(notice + " Refreshing details" if notice else "Reading USB devices", read, update)
 
     def selected(self, tree):
         if tree.selection():
@@ -89,17 +150,32 @@ class DevicePages:
         return None
 
     def show_usb(self, _event):
-        port = self.selected(self.usb)
+        selection = self.usb.selection()
+        if not selection:
+            return
+        port = selection[0]
         if port not in self.usb_data:
             return
         item = self.usb_data[port]
+        unit = self.controller_unit
+        trigger = unit["trigger"] if unit["state"] == "pristine" and unit["id"] == item["id"] else None
+        self.refresh_trigger.set(next((name for name, value in TRIGGERS.items() if value == trigger),
+                                      "Choose a trigger"))
+        self.select_trigger()
         lines = ["Gamepad inputs: " + (", ".join(item["gamepads"]) or "None identified"),
                  "All inputs: " + (", ".join(item["inputs"]) or "None")]
+        if trigger:
+            lines.append("Saved TV trigger: " + {"xbox": "first Xbox tap", "connect": "controller reconnects",
+                                                "legacy": "older reconnect trigger; choose and apply to update"}[trigger])
+        elif unit["state"] in ("modified", "foreign", "unknown"):
+            lines.append("Controller refresh needs manual review. The existing service will not be replaced.")
         lines.append(compatibility.lookup(item["id"]))
         for hub in item["parents"]:
             lines.append(f"{hub['kind'].title()} {hub['port']}   {hub['wakeup']}")
         if item["xpad_candidate"]:
             lines.append("Preview driver setup in a terminal: " + shlex.join([str(TOOL), "driver", port]))
+        if self.usb_problems:
+            lines.extend(("", *self.usb_problems, "Choose Refresh devices to try again."))
         self.report_text("\n".join(lines))
 
     def preview(self):
@@ -119,7 +195,7 @@ class DevicePages:
         bar = row(pane)
         button(bar, "Scan for 10 seconds", lambda: self.scan_bt("scan"), True)
         button(bar, "Known devices", lambda: self.scan_bt("list"))
-        button(bar, "Check Bluetooth tools", lambda: self.toggle_dependencies("bluetooth"))
+        button(bar, "Check Bluetooth tools", lambda: self.open_system_checks("bluetooth"))
         message(pane, "Enable Bluetooth and put the controller in pairing mode. Check the address before connecting. "
                 "Results can include cached devices and other nearby hardware.")
         self.bt = table(row(pane), [("name", "Device", 205), ("address", "Address", 175),

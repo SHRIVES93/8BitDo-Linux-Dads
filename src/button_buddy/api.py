@@ -87,22 +87,22 @@ def _desktop_available():
             and importlib.util.find_spec("tkinter") is not None)
 
 
-def _service_state(name):
-    state = session.unit_state(name)
+def _service_state(state):
     return {"active": state.get("ActiveState") == "active",
             "enabled": state.get("UnitFileState") == "enabled"}
 
 
 def status():
     values, revision = config.snapshot()
+    units = {name: session.unit_state(name) for name in (session.UNIT, reconnect.UNIT)}
     # The already-running Decky client does not need a filesystem/service check
     # for its own loader on every status request.
-    report = doctor.report(include_decky=False)
+    report = doctor.report(include_decky=False, user_units=units)
     warnings = []
     receiver = None
     managed = True
     try:
-        receiver = startup._receiver()
+        receiver = reconnect.managed_receiver()
     except (OSError, ValueError) as exc:
         managed = False
         warnings.append(str(exc))
@@ -110,7 +110,7 @@ def status():
     try:
         repair["enabled"] = startup.enabled()
         if repair["enabled"]:
-            startup._read()
+            startup.read_profile()
             repair["saved"] = True
     except (OSError, ValueError) as exc:
         repair["error"] = str(exc)
@@ -119,8 +119,8 @@ def status():
     return {
         "version": VERSION, "settings": values, "revision": revision,
         "diagnostics": report,
-        "services": {"listener": _service_state(session.UNIT),
-                     "receiver": _service_state(reconnect.UNIT)},
+        "services": {"listener": _service_state(units[session.UNIT]),
+                     "receiver": _service_state(units[reconnect.UNIT])},
         "receiver": {"id": receiver[0] if receiver else None,
                      "trigger": receiver[1] if receiver else None},
         "startup": repair,
@@ -200,7 +200,7 @@ def dispatch(request):
         _keys(parameters, ("enabled",), ("id", "trigger"))
         enabled = _boolean(parameters, "enabled")
         # Reject custom units rather than rewriting a managed-looking prefix.
-        startup._receiver()
+        reconnect.managed_receiver()
         if enabled:
             _keys(parameters, ("enabled", "id", "trigger"))
             if (not isinstance(parameters["id"], str)

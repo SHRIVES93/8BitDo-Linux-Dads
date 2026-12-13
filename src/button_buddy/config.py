@@ -103,10 +103,14 @@ def save(changes, accept_risk=False, *, track=True, expected_revision=None):
         values = load()
         if expected_revision is not None and expected_revision != revision(values):
             raise SettingsConflict("Settings changed in another window. Reload settings and try again.")
-        return _save(changes, accept_risk=accept_risk, track=track)
+        if track:
+            from . import startup
+            with startup.track_change(settings=changes):
+                return _save(changes, accept_risk=accept_risk)
+        return _save(changes, accept_risk=accept_risk)
 
 
-def _save(changes, accept_risk=False, *, track=True):
+def _save(changes, accept_risk=False):
     values = load()
     validate({**values, **changes})
     if changes.get("REFRESH_DISPLAY_MODE") == "1" and values["REFRESH_DISPLAY_MODE"] != "1" and not accept_risk:
@@ -135,9 +139,6 @@ def _save(changes, accept_risk=False, *, track=True):
             os.replace(tmp, CONFIG)
         finally:
             tmp.unlink(missing_ok=True)
-    if track:
-        from . import startup
-        startup.remember(settings=changes)
     return values
 
 

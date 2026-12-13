@@ -14,14 +14,8 @@ jobs:
     uses: ./.github/workflows/decky.yml
 
   source:
-    needs: decky
-    if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
-      - name: Require the Decky build to pass
-        env:
-          DECKY_RESULT: ${{ needs.decky.result }}
-        run: test "$DECKY_RESULT" = success
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
@@ -95,9 +89,15 @@ jobs:
           if-no-files-found: error
 
   bundle:
-    needs: package
+    needs: [package, decky]
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
+      - name: Require every package build to pass
+        env:
+          NATIVE_RESULT: ${{ needs.package.result }}
+          DECKY_RESULT: ${{ needs.decky.result }}
+        run: test "$NATIVE_RESULT" = success && test "$DECKY_RESULT" = success
       - uses: actions/download-artifact@v7
         with:
           merge-multiple: true

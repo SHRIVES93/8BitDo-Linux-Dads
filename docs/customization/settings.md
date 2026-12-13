@@ -1,38 +1,19 @@
-# Personalize your setup
+# Settings and login repair
 
-## Set up your controller
+The [user guide](../user-guide.md#find-a-screen) covers everyday controls. This reference owns saved resume preferences and recovery behavior. [Controller triggers](../reconnect.md), [Bluetooth pairing](../controllers.md) and [USB wake](../wake.md) have separate controls.
 
-Run `8bitdo-linux devices` to inspect connected USB hardware. The [USB guide](../../docs/usb.md) covers input events, JSON output and loading the existing xpad driver.
+## Resume actions
 
-Run `8bitdo-linux bluetooth scan` to find a controller. Follow the [connection guide](../../docs/controllers.md) for the Rare edition and Pro 3, pairing, reconnecting and optional trust.
+Under **Customize → After resume**, **Save settings** stores your Steam, delay and display choices. **Run actions after resume** enables or disables the listener that performs them when Linux wakes. **Check status** verifies the listener; **Test resume actions** immediately runs the saved actions, including enabled display changes.
 
-Use `8bitdo-linux wake PORT --parents` to preview the wake path. Replace `PORT` with a port printed by `devices`. See the [wake guide](../../docs/wake.md) for optional administrator changes and how to undo any saved rules before uninstalling.
-
-See [controller TV refresh](../../docs/reconnect.md) to test the Xbox button, choose automatic refresh or stop the watcher.
-
-## Recover a blank TV
-
-On KDE Plasma Wayland, try `8bitdo-linux display wake` first. If the TV stays blank after Linux wakes, try the two-second refresh from the CachyOS setup. It turns **all screens** off and on with `kscreen-doctor` without requesting a resolution change.
-
-```sh
-8bitdo-linux display refresh           # preview only
-8bitdo-linux display refresh --apply   # run once
-```
-
-For automatic refresh, choose **After resume → Plasma display action → Refresh all screens** and save. All automatic display actions are off by default.
-
-## Desktop app
-
-Open **Button Buddy ’95** in your application menu or run `button-buddy gui`. The [Setup guide](../../docs/setup.md) walks you through pairing, the TV shortcut and Big Picture. You can skip it or reopen it anytime. Select **Home → Advanced → Check compatibility** or run [`button-buddy doctor`](../../docs/diagnostics.md) to check the current desktop, Steam, receiver and sleep hook. Choose **Dependencies → Install missing packages** to repair a setup. You can also run `8bitdo-linux deps --apply` in a terminal. After a minimal home install, run `./install.sh --features gui` in the checkout to add the desktop launcher.
-
-Use **USB & receiver** to inspect drivers and preview wake settings. **Bluetooth** scans and pairs your selected address. **After resume** configures Steam and KDE actions. **Shortcut** sets up the optional Xbox + X fallback. **Service** shows the listener status, enables or disables it and runs the saved actions on demand. Automatic setup can load xpad for a matching unbound interface. Changing USB wake policy requires a separate terminal command.
+Choose **Leave screens unchanged** when your controller trigger handles TV recovery. Automatic display actions are off by default. [Display options](../display.md) explain the two-second refresh and the optional resolution cycle.
 
 ## Configure
 
 ```sh
-8bitdo-linux config
-8bitdo-linux config RESUME_DELAY=5 STEAM_CLIENT=auto START_STEAM=0
-8bitdo-linux resume
+button-buddy config
+button-buddy config RESUME_DELAY=5 STEAM_CLIENT=auto START_STEAM=0
+button-buddy resume
 ```
 
 Settings live at `~/.config/resume-display/config` or under `XDG_CONFIG_HOME`. The listener reads the file at every resume. Use simple `KEY=value` lines. Shell commands are rejected. See the [defaults](../../config/resume-display.conf.example).
@@ -43,7 +24,7 @@ Settings live at `~/.config/resume-display/config` or under `XDG_CONFIG_HOME`. T
 
 ## Repair settings at login
 
-Automatic setup offers login repair as part of the reviewed plan. For an existing setup, choose **Customize → Service → Save for login** once or run `button-buddy startup enable`. This takes a private snapshot of your current resume preferences, enabled Button Buddy services, controller ID, trigger and managed Plasma shortcut. It registers a check at **graphical desktop login**. The controller can be off. A healthy login leaves running services alone. Repair never runs the resume action, starts Steam or cycles the TV.
+Automatic setup offers login repair as part of the reviewed plan. For an existing setup, choose **Customize → Recovery → Save setup for login** once or run `button-buddy startup enable`. This takes a private snapshot of your current resume preferences, enabled Button Buddy services, controller ID, trigger and managed Plasma shortcut. It registers a check at **graphical desktop login**. The controller can be off. A healthy login leaves running services alone. Repair never runs the resume action, starts Steam or cycles the TV.
 
 | Command | What it does |
 | --- | --- |
@@ -52,7 +33,7 @@ Automatic setup offers login repair as part of the reviewed plan. For an existin
 | `button-buddy startup enable` | Save the current setup as the new reference and enable automatic repair. |
 | `button-buddy startup disable` | Remove the login check and clear its saved copy. Keep your current settings and services. |
 
-Use **Repair now** on the Service tab to check the saved setup immediately. **Turn off login repair** stops these checks. The separate **Disable** button only controls the resume listener.
+Use **Repair now** on **Recovery** to check the saved setup immediately. **Turn off login repair** stops these checks. The separate **Run actions after resume** toggle only controls the resume listener.
 
 Changes made through Button Buddy update the saved copy. Stopping the watcher, disabling the listener or removing the app’s shortcut through Button Buddy takes that item out of repair. If you edit files or use systemctl directly, run `button-buddy startup enable` afterward to keep your edits. Otherwise the next login can undo them.
 

@@ -4,9 +4,52 @@
 
 # Button Buddy ’95 release plan
 
-See the [project roadmap](roadmap.md) for planned 2.4 GHz controller and HDMI-CEC support. The milestones below track releases and stability checks.
+This page owns release acceptance, field validation and rollback. Planned features live in the [roadmap](roadmap.md); completed changes live in the [changelog](../CHANGELOG.md). The [historical milestone table](#historical-preview-milestones) is retained below for context.
 
 Each preview tag is a separately installable source checkpoint. Use the newest preview for packaged builds. Use the previous tag to go back one step. Until physical compatibility is documented, these are preview releases. GitHub builds and reports from real hardware are separate sources of evidence.
+
+## Path to 1.0 — Bedtime Is Game Time
+
+Select the exact candidate commit and repeat physical testing with its packaged build, including the first standalone Xbox tap, subsequent Steam Guide behavior and the optional automatic trigger. Keep fixes and their regression tests separate. Run the [field checklist](hardware-notes.md#field-reports) using the packaged build, then record each result with the exact hardware, software versions and commit. Source changes after a release tag need their own validation even when VERSION has not changed. The original scripts provide useful context but do not establish results for this build.
+
+| Milestone | Evidence needed | Current status |
+| --- | --- | --- |
+| 1.0.0-rc.1 | Review two suspend cycles on the reference CachyOS and Plasma system. Record controller connection, a journal-confirmed wake source, Xbox + X, audio and the number of Big Picture requests separately. Test the upgrade and recovery path using the existing personal shortcut. | Awaiting physical trials |
+| 1.0.0 | Repeat the field validation below on the candidate. Document tested desktop and hardware combinations, known limits, unverified combinations, reported regressions and their resolutions. Verify the published files against the tested commit. | Awaiting a tested candidate |
+
+A confirmed failure to wake from a particular receiver is a useful result. Keep that configuration marked unsupported for hardware wake, document [Wake-on-LAN](wake-on-lan.md) as a fallback and evaluate TV recovery after the PC resumes. Never infer wake support from a vibration or receiver light.
+
+## Rolling back
+
+If you created a new TV shortcut in Button Buddy ’95, remove it from the wizard before downgrading to 0.9.0. The older wizard only recognizes its original launcher name.
+
+Before reverting to a release without the wizard, [remove the shortcut](display.md#remove-the-shortcut) that the wizard installed. Existing personal shortcuts are independent of the wizard.
+
+For versions before 0.8.0, back up your settings and remove the entire `REFRESH_DISPLAY_DPMS` assignment if present. Older releases reject unknown keys even when set to zero.
+
+Run the current uninstall script before reinstalling a previous source tag. Back up the settings file displayed by `8bitdo-linux config`. If reverting to a version earlier than 0.5.0, move the newer settings file aside before installation. That version lacks `WAKE_DISPLAY` and requires a concrete `KSCREEN_RETURN_MODE`. Reapply only supported settings. Undo any persistent USB policy before switching to a release without the wake tool.
+
+## Field validation
+
+Before promoting a build as stable, record the following outcomes with the distribution, desktop, controller model, firmware, mode and connection type. Report unavailable hardware as unverified.
+
+- On CachyOS Plasma Wayland, Ubuntu GNOME and Fedora, install as a user, sign in again, suspend and resume twice, then upgrade and remove. Check that one event triggers one action, that the user’s settings survive, and that Steam stays running after stopping the listener.
+- With Steam native, Steam Flatpak and Steam absent, check Big Picture requests and journal diagnostics. Compare receiver reconnect with an actual system wake recorded in the journal.
+- Cover USB, a 2.4 GHz receiver, a previously paired Bluetooth device, a first pairing and an absent controller. Record driver, input and wake independently. Check opt-in settings after replug and reboot, then undo them.
+- On Plasma, record the output mode before and after a change. Include a disconnected display, multiple displays, a non-60 Hz mode, and an interrupted restore. Disconnect affected audio equipment before experimenting with HDMI modes.
+- Check the two-second DPMS refresh separately from resolution changes. Confirm every screen comes back, the TV shows a picture, audio resumes normally and each wake sends at most one Big Picture request.
+- Test the wizard with an unused key and an occupied key. Confirm the working keyboard and Xbox + X mappings after signing out and back in. Check that removing the shortcut leaves personal scripts and Steam layouts intact.
+
+## Release boundaries
+
+A user utility can request the Linux drivers already available on a system. New kernel support for unrecognized devices needs protocol evidence and upstream review. Controller firmware and motherboard power behavior remain hardware dependent. External store listings require maintainer accounts and separate submissions. See the [publishing guide](publishing.md).
+
+## Historical preview milestones
+
+These rows record the original scope of earlier previews. Use the [current user guide](user-guide.md) for current controls; older release guides describe the interfaces shipped at their tags.
+
+<details>
+<summary>Preview milestones from 0.1.0 through 0.29.0</summary>
 
 | Version | User outcome | Implementation and acceptance criteria |
 | --- | --- | --- |
@@ -41,38 +84,4 @@ Each preview tag is a separately installable source checkpoint. Use the newest p
 | 0.28.0 | Saved Game | [Restore settings at desktop login](customization/settings.md#repair-settings-at-login) without replaying Steam or display actions. |
 | 0.29.0 | Player’s Guide | [Open offline, screen-specific help](user-guide.md#find-a-screen) with F1 and jump to the relevant controls. |
 
-## Path to 1.0 — Bedtime Is Game Time
-
-Repeat physical testing with **0.29.0**, including the first standalone Xbox tap, subsequent Steam Guide behavior and the optional automatic trigger. Keep fixes and their regression tests separate. Run the [field checklist](hardware-notes.md#field-reports) using the packaged build, then record each result with the exact hardware and software versions. The original scripts provide useful context but do not establish results for this build.
-
-| Milestone | Evidence needed | Current status |
-| --- | --- | --- |
-| 1.0.0-rc.1 | Review two suspend cycles on the reference CachyOS and Plasma system. Record controller connection, a journal-confirmed wake source, Xbox + X, audio and the number of Big Picture requests separately. Test the upgrade and recovery path using the existing personal shortcut. | Awaiting physical trials |
-| 1.0.0 | Repeat the field validation below on the candidate. Document tested desktop and hardware combinations, known limits, unverified combinations, reported regressions and their resolutions. Verify the published files against the tested commit. | Awaiting a tested candidate |
-
-A confirmed failure to wake from a particular receiver is a useful result. Keep that configuration marked unsupported for hardware wake, document [Wake-on-LAN](wake-on-lan.md) as a fallback and evaluate TV recovery after the PC resumes. Never infer wake support from a vibration or receiver light.
-
-## Rolling back
-
-If you created a new TV shortcut in Button Buddy ’95, remove it from the wizard before downgrading to 0.9.0. The older wizard only recognizes its original launcher name.
-
-Before reverting to a release without the wizard, [remove the shortcut](display.md#remove-the-shortcut) that the wizard installed. Existing personal shortcuts are independent of the wizard.
-
-For versions before 0.8.0, back up your settings and remove the entire `REFRESH_DISPLAY_DPMS` assignment if present. Older releases reject unknown keys even when set to zero.
-
-Run the current uninstall script before reinstalling a previous source tag. Back up the settings file displayed by `8bitdo-linux config`. If reverting to a version earlier than 0.5.0, move the newer settings file aside before installation. That version lacks `WAKE_DISPLAY` and requires a concrete `KSCREEN_RETURN_MODE`. Reapply only supported settings. Undo any persistent USB policy before switching to a release without the wake tool.
-
-## Field validation
-
-Before promoting a build as stable, record the following outcomes with the distribution, desktop, controller model, firmware, mode and connection type. Report unavailable hardware as unverified.
-
-- On CachyOS Plasma Wayland, Ubuntu GNOME and Fedora, install as a user, sign in again, suspend and resume twice, then upgrade and remove. Check that one event triggers one action, that the user’s settings survive, and that Steam stays running after stopping the listener.
-- With Steam native, Steam Flatpak and Steam absent, check Big Picture requests and journal diagnostics. Compare receiver reconnect with an actual system wake recorded in the journal.
-- Cover USB, a 2.4 GHz receiver, a previously paired Bluetooth device, a first pairing and an absent controller. Record driver, input and wake independently. Check opt-in settings after replug and reboot, then undo them.
-- On Plasma, record the output mode before and after a change. Include a disconnected display, multiple displays, a non-60 Hz mode, and an interrupted restore. Disconnect affected audio equipment before experimenting with HDMI modes.
-- Check the two-second DPMS refresh separately from resolution changes. Confirm every screen comes back, the TV shows a picture, audio resumes normally and each wake sends at most one Big Picture request.
-- Test the wizard with an unused key and an occupied key. Confirm the working keyboard and Xbox + X mappings after signing out and back in. Check that removing the shortcut leaves personal scripts and Steam layouts intact.
-
-## Release boundaries
-
-A user utility can request the Linux drivers already available on a system. New kernel support for unrecognized devices needs protocol evidence and upstream review. Controller firmware and motherboard power behavior remain hardware dependent. External store listings require maintainer accounts and separate submissions. See the [publishing guide](publishing.md).
+</details>
