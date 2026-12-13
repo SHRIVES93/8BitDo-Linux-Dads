@@ -69,6 +69,7 @@ Planned for the couch crew
 - **[HDMI Slap](docs/roadmap.md#hdmi-slap)** to take the TV back from Apple TV with **Xbox + X**.
 - [Nintendo Switch Online controllers](docs/roadmap.md#nintendo-switch-online-controllers) with model-specific shortcuts.
 - [One PC and two rooms](docs/roadmap.md#one-pc-and-two-rooms), an illustrated guide to our basement gaming setup.
+- [A printable Wake-on-LAN button](docs/roadmap.md#a-printable-wake-on-lan-button) to wake the basement PC from the couch.
 
 [See the roadmap and help test your setup](docs/roadmap.md) · [Check current compatibility](docs/controllers/README.md#extended-family)
 

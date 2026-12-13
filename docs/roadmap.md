@@ -61,6 +61,14 @@ You paused for snacks. Apple TV claimed the screen. Your game is still running. 
 
 Include a couch-side checklist for three look-alike problems. Is the [PC still asleep](power/README.md)? Is the TV showing another source? Or is the right input selected with [no picture](display.md)? Show where the [original controller shortcut and Big Picture hook](session-notes.md#what-worked) fit.
 
+## A printable Wake-on-LAN button
+
+**Press Start before you pick up the controller.** The [Home Assistant phone button](wake-on-lan.md) is available today. The next step is a physical remote you can leave on the coffee table.
+
+- **Prototype** a USB-powered ESP32 with a momentary arcade button. Try [ESPHome Wake-on-LAN](https://esphome.io/components/button/wake_on_lan/) to send a magic packet over local Wi-Fi to the PC’s wired Ethernet adapter. Also document how a button can trigger the existing Home Assistant action instead.
+- **Make it printable.** Publish an enclosure and button cap as STL files, editable design files, a parts list, wiring diagram, sample configuration and assembly instructions. Keep network credentials and the actual PC address out of shared files.
+- **Prove it works.** Check Ethernet and firmware wake settings. Test two wakes from suspend, a held button and a press while already awake. Send one packet per press. An indicator should distinguish a packet sent from a confirmed wake. Test startup from shutdown separately on compatible systems.
+
 ## Help test from your couch
 
 **Have another 2.4 GHz controller?** Open **Troubleshoot → New test report**, follow the [two-cycle checklist](hardware-notes.md#field-reports) and [share a reviewed report](https://github.com/SHRIVES93/8BitDo-Linux-Dads/issues/new?template=controller-report.md). Include the model printed on the controller, receiver ID, firmware if known and which trigger you tried. Failed tests help too.
