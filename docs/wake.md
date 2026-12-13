@@ -15,6 +15,8 @@ The PC must receive a hardware wake signal before a desktop action can run. A li
 
 **Xbox + X** runs through Steam Input once Linux is awake. If the PC resumes but the TV stays blank, [refresh the display](display.md) instead of changing wake settings.
 
+**We recommend enabling Wake-on-LAN** as a backup if your PC uses Ethernet. [Set up a Home Assistant wake button](wake-on-lan.md) to wake the PC from your phone even if the receiver cannot.
+
 ## Inspect the connection
 
 Run `8bitdo-linux devices` to find the [USB port](usb.md). The command shows the receiver and its path through hubs to the host. Substitute your own receiver port for `1-8.1` in the commands below.

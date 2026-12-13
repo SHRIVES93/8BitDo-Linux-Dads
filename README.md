@@ -25,6 +25,8 @@ If you play Steam games on a Linux PC connected to your TV, you’ve probably ha
 
 **For controller wake, enable USB wake from sleep in your BIOS/UEFI** if your motherboard offers that setting. The receiver and USB port must also support wake. [Check the firmware and test USB wake](docs/wake.md#check-the-bios-or-uefi-first) before relying on it from the couch.
 
+**We recommend enabling Wake-on-LAN** as a backup if your PC uses Ethernet. [Set up a Home Assistant wake button](docs/wake-on-lan.md) to wake the PC from your phone even if the receiver cannot.
+
 ## How to get back into a game
 
 **First time?** [Install Button Buddy ’95](#download-a-preview), [connect your controller](#set-up-your-controller) and [set up Xbox + X](#set-up-xbox--x). Leave Steam running when you put the PC to sleep.
