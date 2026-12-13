@@ -1,0 +1,63 @@
+<p align="center">
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="8BitDo Linux home"></a>
+</p>
+
+# Wake from suspend over USB
+
+The PC must receive a hardware wake signal before a desktop action can run. A light or vibration confirms that the controller has responded, but the host can still be asleep. Keep an alternative wake method available while setting this up.
+
+## Inspect the connection
+
+Run `8bitdo-linux devices` to find the [USB port](usb.md). The command shows the receiver and its path through hubs to the host. Substitute your own receiver port for `1-8.1` in the commands below.
+
+| State | Meaning |
+| --- | --- |
+| `enabled` | The kernel has enabled wake policy for this device. The receiver still needs to signal a wake event. |
+| `disabled` | Linux exposes a setting that can be changed. |
+| `unsupported` or `unavailable` | The flag is empty or absent. Check pairing, controller mode, firmware, USB port and standby power. |
+| `unreadable` | The kernel value could not be read. Recheck the device and system permissions. |
+
+The helper refuses to enable a receiver with no usable wake flag. Enabling a parent hub alone cannot supply that missing capability. In the [reference setup](hardware-notes.md), enabling a hub helped the Steam puck. The 8BitDo receiver did not wake the machine in the recorded configuration.
+
+## Try a temporary change
+
+```sh
+8bitdo-linux wake 1-8.1
+8bitdo-linux wake 1-8.1 --parents
+```
+
+Both commands only show a plan. Use `--parents` when the path includes a disabled USB hub that should also wake the computer. This option can affect other devices connected to those hubs. Root hubs, host controller and firmware settings are display-only. Check your motherboard's USB wake and standby power options if necessary.
+
+Apply your chosen plan as your regular user. Only `--apply` requests elevated permissions through `sudo`. The system utilities come from GNU coreutils. Persistence also uses `udevadm`.
+
+```sh
+8bitdo-linux wake 1-8.1 --parents --apply
+8bitdo-linux devices
+```
+
+Save work, suspend the PC and try waking it with the controller. Compare the system journal and the power indicator if the display stays black. A working USB wake path and a blank HDMI screen can occur together.
+
+Linux can reset temporary settings after a disconnect, mode change or reboot. The recovery record in `/run/8bitdo-linux-1-8.1.wake` lasts until reboot or undo. Use the original port to undo the temporary plan before enabling persistence.
+
+## Keep the setting across boots
+
+```sh
+8bitdo-linux wake 1-8.1 --undo --apply
+8bitdo-linux wake 1-8.1 --parents --persist
+8bitdo-linux wake 1-8.1 --parents --persist --apply
+```
+
+The preview prints the complete rule file. Installation writes `/etc/udev/rules.d/91-8bitdo-linux-1-8.1.rules`, applies the current settings and reloads udev. On future USB add events, each rule matches one kernel port and one vendor/product ID. A hub rule matches the hub even while the receiver is absent. The rule can match another unit of the same model in that port. Moving the receiver, changing modes or renumbering buses may require a new plan. Rerun `devices` after reboot to confirm the current path.
+
+## Remove a plan
+
+```sh
+8bitdo-linux wake 1-8.1 --undo
+8bitdo-linux wake 1-8.1 --undo --apply
+```
+
+The first command previews the rollback. The second removes the managed record and restores flags that were originally disabled on matching hardware. It skips empty ports and changed IDs. It refuses to remove an edited rule. If the original device is unplugged, its live flag disappears on disconnect. If another configuration tool manages the same path, review the preview before restoring it.
+
+Undo each plan before uninstalling. User-level uninstallers cannot remove system udev rules. If you already uninstalled, run the same command from a source checkout using `./bin/8bitdo-linux`.
+
+See [Linux USB power management](https://docs.kernel.org/driver-api/usb/power-management.html), [udev rule matching](https://www.freedesktop.org/software/systemd/man/latest/udev.html) and [udevadm control](https://www.freedesktop.org/software/systemd/man/latest/udevadm.html).

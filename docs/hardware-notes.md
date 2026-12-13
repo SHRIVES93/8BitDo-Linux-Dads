@@ -21,7 +21,7 @@ These are observations from one CachyOS desktop, not universal controller guaran
 - For the Steam Controller Puck, the receiver's USB `power/wakeup` was enabled, but its parent Terminus hub's wake setting was disabled. Enabling that parent hub allowed the Steam Controller to wake the PC.
 - The 8BitDo receiver was behind a Genesys Logic hub. Its parent hub setting could be enabled, but writing to the receiver's `power/wakeup` was rejected. Moving the receiver directly to the motherboard did not make controller-button wake work in this setup.
 - A software package cannot manufacture missing hardware/firmware remote-wake support. Do not claim generic 8BitDo wake support based on one receiver ID.
-- Sysfs writes such as `echo enabled > /sys/bus/usb/devices/.../power/wakeup` are temporary and paths change with USB topology. A future hardware-specific setup tool should discover devices by VID/PID, verify capabilities, and make persistent udev rules only after explicit opt-in.
+- USB port paths can change and direct sysfs writes are temporary. Use the [wake guide](wake.md) to preview the exact path and create a reversible rule for a supported receiver.
 
 ## HDMI/display observations
 

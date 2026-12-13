@@ -30,6 +30,8 @@ Run `8bitdo-linux devices` to inspect connected USB hardware. The [USB guide](do
 
 Run `8bitdo-linux bluetooth scan` to find a controller. Follow the [connection guide](docs/controllers.md) for the Rare edition and Pro 3, pairing, reconnecting and optional trust.
 
+Use `8bitdo-linux wake PORT --parents` to preview the wake path. Replace `PORT` with a port printed by `devices`. See the [wake guide](docs/wake.md) for optional administrator changes and how to undo any saved rules before uninstalling.
+
 ## Configure
 
 ```sh
