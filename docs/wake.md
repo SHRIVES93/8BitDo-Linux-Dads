@@ -6,6 +6,17 @@
 
 The PC must receive a hardware wake signal before a desktop action can run. A light or vibration confirms that the controller has responded, but the host can still be asleep. Keep an alternative wake method available while setting this up.
 
+## Check the BIOS or UEFI first
+
+1. Restart the PC and enter firmware setup using the key shown at startup (often **Delete** or **F2**). Note the original settings before changing anything.
+2. Under **Power Management**, **ACPI** or **Wake Up Event Setup**, enable **Wake from USB**, **Resume by USB Device** or the equivalent for sleep. Some boards handle this automatically. Check your motherboard manual for the supported sleep states and ports.
+3. Use a USB port that keeps standby power during sleep. Try a rear motherboard port directly while testing. If the manual says **ErP** or **Deep Sleep** cuts power in the state you need, disable that option only if necessary. Standby power consumption may increase.
+4. Save and restart. Follow the Linux checks below, then test from suspend. A powered receiver can still lack wake support. If a USB keyboard wakes the PC on the same port but the controller does not, check the receiver's wake capability before changing more settings.
+
+**Xbox + X** runs through Steam Input once Linux is awake. If the PC resumes but the TV stays blank, [refresh the display](display.md) instead of changing wake settings.
+
+**We recommend enabling Wake-on-LAN** as a backup if your PC uses Ethernet. [Set up a Home Assistant wake button](wake-on-lan.md) to wake the PC from your phone even if the receiver cannot.
+
 ## Inspect the connection
 
 Run `8bitdo-linux devices` to find the [USB port](usb.md). The command shows the receiver and its path through hubs to the host. Substitute your own receiver port for `1-8.1` in the commands below.
