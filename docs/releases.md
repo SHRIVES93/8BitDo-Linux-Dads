@@ -30,6 +30,7 @@ Each version is a separately installable Git tag. Use the previous tag to go bac
 | 0.19.0 | Controller reconnect refresh | Optionally refresh the TV when a selected physical 8BitDo gamepad reconnects, with a login service and explicit desktop controls. |
 | 0.20.0 | [Quick setup](quick-setup.md) | Preview and verify a one-click USB reconnect setup on Plasma Wayland. Keep manual and Bluetooth choices in Advanced. |
 | 0.21.0 | [Xbox button TV refresh](reconnect.md) | Connect, tap Xbox once and verify a single TV refresh. Preserve the automatic trigger as an alternative. |
+| 0.22.0 | Back to Gaming | Lead with automatic setup and organize the guides by task. |
 
 ## Path to 1.0
 

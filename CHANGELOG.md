@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## 0.22.0 — Back to Gaming
+
+Start with the controller, then find installation, power, customization and troubleshooting guides by task.
+
 ## 0.21.0 — Xbox button TV refresh
 
 Connect to the dongle, then tap Xbox by itself to refresh the TV once. Quick setup checks button support and can replace the old automatic watcher. Select **USB & receiver → Refresh on reconnect** to keep the automatic behavior. Steam bindings and USB wake settings stay unchanged.

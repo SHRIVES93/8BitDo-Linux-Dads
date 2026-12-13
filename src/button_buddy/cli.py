@@ -21,7 +21,7 @@ def command_name():
 
 
 def parser():
-    app = argparse.ArgumentParser(prog=command_name(), description=f"{APP_NAME} — controller setup and desktop recovery for Linux")
+    app = argparse.ArgumentParser(prog=command_name(), description=f"{APP_NAME} — 8BitDo controller setup for couch gaming on Linux")
     app.add_argument("--version", action="version", version="%(prog)s " + VERSION)
     commands = app.add_subparsers(dest="command", required=True)
     settings = commands.add_parser("config", help="show settings or update KEY=value pairs")
