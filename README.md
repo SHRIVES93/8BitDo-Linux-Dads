@@ -1,12 +1,16 @@
-# Resume Display Helper
+# 8BitDo Linux
 
-Run selected desktop actions after Linux resumes from suspend. The initial target is a living-room Linux PC that should return to Steam Big Picture after wake, with an optional KDE display-mode refresh for setups whose TV does not reacquire the HDMI picture.
+![Pixel-art penguin holding a retro game controller, with Linux-terminal green and cyan accents](assets/8bitdo-linux-banner.png)
+
+A community project for making 8BitDo controllers easier to use on Linux. The current helper handles selected desktop actions after system resume: it can reopen Steam Big Picture and optionally refresh a KDE display mode. The broader project goal is to collect tested setup guidance and build practical Linux tooling for 8BitDo controllers.
+
+This is an unofficial community project and is not affiliated with 8BitDo, Valve, or the Linux Foundation. The banner is original artwork with a pixel-heart motif inspired by 8BitDo controller styling; it is not an official 8BitDo logo.
 
 The user service listens for systemd-logind's `PrepareForSleep` signal on the system D-Bus. It runs as the logged-in user; installation does not require root.
 
 ## Current status
 
-This is an early community-project scaffold based on one working setup: CachyOS, KDE Plasma Wayland, systemd, Steam, an RTX 4090, and a 4K HDMI display. It is not yet a universal display-fix utility. The service behavior and installer need validation across distributions and desktop sessions before a public release.
+This is an early community project based on one working setup: CachyOS, KDE Plasma Wayland, systemd, Steam, an RTX 4090, and a 4K HDMI display. The service behavior and installer need validation across distributions and desktop sessions.
 
 ## What it does
 
@@ -79,16 +83,21 @@ systemctl --user restart resume-display.service
 
 ## Scope and safety
 
-The service does not need root privileges. It only reacts after logind reports that the machine has resumed. It cannot make the PC wake from a controller if firmware, the USB host controller, hub, receiver, or controller does not support remote wake.
+The current service does not need root privileges. It only reacts after logind reports that the machine has resumed. It cannot add controller drivers, configure every controller mode, or make a PC wake from a controller if firmware, the USB host controller, hub, receiver, or controller does not support remote wake.
 
 The KDE resolution cycle is off by default. Enabling it can cause HDMI audio equipment to make loud noises even while the desktop audio sink is muted. It also changes the display mode temporarily, which may affect HDR, VRR, color settings, and multi-display layouts. Enable it only after testing your setup and provide your own output and mode values.
 
-This project is an early source-repository scaffold, not yet a validated cross-distro release. The current installer expects a systemd user session and `dbus-monitor`; the optional display action requires KDE's `kscreen-doctor`. See [publishing plan](docs/publishing.md) for the path to package repositories and app stores.
+The current installer expects a systemd user session and `dbus-monitor`; the optional display action requires KDE's `kscreen-doctor`. See [hardware notes](docs/hardware-notes.md) for the controller wake observations and [publishing plan](docs/publishing.md) for packaging status.
 
 ## Support
 
 If this project is useful to you, voluntary donations are welcome through [Venmo](https://account.venmo.com/u/shrives93) or [PayPal](https://paypal.me/SHRIVES93). Donations are optional and do not affect your rights under the MIT License.
 
-## Project status and publishing
+## Roadmap
 
-The package name, license, maintainer contact, supported distribution matrix, and public repository URL are not finalized. See [publishing plan](docs/publishing.md) before creating marketplace submissions.
+- Document working wired and Bluetooth setup paths by controller and receiver model.
+- Keep hardware-specific wake limitations separate from general controller compatibility guidance.
+- Validate the resume helper across Linux distributions and desktop sessions before packaging it broadly.
+- Add distro packages after the install and service behavior stabilize.
+
+The current code is a resume helper, not a complete controller driver or configuration tool. Reports and tested hardware details are welcome; see [contributing](CONTRIBUTING.md). The project uses the [MIT License](LICENSE).
