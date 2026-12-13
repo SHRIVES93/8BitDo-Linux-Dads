@@ -14,7 +14,7 @@ Before proposing a default display-mode cycle, document its effect on HDMI audio
 
 ## Send changes through a pull request
 
-Use a topic branch and open a pull request against `main`, including for maintainer changes. The [main branch rules](https://github.com/SHRIVES93/8BitDo-Linux-Dads/rules/29402164) require the commit context check, Linux source and native builds, the checksum bundle and both portable builds. Use a merge commit so the reviewed commits and their notes keep their IDs.
+Use a topic branch and open a pull request against `main`, including for maintainer changes. The [main branch rules](https://github.com/SHRIVES93/button-buddy-95/rules/29402164) require the commit context check, Linux source and native builds, the checksum bundle and both portable builds. Use a merge commit so the reviewed commits and their notes keep their IDs.
 
 ## Include an infographic with new features and releases
 

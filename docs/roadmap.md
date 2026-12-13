@@ -81,6 +81,6 @@ Include a couch-side checklist for three look-alike problems. Is the [PC still a
 
 ## Help test from your couch
 
-**Have another 2.4 GHz controller?** Open **Troubleshoot → New test report**, follow the [two-cycle checklist](hardware-notes.md#field-reports) and [share a reviewed report](https://github.com/SHRIVES93/8BitDo-Linux-Dads/issues/new?template=controller-report.md). Include the model printed on the controller, receiver ID, firmware if known and which trigger you tried. Failed tests help too.
+**Have another 2.4 GHz controller?** Open **Troubleshoot → New test report**, follow the [two-cycle checklist](hardware-notes.md#field-reports) and [share a reviewed report](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md). Include the model printed on the controller, receiver ID, firmware if known and which trigger you tried. Failed tests help too.
 
-**Want to test CEC?** [Describe your TV setup](https://github.com/SHRIVES93/8BitDo-Linux-Dads/issues/new) with the TV model, any CEC adapter, the HDMI connection path and whether you want power, input switching or both. Omit serial numbers, personal details and raw logs.
+**Want to test CEC?** [Describe your TV setup](https://github.com/SHRIVES93/button-buddy-95/issues/new) with the TV model, any CEC adapter, the HDMI connection path and whether you want power, input switching or both. Omit serial numbers, personal details and raw logs.

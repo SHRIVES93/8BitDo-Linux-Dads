@@ -40,7 +40,7 @@ def guide(app):
     panel.append(title)
     panel.append(Gtk.Label(label="8BitDo Linux Dads  •  Setup companion"))
     panel.append(Gtk.LinkButton.new_with_label(
-        "https://github.com/SHRIVES93/8BitDo-Linux-Dads/releases", "Get the Linux host helper"))
+        "https://github.com/SHRIVES93/button-buddy-95/releases", "Get the Linux host helper"))
     panel.append(Gtk.Label(label="Check off each step as you go. This guide only copies commands. "
                            "Run them in your desktop terminal.", wrap=True, xalign=0))
     progress = Gtk.ProgressBar(show_text=True)

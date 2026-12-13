@@ -6,6 +6,6 @@
   "publish": {
     "tags": ["controllers", "utilities"],
     "description": "Check your controller, refresh the TV, and adjust Button Buddy settings from Big Picture. Requires the Button Buddy desktop application.",
-    "image": "https://raw.githubusercontent.com/SHRIVES93/8BitDo-Linux-Dads/main/assets/8bitdo-linux-social.png"
+    "image": "https://raw.githubusercontent.com/SHRIVES93/button-buddy-95/main/assets/8bitdo-linux-social.png"
   }
 }

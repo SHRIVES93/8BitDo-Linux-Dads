@@ -263,7 +263,7 @@ class ReleaseInfographicTests(unittest.TestCase):
         self.release()
         self.write("assets/releases/v0.30.0/release.md",
                    "# Help from the couch\n\nPress [F1] to open the current guide. "
-                   "[Release link](https://github.com/SHRIVES93/8BitDo-Linux-Dads/releases/tag/v0.30.0) "
+                   "[Release link](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.0) "
                    "and [Version](https://example.invalid/guide) provide more details. "
                    "[Describe the next step](https://example.invalid/steps) and "
                    "[Exact release tag](https://example.invalid/tag) remain normal links.\n")
