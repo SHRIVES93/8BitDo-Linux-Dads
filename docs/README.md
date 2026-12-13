@@ -4,6 +4,7 @@
 - [Getting Started](getting-started/README.md)
 - [Controllers](controllers/README.md)
 - [Customization](customization/README.md)
+- [Decky plugin for Big Picture](decky.md)
 - [Power](power/README.md)
 - [Troubleshooting](troubleshooting/README.md)
 - [Project roadmap](roadmap.md)

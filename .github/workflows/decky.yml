@@ -1,0 +1,35 @@
+name: Decky plugin
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decky:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: plugins/decky/package-lock.json
+      - name: Check archive integrity and packaging boundaries
+        run: python3 -B -m unittest discover -s packaging/decky -p 'test_*.py' -v
+      - name: Test, typecheck and package the controller interface
+        run: bash packaging/decky/build.sh
+      - name: Verify the distributable and its checksum
+        run: |
+          for archive in dist/button-buddy-decky-*.zip; do
+            python3 -B packaging/decky/package.py --verify "$archive"
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: decky-plugin
+          path: dist/button-buddy-decky-*.zip*
+          if-no-files-found: error
