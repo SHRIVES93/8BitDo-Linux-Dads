@@ -26,10 +26,13 @@ Each version is a separately installable Git tag. Use the previous tag to go bac
 | 0.15.0 | Compatibility checks | Check desktop support, receiver input and duplicate Steam hooks in Setup or with button-buddy doctor. |
 | 0.16.0 | Portable setup | Offer an x86-64 AppImage installer and a separate Wayland Flatpak checklist for use with the host utility. |
 | 0.17.0 | Home upgrade recovery | Stage home updates, back up settings and recover the previous installation if activation fails. |
+| 0.18.0 | Hardware field reports | Create and validate private two-cycle reports that distinguish receiver connection, PC wake, TV recovery and audio. |
+| 0.19.0 | Controller reconnect refresh | Optionally refresh the TV when a selected physical 8BitDo gamepad reconnects, with a login service and explicit desktop controls. |
+| 0.20.0 | [Quick setup](quick-setup.md) | Preview and verify a one-click USB reconnect setup on Plasma Wayland. Keep manual and Bluetooth choices in Advanced. |
 
 ## Path to 1.0
 
-Use **0.18.0** as the feature freeze for physical testing. Keep fixes and their regression tests separate. Run the [field checklist](hardware-notes.md#field-reports) using the packaged build, then record each result with the exact hardware and software versions. The original scripts provide useful context but do not establish results for this build.
+Repeat physical testing with **0.20.0**, including the new Quick setup and the Advanced walkthrough. Keep fixes and their regression tests separate. Run the [field checklist](hardware-notes.md#field-reports) using the packaged build, then record each result with the exact hardware and software versions. The original scripts provide useful context but do not establish results for this build.
 
 | Milestone | Evidence needed | Current status |
 | --- | --- | --- |
@@ -37,8 +40,6 @@ Use **0.18.0** as the feature freeze for physical testing. Keep fixes and their 
 | 1.0.0 | Repeat the field validation below on the candidate. Document tested desktop and hardware combinations, known limits, unverified combinations, reported regressions and their resolutions. Verify the published files against the tested commit. | Awaiting a tested candidate |
 
 A confirmed failure to wake from a particular receiver is a useful result. Keep that configuration marked unsupported for hardware wake, document [Wake-on-LAN](wake-on-lan.md) as a fallback and evaluate TV recovery after the PC resumes. Never infer wake support from a vibration or receiver light.
-| 0.18.0 | Hardware field reports | Create and validate private two-cycle reports that distinguish receiver connection, PC wake, TV recovery and audio. |
-| 0.19.0 | Controller reconnect refresh | Optionally refresh the TV when a selected physical 8BitDo gamepad reconnects, with a login service and explicit desktop controls. |
 
 ## Rolling back
 
