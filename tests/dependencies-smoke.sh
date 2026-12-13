@@ -26,6 +26,11 @@ cat >"$HOME/.local/bin/systemctl" <<'STUB'
 echo "$*" >> "$HOME/systemctl.log"
 STUB
 chmod +x "$HOME/.local/bin/systemctl"
+if ./install.sh --check --minimal --features gui; then
+    echo "Incompatible selections unexpectedly succeeded." >&2
+    exit 1
+fi
+test ! -e "$HOME/systemctl.log"
 ./install.sh --check
 test ! -e "$HOME/.local/bin/8bitdo-linux"
 ./install.sh
