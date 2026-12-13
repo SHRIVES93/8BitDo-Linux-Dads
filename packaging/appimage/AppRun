@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Keep the installed service and Plasma shortcuts independent of the image mount.
+set -euo pipefail
+if [[ -L $0 ]]; then exec "$(readlink -f "$0")" "$@"; fi
+root=$(cd -- "$(dirname -- "$0")" && pwd)
+payload="$root/payload"
+home_cmd="$HOME/.local/bin/8bitdo-linux"
+case ${1:-} in
+    --install) shift; exec "$payload/install.sh" "$@" ;;
+    --uninstall) shift; exec "$payload/uninstall.sh" "$@" ;;
+    --version|-h|--help|devices|status|doctor|deps)
+        exec "$payload/bin/8bitdo-linux" "$@" ;;
+esac
+if [[ -x $home_cmd && $home_cmd -ef "$HOME/.local/lib/8bitdo-linux/bin/8bitdo-linux" ]]; then
+    exec "$home_cmd" "${@:-gui}"
+fi
+if [[ -x /usr/bin/8bitdo-linux ]]; then
+    exec /usr/bin/8bitdo-linux "${@:-gui}"
+fi
+echo 'Button Buddy ’95 needs a home install for the app, TV shortcut and resume service.'
+echo 'Run this AppImage with --install to review missing packages and install for your account.'
+if (( $# )) || [[ ! -t 0 ]]; then exit 1; fi
+read -r -p 'Install and enable the user service now? [y/N] ' answer
+case $answer in
+    y|Y|yes) "$payload/install.sh"; exec "$home_cmd" gui ;;
+    *) exit 0 ;;
+esac

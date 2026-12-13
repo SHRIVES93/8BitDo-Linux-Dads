@@ -1,0 +1,27 @@
+name: Portable packages
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  appimage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Package home setup and verify extracted commands
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y desktop-file-utils squashfs-tools
+          bash packaging/appimage/build.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: setup-appimage
+          path: dist/*AppImage*
+          if-no-files-found: error
