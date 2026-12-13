@@ -73,9 +73,9 @@ Choose the newest [GitHub prerelease](https://github.com/SHRIVES93/8BitDo-Linux-
 
 | System | Install a downloaded package |
 | --- | --- |
-| CachyOS or Arch | `sudo pacman -U ./8bitdo-linux-0.20.0-1-any.pkg.tar.zst` |
-| Debian or Ubuntu | `sudo apt install ./8bitdo-linux_0.20.0-1_all.deb` |
-| Fedora | `sudo dnf install ./8bitdo-linux-0.20.0-1*.noarch.rpm` |
+| CachyOS or Arch | `sudo pacman -U ./8bitdo-linux-0.21.0-1-any.pkg.tar.zst` |
+| Debian or Ubuntu | `sudo apt install ./8bitdo-linux_0.21.0-1_all.deb` |
+| Fedora | `sudo dnf install ./8bitdo-linux-0.21.0-1*.noarch.rpm` |
 
 Prefer a single file? The [Setup AppImage](docs/appimage.md) installs the host tools on x86-64 Linux. The [Flatpak guide](docs/flatpak.md) is an optional Wayland checklist that works alongside the host application.
 
@@ -90,7 +90,7 @@ For automatic actions, open **Button Buddy ’95 → Service → Enable at login
 Run these commands as your regular user in a Linux desktop session with Bash, Git and a running systemd user manager. On CachyOS/Arch, Debian/Ubuntu and Fedora, the installer checks for missing tools up front and asks your package manager to download them together. Review the package list and authenticate when requested.
 
 ```sh
-git clone --branch v0.20.0 https://github.com/SHRIVES93/8BitDo-Linux-Dads.git
+git clone --branch v0.21.0 https://github.com/SHRIVES93/8BitDo-Linux-Dads.git
 cd 8BitDo-Linux-Dads
 ./install.sh
 ~/.local/bin/button-buddy status
