@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "template": "button-buddy-release-v1",
+  "version": "X.Y.Z",
+  "new_features": ["feature-slug"],
+  "cards": [
+    {
+      "kind": "release",
+      "image": "release.png",
+      "copy": "release.md",
+      "alt": "[Describe the release overview and useful visual information.]"
+    },
+    {
+      "kind": "feature",
+      "feature": "feature-slug",
+      "image": "feature-slug.png",
+      "copy": "feature-slug.md",
+      "alt": "[Describe this feature, its illustrated action and result.]"
+    }
+  ]
+}
