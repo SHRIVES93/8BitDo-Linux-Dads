@@ -37,6 +37,7 @@ Use **0.18.0** as the feature freeze for physical testing. Keep fixes and their 
 | 1.0.0 | Repeat the field validation below on the candidate. Document tested desktop and hardware combinations, known limits, unverified combinations, reported regressions and their resolutions. Verify the published files against the tested commit. | Awaiting a tested candidate |
 
 A confirmed failure to wake from a particular receiver is a useful result. Keep that configuration marked unsupported for hardware wake, document [Wake-on-LAN](wake-on-lan.md) as a fallback and evaluate TV recovery after the PC resumes. Never infer wake support from a vibration or receiver light.
+| 0.18.0 | Hardware field reports | Create and validate private two-cycle reports that distinguish receiver connection, PC wake, TV recovery and audio. |
 
 ## Rolling back
 
