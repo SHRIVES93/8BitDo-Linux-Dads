@@ -1,5 +1,6 @@
 """Command-line interface for Button Buddy ’95."""
 import argparse
+from pathlib import Path
 import subprocess
 import sys
 
@@ -15,8 +16,12 @@ def desktop(args):
     return launch(args)
 
 
+def command_name():
+    return "button-buddy" if Path(sys.argv[0]).name == "button-buddy" else "8bitdo-linux"
+
+
 def parser():
-    app = argparse.ArgumentParser(prog="8bitdo-linux", description=f"{APP_NAME} — controller setup and desktop recovery for Linux")
+    app = argparse.ArgumentParser(prog=command_name(), description=f"{APP_NAME} — controller setup and desktop recovery for Linux")
     app.add_argument("--version", action="version", version="%(prog)s " + VERSION)
     commands = app.add_subparsers(dest="command", required=True)
     settings = commands.add_parser("config", help="show settings or update KEY=value pairs")
@@ -43,7 +48,7 @@ def main():
     try:
         return args.handler(args) or 0
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
-        print(f"8bitdo-linux: {exc}", file=sys.stderr)
+        print(f"{command_name()}: {exc}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
         return 130

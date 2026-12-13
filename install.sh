@@ -67,6 +67,11 @@ if [[ -e "$cmd" || -L "$cmd" ]] && [[ $(readlink "$cmd" || true) != "$app/bin/8b
   echo "A different program already exists at $cmd." >&2
   exit 1
 fi
+alias_path="$base/bin/button-buddy"
+if [[ -e $alias_path || -L $alias_path ]] && [[ $(readlink "$alias_path" || true) != 8bitdo-linux ]]; then
+  echo "A different program already exists at $alias_path." >&2
+  exit 1
+fi
 mkdir -p "$base/bin" "$app/bin" "$app/config" "$conf/systemd/user" "$conf/resume-display"
 install -m 755 bin/8bitdo-linux bin/dependencies "$app/bin/"
 bash packaging/install-python.sh "$app"
@@ -78,6 +83,7 @@ if [[ ! -e "$settings" ]]; then
   install -m 600 config/resume-display.conf.example "$settings"
 fi
 ln -sfn "$app/bin/8bitdo-linux" "$cmd"
+ln -sfn 8bitdo-linux "$alias_path"
 sed 's|@BIN@|%h/.local/bin/8bitdo-linux|' systemd/user/resume-display.service.in > "$unit"
 "$cmd" enable
 desktop="${XDG_DATA_HOME:-$base/share}/applications/8bitdo-linux.desktop"

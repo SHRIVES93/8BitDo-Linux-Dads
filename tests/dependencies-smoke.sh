@@ -34,6 +34,7 @@ test ! -e "$HOME/systemctl.log"
 ./install.sh --check
 test ! -e "$HOME/.local/bin/8bitdo-linux"
 ./install.sh
+button-buddy --version | grep -F "button-buddy "
 8bitdo-linux deps --check
 test -f "$HOME/.local/share/applications/8bitdo-linux.desktop"
 test -f "$HOME/.config/systemd/user/resume-display.service"

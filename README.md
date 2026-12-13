@@ -50,7 +50,7 @@ In our [USB wake tests](docs/hardware-notes.md#usb-wake-observations), the Steam
 
 ## Download a preview
 
-Upgrading from 8BitDo Linux? Look for **Button Buddy ’95** in the applications menu. The package and command are still `8bitdo-linux`. Existing settings and TV shortcuts keep working.
+Upgrading from 8BitDo Linux? Look for **Button Buddy ’95** in the applications menu. Use `button-buddy` for new commands. The `8bitdo-linux` package and original command still work. Existing settings and TV shortcuts keep working.
 
 Choose the newest [GitHub prerelease](https://github.com/SHRIVES93/8BitDo-Linux-Dads/releases) or use the home installer below. Use one installation method per machine. For a package, download the matching file and use its actual path in place of the example.
 
@@ -74,7 +74,7 @@ Run these commands as your regular user in a Linux desktop session with Bash, Gi
 git clone --branch v0.12.0 https://github.com/SHRIVES93/8BitDo-Linux-Dads.git
 cd 8BitDo-Linux-Dads
 ./install.sh
-~/.local/bin/8bitdo-linux status
+~/.local/bin/button-buddy status
 ```
 
 Use `./install.sh --check` for a preview or `./install.sh --yes` to accept the package transaction automatically. Add `--with-steam` only if you want the installer to fetch Steam from Flathub when neither a native nor a Flatpak client is available. See [installation options and offline setup](docs/dependencies.md).

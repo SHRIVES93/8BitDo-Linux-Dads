@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from xml.etree import ElementTree
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +27,15 @@ class PackageLayoutTests(unittest.TestCase):
             def run(*args):
                 return subprocess.check_output([exe, *args], env=env, cwd=tmp, text=True)
             self.assertIn((ROOT / "VERSION").read_text().strip(), run("--version"))
+            alias = usr / "bin/button-buddy"
+            self.assertTrue(alias.samefile(exe))
+            def alias_run(*args):
+                return subprocess.check_output([str(alias), *args], env=env, cwd=tmp, text=True)
+            self.assertEqual(alias_run("--version"), run("--version").replace("8bitdo-linux", "button-buddy"))
+            self.assertEqual(alias_run("config"), run("config"))
+            meta = ElementTree.parse(usr / "share/metainfo/io.github.SHRIVES93.ButtonBuddy.metainfo.xml")
+            self.assertEqual(meta.findtext("id"), "io.github.SHRIVES93.ButtonBuddy")
+            self.assertTrue((usr / "share/applications" / meta.findtext("launchable")).is_file())
             self.assertIn("OPEN_STEAM_BIG_PICTURE", run("config"))
             self.assertIn("Preview only", run("display", "refresh"))
             self.assertTrue(os.access(app / "bin/dependencies", os.X_OK))
