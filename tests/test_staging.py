@@ -23,6 +23,13 @@ class PackageLayoutTests(unittest.TestCase):
             self.assertEqual(modules, {p.relative_to(app) for p in (app / "src").rglob("*.py")})
             for name in modules:
                 self.assertEqual((ROOT / name).read_bytes(), (app / name).read_bytes())
+            for source in (ROOT / "docs").rglob("*.md"):
+                relative = source.relative_to(ROOT)
+                if relative.parts[1] in ("commits", "history"):
+                    continue
+                installed = usr / "share/doc/8bitdo-linux" / relative
+                self.assertTrue(installed.is_file(), f"Missing installed documentation: {relative}")
+                self.assertEqual(source.read_bytes(), installed.read_bytes())
             exe = str(usr / "bin/8bitdo-linux")
             def run(*args):
                 return subprocess.check_output([exe, *args], env=env, cwd=tmp, text=True)
