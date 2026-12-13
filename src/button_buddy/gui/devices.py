@@ -1,5 +1,6 @@
 """USB and Bluetooth pages for the shared desktop window."""
 import shlex
+import subprocess
 import tkinter as tk
 from tkinter import messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
@@ -39,6 +40,7 @@ class DevicePages:
                lambda: command("reconnect", "status"), self.report_text))
         button(controls, "Turn off controller refresh", self.disable_reconnect)
         self.usb_data = {}
+        self.usb_problems = []
         self.controller_unit = {"state": "unknown", "id": None, "trigger": None}
         self.report_text("Looking for controllers…")
 
@@ -94,18 +96,25 @@ class DevicePages:
 
     def scan_usb(self, notice=None):
         def read():
-            devices = command("devices", "--json", as_json=True)
+            problems = []
+            try:
+                devices = command("devices", "--json", as_json=True)
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+                devices = None
+                problems.append(f"USB device refresh: {exc}")
             try:
                 unit = reconnect.inspect_unit()
-            except (OSError, ValueError):
+            except (OSError, ValueError) as exc:
                 unit = {"state": "unknown", "id": None, "trigger": None}
-            return devices, unit
+                problems.append(f"Controller refresh status: {exc}")
+            return devices, unit, problems
 
         def update(result):
-            devices, self.controller_unit = result
+            devices, self.controller_unit, problems = result
+            self.usb_problems = problems
             previous = self.usb.selection()
             self.usb.delete(*self.usb.get_children())
-            self.usb_data = {d["port"]: d for d in devices}
+            self.usb_data = {d["port"]: d for d in devices or ()}
             for port, d in self.usb_data.items():
                 self.usb.insert("", "end", iid=port, values=(port, d["name"] or "USB device", d["id"],
                                 ", ".join(d["drivers"]) or "Unbound", d["wakeup"]))
@@ -117,8 +126,22 @@ class DevicePages:
                 self.trigger_apply.state(["disabled"])
                 self.report_text("No matching USB devices found. Check the cable and controller mode, "
                                  "or open Bluetooth for wireless pairing.")
-            self.notice(notice or f"USB devices found: {len(devices)}")
-        self.run("Reading USB devices", read, update)
+            if problems:
+                unit = self.controller_unit
+                if unit["state"] == "pristine":
+                    trigger = next((label for label, value in TRIGGERS.items() if value == unit["trigger"]),
+                                   "older reconnect trigger")
+                    observed = "Saved TV trigger: " + trigger + "."
+                elif unit["state"] == "missing":
+                    observed = "No saved controller refresh trigger."
+                else:
+                    observed = "Saved controller refresh state needs review. Check status before applying changes."
+                self.report_text("\n\n".join((notice or "Device refresh incomplete.", *problems, observed,
+                                             "Choose Refresh devices to try again.")))
+                self.notice((notice + " " if notice else "") + "Some details could not be refreshed. Check again.")
+            else:
+                self.notice(notice or f"USB devices found: {len(devices)}")
+        self.run(notice + " Refreshing details" if notice else "Reading USB devices", read, update)
 
     def selected(self, tree):
         if tree.selection():
@@ -127,7 +150,10 @@ class DevicePages:
         return None
 
     def show_usb(self, _event):
-        port = self.selected(self.usb)
+        selection = self.usb.selection()
+        if not selection:
+            return
+        port = selection[0]
         if port not in self.usb_data:
             return
         item = self.usb_data[port]
@@ -148,6 +174,8 @@ class DevicePages:
             lines.append(f"{hub['kind'].title()} {hub['port']}   {hub['wakeup']}")
         if item["xpad_candidate"]:
             lines.append("Preview driver setup in a terminal: " + shlex.join([str(TOOL), "driver", port]))
+        if self.usb_problems:
+            lines.extend(("", *self.usb_problems, "Choose Refresh devices to try again."))
         self.report_text("\n".join(lines))
 
     def preview(self):
