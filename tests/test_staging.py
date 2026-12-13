@@ -41,6 +41,8 @@ class PackageLayoutTests(unittest.TestCase):
             meta = ElementTree.parse(usr / "share/metainfo/io.github.SHRIVES93.ButtonBuddy.metainfo.xml")
             self.assertEqual(meta.findtext("id"), "io.github.SHRIVES93.ButtonBuddy")
             self.assertTrue((usr / "share/applications" / meta.findtext("launchable")).is_file())
+            self.assertIn("Preview only", alias_run("reconnect", "enable", "--id", "2dc8:2031"))
+            self.assertFalse((Path(tmp) / "systemd/user/button-buddy-reconnect.service").exists())
             self.assertIn("OPEN_STEAM_BIG_PICTURE", run("config"))
             self.assertIn("Preview only", run("display", "refresh"))
             self.assertTrue(os.access(app / "bin/dependencies", os.X_OK))

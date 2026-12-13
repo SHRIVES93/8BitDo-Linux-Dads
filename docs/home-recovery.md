@@ -19,4 +19,4 @@ A forced shutdown or power loss during a file swap can interrupt recovery. Keep 
 
 ## Remove the home installation
 
-Run `./uninstall.sh` from the release checkout. If Plasma refuses to remove the managed TV shortcut, check it in your desktop session and try again. Personal scripts, Steam Input bindings, settings, backups and downloaded packages stay in place. [Undo saved USB wake rules](wake.md) separately before removing the helper.
+Disable [reconnect refresh](reconnect.md#stop-and-remove-it) if enabled. Run `./uninstall.sh` from the release checkout. If Plasma refuses to remove the managed TV shortcut, check it in your desktop session and try again. Personal scripts, Steam Input bindings, settings, backups and downloaded packages stay in place. [Undo saved USB wake rules](wake.md) separately before removing the helper.

@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## 0.19.0 — Controller reconnect refresh
+
+Optionally refresh the TV when a selected physical 8BitDo gamepad reconnects, with a login service and explicit desktop controls.
+
 ## 0.18.0 — Hardware field reports
 
 Create and validate private two-cycle reports that distinguish receiver connection, PC wake, TV recovery and audio.
