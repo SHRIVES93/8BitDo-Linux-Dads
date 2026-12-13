@@ -6,7 +6,7 @@ import re
 import shutil
 import subprocess
 
-from . import APP_NAME, VERSION, config, decky, dependencies, reconnect, session, usb
+from . import APP_NAME, VERSION, config, decky, dependencies, reconnect, session, systemd, usb
 
 OS_RELEASE = Path("/etc/os-release")
 
@@ -46,11 +46,10 @@ def _query(*args):
     return result.stdout.strip() if result.returncode == 0 else ""
 
 
-def _unit(name, user=False):
-    flags = ("--user",) if user else ()
-    result = _query("systemctl", *flags, "--no-pager", "show", name,
-                    "--property=LoadState,ActiveState,UnitFileState")
-    fields = dict(line.split("=", 1) for line in (result or "").splitlines() if "=" in line)
+def _unit(name, user=False, *, fields=None):
+    if fields is None:
+        fields = systemd.unit_state(name, user=user,
+                                    properties=("LoadState", "ActiveState", "UnitFileState")) or {}
     if fields.get("LoadState") == "not-found":
         return "missing"
     state = fields.get("ActiveState")
@@ -68,8 +67,9 @@ def _devices():
              "wake": d["wakeup"]} for d in devices]
 
 
-def report(*, include_decky=True):
-    """Use only bounded values in public fields, including failure cases."""
+def report(*, include_decky=True, user_units=None):
+    """Use bounded public values and reuse any user-unit facts already collected."""
+    user_units = user_units or {}
     desktop = _desktop()
     kind = os.getenv("XDG_SESSION_TYPE", "").lower()
     if kind not in ("x11", "wayland", "tty"):
@@ -99,11 +99,11 @@ def report(*, include_decky=True):
     elif not data["bluez"].startswith("active"):
         tips.append("For Bluetooth, check the BlueZ service and enable Bluetooth in desktop settings.")
 
-    data["watcher"] = _unit(reconnect.UNIT, user=True)
+    data["watcher"] = _unit(reconnect.UNIT, user=True, fields=user_units.get(reconnect.UNIT))
     if data["watcher"] != "active" and any(pad["gamepad"] and pad["id"].startswith("2dc8:")
                                           for pad in data["usb"] or ()):
         tips.append("Controller TV refresh is inactive. Review setup on Home if you want it enabled.")
-    data["listener"] = _unit(session.UNIT, user=True)
+    data["listener"] = _unit(session.UNIT, user=True, fields=user_units.get(session.UNIT))
     if data["listener"] == "unknown":
         tips.append("Check the systemd user manager from your signed-in desktop session.")
     elif data["listener"] != "active":

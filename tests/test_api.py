@@ -50,7 +50,7 @@ class ApiTests(unittest.TestCase):
             session.UNIT: {"ActiveState": "active", "UnitFileState": "enabled"},
             reconnect.UNIT: {"ActiveState": "inactive", "UnitFileState": "disabled"},
         }
-        mock(session, "unit_state", side_effect=lambda name: self.units[name].copy())
+        self.unit = mock(session, "unit_state", side_effect=lambda name: self.units[name].copy())
         self.refresh = mock(api.display, "dpms_refresh")
         self.run = mock(api.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "", ""))
 
@@ -88,7 +88,8 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(state["receiver"], {"id": None, "trigger": None})
         self.assertEqual(state["startup"], {"enabled": False, "saved": False, "error": None})
         self.assertEqual(diagnostic, "")
-        self.report.assert_called_once_with(include_decky=False)
+        self.report.assert_called_once_with(include_decky=False, user_units=self.units)
+        self.assertEqual(self.unit.call_count, 2)
         self.assert_no_actions()
         self.assertFalse(config.CONFIG.parent.exists())
 

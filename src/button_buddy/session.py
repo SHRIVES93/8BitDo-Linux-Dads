@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 
-from . import config
+from . import config, systemd
 from .display import refresh
 from .process import capture
 from .steam import FLATPAK_ID, big_picture
@@ -89,17 +89,8 @@ def listen():
 
 
 def unit_state(name):
-    # Some systemd versions return a nonzero status even with LoadState=not-found.
-    try:
-        proc = subprocess.run(["systemctl", "--user", "show", name,
-                               "--property=LoadState,UnitFileState,ActiveState,FragmentPath,DropInPaths"],
-                              capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.SubprocessError):
-        return {}
-    fields = dict(line.split("=", 1) for line in proc.stdout.splitlines() if "=" in line)
-    if proc.returncode and fields.get("LoadState") != "not-found":
-        return {}
-    return fields
+    """Keep the existing user-service interface for setup and login repair."""
+    return systemd.unit_state(name, user=True) or {}
 
 
 def service(action):
