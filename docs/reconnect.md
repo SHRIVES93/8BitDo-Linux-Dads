@@ -2,7 +2,7 @@
 
 Some receivers remove their Linux gamepad input when the controller turns off and recreate it when it reconnects. Button Buddy can detect that return and run the same two-second DPMS refresh used by Xbox + X. The PC must be awake. Hardware wake and [Wake-on-LAN](wake-on-lan.md) are separate.
 
-The CachyOS owner confirmed that a manual watcher restored the TV on reconnect for a Generic X-Box pad with ID `2dc8:2031`. The receiver stayed plugged in. This verifies the approach for that configuration. The packaged watcher still needs a field trial.
+The CachyOS owner confirmed that both the manual watcher and the packaged v0.19.0 feature restored the TV on reconnect for a Generic X-Box pad with ID `2dc8:2031`. The receiver stayed plugged in while its physical gamepad input disappeared and returned. See the [packaged test record](hardware-notes.md#packaged-reconnect-test-on-december-13-2026) for the confirmed result and outcomes that still need testing.
 
 ## Turn it on
 
