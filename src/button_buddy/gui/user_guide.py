@@ -27,14 +27,17 @@ TOPICS = {
         ("Find your controller",
          "Choose Refresh devices with the controller connected. Select the physical 8BitDo pad "
          "and check for gamepad input. The watcher covers pads sharing that USB ID."),
-        ("Use Xbox button  •  Default",
+        ("Refresh TV when",
+         "Choose First Xbox tap after connection or Controller reconnects, then Apply trigger. "
+         "The selector shows recognized saved settings; choosing a value alone changes nothing."),
+        ("First Xbox tap after connection  •  Default",
          "Press and release Xbox by itself after connecting. One successful tap refreshes all "
          "screens per connection. HDMI audio may pause for a moment."),
-        ("Refresh on reconnect",
+        ("Controller reconnects",
          "This replaces the tap. It needs a receiver whose gamepad input disappears and returns "
          "as you power the controller off and on. Reconnect after enabling it to test."),
         ("Stop or inspect",
-         "Stop watcher removes the controller trigger. Preview wake path shows the USB device "
+         "Turn off controller refresh removes the trigger. Preview wake path shows the USB device "
          "and hubs. Waking Linux itself depends on your firmware and hardware."),
     )),
     "Bluetooth": ("inspect", "Pair over Bluetooth", (

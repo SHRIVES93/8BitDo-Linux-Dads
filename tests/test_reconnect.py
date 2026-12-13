@@ -174,8 +174,12 @@ class ReconnectTests(unittest.TestCase):
             self.skipTest("desktop Tk is covered on Linux")
         from src.button_buddy.gui import devices
         app = devices.DevicePages()
+        app.busy = False
         app.usb = object()
         app.root = object()
+        app.controller_unit = {"state": "missing", "id": None, "trigger": None}
+        app.refresh_trigger = Mock()
+        app.refresh_trigger.get.return_value = "First Xbox tap after connection"
         app.selected = Mock(return_value="1-11.2")
         app.usb_data = {"1-11.2": {"id": "2dc8:2031"}}
         app.notice = Mock()
@@ -188,7 +192,8 @@ class ReconnectTests(unittest.TestCase):
             with patch.object(devices, "command") as command:
                 app.run.call_args.args[1]()
                 command.assert_called_once_with("reconnect", "enable", "--id", "2dc8:2031", "--trigger", "xbox", "--apply")
-                app.enable_reconnect("connect")
+                app.refresh_trigger.get.return_value = "Controller reconnects"
+                app.enable_reconnect()
                 app.run.call_args.args[1]()
                 command.assert_called_with("reconnect", "enable", "--id", "2dc8:2031", "--trigger", "connect", "--apply")
         app.run.reset_mock()
