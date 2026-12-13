@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## 0.14.0 — Guided setup
+
+Walk through dependencies, controller connection, TV recovery and Steam with a skippable Setup tab.
+
 ## 0.13.0 — Command compatibility
 
 Introduce button-buddy and the io.github.SHRIVES93.ButtonBuddy application ID while preserving 8bitdo-linux.
