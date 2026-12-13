@@ -16,7 +16,7 @@ class DevicePages:
         button(bar, "Refresh devices", self.scan_usb, True)
         button(bar, "Preview wake path", self.preview)
         button(bar, "Copy command", self.copy_plan)
-        button(bar, "Check USB tools", lambda: self.toggle_dependencies("usb"))
+        button(bar, "Check USB tools", lambda: self.open_system_checks("usb"))
         message(pane, "Connect a USB data cable or receiver. Select a device to see Linux input nodes and upstream hubs.")
         self.usb = table(row(pane), [("port", "Port", 80), ("name", "Device", 235),
                          ("id", "USB ID", 110), ("driver", "Driver", 110), ("wake", "Wake", 105)], 4)
@@ -119,7 +119,7 @@ class DevicePages:
         bar = row(pane)
         button(bar, "Scan for 10 seconds", lambda: self.scan_bt("scan"), True)
         button(bar, "Known devices", lambda: self.scan_bt("list"))
-        button(bar, "Check Bluetooth tools", lambda: self.toggle_dependencies("bluetooth"))
+        button(bar, "Check Bluetooth tools", lambda: self.open_system_checks("bluetooth"))
         message(pane, "Enable Bluetooth and put the controller in pairing mode. Check the address before connecting. "
                 "Results can include cached devices and other nearby hardware.")
         self.bt = table(row(pane), [("name", "Device", 205), ("address", "Address", 175),

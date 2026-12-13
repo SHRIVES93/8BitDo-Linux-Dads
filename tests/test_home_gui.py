@@ -4,7 +4,26 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+
+
+class TroubleshootCallbacks(unittest.TestCase):
+    def test_overview_does_not_scan_optional_decky_installation(self):
+        try:
+            from src.button_buddy import gui
+        except ImportError as exc:
+            if exc.name in ("tkinter", "_tkinter"):
+                self.skipTest("Tk unavailable")
+            raise
+        app = gui.App.__new__(gui.App)
+        app.busy = False
+        app.fixes = Mock()
+        app.fixes.winfo_children.return_value = []
+        app.run = Mock()
+        with patch.object(gui.doctor, "report") as report:
+            app.diagnose()
+            app.run.call_args.args[1]()
+            report.assert_called_once_with(include_decky=False)
 
 
 @unittest.skipUnless(sys.platform == "linux" and os.environ.get("DISPLAY"), "needs an X display")

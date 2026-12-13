@@ -98,10 +98,10 @@ TOPICS = {
          "receiver trigger and reconnect before your next Xbox tap."),
         ("Picture back, Steam missing",
          "Check After resume, its status and the selected Steam client. "
-         "Use Check tools for missing software. New test report saves a private draft for "
+         "Use System checks for missing software. New test report saves a private draft for "
          "you to review before sharing."),
     )),
-    "Dependencies": ("coffee", "Check your tools", (
+    "System checks": ("coffee", "Check your tools", (
         ("Choose features",
          "Core tools and the desktop app are always checked. Select USB tools and Plasma "
          "display for receiver setup, or Bluetooth for pairing. Choose Check again."),
@@ -110,13 +110,13 @@ TOPICS = {
          "and may ask for authentication. If needed, use Copy terminal command and review it "
          "in a terminal before running it."),
         ("Return to setup",
-         "Choose Check again to verify the tools, then Back to app. Clearing a checkbox "
+         "Choose Check again to verify the tools, then return to Home. Clearing a checkbox "
          "leaves installed software in place."),
         ("Optional Decky integration",
          "The Decky section checks its loader service and Button Buddy plugin files separately. "
-         "Use the installation guides if needed, then Check Decky again. A running service "
+         "Choose Check Decky when you need it, and use the installation guides if needed. A running service "
          "does not confirm Steam loaded the tab or plugin; check the Quick Access Menu too. "
-         "Decky is optional and never prevents desktop setup from completing."),
+         "Desktop package checks run without scanning optional Decky installations."),
     )),
 }
 
@@ -206,13 +206,12 @@ class UserGuide:
         if app.busy:
             self.hint.configure(text="Please wait…")
             return
-        dependencies = bool(app.setup.pane.winfo_manager())
-        if dependencies != (self.topic == "Dependencies"):
-            app.toggle_dependencies(refresh=False)
         if self.topic == "Home":
             app.repair("Home")
         elif self.topic == "Troubleshoot":
-            app.hub.select(app.help)
+            app.open_troubleshoot()
+        elif self.topic == "System checks":
+            app.open_system_checks()
         elif self.topic in app.pages:
             app.open_settings(self.topic)
         self.window.destroy()

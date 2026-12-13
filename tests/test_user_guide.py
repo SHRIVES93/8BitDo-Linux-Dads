@@ -58,8 +58,8 @@ class UserGuideTests(unittest.TestCase):
         app = self.app
         with patch.object(app, "run") as run, patch.object(app, "recovery_action") as recovery, \
                 patch.object(app.shortcut_wizard, "check"), patch.object(app.setup, "check"):
-            self.assertEqual(set(TOPICS), {"Home", "Troubleshoot", "Dependencies", *app.pages})
-            for topic in ("Dependencies", "Home", *app.pages, "Dependencies", "Troubleshoot"):
+            self.assertEqual(set(TOPICS), {"Home", "Troubleshoot", "System checks", *app.pages})
+            for topic in ("System checks", "Home", *app.pages, "System checks", "Troubleshoot"):
                 app.guide_btn.invoke()
                 guide = app.user_guide
                 self.root.update()
@@ -72,7 +72,7 @@ class UserGuideTests(unittest.TestCase):
                 guide.jump.invoke()
                 self.root.update()
                 self.assertFalse(guide.window.winfo_exists())
-                self.assertEqual(app.setup.pane.winfo_ismapped(), topic == "Dependencies")
+                self.assertEqual(app.setup.pane.winfo_ismapped(), topic == "System checks")
                 if topic == "Home":
                     self.assertTrue(app.quick.pane.winfo_ismapped())
                 app.show_guide()

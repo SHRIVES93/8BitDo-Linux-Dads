@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from .. import APP_NAME, PROJECT, ROOT, VERSION, config, decky, doctor
+from .. import APP_NAME, PROJECT, ROOT, VERSION, config, doctor
 from .commands import command
 from .components import BG, CYAN, INK, MINT, MUTED, PANEL, WARN, button, message, row
 from .dependency_panel import DependencyPanel
@@ -63,15 +63,13 @@ class App(DevicePages, ResumePage):
         self.guide_btn = ttk.Button(header, text="User guide   F1", command=self.show_guide)
         self.guide_btn.pack(side="right")
         root.bind("<F1>", self.show_guide)
-        self.deps_btn = ttk.Button(header, text="Dependencies", command=self.toggle_dependencies)
-        self.deps_btn.pack(side="right", padx=12)
         self.status = ttk.Label(body, foreground=MINT, wraplength=680, padding=(0, 8))
         self.status.pack(side="bottom", fill="x")
         self.hub = ttk.Notebook(body)
         self.hub.pack(expand=True, fill="both")
         self.home = ttk.Frame(self.hub, padding=(12, 10))
         self.customize = ttk.Frame(self.hub)
-        self.help = ttk.Frame(self.hub, padding=(12, 10))
+        self.help = ttk.Frame(self.hub)
         for pane, name in ((self.home, "Home"), (self.customize, "Customize"),
                            (self.help, "Troubleshoot")):
             self.hub.add(pane, text=name)
@@ -83,17 +81,16 @@ class App(DevicePages, ResumePage):
         self.options_page()
         self.recovery_page()
         self.shortcut_wizard = ShortcutWizard(self)
-        self.setup = DependencyPanel(self, body)
         self.quick = QuickSetup(self)
         self.quick.pane.pack(fill="both", expand=True)
         self.help_page()
         self.hub.bind("<<NotebookTabChanged>>", self.section_changed)
 
     def show_guide(self, _event=None):
-        if self.setup.pane.winfo_manager():
-            topic = "Dependencies"
-        elif self.hub.select() == str(self.customize):
+        if self.hub.select() == str(self.customize):
             topic = self.tabs.tab("current", "text")
+        elif self.hub.select() == str(self.help) and self.help_tabs.select() == str(self.setup.pane):
+            topic = "System checks"
         else:
             topic = self.hub.tab("current", "text")
         if self.user_guide is None or not self.user_guide.window.winfo_exists():
@@ -109,7 +106,7 @@ class App(DevicePages, ResumePage):
         elif active == str(self.customize):
             self.tab_changed(None)
         elif active == str(self.help):
-            self.diagnose()
+            self.help_changed()
 
     def open_settings(self, name):
         if self.busy:
@@ -119,19 +116,49 @@ class App(DevicePages, ResumePage):
         self.tabs.select(self.pages[name])
 
     def help_page(self):
-        header = row(self.help)
+        self.help_tabs = ttk.Notebook(self.help)
+        self.help_tabs.pack(expand=True, fill="both")
+        self.overview = ttk.Frame(self.help_tabs, padding=(12, 10))
+        self.help_tabs.add(self.overview, text="Overview")
+        self.setup = DependencyPanel(self, self.help_tabs)
+        self.help_tabs.add(self.setup.pane, text="System checks")
+        self.help_tabs.bind("<<NotebookTabChanged>>", self.help_changed)
+        header = row(self.overview)
         ttk.Label(header, image=self.poses["inspect"]).pack(side="left", padx=(0, 12))
         ttk.Label(header, text="Let’s get you back in the game.",
                   font=("sans", 14, "bold")).pack(side="left")
-        bar = row(self.help)
+        bar = row(self.overview)
         button(bar, "Check again", self.diagnose, True)
-        button(bar, "Check tools", self.toggle_dependencies)
+        button(bar, "System checks", self.open_system_checks)
         button(bar, "Test TV refresh", self.test_refresh)
         button(bar, "New test report", self.new_report)
-        self.fixes = row(self.help)
-        self.health = ScrolledText(self.help, bg=PANEL, fg=INK, height=9, relief="flat",
+        self.fixes = row(self.overview)
+        self.health = ScrolledText(self.overview, bg=PANEL, fg=INK, height=9, relief="flat",
                                    padx=12, pady=10, wrap="word", state="disabled")
         self.health.pack(fill="both", expand=True)
+
+    def help_changed(self, _event=None):
+        if self.busy or self.worker is None or self.hub.select() != str(self.help):
+            return
+        if self.help_tabs.select() == str(self.setup.pane):
+            self.setup.open()
+        else:
+            self.diagnose()
+
+    def open_troubleshoot(self):
+        if self.busy:
+            self.root.bell()
+            return
+        self.hub.select(self.help)
+        self.help_tabs.select(self.overview)
+
+    def open_system_checks(self, feature=None):
+        if self.busy:
+            self.root.bell()
+            return
+        self.hub.select(self.help)
+        self.help_tabs.select(self.setup.pane)
+        self.setup.open(feature)
 
     def new_report(self):
         if self.busy:
@@ -148,7 +175,7 @@ class App(DevicePages, ResumePage):
         if target == "Home":
             self.hub.select(self.home)
         elif target in ("bluetooth", "display"):
-            self.toggle_dependencies(target)
+            self.open_system_checks(target)
         else:
             # Older doctor clients use the former service-page destination.
             self.open_settings("After resume" if target == "Service" else target)
@@ -168,30 +195,12 @@ class App(DevicePages, ResumePage):
                 *[f"{pad['id']}   ·   {'gamepad ready' if pad['gamepad'] else 'no input'}"
                   f"   ·   wake {pad['wake']}" for pad in data["usb"] or ()],
                 "", *(data["guidance"] or ["Checks passed. Try the controller with the PC awake."])]
-            if "decky" in data:
-                details.extend(("", decky.describe(data["decky"])))
             self.health.configure(state="normal")
             self.health.delete("1.0", "end")
             self.health.insert("end", "\n".join(details))
             self.health.configure(state="disabled")
             self.notice("Local checks complete. No settings changed.")
-        self.run("Checking your setup", doctor.report, show)
-
-    def toggle_dependencies(self, feature=None, *, refresh=True):
-        if self.busy:
-            self.root.bell()
-            return
-        if self.setup.pane.winfo_manager():
-            self.setup.pane.pack_forget()
-            self.hub.pack(expand=True, fill="both")
-            self.deps_btn.configure(text="Dependencies")
-            self.notice("Ready")
-            if refresh:
-                self.section_changed()
-        else:
-            self.hub.pack_forget()
-            self.deps_btn.configure(text="Back to app")
-            self.setup.open(feature)
+        self.run("Checking your setup", lambda: doctor.report(include_decky=False), show)
 
     def page(self, title):
         pane = ttk.Frame(self.tabs, padding=(12, 10))
@@ -207,9 +216,10 @@ class App(DevicePages, ResumePage):
             self.root.bell()
             return
         self.busy = True
-        for idx in range(3):
-            if idx != self.hub.index("current"):
-                self.hub.tab(idx, state="disabled")
+        for notebook in (self.hub, self.tabs, self.help_tabs):
+            for tab in notebook.tabs():
+                if tab != notebook.select():
+                    notebook.tab(tab, state="disabled")
         self.notice(label + "…")
         self.root.configure(cursor="watch")
         future = self.worker.submit(work)
@@ -219,8 +229,9 @@ class App(DevicePages, ResumePage):
                 self.root.after(100, finish)
                 return
             self.busy = False
-            for idx in range(3):
-                self.hub.tab(idx, state="normal")
+            for notebook in (self.hub, self.tabs, self.help_tabs):
+                for tab in notebook.tabs():
+                    notebook.tab(tab, state="normal")
             self.root.configure(cursor="")
             self.notice("Ready")
             try:
