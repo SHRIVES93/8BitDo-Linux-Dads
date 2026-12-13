@@ -22,6 +22,6 @@ Open **Customize → USB & receiver** and select a device to see its notes. Alte
 
 ## Add your controller
 
-Use **Troubleshoot → New test report** to save a private JSON draft and follow the [two-cycle checklist](../hardware-notes.md#field-reports). Validate the completed draft with `button-buddy hardware check controller-test.json`. Review the contents before [sharing the results](https://github.com/SHRIVES93/8BitDo-Linux-Dads/issues/new?template=controller-report.md). Nothing uploads automatically.
+Use **Troubleshoot → New test report** to save a private JSON draft and follow the [two-cycle checklist](../hardware-notes.md#field-reports). Validate the completed draft with `button-buddy hardware check controller-test.json`. Review the contents before [sharing the results](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md). Nothing uploads automatically.
 
 Maintainers should review evidence, add the observation to the hardware notes and update the local catalog and this table together. Keep contradictory results and their connection paths in the detailed notes.

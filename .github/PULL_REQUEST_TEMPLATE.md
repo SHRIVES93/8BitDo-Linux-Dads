@@ -15,7 +15,7 @@ List the checks actually run and any untested hardware.
 
 ## Release and feature graphics
 
-Follow the [infographic guide](https://github.com/SHRIVES93/8BitDo-Linux-Dads/blob/main/docs/development/release-infographics.md).
+Follow the [infographic guide](https://github.com/SHRIVES93/button-buddy-95/blob/main/docs/development/release-infographics.md).
 
 - [ ] New available user-facing features have individual cards using the master template.
 - [ ] A new release version includes its overview, feature list, PNGs, captions and alt text under `assets/releases/vX.Y.Z/`.

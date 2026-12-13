@@ -4,7 +4,7 @@ Check the [changelog](../../CHANGELOG.md) for recent changes and the [release pl
 
 Upgrading from 8BitDo Linux? Look for **Button Buddy ’95** in the applications menu. Use `button-buddy` for new commands. The `8bitdo-linux` package and original command still work. Existing settings and TV shortcuts keep working.
 
-Replace VERSION with the number on your download. Choose the newest [GitHub prerelease](https://github.com/SHRIVES93/8BitDo-Linux-Dads/releases) or use the home installer below. Use one installation method per machine. For a package, download the matching file and use its actual path in place of the example.
+Replace VERSION with the number on your download. Choose the newest [GitHub prerelease](https://github.com/SHRIVES93/button-buddy-95/releases) or use the home installer below. Use one installation method per machine. For a package, download the matching file and use its actual path in place of the example.
 
 | System | Install a downloaded package |
 | --- | --- |
@@ -25,8 +25,8 @@ For the separate Steam resume listener, open **Button Buddy ’95 → Customize 
 Replace VERSION with the release number you downloaded. Run these commands as your regular user in a Linux desktop session with Bash, Git and a running systemd user manager. On CachyOS/Arch, Debian/Ubuntu and Fedora, the installer checks for missing tools up front and asks your package manager to download them together. Review the package list and authenticate when requested.
 
 ```sh
-git clone --branch vVERSION https://github.com/SHRIVES93/8BitDo-Linux-Dads.git
-cd 8BitDo-Linux-Dads
+git clone --branch vVERSION https://github.com/SHRIVES93/button-buddy-95.git
+cd button-buddy-95
 ./install.sh
 ~/.local/bin/button-buddy status
 ```

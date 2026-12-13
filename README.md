@@ -10,7 +10,7 @@ The kids are asleep. The dishes are done. You’ve got 45 minutes before you fal
 
 Button Buddy ’95 helps your Linux gaming PC feel more like a console. Set up your 8BitDo controller once, bring the TV picture back with a tap and have Steam Big Picture waiting when your PC resumes.
 
-**[Download the preview](https://github.com/SHRIVES93/8BitDo-Linux-Dads/releases) · [Automatic setup](docs/quick-setup.md) · [Illustrated user guide](docs/user-guide.md) · [Customize](docs/customization/README.md) · [Get help](docs/troubleshooting/README.md)**
+**[Download the preview](https://github.com/SHRIVES93/button-buddy-95/releases) · [Automatic setup](docs/quick-setup.md) · [Illustrated user guide](docs/user-guide.md) · [Customize](docs/customization/README.md) · [Get help](docs/troubleshooting/README.md)**
 
 ## Download a preview
 

@@ -11,8 +11,8 @@
   </description>
   <launchable type="desktop-id">io.github.SHRIVES93.ButtonBuddy.Guide.desktop</launchable>
   <developer id="io.github.shrives93"><name>8BitDo Linux Dads</name></developer>
-  <url type="homepage">https://github.com/SHRIVES93/8BitDo-Linux-Dads</url>
-  <url type="bugtracker">https://github.com/SHRIVES93/8BitDo-Linux-Dads/issues</url>
+  <url type="homepage">https://github.com/SHRIVES93/button-buddy-95</url>
+  <url type="bugtracker">https://github.com/SHRIVES93/button-buddy-95/issues</url>
   <content_rating type="oars-1.1"/>
   <releases><release version="@VERSION@" date="@DATE@" type="development"/></releases>
 </component>
