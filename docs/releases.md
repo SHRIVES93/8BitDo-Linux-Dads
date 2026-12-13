@@ -15,8 +15,11 @@ Each version is a separately installable Git tag. Use the previous tag to go bac
 | 0.5.0 | Recover a blank screen | Add a KDE output and mode listing, a DPMS wake option, and an opt-in cycle with output checks, an audio warning and restoration of the original mode. Provide manual commands for a desktop or Steam Input shortcut. |
 | 0.6.0 | Configure from the desktop | Install an application launcher and the project icon. Give users a graphical way to inspect controllers, manage Bluetooth connections, change resume options and view service health. Keep the command line available without a GUI. |
 | 0.7.0 | Install a packaged release | Ship a source archive and Arch, Debian and RPM builds with checksums. Make package activation explicit per user. Document the path to distribution repositories and limitations of sandboxed formats. |
+| 0.8.0 | Refresh a TV without changing resolution | Reproduce the two-second Plasma DPMS shortcut on demand or after resume. Default to preview for the manual command. Test recovery from interruption and alert users to an existing Big Picture hook. |
 
 ## Rolling back
+
+For versions before 0.8.0, back up your settings and remove the entire `REFRESH_DISPLAY_DPMS` assignment if present. Older releases reject unknown keys even when set to zero.
 
 Run the current uninstall script before reinstalling a previous source tag. Back up the settings file displayed by `8bitdo-linux config`. If reverting to a version earlier than 0.5.0, move the newer settings file aside before installation. That version lacks `WAKE_DISPLAY` and requires a concrete `KSCREEN_RETURN_MODE`. Reapply only supported settings. Undo any persistent USB policy before switching to a release without the wake tool.
 
@@ -28,6 +31,7 @@ Before promoting a build as stable, record the following outcomes with the distr
 - With Steam native, Steam Flatpak and Steam absent, check Big Picture requests and journal diagnostics. Compare receiver reconnect with an actual system wake recorded in the journal.
 - Cover USB, a 2.4 GHz receiver, a previously paired Bluetooth device, a first pairing and an absent controller. Record driver, input and wake independently. Check opt-in settings after replug and reboot, then undo them.
 - On Plasma, record the output mode before and after a change. Include a disconnected display, multiple displays, a non-60 Hz mode, and an interrupted restore. Disconnect affected audio equipment before experimenting with HDMI modes.
+- Check the two-second DPMS refresh separately from resolution changes. Confirm every screen comes back, the TV shows a picture, audio resumes normally and each wake sends at most one Big Picture request.
 
 ## Release boundaries
 

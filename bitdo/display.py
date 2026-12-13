@@ -1,4 +1,5 @@
 """KDE display recovery for a logged-in user session."""
+from contextlib import contextmanager
 import fcntl
 import json
 import math
@@ -112,15 +113,34 @@ def _restore(output, original, timing):
             time.sleep(0.5)
 
 
-def cycle(output, temporary, *, apply=False, expected=""):
-    """Preview a temporary modeset or run it with a bounded restore window."""
+@contextmanager
+def _display_lock():
+    """Serialize display requests from the shortcut and resume listener."""
     lockdir = Path(os.environ.get("XDG_RUNTIME_DIR") or Path.home() / ".cache")
     lockdir.mkdir(mode=0o700, exist_ok=True)
     with (lockdir / "8bitdo-linux-display.lock").open("a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
-            raise RuntimeError("A display cycle is already running.") from exc
+            raise RuntimeError("A display action is already running.") from exc
+        yield
+
+
+@contextmanager
+def _defer_signals():
+    """Delay normal stop signals until display restoration finishes."""
+    previous = signal.pthread_sigmask(signal.SIG_BLOCK, {
+        signal.SIGHUP, signal.SIGINT, signal.SIGTERM, signal.SIGQUIT,
+    })
+    try:
+        yield
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, previous)
+
+
+def cycle(output, temporary, *, apply=False, expected=""):
+    """Preview a temporary modeset or run it with a bounded restore window."""
+    with _display_lock():
         original, modes = _read_output(output)
         if expected and _mode_id(modes, expected) != original:
             raise ValueError(f"{output} is at {modes[original]}, expected {expected}. Skipping cycle.")
@@ -133,11 +153,7 @@ def cycle(output, temporary, *, apply=False, expected=""):
             print("Preview only. Pass --apply to change modes.")
             return
 
-        # Delay logout, Ctrl-C and service-stop signals until restoration finishes.
-        previous = signal.pthread_sigmask(signal.SIG_BLOCK, {
-            signal.SIGHUP, signal.SIGINT, signal.SIGTERM, signal.SIGQUIT,
-        })
-        try:
+        with _defer_signals():
             try:
                 _doctor(f"output.{output}.mode.{target}")
                 time.sleep(2)
@@ -146,20 +162,57 @@ def cycle(output, temporary, *, apply=False, expected=""):
                     raise RuntimeError("KScreen did not apply the temporary mode.")
             finally:
                 _restore(output, original, modes[original])
-        finally:
-            signal.pthread_sigmask(signal.SIG_SETMASK, previous)
+
+
+def _require_wayland():
+    if not os.environ.get("WAYLAND_DISPLAY"):
+        raise RuntimeError("Display power control needs a KDE Wayland session with WAYLAND_DISPLAY set.")
 
 
 def wake():
     """Request DPMS on for all screens without disabling any output."""
-    if not os.environ.get("WAYLAND_DISPLAY"):
-        raise RuntimeError("Display wake needs a KDE Wayland session with WAYLAND_DISPLAY set.")
-    _doctor("--dpms", "on")
+    _require_wayland()
+    with _display_lock():
+        _doctor("--dpms", "on")
     print("Requested display power on for all screens.")
+
+
+def _power_on():
+    for attempt in range(2):
+        try:
+            _doctor("--dpms", "on")
+            return
+        except (RuntimeError, OSError) as exc:
+            if attempt:
+                raise RuntimeError(
+                    f"Could not turn screens back on. Run kscreen-doctor --dpms on "
+                    f"in your Plasma session. {exc}"
+                ) from exc
+            time.sleep(0.5)
+
+
+def dpms_refresh(*, apply=False):
+    """Repeat the CachyOS TV shortcut without switching display modes."""
+    print("All screens: DPMS off for 2 seconds, then on. No resolution change requested.", flush=True)
+    if not apply:
+        print("Preview only. Pass --apply to refresh all screens.")
+        return
+    _require_wayland()
+    with _display_lock(), _defer_signals():
+        try:
+            _doctor("--dpms", "off")
+            time.sleep(2)
+        finally:
+            # A timeout can occur after the compositor has already blanked the screens.
+            _power_on()
+    print("Requested display power on for all screens.", flush=True)
 
 
 def refresh(config):
     """Apply only the actions explicitly enabled by the user's settings."""
+    if config.get("REFRESH_DISPLAY_DPMS") == "1":
+        dpms_refresh(apply=True)
+        return
     if config.get("WAKE_DISPLAY") == "1":
         wake()
     if config.get("REFRESH_DISPLAY_MODE") == "1":
@@ -170,6 +223,8 @@ def refresh(config):
 def _command(args):
     if args.action == "wake":
         wake()
+    elif args.action == "refresh":
+        dpms_refresh(apply=args.apply)
     elif args.action == "cycle":
         cycle(args.output, args.mode, apply=args.apply)
     else:
@@ -189,6 +244,8 @@ def register(subparsers):
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("list", help="list active outputs and mode IDs")
     actions.add_parser("wake", help="request DPMS on for all screens on Wayland")
+    refresh_action = actions.add_parser("refresh", help="preview a two-second DPMS refresh on Plasma Wayland")
+    refresh_action.add_argument("--apply", action="store_true", help="turn all screens off for two seconds, then on")
     change = actions.add_parser("cycle", help="preview a two-second mode change", description=WARNING)
     change.add_argument("output", help="active connector name, e.g. HDMI-A-1")
     change.add_argument("mode", help="temporary timing like 1920x1080@60 or mode ID")

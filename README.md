@@ -19,18 +19,20 @@ Choose the newest [GitHub prerelease](https://github.com/SHRIVES93/resume-displa
 
 | System | Install a downloaded package |
 | --- | --- |
-| CachyOS or Arch | `sudo pacman -U ./8bitdo-linux-0.7.0-1-any.pkg.tar.zst` |
-| Debian or Ubuntu | `sudo apt install ./8bitdo-linux_0.7.0-1_all.deb` |
-| Fedora | `sudo dnf install ./8bitdo-linux-0.7.0-1*.noarch.rpm` |
+| CachyOS or Arch | `sudo pacman -U ./8bitdo-linux-0.8.0-1-any.pkg.tar.zst` |
+| Debian or Ubuntu | `sudo apt install ./8bitdo-linux_0.8.0-1_all.deb` |
+| Fedora | `sudo dnf install ./8bitdo-linux-0.8.0-1*.noarch.rpm` |
 
-Open **8BitDo Linux → Service → Enable at login** or run `8bitdo-linux enable` as your desktop user after package installation. For removal, undo saved wake rules, run `8bitdo-linux disable`, then remove the package with your package manager. The [build guide](packaging/README.md) explains the package formats.
+Already using a system sleep hook to open Steam Big Picture? [Keep the hook](docs/display.md#keep-an-existing-big-picture-hook) and disable the helper's Steam action before enabling the service or running the home installer.
+
+For automatic actions, open **8BitDo Linux → Service → Enable at login** or run `8bitdo-linux enable` as your desktop user after package installation or upgrade. This restarts the listener with the installed version. For removal, undo saved wake rules, run `8bitdo-linux disable`, then remove the package with your package manager. The [build guide](packaging/README.md) explains the package formats.
 
 ## Install from a checkout
 
 Use a Linux desktop with systemd-logind, a systemd user manager, Bash, Python 3.9+ and GLib's `gdbus`. Run these commands as your normal desktop user. The Steam action supports native and Flatpak launchers.
 
 ```sh
-git clone --branch v0.7.0 https://github.com/SHRIVES93/resume-display-helper.git
+git clone --branch v0.8.0 https://github.com/SHRIVES93/resume-display-helper.git
 cd resume-display-helper
 ./install.sh
 ~/.local/bin/8bitdo-linux status
@@ -46,7 +48,16 @@ Run `8bitdo-linux bluetooth scan` to find a controller. Follow the [connection g
 
 Use `8bitdo-linux wake PORT --parents` to preview the wake path. Replace `PORT` with a port printed by `devices`. See the [wake guide](docs/wake.md) for optional administrator changes and how to undo any saved rules before uninstalling.
 
-For a blank TV after resume, try `8bitdo-linux display wake` on Plasma Wayland. The [display guide](docs/display.md) covers Steam Input shortcuts and optional mode recovery.
+## Recover a blank TV
+
+On KDE Plasma Wayland, try `8bitdo-linux display wake` first. If the TV stays blank after Linux wakes, try the two-second refresh from the CachyOS setup. It turns **all screens** off and on with `kscreen-doctor` without requesting a resolution change.
+
+```sh
+8bitdo-linux display refresh           # preview only
+8bitdo-linux display refresh --apply   # run once
+```
+
+For automatic refresh, choose **After resume → Plasma display action → Refresh all screens** and save. The [display guide](docs/display.md) covers controller shortcuts, settings and recovery. All display actions are off by default.
 
 ## Desktop app
 
@@ -66,7 +77,7 @@ Settings live at `~/.config/resume-display/config` or under `XDG_CONFIG_HOME`. T
 
 - Set `START_STEAM=1` to launch Steam even if closed. The default only requests Big Picture from a running client. Choose `auto`, `native` or `flatpak` for `STEAM_CLIENT`. Set `OPEN_STEAM_BIG_PICTURE=0` to skip Steam entirely.
 - Choose a delay from 0 to 60 seconds. The manual `resume` command runs the configured actions immediately.
-- **Resolution cycling is off by default.** The [CachyOS reference PC](docs/hardware-notes.md#hdmidisplay-observations) now resumes quietly. Earlier tests produced a loud soundbar pop even with software mute. Changing modes with `kscreen-doctor` can also affect HDR and display layout.
+- **Changing resolution can cause loud HDMI audio noise.** The [CachyOS reference PC](docs/hardware-notes.md#hdmidisplay-observations) now uses a DPMS refresh script and the owner reports quiet operation. Earlier mode changes produced a loud soundbar pop even with software mute.
 
 ## Service and removal
 

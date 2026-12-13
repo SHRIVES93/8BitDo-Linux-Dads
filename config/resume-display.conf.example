@@ -10,6 +10,10 @@ START_STEAM=0
 # KDE Wayland: ask all displays to wake without changing resolution.
 WAKE_DISPLAY=0
 
+# Plasma Wayland: turn ALL screens off for two seconds, then back on.
+# Use only with WAKE_DISPLAY=0 and REFRESH_DISPLAY_MODE=0.
+REFRESH_DISPLAY_DPMS=0
+
 # Optional KDE-only resolution cycle. This may cause HDMI audio transients.
 # Leave disabled unless you have tested it safely with your own equipment.
 REFRESH_DISPLAY_MODE=0

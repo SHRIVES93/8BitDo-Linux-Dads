@@ -12,6 +12,7 @@ from . import config
 from .display import refresh
 
 UNIT = "resume-display.service"
+STEAM_HOOK = Path("/usr/lib/systemd/system-sleep/steam-bigpicture")
 URI = "steam://open/bigpicture"
 FLATPAK_ID = "com.valvesoftware.Steam"
 RESUMED = re.compile(r"/org/freedesktop/login1:\s+org\.freedesktop\.login1\.Manager\.PrepareForSleep\s+\(false,?\)")
@@ -137,8 +138,14 @@ def listen():
 
 
 def service(action):
+    if action in ("enable", "status"):
+        settings = config.load()
+        if (settings["OPEN_STEAM_BIG_PICTURE"] == "1" and STEAM_HOOK.is_file()
+                and os.access(STEAM_HOOK, os.X_OK)):
+            print(f"Found {STEAM_HOOK}. If it already opens Big Picture for you, run "
+                  "8bitdo-linux config OPEN_STEAM_BIG_PICTURE=0 to avoid duplicate requests.",
+                  file=sys.stderr)
     if action == "enable":
-        config.load()
         if not shutil.which("gdbus"):
             raise RuntimeError("Install GLib's gdbus tool first.")
         for args in (["daemon-reload"], ["enable", UNIT], ["restart", UNIT]):
@@ -151,5 +158,4 @@ def service(action):
         print(f"Settings: {config.CONFIG}")
         for program in ("gdbus", "loginctl", "systemd-run", "steam", "flatpak", "kscreen-doctor", "bluetoothctl", "busctl"):
             print(f"{program}: {shutil.which(program) or 'missing'}")
-        config.load()
     return 0

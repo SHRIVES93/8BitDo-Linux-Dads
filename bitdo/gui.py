@@ -18,6 +18,16 @@ MUTED = "#adc0c4"
 MINT = "#49efb7"
 CYAN = "#53ddef"
 WARN = "#ffbc6c"
+DISPLAY_KEYS = ("WAKE_DISPLAY", "REFRESH_DISPLAY_DPMS", "REFRESH_DISPLAY_MODE")
+DISPLAY_ACTIONS = {
+    "Leave screens unchanged": ("0", "0", "0"),
+    "Wake all screens (Plasma Wayland)": ("1", "0", "0"),
+    "Refresh all screens (off for 2 seconds, then on)": ("0", "1", "0"),
+    "Temporarily switch resolution or refresh rate": ("0", "0", "1"),
+    "Wake all screens, then switch modes": ("1", "0", "1"),
+}
+REFRESH_NOTICE = ("Plasma Wayland will turn ALL screens off for two seconds, then back on. "
+                  "This can briefly interrupt HDMI audio. No resolution change is requested.")
 
 
 def command(*args, as_json=False):
@@ -263,12 +273,22 @@ class App:
         for key, label in [
             ("OPEN_STEAM_BIG_PICTURE", "Open Steam Big Picture"),
             ("START_STEAM", "Allow starting Steam when closed"),
-            ("WAKE_DISPLAY", "Request screen power on (Plasma Wayland)"),
-            ("REFRESH_DISPLAY_MODE", "Temporarily switch display modes (KDE Plasma)"),
         ]:
             checkbox(pane, label, v[key]).pack(anchor="w", pady=3)
-        message(pane, config.WARNING, WARN)
         bar = row(pane)
+        ttk.Label(bar, text="Plasma display action").pack(side="left")
+        self.action = ttk.Combobox(bar, values=list(DISPLAY_ACTIONS), state="readonly", width=47)
+        self.action.pack(side="left", padx=10)
+        current = tuple(v[key].get() for key in DISPLAY_KEYS)
+        self.action.set(next(name for name, flags in DISPLAY_ACTIONS.items() if flags == current))
+        self.action.bind("<<ComboboxSelected>>", self.display_options)
+        details = row(pane)
+        self.refresh_panel = ttk.Frame(details)
+        message(self.refresh_panel, REFRESH_NOTICE)
+        button(self.refresh_panel, "Test screen refresh", self.test_refresh)
+        self.mode_panel = ttk.Frame(details)
+        message(self.mode_panel, config.WARNING, WARN)
+        bar = row(self.mode_panel)
         self.screens = {}
         self.output = ttk.Combobox(bar, textvariable=v["KSCREEN_OUTPUT"], width=14)
         self.output.pack(side="left")
@@ -276,11 +296,27 @@ class App:
         self.temp = ttk.Combobox(bar, textvariable=v["KSCREEN_TEMP_MODE"], width=21)
         self.temp.pack(side="left", padx=8)
         button(bar, "Find displays", self.get_screens)
-        guard = row(pane)
+        guard = row(self.mode_panel)
         ttk.Label(guard, text="Only cycle from (optional)").pack(side="left")
         ttk.Entry(guard, textvariable=v["KSCREEN_RETURN_MODE"], width=21).pack(side="left", padx=8)
-        message(pane, "Choose an output and a temporary mode. The current mode will be restored automatically.")
+        message(self.mode_panel, "Choose an output and a temporary mode. The current mode will be restored automatically.")
+        self.display_options()
         button(row(pane), "Save settings", self.save, True)
+
+    def display_options(self, _event=None):
+        for key, flag in zip(DISPLAY_KEYS, DISPLAY_ACTIONS[self.action.get()]):
+            self.values[key].set(flag)
+        self.mode_panel.pack_forget()
+        self.refresh_panel.pack_forget()
+        if self.values["REFRESH_DISPLAY_MODE"].get() == "1":
+            self.mode_panel.pack(fill="x")
+        elif self.values["REFRESH_DISPLAY_DPMS"].get() == "1":
+            self.refresh_panel.pack(fill="x")
+
+    def test_refresh(self):
+        if messagebox.askyesno("Test screen refresh?", REFRESH_NOTICE, default="no", parent=self.root):
+            self.run("Refreshing screens", lambda: command("display", "refresh", "--apply"),
+                     lambda _: self.notice("Requested screen power on. Settings have not been changed."))
 
     def get_screens(self):
         def update(screens):
@@ -340,7 +376,11 @@ class App:
     def service_action(self, action):
         if action == "resume":
             try:
-                if config.load()["REFRESH_DISPLAY_MODE"] == "1" and not messagebox.askyesno(
+                values = config.load()
+                if values["REFRESH_DISPLAY_DPMS"] == "1" and not messagebox.askyesno(
+                        "Refresh all screens now?", REFRESH_NOTICE, default="no", parent=self.root):
+                    return
+                if values["REFRESH_DISPLAY_MODE"] == "1" and not messagebox.askyesno(
                         "Run display cycle now?", config.WARNING, default="no", parent=self.root):
                     return
             except (OSError, ValueError) as exc:

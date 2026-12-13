@@ -25,9 +25,10 @@ Use a clean `dist/` per version to keep release checksums scoped to a single bui
 Each desktop user can enable the listener independently. The package manager installs the unit and leaves activation to the user.
 
 ```sh
-systemctl --user daemon-reload
-systemctl --user enable --now resume-display.service
+8bitdo-linux enable
 ```
+
+Repeat the command after an upgrade to restart an enabled listener. If you already use a Steam sleep hook, [avoid duplicate requests](../docs/display.md#keep-an-existing-big-picture-hook) before enabling.
 
 When switching from a home-directory install, run the original checkout’s `./uninstall.sh` first. Otherwise the user unit in the home directory can override the packaged unit. Before package removal, disable the listener in each session that enabled it with `systemctl --user disable --now resume-display.service`. Undo any persistent USB wake changes separately by following the [wake guide](../docs/wake.md).
 

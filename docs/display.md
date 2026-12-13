@@ -21,11 +21,84 @@ resolution or refresh rate.
 If that works, enable the same request on resume.
 
 ```sh
-8bitdo-linux config WAKE_DISPLAY=1 REFRESH_DISPLAY_MODE=0
+8bitdo-linux config WAKE_DISPLAY=1 REFRESH_DISPLAY_DPMS=0 REFRESH_DISPLAY_MODE=0
 ```
 
 This sends a DPMS request. Whether the TV responds depends on the display and its
 power settings. It does not switch the TV's input or send HDMI-CEC commands.
+
+## Refresh all screens for two seconds
+
+If waking the screens leaves your TV blank, try the sequence from the
+[CachyOS TV shortcut](hardware-notes.md#hdmidisplay-observations). On Plasma
+Wayland it asks KScreen to turn **all screens** off, waits two seconds, then
+asks KScreen to turn them back on. It leaves resolution, refresh rate and
+audio settings alone. HDMI audio may briefly drop out. The reference user
+reports quiet operation with their local setup. Other equipment can behave
+differently.
+
+Preview the request without touching the display or starting Steam.
+
+```sh
+8bitdo-linux display refresh
+```
+
+When ready for every screen to go dark briefly, run the shortcut once.
+
+```sh
+8bitdo-linux display refresh --apply
+```
+
+In the desktop app, choose **After resume → Plasma display action → Refresh
+all screens**. **Test screen refresh** asks for confirmation and only tests
+the display. Choose **Save settings** to repeat it on resume with the listener
+enabled. The equivalent configuration is
+
+```sh
+8bitdo-linux config WAKE_DISPLAY=0 REFRESH_DISPLAY_DPMS=1 REFRESH_DISPLAY_MODE=0
+```
+
+The default is off. The helper rejects combining this action with wake-only
+or resolution cycling. It attempts to turn the screens back on even if the off
+request fails, and retries a failed on request once. If necessary, run
+`kscreen-doctor --dpms on` in the same Plasma session. A successful command
+cannot confirm that the TV is showing a picture.
+
+## Keep an existing Big Picture hook
+
+The original CachyOS setup has a separate `steam-bigpicture` system sleep
+hook. It waits five seconds after sleep and asks native Steam to open Big
+Picture. It never runs the TV script. The login entry starts Steam normally.
+
+If that hook is already working, you can use the manual display command
+without enabling the helper's service. To try it from an extracted release
+without installing anything, run `./bin/8bitdo-linux display refresh --apply`.
+
+If you want automatic display refresh alongside the hook, disable the helper's
+Steam action before enabling the service. From a native package, run
+
+```sh
+8bitdo-linux config OPEN_STEAM_BIG_PICTURE=0 WAKE_DISPLAY=0 REFRESH_DISPLAY_DPMS=1 REFRESH_DISPLAY_MODE=0
+8bitdo-linux enable
+```
+
+For a source install, use `./bin/8bitdo-linux config` with the same settings
+before `./install.sh`. The installer starts the service immediately. The helper
+warns about an executable `/usr/lib/systemd/system-sleep/steam-bigpicture`
+when enabling or checking status with both Steam actions enabled. It never
+edits that file or your shortcut.
+
+On a PC **without** a separate Steam hook, use the following settings to
+request Big Picture after five seconds, even if native Steam is closed.
+The TV refresh remains a manual shortcut.
+
+```sh
+8bitdo-linux config RESUME_DELAY=5 OPEN_STEAM_BIG_PICTURE=1 STEAM_CLIENT=native START_STEAM=1 WAKE_DISPLAY=0 REFRESH_DISPLAY_DPMS=0 REFRESH_DISPLAY_MODE=0
+```
+
+With both automatic actions enabled in the helper, it waits for the resume
+delay, refreshes the screens and then requests Big Picture. The two-second
+display interval adds to the delay before Steam opens.
 
 ## Optional HDMI mode cycle
 
@@ -60,7 +133,7 @@ This example clears the old return-mode guard and captures the actual active
 mode on each resume.
 
 ```sh
-8bitdo-linux config --accept-hdmi-risk WAKE_DISPLAY=0 REFRESH_DISPLAY_MODE=1 KSCREEN_OUTPUT=HDMI-A-1 KSCREEN_TEMP_MODE=1920x1080@60 KSCREEN_RETURN_MODE=
+8bitdo-linux config --accept-hdmi-risk WAKE_DISPLAY=0 REFRESH_DISPLAY_DPMS=0 REFRESH_DISPLAY_MODE=1 KSCREEN_OUTPUT=HDMI-A-1 KSCREEN_TEMP_MODE=1920x1080@60 KSCREEN_RETURN_MODE=
 ```
 
 Setting `KSCREEN_RETURN_MODE=3840x2160@60` limits cycling to times when the
@@ -69,7 +142,9 @@ never disables a screen or forces it to a fixed return resolution.
 
 ## Map a controller shortcut
 
-Create a KDE custom command shortcut for `8bitdo-linux display wake`. Use the
+Create a KDE custom command shortcut for `8bitdo-linux display refresh --apply`
+to repeat the two-second TV refresh, or `8bitdo-linux display wake` to request
+power on only. Use the
 absolute executable path printed by `command -v 8bitdo-linux` if Plasma cannot
 find the command. Assign an unused key combination such as Ctrl+Alt+Shift+Y.
 In Steam Input's Desktop Layout,
@@ -79,10 +154,13 @@ opens Steam, use a different button or a Guide button chord.
 ## Turn off automatic display actions
 
 ```sh
-8bitdo-linux config WAKE_DISPLAY=0 REFRESH_DISPLAY_MODE=0
+8bitdo-linux config WAKE_DISPLAY=0 REFRESH_DISPLAY_DPMS=0 REFRESH_DISPLAY_MODE=0
 ```
 
-During a cycle the helper holds a per-user lock, defers normal shutdown signals,
+## Recovery and troubleshooting
+
+The helper uses one per-user lock for all display requests. During a
+resolution cycle it defers normal shutdown signals
 and asks KScreen to restore the original mode even if the first command fails.
 It checks the result and retries restoration once. A forced kill, unplugged cable
 or compositor failure can still interrupt recovery. Use KDE Display Configuration

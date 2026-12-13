@@ -27,6 +27,6 @@ These are observations from one CachyOS desktop, not universal controller guaran
 
 - Disabling `HDMI-A-1` failed because it was the only active output.
 - Switching `HDMI-A-1` from `3840x2160@60` to `1920x1080@60` and back made the TV reacquire the signal.
-- The owner reports that **the PC now resumes without the HDMI soundbar pop**. We haven't confirmed which display action runs locally or what stopped the noise.
+- The owner reports that **the current setup no longer produces the HDMI soundbar pop**. Their `refresh-tv.sh` runs `kscreen-doctor --dpms off`, waits two seconds and runs `kscreen-doctor --dpms on`. It requests no resolution or volume change. The helper's [screen refresh](display.md#refresh-all-screens-for-two-seconds) reproduces that sequence. The owner's report covers the original script and setup. The packaged version still needs a hardware test.
 - During earlier mode changes, the soundbar popped even when PipeWire was muted. Resolution cycling remains opt-in. See the [display guide](display.md#optional-hdmi-mode-cycle) for precautions.
 - Big Picture mode after resume may redraw the desktop UI, but it is not a proven replacement for a GPU modeset or HDMI link reset.

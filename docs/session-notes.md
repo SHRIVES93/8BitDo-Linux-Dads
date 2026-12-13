@@ -11,14 +11,15 @@ This project grew out of a CachyOS living-room PC setup. These notes separate wo
 - The Steam Controller Puck woke the PC after wake was enabled on its parent USB hub. The puck itself already reported wake enabled.
 - The host USB controller (`XHC`) was enabled in `/proc/acpi/wakeup`.
 - Cycling the only HDMI output from 3840×2160 at 60 Hz to 1920×1080 at 60 Hz and back caused the TV to reacquire the picture.
-- The current local setup resumes without the soundbar noise heard in [earlier HDMI tests](hardware-notes.md#hdmidisplay-observations).
-- Requesting Steam Big Picture with `steam steam://open/bigpicture` is the intended post-resume action. Automatically doing this after every resume still needs validation on clean installs and across Steam package types.
+- On the current setup the [two-second TV refresh](display.md#refresh-all-screens-for-two-seconds) uses display power management. The owner no longer hears the soundbar pop reported in earlier HDMI tests.
+- The Steam login entry starts the client with `/usr/bin/steam %U`. A separate `steam-bigpicture` hook handles the post-sleep phase of suspend, hibernate, hybrid sleep and suspend-then-hibernate. It waits five seconds, then requests `steam://open/bigpicture` as the desktop user. It does not call the TV script. See [how to keep an existing hook](display.md#keep-an-existing-big-picture-hook).
 
 ## What did not work or remains unresolved
 
 - The 8BitDo Pro 3 receiver (`2dc8:3109`) did not wake this PC, including when connected directly to a motherboard USB port. Writing `enabled` to the receiver's `power/wakeup` failed with “Permission denied.” Enabling its parent hub did not fix that.
 - Disabling the only active output with `kscreen-doctor` failed because KDE would not allow all outputs to be disabled.
 - It is not established that opening Big Picture alone retriggers the TV's HDMI picture detection.
+- The supplied files do not identify which shortcut or event invokes `refresh-tv.sh`.
 
 ## Details useful for diagnosis
 

@@ -18,6 +18,7 @@ FIELDS = {
     "STEAM_CLIENT": "auto|native|flatpak",
     "START_STEAM": "[01]",
     "WAKE_DISPLAY": "[01]",
+    "REFRESH_DISPLAY_DPMS": "[01]",
     "REFRESH_DISPLAY_MODE": "[01]",
     "KSCREEN_OUTPUT": r"[A-Za-z0-9_-]{1,80}",
     "KSCREEN_TEMP_MODE": MODE,
@@ -31,6 +32,9 @@ def validate(values):
             raise ValueError(f"Unknown setting {key!r}. See {EXAMPLE}")
         if not re.fullmatch(FIELDS[key], value):
             raise ValueError(f"Invalid value for {key}. See {EXAMPLE}")
+    if values.get("REFRESH_DISPLAY_DPMS") == "1" and (
+            values.get("WAKE_DISPLAY") == "1" or values.get("REFRESH_DISPLAY_MODE") == "1"):
+        raise ValueError("For a DPMS refresh, set WAKE_DISPLAY=0 and REFRESH_DISPLAY_MODE=0.")
     return values
 
 
@@ -51,12 +55,12 @@ def load():
     defaults = _read(EXAMPLE)
     if CONFIG.exists():
         defaults.update(_read(CONFIG))
-    return defaults
+    return validate(defaults)
 
 
 def save(changes, accept_risk=False):
     values = load()
-    validate(changes)
+    validate({**values, **changes})
     if changes.get("REFRESH_DISPLAY_MODE") == "1" and values["REFRESH_DISPLAY_MODE"] != "1" and not accept_risk:
         raise ValueError(WARNING + " Confirm with --accept-hdmi-risk.")
     values.update(changes)
