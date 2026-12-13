@@ -108,7 +108,7 @@ def control(args):
         return 0
     if not os.environ.get("WAYLAND_DISPLAY") or not shutil.which("kscreen-doctor"):
         raise ValueError("Enable from your Plasma Wayland terminal with kscreen-doctor installed.")
-    manager("show-environment")
+    manager("show", "--property=Version", "--quiet")
     text = unit_text(args.id)
     old = target.read_text() if target.exists() else None
     DIRECTORY.mkdir(parents=True, exist_ok=True)

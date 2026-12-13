@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## 0.20.0 — Quick setup
+
+Review required packages, USB gamepad input, Plasma displays and login services in one place. Apply the listed changes with one click or choose Advanced for the existing walkthrough. The terminal equivalent is `button-buddy setup` followed by `button-buddy setup --apply`.
+
 ## 0.19.0 — Controller reconnect refresh
 
 Optionally refresh the TV when a selected physical 8BitDo gamepad reconnects, with a login service and explicit desktop controls.

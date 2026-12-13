@@ -1,0 +1,318 @@
+"""Review, apply and verify a local Plasma controller setup."""
+from argparse import Namespace
+from dataclasses import dataclass, field
+import fcntl
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import time
+
+from . import config, dependencies, display, doctor, reconnect, session, usb
+
+FEATURES = ("gui", "usb", "display")
+DISPLAY_KEYS = ("WAKE_DISPLAY", "REFRESH_DISPLAY_DPMS", "REFRESH_DISPLAY_MODE")
+SYSTEM_PATH = "/usr/sbin:/usr/bin:/sbin:/bin"
+ERRORS = (OSError, ValueError, RuntimeError, subprocess.SubprocessError)
+
+
+@dataclass
+class Plan:
+    port: str = ""
+    identity: str = ""
+    choices: tuple = ()
+    packages: tuple = ()
+    driver: bool = False
+    watcher: bool = False
+    listener: bool = False
+    changes: dict = field(default_factory=dict)
+    units: dict = field(default_factory=dict)
+    checks: list = field(default_factory=list)
+    actions: list = field(default_factory=list)
+    blockers: list = field(default_factory=list)
+
+    @property
+    def ready(self):
+        return not self.blockers and not self.actions
+
+    def summary(self):
+        lines = list(self.checks)
+        if self.blockers:
+            lines += ["", "Before continuing", *self.blockers]
+        elif self.actions:
+            lines += ["", "Proposed changes", *self.actions]
+        else:
+            lines += ["", "Ready to test. With Linux awake, turn the controller off and back on."]
+        return "\n".join(lines)
+
+
+def _unit(name):
+    # Some systemd versions return a nonzero status even with LoadState=not-found.
+    try:
+        proc = subprocess.run(["systemctl", "--user", "show", name,
+                               "--property=LoadState,UnitFileState,ActiveState,FragmentPath,DropInPaths"],
+                              capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    fields = dict(line.split("=", 1) for line in proc.stdout.splitlines() if "=" in line)
+    if proc.returncode and fields.get("LoadState") != "not-found":
+        return {}
+    return fields
+
+
+def _running(unit):
+    return unit.get("ActiveState") == "active" and unit.get("UnitFileState") == "enabled"
+
+
+def _controller(plan, port):
+    try:
+        pads = [d for d in usb.discover() if d["id"].startswith("2dc8:")]
+    except ERRORS:
+        plan.blockers.append("USB information unavailable. Run on the Linux desktop.")
+        return
+    plan.choices = tuple((d["port"], d["id"]) for d in pads)
+    if not port and len(pads) == 1:
+        port = pads[0]["port"]
+    pad = next((d for d in pads if d["port"] == port), None)
+    if not pad:
+        plan.blockers.append("Choose an 8BitDo USB port." if pads else
+                             "Plug in the 8BitDo receiver and turn on the controller. Use Advanced for Bluetooth.")
+        return
+    plan.port, plan.identity = port, reconnect.device_id(pad["id"])
+    plan.checks.append(f"8BitDo {plan.identity} on {port}  •  USB wake {pad['wakeup']}")
+    if any(p["wakeup"] == "disabled" for p in pad["parents"]):
+        plan.checks.append("An upstream wake flag is disabled. Review the wake path in USB & receiver.")
+    if pad["xpad_candidate"] and not pad["gamepads"]:
+        plan.driver = True
+        plan.actions.append("Load the system xpad driver. This may bind other Xbox controllers too.")
+        if not shutil.which("pkexec", path=SYSTEM_PATH):
+            plan.blockers.append(f"Use button-buddy driver {port} --apply in a terminal, then check again.")
+        return
+    try:
+        paths = reconnect.identities(plan.identity) if pad["gamepads"] else ()
+    except OSError:
+        paths = ()
+    if not any(port in Path(path).parts for path in paths):
+        plan.blockers.append("No physical joystick input on this port. Check controller power, XInput mode and joydev.")
+    else:
+        plan.checks.append("Physical gamepad input detected. Reconnect watches all devices with this USB ID.")
+
+
+def _services(plan):
+    target = reconnect.DIRECTORY / reconnect.UNIT
+    watcher = plan.units[reconnect.UNIT] = _unit(reconnect.UNIT)
+    listener = plan.units[session.UNIT] = _unit(session.UNIT)
+    if not watcher or not listener:
+        plan.blockers.append("Sign in to a desktop with a running systemd user manager.")
+        return
+    if (target.is_symlink() or watcher.get("DropInPaths") or
+            watcher.get("FragmentPath") not in (None, "", str(target)) or
+            (target.exists() and target.read_text() != reconnect.unit_text(plan.identity))):
+        plan.blockers.append("A different reconnect service exists. Review it in USB & receiver first.")
+    elif target.exists() != (watcher.get("LoadState") == "loaded"):
+        plan.blockers.append("Reconnect service changed on disk. Run systemctl --user daemon-reload and check again.")
+    elif not (target.exists() and _running(watcher)):
+        plan.watcher = True
+        plan.actions.append("Enable TV refresh at login. On reconnect all screens turn off for two seconds, "
+                            "then on. HDMI audio may briefly cut out.")
+    else:
+        plan.checks.append("Reconnect refresh is running and enabled at login.")
+
+    settings = config.load()
+    if config.CONFIG.is_symlink():
+        plan.blockers.append("Settings use a symbolic link. Review your settings in Advanced.")
+    if any(settings[k] == "1" for k in DISPLAY_KEYS):
+        plan.changes.update({key: "0" for key in DISPLAY_KEYS if settings[key] == "1"})
+        plan.actions.append("Turn off the separate resume display action to prevent a second refresh.")
+    hook = session.STEAM_HOOK
+    if hook.is_file() and os.access(hook, os.X_OK):
+        plan.checks.append("Keeping the existing Steam sleep hook.")
+        if settings["OPEN_STEAM_BIG_PICTURE"] == "1":
+            plan.changes["OPEN_STEAM_BIG_PICTURE"] = "0"
+            plan.actions.append("Disable Button Buddy’s duplicate Big Picture request.")
+    elif settings["OPEN_STEAM_BIG_PICTURE"] == "0":
+        plan.checks.append("Big Picture is off in your settings. Keeping it off.")
+    else:
+        client = settings["STEAM_CLIENT"]
+        native = client != "flatpak" and shutil.which("steam")
+        flatpak = client != "native" and shutil.which("flatpak") and doctor._query(
+            "flatpak", "info", "--show-ref", session.FLATPAK_ID)
+        if not (native or flatpak):
+            plan.checks.append("Selected Steam client unavailable. Skipping optional Big Picture setup.")
+        elif listener.get("LoadState") != "loaded":
+            plan.blockers.append("Install Button Buddy’s resume service or turn off Big Picture in After resume.")
+        elif listener.get("DropInPaths"):
+            plan.blockers.append("Review the customized resume service in Advanced.")
+        elif not _running(listener):
+            plan.listener = True
+            plan.actions.append("Enable Big Picture after resume at login." +
+                                (" Steam may start if closed." if settings["START_STEAM"] == "1"
+                                 else " Leave Steam running."))
+        else:
+            plan.checks.append("Big Picture listener is running and enabled at login.")
+    for name, needed in ((session.UNIT, plan.listener), (reconnect.UNIT, plan.watcher)):
+        if not needed:
+            continue
+        unit = plan.units[name]
+        if (unit.get("LoadState") != "not-found" and
+                (unit.get("LoadState") != "loaded" or unit.get("UnitFileState") not in ("disabled", "enabled")
+                 or unit.get("ActiveState") not in ("active", "inactive", "failed"))):
+            plan.blockers.append(f"Check the custom or transitional state of {name} in Advanced.")
+
+
+def check(port=""):
+    plan = Plan()
+    if os.geteuid() == 0:
+        plan.blockers.append("Run Quick setup as your regular desktop user.")
+    deps = dependencies.check(FEATURES)
+    if deps["ready"]:
+        plan.checks.append("Required tools installed.")
+    elif deps["can_install"] and deps["packages"]:
+        plan.packages = deps["packages"]
+        plan.actions.append("Install system packages: " + ", ".join(plan.packages))
+    else:
+        plan.blockers.append(deps["summary"] + "\nTry " + deps["command"])
+    plasma = "display" in dependencies.features() and os.getenv("WAYLAND_DISPLAY")
+    try:
+        active = plasma and session.active_desktop()
+    except ERRORS:
+        active = False
+    if not active:
+        plan.blockers.append("Sign in locally to KDE Plasma on Wayland to set up TV refresh.")
+    elif shutil.which("kscreen-doctor"):
+        try:
+            if not display.snapshot():
+                raise RuntimeError("No active display found.")
+        except ERRORS as exc:
+            plan.blockers.append(f"Check your Plasma displays. {exc}")
+        else:
+            plan.checks.append("Plasma Wayland has an active display.")
+    elif not plan.packages:
+        plan.blockers.append("Check that kscreen-doctor is on your PATH.")
+    _controller(plan, port)
+    if plan.identity:
+        _services(plan)
+    if plan.blockers and plan.packages:
+        plan.checks.append("Missing packages: " + ", ".join(plan.packages))
+    return plan
+
+
+def _load_driver(plan):
+    pad = usb.selected(plan.port)
+    if pad["id"] != plan.identity or not pad["xpad_candidate"] or pad["gamepads"]:
+        raise RuntimeError("The controller changed. Check again.")
+    commands = [shutil.which(name, path=SYSTEM_PATH) for name in ("pkexec", "modprobe")]
+    if not all(commands):
+        raise RuntimeError("Missing pkexec or modprobe. Check USB tools in Dependencies.")
+    subprocess.run([*commands, "xpad"], check=True, stdin=subprocess.DEVNULL)
+    for _ in range(15):
+        pad = usb.selected(plan.port)
+        if pad["id"] != plan.identity:
+            break
+        if "xpad" in pad["drivers"] and pad["gamepads"]:
+            return
+        time.sleep(0.2)
+    raise RuntimeError("Could not verify xpad and gamepad input. Check the receiver and try again.")
+
+
+def _restore(name, unit, identity):
+    if unit.get("LoadState") == "not-found":
+        target = reconnect.DIRECTORY / name
+        if target.is_symlink() or (target.exists() and target.read_text() != reconnect.unit_text(identity)):
+            raise RuntimeError("The reconnect service changed elsewhere. Review it manually.")
+        if target.exists():
+            reconnect.control(Namespace(action="disable", apply=True))
+        return
+    reconnect.manager("enable" if unit["UnitFileState"] == "enabled" else "disable", name)
+    reconnect.manager("restart" if unit["ActiveState"] == "active" else "stop", name)
+
+
+def _configure(plan):
+    backup = None
+    touched = []
+    saved = None
+    try:
+        if plan.changes:
+            if config.CONFIG.exists():
+                with tempfile.NamedTemporaryFile(dir=config.CONFIG.parent, prefix="config.before-setup-",
+                                                 delete=False) as copy:
+                    copy.write(config.CONFIG.read_bytes())
+                    backup = Path(copy.name)
+            config.save(plan.changes)
+            saved = config.CONFIG.read_bytes()
+        if plan.listener:
+            touched.append(session.UNIT)
+            session.service("enable")
+        if plan.watcher:
+            touched.append(reconnect.UNIT)
+            reconnect.control(Namespace(action="enable", apply=True, id=plan.identity))
+        verified = check(plan.port)
+        if not verified.ready or verified.identity != plan.identity:
+            raise RuntimeError("Post-install checks failed.\n" + verified.summary())
+        return verified
+    except ERRORS + (KeyboardInterrupt,) as exc:
+        failures = []
+        if saved is not None:
+            try:
+                if config.CONFIG.is_symlink() or config.CONFIG.read_bytes() != saved:
+                    raise RuntimeError("Settings changed elsewhere. Review the backup.")
+                if backup:
+                    os.replace(backup, config.CONFIG)
+                else:
+                    config.CONFIG.unlink()
+            except ERRORS as rollback:
+                failures.append(str(rollback))
+        for name in reversed(touched):
+            try:
+                _restore(name, plan.units[name], plan.identity)
+            except ERRORS as rollback:
+                failures.append(f"{name} — {rollback}")
+        if failures:
+            raise RuntimeError(f"{exc}\nRecovery incomplete. " + "\n".join(failures)) from exc
+        raise
+
+
+def apply(reviewed):
+    if reviewed.blockers:
+        raise ValueError("\n".join(reviewed.blockers))
+    runtime = Path(os.getenv("XDG_RUNTIME_DIR") or Path.home() / ".cache")
+    runtime.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (runtime / "button-buddy-setup.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError("Another setup is running.") from exc
+        if check(reviewed.port) != reviewed:
+            raise RuntimeError("The setup plan changed. Check again before applying.")
+        if reviewed.ready:
+            return reviewed
+        if reviewed.packages:
+            if not dependencies.install(FEATURES, reviewed.packages)["ready"]:
+                raise RuntimeError("Required packages still missing. Check Dependencies.")
+        if reviewed.driver:
+            _load_driver(reviewed)
+        current = check(reviewed.port)
+        if (current.blockers or current.identity != reviewed.identity or current.packages or current.driver
+                or current.changes != reviewed.changes or current.listener != reviewed.listener
+                or current.watcher != reviewed.watcher or current.units != reviewed.units
+                or not set(current.actions).issubset(reviewed.actions)):
+            raise RuntimeError("Checks changed. Review again.\n" + current.summary())
+        return _configure(current)
+
+
+def _handle(args):
+    plan = check(args.port)
+    if args.apply and not plan.blockers:
+        plan = apply(plan)
+    print(plan.summary())
+    return 1 if plan.blockers else 0
+
+
+def register(commands):
+    cmd = commands.add_parser("setup", help="check or configure Plasma TV refresh on USB reconnect")
+    cmd.add_argument("--port", default="", help="select one 8BitDo port from devices")
+    mode = cmd.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="preview only (default)")
+    mode.add_argument("--apply", action="store_true", help="approve packages, driver and login changes")
+    cmd.set_defaults(handler=_handle)
