@@ -37,6 +37,14 @@ HDMI Consumer Electronics Control (CEC) lets compatible devices send commands ov
 
 Before enabling automation, test two cycles with the TV off, already on and showing another input. Verify that a missing adapter or unresponsive TV can’t block Steam, that later Guide presses leave the TV alone and that soundbar audio returns without a pop. Keep the [existing two-second refresh](display.md#refresh-all-screens-for-two-seconds) available independently.
 
+## HDMI Slap
+
+You paused for snacks. Apple TV claimed the screen. Your game is still running. **Hold Xbox and tap X** to ask for the gaming PC’s input back, even if you already used the first Xbox tap.
+
+- **Opt in once.** Keep the [Steam Input shortcut](display.md#map-a-controller-shortcut) and its current two-second refresh as the default. Offer HDMI Slap when a CEC adapter can transmit. Make the refresh independently selectable so a successful input switch can skip the blackout.
+- **Send once per press.** Steam Input delivers the shortcut to the awake Linux desktop. Button Buddy broadcasts one CEC **Active Source** message with the PC’s HDMI physical address. Ignore key repeats. Leave Apple TV powered on and let the next deliberate input change stand.
+- **Test the handoff.** Switch to Apple TV mid-game, press the shortcut and verify the TV returns to the PC with sound. Switch away again and check that the TV stays there until another press. If CEC is unavailable or the TV ignores the request, keep manual input selection and picture refresh available.
+
 ## Help test from your couch
 
 **Have another 2.4 GHz controller?** Open **Troubleshoot → New test report**, follow the [two-cycle checklist](hardware-notes.md#field-reports) and [share a reviewed report](https://github.com/SHRIVES93/8BitDo-Linux-Dads/issues/new?template=controller-report.md). Include the model printed on the controller, receiver ID, firmware if known and which trigger you tried. Failed tests help too.

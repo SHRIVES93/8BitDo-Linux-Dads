@@ -62,7 +62,11 @@ Hold **Xbox** and tap the **blue X**. This brings an already open Big Picture se
 
 ## Roadmap
 
-Next up for the couch crew — **more 2.4 GHz 8BitDo controllers** in automatic setup and optional **HDMI-CEC** to turn on the TV and switch to the gaming PC’s input once Linux is awake.
+Planned for the couch crew
+
+- [More 2.4 GHz 8BitDo controllers](docs/roadmap.md#more-24-ghz-8bitdo-controllers) in automatic setup.
+- [HDMI-CEC](docs/roadmap.md#hdmi-cec-for-tv-power-and-input-selection) for optional TV power and input switching once Linux is awake.
+- **[HDMI Slap](docs/roadmap.md#hdmi-slap)** to take the TV back from Apple TV with **Xbox + X**.
 
 [See the roadmap and help test your setup](docs/roadmap.md) · [Check current compatibility](docs/controllers/README.md#extended-family)
 

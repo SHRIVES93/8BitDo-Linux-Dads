@@ -5,5 +5,5 @@
 - [Customization](customization/README.md)
 - [Power](power/README.md)
 - [Troubleshooting](troubleshooting/README.md)
-- [Roadmap for 2.4 GHz controllers and HDMI-CEC](roadmap.md)
+- [Project roadmap](roadmap.md)
 - [Development](development/README.md)
