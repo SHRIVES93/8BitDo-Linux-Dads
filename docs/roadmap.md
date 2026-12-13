@@ -27,6 +27,14 @@ The milestones below are planned in order within each section. Timing depends on
 
 These are test candidates. A shared USB ID or a successful reconnect alone cannot establish support for an entire product family.
 
+## Nintendo Switch Online controllers
+
+Bring the [Nintendo Switch Online classic controllers](https://www.nintendo.com/us/online/nintendo-switch-online/classic-games/) to Linux game night. Start with **SNES and Nintendo 64**, then test **NES, SEGA Genesis and GameCube**. Each model is a candidate until tested.
+
+1. Guide Bluetooth pairing and identify the physical controller. Check reconnect after a power cycle and after PC resume, including what Steam sees.
+2. Test each layout in Big Picture and a game. Check the N64 stick and C buttons, for example. Offer a Home tap where available or a user-chosen shortcut that leaves game controls intact. Keep the keyboard fallback.
+3. Publish results per model for pairing, reconnect, Steam input, display recovery and wake from suspend. Mark any unavailable action explicitly. Leave existing 8BitDo profiles alone.
+
 ## HDMI-CEC for TV power and input selection
 
 HDMI Consumer Electronics Control (CEC) lets compatible devices send commands over HDMI. Button Buddy would send them from an **awake Linux PC**. A working HDMI picture alone doesn’t tell us whether Linux can send CEC commands.

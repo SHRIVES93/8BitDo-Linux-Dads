@@ -67,6 +67,7 @@ Planned for the couch crew
 - [More 2.4 GHz 8BitDo controllers](docs/roadmap.md#more-24-ghz-8bitdo-controllers) in automatic setup.
 - [HDMI-CEC](docs/roadmap.md#hdmi-cec-for-tv-power-and-input-selection) for optional TV power and input switching once Linux is awake.
 - **[HDMI Slap](docs/roadmap.md#hdmi-slap)** to take the TV back from Apple TV with **Xbox + X**.
+- [Nintendo Switch Online controllers](docs/roadmap.md#nintendo-switch-online-controllers) with model-specific shortcuts.
 
 [See the roadmap and help test your setup](docs/roadmap.md) · [Check current compatibility](docs/controllers/README.md#extended-family)
 
