@@ -33,6 +33,12 @@ Internal, preparatory and documentation-only changes without a release need
 no announcement; explain why in the PR. A bug-fix release still gets an
 overview, with an empty new-feature list when appropriate.
 
+Before opening the release PR, run
+`python3 tools/release_infographics.py check origin/main..HEAD` after
+committing the assets. The existing required `check` job enforces the
+manifest and graphics for new version changes. See the guide for what
+automation checks and what reviewers must verify visually.
+
 ## Make one change per commit
 
 Can someone revert this change without losing an unrelated improvement?

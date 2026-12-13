@@ -157,6 +157,38 @@ scope in the PR and complete the graphics with its release. Documentation
 and internal-only changes without a new release need no announcement.
 Historical releases do not need retrospective graphics.
 
+## Required release check
+
+After committing the release assets, run:
+
+```bash
+python3 tools/release_infographics.py check origin/main..HEAD
+```
+
+The existing required **Commit context / check** job runs this command for
+the proposed commit range. When a commit introduces a new `VERSION`, the
+check requires that version's manifest and validates the committed assets
+at the PR tip. It also validates existing version manifests. A release
+overview and one card per declared new-feature slug must have unique PNG
+and Markdown paths, meaningful copy and useful alt text. Paths must use
+lowercase filenames inside the version directory. PNGs must be at least
+256 pixels on each side, alt text must contain at least four words and
+companion Markdown at least eight. These are minimum checks; reviewers
+still judge readability and usefulness. An unchanged copy of the blank
+master is rejected. Untracked local files do not satisfy the check.
+
+This introduction does not require graphics for the existing version.
+Changes without a version update do not trigger historical backfilling.
+Contributors still need to complete feature cards when the feature becomes
+available, even when an implementation is prepared across several PRs.
+Bring older branches up to date with `main` so the master exists at the PR
+head; the check does not borrow files from GitHub's temporary merge checkout.
+
+The check confirms the declared template, files and feature-card coverage.
+Reviewers verify that the actual design follows the master, the declared
+new-feature list is complete, and all behavior and compatibility claims
+match the release. The check cannot judge those visual or product facts.
+
 ## Publish with the update
 
 1. Review the release overview, every new-feature card and all companion
