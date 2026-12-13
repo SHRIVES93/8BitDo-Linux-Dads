@@ -3,6 +3,7 @@ from tkinter import ttk
 from tkinter.scrolledtext import ScrolledText
 
 from .. import config, quicksetup
+from .commands import command
 from .components import CYAN, INK, MINT, PANEL, WARN, button, message, row
 from .settings import DISPLAY_ACTIONS, DISPLAY_KEYS
 
@@ -37,10 +38,18 @@ class QuickSetup:
         self.hint.pack(side="left")
         self.skip = ttk.Button(actions, text="Customize", command=guide.close)
         self.skip.pack(side="right")
+        self.play_bar = ttk.Frame(self.pane)
+        self.play = button(self.play_bar, "Launch Steam Big Picture", self.launch, True)
+        button(self.play_bar, "Check wake settings", lambda: self.app.open_settings("USB & receiver"))
+        button(self.play_bar, "Try suspend", self.app.try_suspend)
         self.report = ScrolledText(self.pane, height=8, width=50, bg=PANEL, fg=INK,
                                    font=("sans", 11), relief="flat", padx=12, pady=10,
                                    wrap="word", state="disabled")
         self.report.pack(fill="both", expand=True)
+
+    def launch(self):
+        self.app.run("Opening Big Picture", lambda: command("play"),
+                     lambda _: self.app.notice("Big Picture requested. Enjoy those 37 minutes."))
 
     def _text(self, text):
         self.report.configure(state="normal")
@@ -50,6 +59,7 @@ class QuickSetup:
 
     def _run(self, label, work, done):
         self.portrait.configure(image=self.app.poses["coffee"])
+        self.play_bar.pack_forget()
         self.plan = None
         self.submit.state(["disabled"])
         self.choice.state(["disabled"])
@@ -87,6 +97,10 @@ class QuickSetup:
 
     def show(self, plan):
         self.plan = plan
+        self.play_bar.pack_forget()
+        if plan.ready:
+            self.play_bar.pack(side="bottom", fill="x", pady=6, before=self.report)
+            self.play.state(["!disabled" if plan.steam_available else "disabled"])
         if plan.blockers:
             title, pose = "Let’s check a few things.", "inspect"
         elif plan.ready:

@@ -14,7 +14,7 @@ class QuickCallbacks(unittest.TestCase):
                 self.skipTest("Tk unavailable")
             raise
         self.view = QuickSetup.__new__(QuickSetup)
-        for key in ("app", "guide", "choice", "report", "submit", "hint", "skip", "advanced", "portrait", "welcome"):
+        for key in ("app", "guide", "choice", "report", "submit", "hint", "skip", "advanced", "portrait", "welcome", "play_bar", "play"):
             setattr(self.view, key, Mock())
         self.view.app.busy = False
         self.view.app.poses = dict.fromkeys(("coffee", "inspect", "setup", "ready"))

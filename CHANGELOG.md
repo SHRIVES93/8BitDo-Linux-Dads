@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## 0.25.0 — Couch Commander
+
+Launch Steam Big Picture on demand without changing login preferences. See receiver wake advice and optionally try suspend after confirmation.
+
 ## 0.24.0 — Make It Yours
 
 Keep explicit reconnect and display choices when rechecking setup. Reconfirm changed settings and review potentially noisy HDMI mode switches manually.

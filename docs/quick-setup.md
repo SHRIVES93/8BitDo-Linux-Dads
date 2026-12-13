@@ -27,3 +27,9 @@ Leave the computer awake. Let the controller connect to the dongle, then press a
 Run the check again to verify the services. Repeating setup skips working components. To stop the watcher, use **USB & receiver → Stop watcher**. To stop the separate resume listener, use **Service → Disable**.
 
 When updating existing settings, setup saves a private `config.before-setup-*` copy beside the [configuration file](../README.md#configure). Review it to restore prior options in **After resume**. If activation or verification fails, setup attempts to restore settings and service states and reports recovery failures. Installed packages and loaded drivers remain available. Check the plan again before retrying.
+
+## Ready to play
+
+When the checks pass, **Launch Steam Big Picture** opens the selected client now, even if you normally leave Steam closed. The CLI equivalent is `button-buddy play`. Neither changes your resume preference. If Steam is unavailable you can still use the controller tools.
+
+**Check wake settings** opens the receiver page. Use **Preview wake path** to inspect the receiver and its hubs. **Try suspend** asks for confirmation before suspending this computer. Save your game first and keep a keyboard or the power button within reach. Check picture, audio and Steam separately after waking.

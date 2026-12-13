@@ -175,6 +175,17 @@ class App(DevicePages, ResumePage):
 
         self.root.after(100, finish)
 
+    def try_suspend(self):
+        if self.busy or not messagebox.askyesno(
+                "Suspend this PC now?",
+                "Save your game first. Have a keyboard or the power button handy. "
+                "Your receiver may reconnect without waking Linux.",
+                default="no", parent=self.root):
+            return
+        self.run("Requesting suspend", lambda: subprocess.run(
+            ["systemctl", "suspend"], check=True, timeout=30, stdin=subprocess.DEVNULL),
+            lambda _: self.notice("Suspend requested. Check the TV and audio after resume."))
+
     def test_refresh(self):
         if messagebox.askyesno("Test screen refresh?", REFRESH_NOTICE, default="no", parent=self.root):
             self.run("Refreshing screens", lambda: command("display", "refresh", "--apply"),

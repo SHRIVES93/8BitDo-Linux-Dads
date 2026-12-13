@@ -52,3 +52,9 @@ def big_picture(settings):
         subprocess.run(["systemd-run", "--user", "--quiet", "--collect",
                         "--property=Type=exec", "--", *command], timeout=15, check=True)
         print("Requested Steam Big Picture.", flush=True)
+
+
+def launch_now(_args=None):
+    """A deliberate launch applies only to this request, never future resumes."""
+    from . import config
+    big_picture(dict(config.load(), START_STEAM="1"))

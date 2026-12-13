@@ -22,3 +22,27 @@ class SteamTests(unittest.TestCase):
             settings["STEAM_CLIENT"] = "native"
             with self.assertRaisesRegex(RuntimeError, "STEAM_CLIENT"):
                 steam.steam_command(settings)
+
+class CouchPlayTests(unittest.TestCase):
+    def test_explicit_launch_does_not_change_resume(self):
+        from src.button_buddy import cli, config
+        prefs = {"START_STEAM": "0", "STEAM_CLIENT": "flatpak"}
+        with patch.object(config, "load", return_value=prefs), patch.object(steam, "big_picture") as launch:
+            args = cli.parser().parse_args(["play"])
+            args.handler(args)
+            launch.assert_called_once_with(dict(prefs, START_STEAM="1"))
+            self.assertEqual(prefs["START_STEAM"], "0")
+
+    def test_suspend_requires_explicit_confirmation(self):
+        from src.button_buddy import gui
+        from unittest.mock import Mock
+        app = Mock(busy=False)
+        with patch.object(gui.messagebox, "askyesno", return_value=False) as ask:
+            gui.App.try_suspend(app)
+            app.run.assert_not_called()
+            self.assertEqual(ask.call_args.kwargs["default"], "no")
+            ask.return_value = True
+            gui.App.try_suspend(app)
+            with patch.object(gui.subprocess, "run") as run:
+                app.run.call_args.args[1]()
+                self.assertEqual(run.call_args.args[0], ["systemctl", "suspend"])

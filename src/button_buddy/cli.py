@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from . import APP_NAME, VERSION, bluetooth, config, dependencies, display, doctor, hardware, quicksetup, reconnect, session, shortcut, usb, wake
+from . import APP_NAME, VERSION, bluetooth, config, dependencies, display, doctor, hardware, quicksetup, reconnect, session, shortcut, steam, usb, wake
 
 
 def desktop(args):
@@ -33,6 +33,7 @@ def parser():
     hardware.register(commands)
     reconnect.register(commands)
     quicksetup.register(commands)
+    commands.add_parser("play", help="launch Steam Big Picture now").set_defaults(handler=steam.launch_now)
     for name, help_text in (("status", "inspect service and dependencies"), ("enable", "start at login and now"),
                             ("disable", "stop now and disable at login")):
         commands.add_parser(name, help=help_text).set_defaults(handler=lambda a: session.service(a.command))

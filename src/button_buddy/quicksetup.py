@@ -29,6 +29,7 @@ class Plan:
     trigger: str = "xbox"
     settings: dict = field(default_factory=dict)
     listener: bool = False
+    steam_available: bool = False
     changes: dict = field(default_factory=dict)
     units: dict = field(default_factory=dict)
     checks: list = field(default_factory=list)
@@ -99,6 +100,12 @@ def _controller(plan, port):
                     plan.trigger = trigger
                 break
     plan.checks.append(f"8BitDo {plan.identity} on {port}  •  USB wake {pad['wakeup']}")
+    if pad["wakeup"] == "unsupported":
+        plan.checks.append("No USB wake switch for this receiver. Wake Linux first with a keyboard or power button.")
+    elif pad["wakeup"] == "disabled":
+        plan.checks.append("USB wake is off. Preview the wake path under Customize → USB & receiver.")
+    else:
+        plan.checks.append("Test suspend separately. A USB wake flag alone cannot confirm a hardware wake.")
     if any(p["wakeup"] == "disabled" for p in pad["parents"]):
         plan.checks.append("An upstream wake flag is disabled. Review the wake path in USB & receiver.")
     if pad["xpad_candidate"] and not pad["gamepads"]:
@@ -152,6 +159,13 @@ def _services(plan):
     if any(settings[k] == "1" for k in DISPLAY_KEYS):
         plan.checks.append("Keeping your separate display action on resume. For only one refresh, "
                            "choose Leave screens unchanged under Customize → After resume.")
+    client = settings["STEAM_CLIENT"]
+    native = client != "flatpak" and shutil.which("steam")
+    flatpak = client != "native" and shutil.which("flatpak") and doctor._query(
+        "flatpak", "info", "--show-ref", session.FLATPAK_ID)
+    plan.steam_available = bool(native or flatpak)
+    if not plan.steam_available:
+        plan.checks.append("Steam launcher unavailable. TV controls work independently.")
     hook = session.STEAM_HOOK
     if hook.is_file() and os.access(hook, os.X_OK):
         plan.checks.append("Keeping the existing Steam sleep hook.")
@@ -161,10 +175,6 @@ def _services(plan):
     elif settings["OPEN_STEAM_BIG_PICTURE"] == "0":
         plan.checks.append("Big Picture is off in your settings. Keeping it off.")
     else:
-        client = settings["STEAM_CLIENT"]
-        native = client != "flatpak" and shutil.which("steam")
-        flatpak = client != "native" and shutil.which("flatpak") and doctor._query(
-            "flatpak", "info", "--show-ref", session.FLATPAK_ID)
         if not (native or flatpak):
             plan.checks.append("Selected Steam client unavailable. Skipping optional Big Picture setup.")
         elif listener.get("LoadState") != "loaded":
