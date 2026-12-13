@@ -1,0 +1,45 @@
+<p align="center">
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="8BitDo Linux home"></a>
+</p>
+
+# Build 8BitDo Linux packages
+
+Build the source archive once from the commit you plan to release. The script reads the three-part version from `VERSION` and exports committed files from Git. Uncommitted edits stay outside the archive.
+
+```sh
+bash packaging/build.sh source
+```
+
+Copy `dist/8bitdo-linux-X.Y.Z.tar.gz` to the same path on each builder. Use the same version of the checkout on each host. You can also pass the archive path as the second argument to a package command. The builders unpack that archive and use the recipes it contains. All the builds stage files with `make install DESTDIR=… PREFIX=/usr` and leave the resulting packages in `dist/`.
+
+| Builder | Required tools and packages | Command | Output |
+| --- | --- | --- | --- |
+| Arch or CachyOS | `base-devel python glib2 systemd tk`, unprivileged account | `bash packaging/build.sh arch` | `.pkg.tar.zst` and AUR metadata archive |
+| Debian or Ubuntu | `dpkg-dev make tar gzip coreutils` | `bash packaging/build.sh deb` | `_all.deb` |
+| Fedora | `rpm-build make python3 tar gzip coreutils` | `bash packaging/build.sh rpm` | `.noarch.rpm` and `.src.rpm` |
+
+Use a clean `dist/` per version to keep release checksums scoped to a single build. The desktop packages include Tk as a dependency. The [source installer](../README.md#install-from-a-checkout) also supports command-line use without Tk.
+
+## Activate after installing
+
+Each desktop user can enable the listener independently. The package manager installs the unit and leaves activation to the user.
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now resume-display.service
+```
+
+When switching from a home-directory install, run the original checkout’s `./uninstall.sh` first. Otherwise the user unit in the home directory can override the packaged unit. Before package removal, disable the listener in each session that enabled it with `systemctl --user disable --now resume-display.service`. Undo any persistent USB wake changes separately by following the [wake guide](../docs/wake.md).
+
+## Prepare an AUR submission
+
+The Arch job emits `8bitdo-linux-X.Y.Z-aur.tar.gz`. On Arch, `bash packaging/build.sh aur` can regenerate that metadata alone from the same release archive. It computes the SHA-256 digest of the archive and uses `makepkg --printsrcinfo` to produce metadata from the rendered recipe.
+
+1. Upload the exact `8bitdo-linux-X.Y.Z.tar.gz` to the GitHub release tagged `vX.Y.Z`. A GitHub-generated source snapshot can have a different directory name or checksum.
+2. Extract the AUR metadata archive into a separate directory. Review `PKGBUILD` and `.SRCINFO`. If you maintain the AUR package, update the maintainer line with your contact and regenerate `.SRCINFO` after any recipe changes.
+3. From a clean directory containing just those two files, use `makepkg --verifysource` to confirm the published tarball matches the pin. Build the package in a clean Arch environment before submission.
+4. Follow the [AUR submission guidelines](https://wiki.archlinux.org/title/AUR_submission_guidelines). Publish only the recipe and `.SRCINFO` to the AUR package repository. Keep the source archive and binary packages on the release.
+
+## Distribution repositories
+
+These builds produce downloadable packages. An AUR listing, a Debian or Ubuntu archive submission, and a Fedora COPR project each require a maintainer to publish through that channel. For openSUSE, use the Fedora spec as a starting point for a native [Open Build Service](https://openbuildservice.org/) project. Check the target’s Tk, GLib and KDE dependency names, RPM macros and service policy there before advertising openSUSE support.

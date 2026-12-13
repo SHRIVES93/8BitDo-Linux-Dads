@@ -1,0 +1,29 @@
+# Linux package staging only. Use ./install.sh for a home installation.
+PREFIX ?= /usr
+BASE = $(DESTDIR)$(PREFIX)
+APP = $(BASE)/lib/8bitdo-linux
+DOC = $(BASE)/share/doc/8bitdo-linux
+
+.PHONY: install source
+source:
+	bash packaging/build.sh source
+
+install:
+	install -d "$(BASE)/bin" "$(APP)/bin" "$(APP)/bitdo" "$(APP)/config" "$(APP)/assets"
+	install -m755 bin/8bitdo-linux "$(APP)/bin/"
+	ln -sfn ../lib/8bitdo-linux/bin/8bitdo-linux "$(BASE)/bin/8bitdo-linux"
+	install -m644 bitdo/*.py "$(APP)/bitdo/"
+	install -m644 VERSION "$(APP)/"
+	install -m644 config/resume-display.conf.example "$(APP)/config/"
+	install -d "$(BASE)/lib/systemd/user" "$(BASE)/share/applications" "$(BASE)/share/pixmaps"
+	sed 's|@BIN@|$(PREFIX)/bin/8bitdo-linux|' systemd/user/resume-display.service.in > "$(BASE)/lib/systemd/user/resume-display.service"
+	install -m644 desktop/8bitdo-linux.desktop "$(BASE)/share/applications/"
+	install -m644 assets/8bitdo-linux-icon.png "$(BASE)/share/pixmaps/8bitdo-linux.png"
+	ln -sfn ../../../share/pixmaps/8bitdo-linux.png "$(APP)/assets/8bitdo-linux-icon.png"
+	install -d "$(BASE)/share/licenses/8bitdo-linux" "$(DOC)/docs" "$(DOC)/assets" "$(DOC)/packaging" "$(DOC)/config"
+	install -m644 LICENSE "$(BASE)/share/licenses/8bitdo-linux/"
+	install -m644 README.md CONTRIBUTING.md LICENSE "$(DOC)/"
+	install -m644 docs/*.md "$(DOC)/docs/"
+	install -m644 assets/*.png "$(DOC)/assets/"
+	install -m644 config/resume-display.conf.example "$(DOC)/config/"
+	install -m644 packaging/README.md "$(DOC)/packaging/"

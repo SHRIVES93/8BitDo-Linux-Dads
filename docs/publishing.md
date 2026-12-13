@@ -2,32 +2,27 @@
   <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="8BitDo Linux home"></a>
 </p>
 
-# Publishing plan
+# Publishing 8BitDo Linux
 
-There is no single marketplace that publishes one Linux utility everywhere. Maintain one source repository and build native packages from tagged releases.
+Use the [release plan](releases.md) for feature boundaries, rollback and field reports. The [build guide](../packaging/README.md) lists the tools for each distribution. The package identifier is `8bitdo-linux`. The repository URL and the existing systemd unit name remain compatible with the original project.
 
-## Suggested sequence
+## Publish a preview
 
-1. The repository is public as `SHRIVES93/resume-display-helper`; the README presents the project as **8BitDo Linux**. Decide later whether to rename the GitHub repository to match.
-2. The project uses the MIT License.
-3. Validate the D-Bus listener and Steam action on multiple systemd distributions and desktops.
-4. Keep the KDE mode cycle optional and off by default until its audio/display behavior is documented on more hardware.
-5. Publish a tagged source release and install script.
-6. Add distro-native packages after the service API stabilizes: Arch/AUR first for CachyOS users, then Debian/Ubuntu and Fedora/openSUSE packages through their normal build/review channels.
-7. Consider Flatpak/Snap only if they can receive the system sleep signal and access the required desktop services without broad sandbox exceptions. An AppImage alone does not install or enable a user systemd service.
+1. Make a focused commit with a three-part version in `VERSION`. Update the user guides and file a compatibility note for any newly observed hardware.
+2. Push the branch and inspect [Linux packages](https://github.com/SHRIVES93/resume-display-helper/actions/workflows/packages.yml). The workflow has read-only repository access. It builds the committed source once and uses that archive for all packages.
+3. Download the `linux-release` artifact for that commit and compare the SHA-256 manifest with its contents. Check package contents, dependencies and the executable file modes. Use a real desktop to record the [field validation](releases.md#field-validation) results separately.
+4. Tag the build commit as `vX.Y.Z` and publish the archive, packages, source RPM, AUR metadata and `SHA256SUMS` in a GitHub prerelease. Record unresolved issues, supported installation formats and hardware evidence. A checksum detects corruption. It does not replace a maintainer signature.
 
-## Marketplace caveats
+Never replace the source archive underneath a published PKGBUILD. Ship an updated version if any bytes change.
 
-- AUR is a community build recipe, not a universal Linux store.
-- Flathub and Snap use sandboxing and need explicit permissions for logind/D-Bus monitoring and desktop integration.
-- AppImage distributes an executable but does not provide package-managed service installation.
-- COPR, OBS, Launchpad, and distro repositories each have separate metadata, review, signing, and maintenance work.
+## Distribution channels
 
-## Release checklist
+| Channel | Path to users |
+| --- | --- |
+| CachyOS and Arch | Install the package archive with pacman. Maintainers can submit the generated PKGBUILD and .SRCINFO through the [AUR process](../packaging/README.md#prepare-an-aur-submission). |
+| Debian and Ubuntu | Install the local .deb with apt. A maintained archive or Ubuntu PPA needs separate source packaging and repository signing. |
+| Fedora | Use the local noarch RPM. The source RPM can also serve as input to a [COPR](https://copr.fedorainfracloud.org/) project. |
+| openSUSE and other systemd desktops | Use the home installer. Adapt RPM dependencies and macros in an [OBS](https://openbuildservice.org/) project before advertising a native build. |
+| Flatpak, Snap and AppImage | The current helper uses host logind, BlueZ, KScreen and per-user service installation. A sandboxed frontend needs a host component and specific permissions. An AppImage would still need that integration. The host helper can already control the Steam Flatpak. |
 
-- Add a contributor contact if one is desired; the repository currently has no contact address.
-- Keep the README clone URL aligned if the repository is renamed.
-- Document supported systemd, D-Bus, PipeWire/WirePlumber, KDE, and Steam versions.
-- Validate install, uninstall, logging, suspend/resume behavior, and behavior when Steam is absent.
-- Confirm no root service or privilege escalation is required by the default configuration.
-- Add CI for shell linting and packaging checks; do not promise behavior on untested hardware.
+Store listings and stable hardware compatibility are separate milestones from building these packages.

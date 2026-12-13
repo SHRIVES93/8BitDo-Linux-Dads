@@ -13,18 +13,32 @@
 
 **Preview software.** The resume helper listens for logind's wake event in your desktop session. It can ask Steam to open Big Picture after Linux wakes. The controller, receiver, USB path and firmware determine whether pressing a button can wake the computer. See the [hardware notes](docs/hardware-notes.md) and [release plan](docs/releases.md).
 
+## Download a preview
+
+Choose the newest [GitHub prerelease](https://github.com/SHRIVES93/resume-display-helper/releases) or use the home installer below. Use one installation method per machine. For a package, download the matching file and use its actual path in place of the example.
+
+| System | Install a downloaded package |
+| --- | --- |
+| CachyOS or Arch | `sudo pacman -U ./8bitdo-linux-0.7.0-1-any.pkg.tar.zst` |
+| Debian or Ubuntu | `sudo apt install ./8bitdo-linux_0.7.0-1_all.deb` |
+| Fedora | `sudo dnf install ./8bitdo-linux-0.7.0-1*.noarch.rpm` |
+
+Open **8BitDo Linux → Service → Enable at login** or run `8bitdo-linux enable` as your desktop user after package installation. For removal, undo saved wake rules, run `8bitdo-linux disable`, then remove the package with your package manager. The [build guide](packaging/README.md) explains the package formats.
+
 ## Install from a checkout
 
-Use a Linux desktop with systemd-logind, a systemd user manager, Bash, Python 3.9+ and GLib's `gdbus`. Run these commands as your normal desktop user. The Steam action works with the native client or Flatpak.
+Use a Linux desktop with systemd-logind, a systemd user manager, Bash, Python 3.9+ and GLib's `gdbus`. Run these commands as your normal desktop user. The Steam action supports native and Flatpak launchers.
 
 ```sh
-git clone https://github.com/SHRIVES93/resume-display-helper.git
+git clone --branch v0.7.0 https://github.com/SHRIVES93/resume-display-helper.git
 cd resume-display-helper
 ./install.sh
 ~/.local/bin/8bitdo-linux status
 ```
 
-The installer starts a user service and enables it at login. Run it again to update. Existing configuration is preserved. If `~/.local/bin` is outside your PATH, substitute `~/.local/bin/8bitdo-linux` for the command in the examples.
+The installer starts a user service and enables it at login. To update, check out a newer release tag and run it again. Existing configuration is preserved. If `~/.local/bin` is outside your PATH, substitute `~/.local/bin/8bitdo-linux` for the command in the examples.
+
+## Set up your controller
 
 Run `8bitdo-linux devices` to inspect connected USB hardware. The [USB guide](docs/usb.md) covers input events, JSON output and loading the existing xpad driver.
 

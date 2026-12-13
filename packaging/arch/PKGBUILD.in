@@ -1,0 +1,24 @@
+# Maintainer: Chris Shriver <75397028+SHRIVES93@users.noreply.github.com>
+pkgname=8bitdo-linux
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Controller setup, USB wake diagnostics and desktop resume actions for Linux'
+arch=('any')
+url='https://github.com/SHRIVES93/resume-display-helper'
+license=('MIT')
+depends=('python>=3.9' 'glib2' 'systemd' 'tk')
+optdepends=(
+    'bluez: Bluetooth daemon'
+    'bluez-utils: controller discovery and pairing'
+    'libkscreen: KDE display controls'
+    'steam: native Big Picture support'
+    'flatpak: support for Flatpak Steam'
+    'kmod: loading the xpad kernel module'
+    'sudo: applying driver or USB wake changes'
+)
+source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
+sha256sums=('@SHA256@')
+
+package() {
+    make -C "$srcdir/$pkgname-$pkgver" install DESTDIR="$pkgdir" PREFIX=/usr
+}

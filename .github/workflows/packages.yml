@@ -1,0 +1,87 @@
+name: Linux packages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: bash packaging/build.sh source
+      - uses: actions/upload-artifact@v6
+        with:
+          name: source
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  package:
+    needs: source
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [deb, rpm, arch]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: source
+          path: dist
+      - name: Build Debian and Ubuntu package
+        if: matrix.target == 'deb'
+        run: bash packaging/build.sh deb
+      - name: Build Fedora packages
+        if: matrix.target == 'rpm'
+        run: |
+          docker run --rm -v "$PWD:/build" -w /build fedora:latest bash -ec '
+            dnf install -y rpm-build make python3 tar gzip
+            bash packaging/build.sh rpm
+          '
+      - name: Build Arch package and AUR recipe as an unprivileged user
+        if: matrix.target == 'arch'
+        run: |
+          docker run --rm -v "$PWD:/build" -w /build archlinux:base-devel bash -ec '
+            pacman -Syu --noconfirm --needed python glib2 systemd tk
+            useradd --create-home builder
+            cp -r VERSION packaging dist /home/builder/
+            chown -R builder:builder /home/builder
+            runuser -u builder -- bash /home/builder/packaging/build.sh arch
+            cp /home/builder/dist/*.pkg.tar.zst /home/builder/dist/*-aur.tar.gz dist/
+          '
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            dist/*.deb
+            dist/*.rpm
+            dist/*.pkg.tar.zst
+            dist/*-aur.tar.gz
+          if-no-files-found: error
+
+  bundle:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          merge-multiple: true
+          path: dist
+      - name: Generate SHA-256 manifest
+        working-directory: dist
+        run: sha256sum -- *.tar.gz *.deb *.rpm *.pkg.tar.zst > SHA256SUMS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: linux-release
+          path: dist/
+          if-no-files-found: error

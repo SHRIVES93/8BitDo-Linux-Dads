@@ -1,0 +1,39 @@
+Name:           8bitdo-linux
+Version:        @VERSION@
+Release:        1%{?dist}
+Summary:        Controller setup and desktop resume actions for Linux
+License:        MIT
+URL:            https://github.com/SHRIVES93/resume-display-helper
+Source0:        %{url}/releases/download/v%{version}/%{name}-%{version}.tar.gz
+BuildArch:      noarch
+BuildRequires:  make
+BuildRequires:  python3
+Requires:       python3 >= 3.9
+Requires:       python3-tkinter
+Requires:       glib2
+Requires:       systemd
+Suggests:       bluez
+Suggests:       libkscreen
+Suggests:       flatpak
+Suggests:       kmod
+Suggests:       sudo
+Suggests:       systemd-udev
+
+%description
+Inspect USB controller drivers and wake support, connect Bluetooth
+gamepads and configure per-user Steam and KDE actions after resume.
+
+%prep
+%setup -q
+
+%install
+make install DESTDIR="%{buildroot}" PREFIX=%{_prefix}
+
+%files
+%{_bindir}/%{name}
+%{_prefix}/lib/%{name}/
+%{_prefix}/lib/systemd/user/resume-display.service
+%{_datadir}/applications/%{name}.desktop
+%{_datadir}/pixmaps/%{name}.png
+%license %{_licensedir}/%{name}/
+%doc %{_docdir}/%{name}/
