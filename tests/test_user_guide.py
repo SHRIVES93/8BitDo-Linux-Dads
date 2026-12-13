@@ -38,8 +38,8 @@ class UserGuideTests(unittest.TestCase):
             self.assertEqual(guide.topic, "After resume")
             app.guide_btn.invoke()
             self.assertIs(app.user_guide, guide)
-            guide.show("Service")
-            self.assertIn("Save for login", guide.text.get("1.0", "end"))
+            guide.show("Recovery")
+            self.assertIn("Save setup for login", guide.text.get("1.0", "end"))
             guide.jump.invoke()
             self.assertTrue(guide.window.winfo_exists())
             self.assertEqual(app.tabs.tab("current", "text"), "After resume")
@@ -56,7 +56,7 @@ class UserGuideTests(unittest.TestCase):
         from src.button_buddy.gui.user_guide import TOPICS
 
         app = self.app
-        with patch.object(app, "run") as run, patch.object(app, "service_action") as service, \
+        with patch.object(app, "run") as run, patch.object(app, "recovery_action") as recovery, \
                 patch.object(app.shortcut_wizard, "check"), patch.object(app.setup, "check"):
             self.assertEqual(set(TOPICS), {"Home", "Troubleshoot", "Dependencies", *app.pages})
             for topic in ("Dependencies", "Home", *app.pages, "Dependencies", "Troubleshoot"):
@@ -77,6 +77,6 @@ class UserGuideTests(unittest.TestCase):
                     self.assertTrue(app.quick.pane.winfo_ismapped())
                 app.show_guide()
                 self.assertEqual(app.user_guide.topic, topic)
-            self.assertTrue(all(call.args == ("status",) for call in service.call_args_list))
+            self.assertTrue(all(call.args == ("status",) for call in recovery.call_args_list))
             run.assert_not_called()
             self.assertFalse(self.path.exists())

@@ -81,7 +81,7 @@ class App(DevicePages, ResumePage):
         self.usb_page()
         self.bluetooth_page()
         self.options_page()
-        self.service_page()
+        self.recovery_page()
         self.shortcut_wizard = ShortcutWizard(self)
         self.setup = DependencyPanel(self, body)
         self.quick = QuickSetup(self)
@@ -150,7 +150,8 @@ class App(DevicePages, ResumePage):
         elif target in ("bluetooth", "display"):
             self.toggle_dependencies(target)
         else:
-            self.open_settings(target)
+            # Older doctor clients use the former service-page destination.
+            self.open_settings("After resume" if target == "Service" else target)
 
     def diagnose(self):
         if self.busy:
@@ -246,18 +247,13 @@ class App(DevicePages, ResumePage):
             self.run("Refreshing screens", lambda: command("display", "refresh", "--apply"),
                      lambda _: self.notice("Requested screen power on. Settings have not been changed."))
 
-    def service_page(self):
-        pane = self.page("Service")
+    def recovery_page(self):
+        pane = self.page("Recovery")
         bar = row(pane)
-        button(bar, "Status", lambda: self.service_action("status"), True)
-        button(bar, "Enable at login", lambda: self.service_action("enable"))
-        button(bar, "Disable", lambda: self.service_action("disable"))
-        button(bar, "Run saved actions", lambda: self.service_action("resume"))
-        message(pane, "Enabling starts the listener now and at login. Only the features you use need their optional tools.")
-        bar = row(pane)
-        button(bar, "Save for login", lambda: self.service_action("startup enable"))
-        button(bar, "Repair now", lambda: self.service_action("startup restore"))
-        button(bar, "Turn off login repair", lambda: self.service_action("startup disable"))
+        button(bar, "Save setup for login", lambda: self.recovery_action("enable"), True)
+        button(bar, "Repair now", lambda: self.recovery_action("restore"))
+        button(bar, "Turn off login repair", lambda: self.recovery_action("disable"))
+        button(bar, "Check status", lambda: self.recovery_action("status"))
         message(pane, "Login repair restores saved preferences, enabled services and the TV shortcut. "
                 "It never runs your resume actions.")
         self.logs = ScrolledText(pane, height=6, bg=PANEL, fg=INK, relief="flat", padx=10,
@@ -267,61 +263,42 @@ class App(DevicePages, ResumePage):
         self.tabs.bind("<<NotebookTabChanged>>", self.tab_changed)
 
     def tab_changed(self, _event):
-        if self.busy or self.hub.select() != str(self.customize):
+        if self.busy or self.worker is None or self.hub.select() != str(self.customize):
             return
-        active = self.tabs.index("current")
-        if active == 0 and not self.usb_data and self.worker is not None:
+        active = self.tabs.tab("current", "text")
+        if active == "USB & receiver" and not self.usb_data:
             self.scan_usb()
-        elif active == 3:
-            self.service_action("status")
-        elif active == 4 and self.shortcut_wizard.step == 0:
+        elif active == "After resume":
+            self.check_resume_status()
+        elif active == "Recovery":
+            self.recovery_action("status")
+        elif active == "Shortcut" and self.shortcut_wizard.step == 0:
             self.shortcut_wizard.check()
 
-
-    def service_action(self, action):
-        if action == "resume":
-            try:
-                values = config.load()
-                if values["REFRESH_DISPLAY_DPMS"] == "1" and not messagebox.askyesno(
-                        "Refresh all screens now?", REFRESH_NOTICE, default="no", parent=self.root):
-                    return
-                if values["REFRESH_DISPLAY_MODE"] == "1" and not messagebox.askyesno(
-                        "Run display cycle now?", config.WARNING, default="no", parent=self.root):
-                    return
-            except (OSError, ValueError) as exc:
-                messagebox.showerror("Settings", str(exc), parent=self.root)
-                return
-
-        if action == "startup enable" and not messagebox.askyesno(
+    def recovery_action(self, action):
+        if self.busy:
+            return
+        if action == "enable" and not messagebox.askyesno(
                 "Save this setup for login?",
                 "Replace the saved login copy with current preferences, enabled services and the "
                 "Button Buddy shortcut? Login repair can undo later edits made outside this app.",
                 parent=self.root):
             return
-        if action == "startup restore" and not messagebox.askyesno(
+        if action == "restore" and not messagebox.askyesno(
                 "Restore saved settings?", "Reapply your saved setup now? Changes to the settings file "
                 "will be backed up first.", default="no", parent=self.root):
             return
 
-        def work():
-            if action.startswith("startup "):
-                return command(*action.split())
-            if action == "status":
-                return command("startup", "status") + "\n" + command("status")
-            result = command(action)
-            if action in ("enable", "disable"):
-                return command("status")
-            return result or "No resume actions enabled."
-
         def show(text):
-            if action == "startup restore":
+            if action == "restore":
                 self.set_settings(*config.snapshot())
             self.logs.configure(state="normal")
             self.logs.delete("1.0", "end")
             self.logs.insert("end", text)
             self.logs.configure(state="disabled")
 
-        self.run("Working on " + action, work, show)
+        self.run("Checking login repair" if action == "status" else "Updating login repair",
+                 lambda: command("startup", action), show)
 
 
 def launch(_args):

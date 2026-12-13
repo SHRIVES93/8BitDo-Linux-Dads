@@ -59,10 +59,11 @@ TOPICS = {
          "loud soundbar noise and saving that option tests it immediately."),
         ("Save and check",
          "Set Delay in seconds to give your TV time to reconnect. Choose Save settings. "
-         "Under Service, check Status and choose Enable at login if you need the listener."),
+         "Check status, then enable Run actions after resume if you need the listener. "
+         "Enabling starts it now and at login. Test resume actions runs your saved actions now."),
     )),
-    "Service": ("settings", "Keep your working setup", (
-        ("Save for login",
+    "Recovery": ("settings", "Keep your working setup", (
+        ("Save setup for login",
          "Automatic setup offers this after verification. Upgrading? Save once while everything "
          "works. Desktop login checks saved preferences, enabled services and the managed TV "
          "shortcut. The controller can be off."),
@@ -70,10 +71,9 @@ TOPICS = {
          "Restore the saved setup without launching Steam or refreshing the TV. External edits "
          "can be replaced. Save again after intentional manual changes. Turn off login repair "
          "removes the saved copy and keeps current settings."),
-        ("Resume listener",
-         "Enable at login starts the listener now and at login. Disable stops just the listener. "
-         "Run saved actions actually performs your Steam and display actions now. "
-         "Use Status to inspect both the listener and login repair."),
+        ("Check status",
+         "Inspect the saved repair setup without running Steam or refreshing screens. "
+         "Resume activation and testing are together on After resume."),
     )),
     "Shortcut": ("ready", "A second chance for the TV", (
         ("1   Choose keys on Plasma 6 Wayland",
@@ -97,7 +97,7 @@ TOPICS = {
          "briefly blanks every display and can interrupt HDMI audio. If it works, check the "
          "receiver trigger and reconnect before your next Xbox tap."),
         ("Picture back, Steam missing",
-         "Check Resume listener, then After resume and the selected Steam client. "
+         "Check After resume, its status and the selected Steam client. "
          "Use Check tools for missing software. New test report saves a private draft for "
          "you to review before sharing."),
     )),
