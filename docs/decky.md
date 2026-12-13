@@ -8,7 +8,7 @@ This is a preview. The first validation target is **CachyOS, KDE Plasma on Wayla
 
 1. Install the Button Buddy host application using the [installation guide](getting-started/install.md). For this unreleased preview, use a build or source checkout from the **same revision as the plugin**. Older released host packages do not include the plugin command interface.
 2. Open the desktop application and complete [automatic setup](quick-setup.md). Try controller input and TV refresh there first.
-3. Install [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) using its upstream instructions. Open Steam Big Picture and check that the Decky tab is available in the Quick Access Menu.
+3. Open **Dependencies → Optional: Steam Big Picture / Decky** to check for Decky Loader. If needed, choose **Decky install / recovery** and follow the [upstream installation instructions](https://github.com/SteamDeckHomebrew/decky-loader). Then choose **Check Decky again**. Open Steam Big Picture and check that the Decky tab is available in the Quick Access Menu.
 4. Download the **decky-plugin** artifact from a successful [Linux packages workflow](https://github.com/SHRIVES93/button-buddy-95/actions/workflows/packages.yml) for that revision. Extract GitHub's artifact download to find `button-buddy-decky-0.1.0.zip` and its `.sha256` file. The inner ZIP is the plugin; do not extract it.
 5. In Decky's settings, enable Developer Mode and use its ZIP installation option to select the plugin ZIP. If your Decky version offers URL installation instead, use a URL to the exact plugin ZIP from a release you trust. This preview has not been submitted to the Plugin Store.
 6. Open **Quick Access Menu → Decky → Button Buddy**. Check the displayed core version and use **Refresh status** after changing the desktop setup.
@@ -20,6 +20,36 @@ sha256sum -c button-buddy-decky-0.1.0.zip.sha256
 ```
 
 Use the matching filenames when the plugin version changes. Its version is independent of the host application version.
+
+## Check Decky from the desktop
+
+The unreleased source preview adds a local, read-only check under **Dependencies → Optional: Steam Big Picture / Decky**. It runs when you open the Dependencies page or check prerequisites. **Check Decky again** refreshes only the optional report. **Troubleshoot** and `button-buddy doctor` include the same information.
+
+| Result | What it means and what to do |
+| --- | --- |
+| Loader running | The Decky service is active. Open Steam Big Picture and verify the Decky tab appears in the Quick Access Menu. |
+| Loader inactive | Decky was detected, but its service is stopped. Use **Decky install / recovery** for the upstream recovery steps. |
+| Loader failed | The Decky service reports a failure. Follow upstream troubleshooting, then check again. |
+| Loader missing | The check did not find an installation in the supported locations. Install Decky if you want the optional Big Picture interface. |
+| Loader unknown | The check could not establish its state, for example because systemd was unavailable or an installation could not be read. Check Decky directly in Steam and review your installation method. |
+| Plugin installed | The expected Button Buddy plugin files and readable metadata were found. The displayed plugin version comes from that metadata; open Decky to confirm the plugin is enabled and loads. |
+| Plugin missing | Button Buddy was not found in the detected plugin location. Follow the preview installation steps above. |
+| Plugin incomplete | Some Button Buddy files or metadata are missing or invalid. Reinstall the matching plugin ZIP through Decky. |
+| Plugin unknown | The plugin location or its contents could not be verified. Check the plugin in Decky's own settings before changing the installation. |
+
+The checker reads the standard `plugin_loader.service` in system and user scope and looks for the usual `~/homebrew/services/PluginLoader` installation. It uses readable service configuration to recognize supported custom locations, including separate privileged plugin and user data directories. This follows the [upstream installer](https://github.com/SteamDeckHomebrew/decky-installer/blob/main/cli/install_release.sh) and [Loader path configuration](https://github.com/SteamDeckHomebrew/decky-loader/blob/main/backend/decky_loader/localplatform/localplatformlinux.py). A retained `homebrew` folder or old plugin files alone do not prove that Loader is still installed.
+
+Custom services with environment files, unresolved paths or inaccessible directories can produce **unknown**. The checker leaves those installations for manual verification. It does not use administrator access, run downloaded code, install or repair Decky, or restart services.
+
+Missing or unhealthy Decky does not block Button Buddy's desktop setup, package checks, controller monitoring or saved settings. A successful optional check confirms local service and file evidence; it cannot confirm Steam UI injection, plugin enablement, host compatibility or physical controller behavior. Use the matching host and plugin revision and verify the panel in Steam.
+
+For the same report alongside the normal terminal prerequisites:
+
+```sh
+button-buddy deps --check --with-decky
+```
+
+Optional Decky results do not change that command's core dependency exit status. See [diagnostics](diagnostics.md) for a shareable report.
 
 ## Use it from the couch
 

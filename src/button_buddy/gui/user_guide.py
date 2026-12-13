@@ -112,6 +112,11 @@ TOPICS = {
         ("Return to setup",
          "Choose Check again to verify the tools, then Back to app. Clearing a checkbox "
          "leaves installed software in place."),
+        ("Optional Decky integration",
+         "The Decky section checks its loader service and Button Buddy plugin files separately. "
+         "Use the installation guides if needed, then Check Decky again. A running service "
+         "does not confirm Steam loaded the tab or plugin; check the Quick Access Menu too. "
+         "Decky is optional and never prevents desktop setup from completing."),
     )),
 }
 

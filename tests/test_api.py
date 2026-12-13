@@ -88,6 +88,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(state["receiver"], {"id": None, "trigger": None})
         self.assertEqual(state["startup"], {"enabled": False, "saved": False, "error": None})
         self.assertEqual(diagnostic, "")
+        self.report.assert_called_once_with(include_decky=False)
         self.assert_no_actions()
         self.assertFalse(config.CONFIG.parent.exists())
 

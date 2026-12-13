@@ -3,7 +3,7 @@ import os
 import shlex
 import subprocess
 
-from . import ROOT
+from . import ROOT, decky
 
 HELPER = ROOT / "bin/dependencies"
 
@@ -57,7 +57,10 @@ def _handle(args):
     if args.yes:
         cmd.append("--yes")
     # Inherit the terminal for sudo and the native package-manager prompt.
-    return subprocess.run(cmd).returncode
+    result = subprocess.run(cmd).returncode
+    if args.with_decky:
+        print("\n" + decky.describe(decky.report()))
+    return result
 
 
 def register(commands):
@@ -72,3 +75,5 @@ def register(commands):
     parser.add_argument("--yes", action="store_true", help="accept the package transaction with --apply")
     parser.add_argument("--with-steam", action="store_true",
                         help="if absent, install Steam for this account from Flathub (may add a user remote)")
+    parser.add_argument("--with-decky", action="store_true",
+                        help="also check optional Decky Loader and plugin files; never installs them or changes readiness")
