@@ -33,6 +33,11 @@ class PackageLayoutTests(unittest.TestCase):
                 return subprocess.check_output([str(alias), *args], env=env, cwd=tmp, text=True)
             self.assertEqual(alias_run("--version"), run("--version").replace("8bitdo-linux", "button-buddy"))
             self.assertEqual(alias_run("config"), run("config"))
+            report = Path(tmp) / "controller.json"
+            alias_run("hardware", "new", str(report))
+            self.assertTrue(report.exists())
+            self.assertFalse(report.stat().st_mode & 0o077)
+            self.assertIn((ROOT / "VERSION").read_text().strip(), report.read_text())
             meta = ElementTree.parse(usr / "share/metainfo/io.github.SHRIVES93.ButtonBuddy.metainfo.xml")
             self.assertEqual(meta.findtext("id"), "io.github.SHRIVES93.ButtonBuddy")
             self.assertTrue((usr / "share/applications" / meta.findtext("launchable")).is_file())

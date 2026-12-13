@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from tools import hardware
+from src.button_buddy import hardware
 
 
 def sample():

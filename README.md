@@ -151,6 +151,8 @@ To remove a home installation, run `./uninstall.sh` in the checkout. It keeps yo
 
 ## Support and contributions
 
+To record a controller test, run `button-buddy hardware new ~/controller-test.json` and follow the [two-cycle field checklist](docs/hardware-notes.md#field-reports). The report stays on your computer until you choose to share it.
+
 See the [contributing guide](CONTRIBUTING.md) for reporting hardware results and [reference observations](docs/session-notes.md) for the original CachyOS setup. Code is available under the [MIT License](LICENSE).
 
 If this project is useful to you, voluntary donations are welcome through [Venmo](https://account.venmo.com/u/shrives93) or [PayPal](https://paypal.me/SHRIVES93). Donations are optional and do not affect your rights under the MIT License.

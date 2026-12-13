@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from . import APP_NAME, VERSION, bluetooth, config, dependencies, display, doctor, session, shortcut, usb, wake
+from . import APP_NAME, VERSION, bluetooth, config, dependencies, display, doctor, hardware, session, shortcut, usb, wake
 
 
 def desktop(args):
@@ -30,6 +30,7 @@ def parser():
     settings.set_defaults(handler=config.configure)
     dependencies.register(commands)
     doctor.register(commands)
+    hardware.register(commands)
     for name, help_text in (("status", "inspect service and dependencies"), ("enable", "start at login and now"),
                             ("disable", "stop now and disable at login")):
         commands.add_parser(name, help=help_text).set_defaults(handler=lambda a: session.service(a.command))

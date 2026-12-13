@@ -48,10 +48,10 @@ A receiver light confirms only a connection indicator. A blank TV can also hide 
 
 ## Field reports
 
-Use one report per controller, firmware, mode, connection path, desktop and app version. The offline tool reads the checkout version and your report files. It never scans devices, reads personal logs or sends a report. Work from a checkout or an unpacked release.
+Use one report per controller, firmware, mode, connection path, desktop and app version. The offline tool reads the application version and your report files. It never scans devices, reads personal logs or sends a report. With a source checkout you can also use `python3 tools/hardware.py` in place of `button-buddy hardware`.
 
 ```sh
-python3 tools/hardware.py new ~/controller-test.json
+button-buddy hardware new ~/controller-test.json
 ```
 
 Edit the JSON locally. Replace `version` with the installed build number if the checkout differs. Use short product names without personal names, serial numbers, URLs or addresses. Keep unknown optional values as JSON `null`.
@@ -78,8 +78,8 @@ Save your work and keep a second way to wake the computer. Use `pass`, `fail`, `
 ### Review before sharing
 
 ```sh
-python3 tools/hardware.py check ~/controller-test.json
-python3 tools/hardware.py matrix ~/controller-test.json
+button-buddy hardware check ~/controller-test.json
+button-buddy hardware matrix ~/controller-test.json
 ```
 
 The second command produces a Markdown table with one row per trial. Both commands accept multiple files. Validation checks structure and common address formats. Review every label for private details before sharing the table or JSON in a project issue. Leave raw logs, screenshots with personal details and unrelated devices out of the report. A validated file records an observation, and maintainers should review it before updating the reference matrix.
