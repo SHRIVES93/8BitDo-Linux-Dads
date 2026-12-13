@@ -97,6 +97,8 @@ Run `8bitdo-linux bluetooth scan` to find a controller. Follow the [connection g
 
 Use `8bitdo-linux wake PORT --parents` to preview the wake path. Replace `PORT` with a port printed by `devices`. See the [wake guide](docs/wake.md) for optional administrator changes and how to undo any saved rules before uninstalling.
 
+Want the TV to refresh when the controller reconnects? See [automatic reconnect refresh](docs/reconnect.md). This needs a receiver whose gamepad input disappears when the controller turns off.
+
 ## Recover a blank TV
 
 On KDE Plasma Wayland, try `8bitdo-linux display wake` first. If the TV stays blank after Linux wakes, try the two-second refresh from the CachyOS setup. It turns **all screens** off and on with `kscreen-doctor` without requesting a resolution change.

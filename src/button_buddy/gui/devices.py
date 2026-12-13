@@ -23,8 +23,38 @@ class DevicePages:
         self.report = ScrolledText(pane, height=6, bg=PANEL, fg=INK, relief="flat",
                                    padx=10, pady=8, font=("monospace", 10), wrap="word")
         self.report.pack(fill="both", expand=True, pady=5)
+        controls = row(pane)
+        button(controls, "Refresh on reconnect", self.enable_reconnect)
+        button(controls, "Reconnect status", lambda: self.run("Checking reconnect service",
+               lambda: command("reconnect", "status"), self.report_text))
+        button(controls, "Stop reconnect refresh", self.disable_reconnect)
         self.usb_data = {}
         self.report_text("Looking for controllers…")
+
+    def enable_reconnect(self):
+        port = self.selected(self.usb)
+        if not port:
+            return
+        device = self.usb_data[port]
+        if not device["id"].startswith("2dc8:"):
+            self.notice("Choose an 8BitDo device.")
+            return
+        if not messagebox.askyesno("Refresh TV on reconnect?",
+                "Turn all screens off for two seconds when this controller reconnects? "
+                "This also enables a separate service at login. "
+                "The gamepad input must disappear when the controller turns off. "
+                "The PC must already be awake. Avoid a second automatic display refresh after resume.",
+                default="no", parent=self.root):
+            return
+        self.run("Enabling reconnect refresh",
+                 lambda: command("reconnect", "enable", "--id", device["id"], "--apply"), self.report_text)
+
+    def disable_reconnect(self):
+        if messagebox.askyesno("Stop reconnect refresh?",
+                "Stop and remove the automatic reconnect refresh service?",
+                default="no", parent=self.root):
+            self.run("Stopping reconnect refresh",
+                     lambda: command("reconnect", "disable", "--apply"), self.report_text)
 
     def report_text(self, text):
         self.report.configure(state="normal")
