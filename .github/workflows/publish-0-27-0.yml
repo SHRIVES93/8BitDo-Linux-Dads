@@ -1,0 +1,105 @@
+name: Publish verified Button Buddy v0.27.0 preview
+on:
+  push:
+    branches: [release/v0.27.0]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'SHRIVES93/8BitDo-Linux-Dads'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the merged revision and publish the eleven verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=92f77fb31feb9d73c9ae9818e0cb19a2c7ca82a0
+          tag=v0.27.0
+          test "$(gh api "repos/$GH_REPO/compare/$target...main" --jq '.merge_base_commit.sha')" = "$target"
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq 'length')" = 0
+          for id in 49116592182 49116592175 49116592190; do
+            test "$(gh api "repos/$GH_REPO/actions/runs/$id" --jq '[.head_sha,.conclusion] | join(" ")')" = "$target success"
+          done
+          cat > checkpoints <<'TAGS'
+          v0.22.0 990bcfc2d674f4f31065553e264aa969a2da2cc6
+          v0.23.0 11086abe55647c1290d47e07bb370357bfb73c1d
+          v0.24.0 8cf6368b8a3331c604f3d2b9b82b2295484ba4e7
+          v0.25.0 c0d478a6e85767612a5fefb7011295df357d8200
+          v0.26.0 39f38ce57d0f5d854309c42d48c0216b9150cf6c
+          TAGS
+          while read -r version revision; do
+            test "$(gh api "repos/$GH_REPO/compare/$revision...$target" --jq '.merge_base_commit.sha')" = "$revision"
+            test "$(gh api "repos/$GH_REPO/contents/VERSION?ref=$revision" --jq '.content' | base64 -d)" = "${version#v}"
+            test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/$version" --jq 'length')" = 0
+          done < checkpoints
+          mkdir files
+          gh run download 49116592175 -n linux-release -D files
+          gh run download 49116592190 -n setup-appimage -D files
+          gh run download 49116592190 -n flatpak-guide -D files
+          cat > expected <<'DIGESTS'
+          d29e1e302d31817dbb97d5b914641ecc9219200f25ea54673f8a64d1aab8cd83  8bitdo-linux-0.27.0-1-any.pkg.tar.zst
+          6571cd0144e5f567c5756a8a2629ffe160357c4bc6a42526d2733a92339ef442  8bitdo-linux-0.27.0-1.fc45.noarch.rpm
+          7eecf341835e739c11a4c31c2a832f6ed94d0c9a56bd1327df3fc7714334b868  8bitdo-linux-0.27.0-1.fc45.src.rpm
+          f314ec865b24d8628f6e1b57a2bbe5d47da2e2b28c5c2f4b1cd22262421418ef  8bitdo-linux-0.27.0-aur.tar.gz
+          be18f27b551a93f640319f91b0a39d4cdcfbe8949cbb10ddb51d743ef51beb07  8bitdo-linux-0.27.0.tar.gz
+          e136ae462eda434ee9f277faedfce12e45dabac70d3c5d51b5a721bfd03e72fb  8bitdo-linux_0.27.0-1_all.deb
+          113ad0c96108fe1b025276e48eb4905d0a79b54bc39c5e0fa929148ccd3f5319  ButtonBuddy-Guide-0.27.0-x86_64.flatpak
+          279acc4197ef1fa5534bdd6356df057d81c93ae87162681f32bbf40e66d87fa5  ButtonBuddy-Guide-0.27.0-x86_64.flatpak.sha256
+          2153f4040d11c5d01e6a1e46831025420155a734e1017c53bf6865acf99eaa93  ButtonBuddy-Setup-0.27.0-x86_64.AppImage
+          1db0987b4b95364b44f5d25ae6aacec3abb1d80bb1bf89cbf6b6f084b31a3068  ButtonBuddy-Setup-0.27.0-x86_64.AppImage.sha256
+          d720015953841927aa1bcc608c098a73fd0a5705284a15cb13b67448c7af1243  SHA256SUMS
+          DIGESTS
+          (cd files && sha256sum -c ../expected && sha256sum -c SHA256SUMS *.sha256)
+          mapfile -t names < <(awk '{print $2}' expected)
+          assets=()
+          for name in "${names[@]}"; do assets+=("files/$name"); done
+          cat > notes.md <<'NOTES'
+          ## Less tinkering. More gaming.
+
+          Plug in your 8BitDo receiver, turn on the controller and open **Home**. Review the automatic plan and select **Set everything up for me**. Linux may ask for authorization for missing packages. On KDE Plasma Wayland the default is still a single Xbox tap after connection.
+
+          - **Home** checks your controller and services. Open Steam Big Picture now without changing what happens at the next resume.
+          - **Customize** keeps your Steam, Bluetooth, power and controller options together. Setup preserves an explicitly selected reconnect trigger and existing display preferences.
+          - **Troubleshoot** checks the TV watcher separately from Steam, suggests repairs and lets you create private test reports.
+
+          The source tags from v0.22.0 through v0.26.0 mark the earlier steps in this series. Use v0.27.0 for the combined preview.
+
+          ## Install or upgrade
+
+          Choose one installation method. Open Button Buddy ’95 after installation.
+
+          - CachyOS and Arch — `sudo pacman -U ./8bitdo-linux-0.27.0-1-any.pkg.tar.zst`
+          - Debian and Ubuntu — `sudo apt install ./8bitdo-linux_0.27.0-1_all.deb`
+          - Fedora — `sudo dnf install ./8bitdo-linux-0.27.0-1.fc45.noarch.rpm`
+          - Home installation — use the x86-64 Setup AppImage or the included 8bitdo-linux source tarball. The Flatpak is an optional setup guide.
+
+          When upgrading a native package, reopen Home and review the checks. Existing running services may need a fresh login to load the new code. For a first AppImage install, allow execution and open it on your desktop. If a compatible installation is already present, the image opens it. Use the [upgrade instructions](https://github.com/SHRIVES93/8BitDo-Linux-Dads/blob/v0.27.0/docs/appimage.md) instead.
+
+          ## Test with Linux awake
+
+          Try the tap before testing suspend. The receiver needs to expose the Guide button and recreate its gamepad input on reconnect. Waking a sleeping PC still depends on the hardware and firmware. The refresh may briefly interrupt HDMI audio.
+
+          All 122 automated tests passed. Physical suspend, audio and controller trials on this build are still pending. This is an unsigned preview. Verify native downloads with SHA256SUMS and portable downloads with their individual checksum files.
+
+          [Quick setup and recovery](https://github.com/SHRIVES93/8BitDo-Linux-Dads/blob/v0.27.0/docs/quick-setup.md) · [Hardware notes](https://github.com/SHRIVES93/8BitDo-Linux-Dads/blob/v0.27.0/docs/hardware-notes.md)
+          NOTES
+          gh release create "$tag" --draft --prerelease --target "$target" --title "Button Buddy ’95 v0.27.0 — Extended Family" --notes-file notes.md "${assets[@]}"
+          verify_release() {
+            gh release view "$tag" --json assets --jq '.assets[] | [(.digest | sub("^sha256:";"")), .name] | join("  ")' | LC_ALL=C sort -k2 > uploaded
+            LC_ALL=C sort -k2 expected | diff -u - uploaded
+          }
+          verify_release
+          while read -r version revision; do
+            gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$version" -f sha="$revision" --silent
+            test "$(gh api "repos/$GH_REPO/git/ref/tags/$version" --jq '.object.sha')" = "$revision"
+            echo "Verified $version $revision"
+          done < checkpoints
+          gh release edit "$tag" --draft=false --prerelease --latest=false
+          verify_release
+          test "$(gh api "repos/$GH_REPO/commits/$tag" --jq '.sha')" = "$target"
+          gh release view "$tag" --json url,isDraft,isPrerelease
