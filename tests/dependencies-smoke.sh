@@ -9,7 +9,7 @@ export XDG_CURRENT_DESKTOP=KDE
 ./bin/dependencies --features gui,bluetooth,usb,display --apply --yes
 ./bin/8bitdo-linux deps --check
 python3 -B - <<'PY'
-from bitdo import dependencies
+from src.button_buddy import dependencies
 plan = dependencies.check(dependencies.features())
 assert plan["ready"] and not plan["packages"], plan
 PY

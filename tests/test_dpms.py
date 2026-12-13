@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from bitdo import cli, config, display, session
+from src.button_buddy import cli, config, display, session
 
 
 OFF = ["kscreen-doctor", "--dpms", "off"]

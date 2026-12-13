@@ -10,7 +10,7 @@ from unittest.mock import patch
 @unittest.skipUnless(sys.platform == "linux" and os.environ.get("DISPLAY"), "needs an X display")
 class DisplaySettingsTests(unittest.TestCase):
     def test_display_choices(self):
-        from bitdo import config, gui
+        from src.button_buddy import config, gui
 
         with tempfile.TemporaryDirectory() as tmp, \
                 patch.object(config, "CONFIG", Path(tmp) / "config"), \

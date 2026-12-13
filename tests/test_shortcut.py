@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from bitdo import shortcut as sc, cli, session
+from src.button_buddy import shortcut as sc, cli, session
 
 
 class ShortcutTests(unittest.TestCase):

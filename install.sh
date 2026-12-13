@@ -67,9 +67,9 @@ if [[ -e "$cmd" || -L "$cmd" ]] && [[ $(readlink "$cmd" || true) != "$app/bin/8b
   echo "A different program already exists at $cmd." >&2
   exit 1
 fi
-mkdir -p "$base/bin" "$app/bin" "$app/config" "$app/bitdo" "$conf/systemd/user" "$conf/resume-display"
+mkdir -p "$base/bin" "$app/bin" "$app/config" "$conf/systemd/user" "$conf/resume-display"
 install -m 755 bin/8bitdo-linux bin/dependencies "$app/bin/"
-install -m 644 bitdo/*.py "$app/bitdo/"
+bash packaging/install-python.sh "$app"
 install -m 644 VERSION LICENSE "$app/"
 install -m 644 config/resume-display.conf.example "$app/config/"
 mkdir -p "$app/assets"

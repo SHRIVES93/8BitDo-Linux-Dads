@@ -1,0 +1,32 @@
+"""Exercise the installed CLI away from the source tree."""
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class PackageLayoutTests(unittest.TestCase):
+    def test_native_staging(self):
+        with tempfile.TemporaryDirectory(prefix="button buddy ") as tmp:
+            env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=tmp, PYTHONPATH="")
+            subprocess.run(["make", "install", "DESTDIR=" + tmp], cwd=ROOT, env=env,
+                           check=True, stdout=subprocess.DEVNULL)
+            usr = Path(tmp) / "usr"
+            app = usr / "lib/8bitdo-linux"
+            modules = {p.relative_to(ROOT) for p in (ROOT / "src/button_buddy").rglob("*.py")}
+            self.assertTrue(modules)
+            self.assertEqual(modules, {p.relative_to(app) for p in (app / "src").rglob("*.py")})
+            for name in modules:
+                self.assertEqual((ROOT / name).read_bytes(), (app / name).read_bytes())
+            exe = str(usr / "bin/8bitdo-linux")
+            def run(*args):
+                return subprocess.check_output([exe, *args], env=env, cwd=tmp, text=True)
+            self.assertIn((ROOT / "VERSION").read_text().strip(), run("--version"))
+            self.assertIn("OPEN_STEAM_BIG_PICTURE", run("config"))
+            self.assertIn("Preview only", run("display", "refresh"))
+            self.assertTrue(os.access(app / "bin/dependencies", os.X_OK))
+            self.assertTrue((app / "assets/8bitdo-linux-icon.png").is_file())

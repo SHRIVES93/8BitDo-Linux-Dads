@@ -3,8 +3,8 @@ from pathlib import Path
 import sys
 
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bitdo.desktop import desktop_arg
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from button_buddy.desktop import desktop_arg
 
 
 base, desktop = map(Path, sys.argv[1:])

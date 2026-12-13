@@ -10,7 +10,7 @@ from unittest.mock import patch
 @unittest.skipUnless(sys.platform == "linux" and os.environ.get("DISPLAY"), "needs an X display")
 class DependencyPanelTests(unittest.TestCase):
     def setUp(self):
-        from bitdo import config, gui
+        from src.button_buddy import config, gui
 
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
