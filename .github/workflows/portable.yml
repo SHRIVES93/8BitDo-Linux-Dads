@@ -25,3 +25,25 @@ jobs:
           name: setup-appimage
           path: dist/*AppImage*
           if-no-files-found: error
+
+  flatpak-guide:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test the GTK checklist and build a Wayland-only Flatpak
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak appstream desktop-file-utils imagemagick gir1.2-gtk-4.0 python3-gi xvfb xauth
+          xvfb-run -a /usr/bin/python3 packaging/flatpak/companion.py --smoke-test
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive --no-related flathub org.gnome.Sdk//50 org.gnome.Platform//50
+          bash packaging/flatpak/build.sh
+          flatpak install --user --noninteractive --bundle dist/*.flatpak
+          flatpak info --user --show-permissions io.github.SHRIVES93.ButtonBuddy
+      - uses: actions/upload-artifact@v6
+        with:
+          name: flatpak-guide
+          path: dist/*flatpak*
+          if-no-files-found: error
