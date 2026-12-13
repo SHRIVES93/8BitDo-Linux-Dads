@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## 0.16.0 — Portable setup
+
+Offer an x86-64 AppImage installer and a separate Wayland Flatpak checklist for use with the host utility.
+
 ## 0.15.0 — Compatibility checks
 
 Check desktop support, receiver input and duplicate Steam hooks in Setup or with button-buddy doctor.

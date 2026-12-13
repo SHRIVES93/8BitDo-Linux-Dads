@@ -24,6 +24,7 @@ Each version is a separately installable Git tag. Use the previous tag to go bac
 | 0.13.0 | Command compatibility | Introduce button-buddy and the io.github.SHRIVES93.ButtonBuddy application ID while preserving 8bitdo-linux. |
 | 0.14.0 | Guided setup | Walk through dependencies, controller connection, TV recovery and Steam with a skippable Setup tab. |
 | 0.15.0 | Compatibility checks | Check desktop support, receiver input and duplicate Steam hooks in Setup or with button-buddy doctor. |
+| 0.16.0 | Portable setup | Offer an x86-64 AppImage installer and a separate Wayland Flatpak checklist for use with the host utility. |
 
 ## Rolling back
 
