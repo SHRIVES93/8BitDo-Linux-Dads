@@ -1,0 +1,87 @@
+name: Publish verified Button Buddy v0.29.0 preview
+on:
+  push:
+    branches: [release/v0.29.0]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'SHRIVES93/8BitDo-Linux-Dads'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the merged revision and publish the eleven verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=d59b12c9df1b20bce537c496b9994eee08e48a51
+          tag=v0.29.0
+          test "$(gh api "repos/$GH_REPO/compare/$target...main" --jq '.merge_base_commit.sha')" = "$target"
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq 'length')" = 0
+          for id in 49132490661 49132490629 49132490631; do
+            test "$(gh api "repos/$GH_REPO/actions/runs/$id" --jq '[.head_sha,.conclusion] | join(" ")')" = "$target success"
+          done
+          test "$(gh api "repos/$GH_REPO/contents/VERSION?ref=$target" --jq '.content' | base64 -d)" = "${tag#v}"
+          mkdir files
+          gh run download 49132490629 -n linux-release -D files
+          gh run download 49132490661 -n setup-appimage -D files
+          gh run download 49132490661 -n flatpak-guide -D files
+          cat > expected <<'DIGESTS'
+          a3b5ceaa9cab8ce699ab82754d86e6e3d7018ea3f66c980584f16100a245de52  8bitdo-linux-0.29.0-1-any.pkg.tar.zst
+          3050bf3022b1eaada5497afc14f2ec38da04049593b8c8742e2c065cf3544104  8bitdo-linux-0.29.0-1.fc45.noarch.rpm
+          2ad63404e2442b8593ede53d45f0a187fd763ca06367a4524b669aae962e4ca8  8bitdo-linux-0.29.0-1.fc45.src.rpm
+          96477466a65df6fe0f48f8b056178d57138ae23016ce5f8c0ea86e7bf024c436  8bitdo-linux-0.29.0-aur.tar.gz
+          12bc765ab01e5b7d4b5b0ce066089efcbc6547386b9e31ea99c6cdc181afd9c1  8bitdo-linux-0.29.0.tar.gz
+          976f513ea39fe6b37a5c4b55f386160fcc1800063be44dda9a926405c0095217  8bitdo-linux_0.29.0-1_all.deb
+          c06fca48706045b29ce64b062e68a667797accbc9c3eae04554be03bf6213c59  ButtonBuddy-Guide-0.29.0-x86_64.flatpak
+          cab4f62143b3f837ae9a574522b7e91ebe99d3567af0500e7027cefd330c9405  ButtonBuddy-Guide-0.29.0-x86_64.flatpak.sha256
+          fd7d8efc874541a42d606bf04b1cbd29a38dfe733950162628269690069e7037  ButtonBuddy-Setup-0.29.0-x86_64.AppImage
+          da1128e35169f7c1b7acebb7b39794ca98f9a8157fa3a20884350b81dd0977e3  ButtonBuddy-Setup-0.29.0-x86_64.AppImage.sha256
+          206d66f80eb6e747bec6d82812e38d314805a20a35b691a11debb665798a17e3  SHA256SUMS
+          DIGESTS
+          (cd files && sha256sum -c ../expected && sha256sum -c SHA256SUMS *.sha256)
+          mapfile -t names < <(awk '{print $2}' expected)
+          assets=()
+          for name in "${names[@]}"; do assets+=("files/$name"); done
+          cat > notes.md <<'NOTES'
+          ## Help from the couch
+
+          Press **F1** or choose **User guide** in Button Buddy ’95 to see instructions for your current screen. All eight topics work offline. Use the arrow keys to browse, choose **Open** to jump to a screen or press **Esc** to get back to your setup.
+
+          The [illustrated user guide](https://github.com/SHRIVES93/8BitDo-Linux-Dads/blob/v0.29.0/docs/user-guide.md) walks through automatic setup, the Xbox tap, the optional Xbox + X shortcut, Steam Big Picture and login repair. The five screenshots use example controller and service data.
+
+          This update leaves your controller trigger, Steam settings and login repair preferences alone.
+
+          ## Install or upgrade
+
+          Choose one installation method. Open Button Buddy ’95 after installation.
+
+          - CachyOS and Arch — `sudo pacman -U ./8bitdo-linux-0.29.0-1-any.pkg.tar.zst`
+          - Debian and Ubuntu — `sudo apt install ./8bitdo-linux_0.29.0-1_all.deb`
+          - Fedora — `sudo dnf install ./8bitdo-linux-0.29.0-1.fc45.noarch.rpm`
+          - Home installation — use the x86-64 Setup AppImage or the included 8bitdo-linux source tarball. The Flatpak is an optional setup guide.
+
+          When upgrading a native package, reopen Home and review the checks. Existing running services may need a fresh login to load the new code. For a first AppImage install, allow execution and open it on your desktop. If a compatible installation is already present, the image opens it. Use the [upgrade instructions](https://github.com/SHRIVES93/8BitDo-Linux-Dads/blob/v0.29.0/docs/appimage.md) instead.
+
+          ## Test with Linux awake
+
+          Try the tap before testing suspend. The receiver needs to expose the Guide button and recreate its gamepad input on reconnect. Waking a sleeping PC still depends on the hardware and firmware. The refresh may briefly interrupt HDMI audio.
+
+          All 137 automated tests passed in CI. Physical suspend, audio and controller trials on this build are still pending. This is an unsigned preview. Verify native downloads with SHA256SUMS and portable downloads with their individual checksum files.
+
+          [Illustrated user guide](https://github.com/SHRIVES93/8BitDo-Linux-Dads/blob/v0.29.0/docs/user-guide.md) · [Hardware notes](https://github.com/SHRIVES93/8BitDo-Linux-Dads/blob/v0.29.0/docs/hardware-notes.md)
+          NOTES
+          gh release create "$tag" --draft --prerelease --target "$target" --title "Button Buddy ’95 v0.29.0 — Player’s Guide" --notes-file notes.md "${assets[@]}"
+          verify_release() {
+            gh release view "$tag" --json assets --jq '.assets[] | [(.digest | sub("^sha256:";"")), .name] | join("  ")' | LC_ALL=C sort -k2 > uploaded
+            LC_ALL=C sort -k2 expected | diff -u - uploaded
+          }
+          verify_release
+          gh release edit "$tag" --draft=false --prerelease --latest=false
+          verify_release
+          test "$(gh api "repos/$GH_REPO/commits/$tag" --jq '.sha')" = "$target"
+          gh release view "$tag" --json url,isDraft,isPrerelease
