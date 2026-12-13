@@ -58,7 +58,7 @@ def load():
     return validate(defaults)
 
 
-def save(changes, accept_risk=False):
+def save(changes, accept_risk=False, *, track=True):
     values = load()
     validate({**values, **changes})
     if changes.get("REFRESH_DISPLAY_MODE") == "1" and values["REFRESH_DISPLAY_MODE"] != "1" and not accept_risk:
@@ -87,6 +87,9 @@ def save(changes, accept_risk=False):
             os.replace(tmp, CONFIG)
         finally:
             tmp.unlink(missing_ok=True)
+    if track:
+        from . import startup
+        startup.remember(settings=changes)
     return values
 
 

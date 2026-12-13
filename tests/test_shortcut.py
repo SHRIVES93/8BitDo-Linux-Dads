@@ -201,3 +201,21 @@ class ShortcutTests(unittest.TestCase):
                 patch("shutil.which", return_value="/usr/bin/steam"):
             sc.open_steam()
         self.assertEqual(self.run.call_args.args[0][-2:], ["/usr/bin/steam", "steam://open/settings"])
+
+    def test_login_restores_only_missing_owned_shortcuts(self):
+        key = "Ctrl+Alt+Shift+T"
+        sc.install(key)
+        self.launcher.unlink()
+        sc.restore(key)
+        self.assertEqual(self.launcher.read_bytes(), sc._entry(key))
+        self.keys.clear()
+        sc.restore(key)
+        self.assertTrue(sc._matches(key))
+        self.keys = [42]
+        with self.assertRaises(ValueError):
+            sc.restore(key)
+        self.assertEqual(self.keys, [42])
+        self.launcher.write_text("custom")
+        with self.assertRaises(ValueError):
+            sc.restore(key)
+        self.assertEqual(self.launcher.read_text(), "custom")

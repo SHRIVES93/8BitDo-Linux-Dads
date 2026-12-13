@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from . import APP_NAME, VERSION, bluetooth, config, dependencies, display, doctor, hardware, quicksetup, reconnect, session, shortcut, steam, usb, wake
+from . import APP_NAME, VERSION, bluetooth, config, dependencies, display, doctor, hardware, quicksetup, reconnect, session, shortcut, startup, steam, usb, wake
 
 
 def desktop(args):
@@ -20,6 +20,13 @@ def command_name():
     return "button-buddy" if Path(sys.argv[0]).name == "button-buddy" else "8bitdo-linux"
 
 
+def service(args):
+    result = session.service(args.command)
+    if args.command in ("enable", "disable"):
+        startup.remember(listener=args.command == "enable")
+    return result
+
+
 def parser():
     app = argparse.ArgumentParser(prog=command_name(), description=f"{APP_NAME} — 8BitDo controller setup for couch gaming on Linux")
     app.add_argument("--version", action="version", version="%(prog)s " + VERSION)
@@ -33,10 +40,11 @@ def parser():
     hardware.register(commands)
     reconnect.register(commands)
     quicksetup.register(commands)
+    startup.register(commands)
     commands.add_parser("play", help="launch Steam Big Picture now").set_defaults(handler=steam.launch_now)
     for name, help_text in (("status", "inspect service and dependencies"), ("enable", "start at login and now"),
                             ("disable", "stop now and disable at login")):
-        commands.add_parser(name, help=help_text).set_defaults(handler=lambda a: session.service(a.command))
+        commands.add_parser(name, help=help_text).set_defaults(handler=service)
     commands.add_parser("resume", help="run configured actions now").set_defaults(handler=lambda _: session.resume())
     commands.add_parser("listen", help="run the logind listener in the foreground").set_defaults(handler=lambda _: session.listen())
     usb.register(commands)

@@ -18,7 +18,7 @@ Your package manager downloads required tools along with Button Buddy. Open **De
 
 Already using a system sleep hook to open Steam Big Picture? [Keep the hook](../../docs/display.md#keep-an-existing-big-picture-hook) and disable the helper's Steam action before enabling the service or running the home installer.
 
-For the separate Steam resume listener, open **Button Buddy ’95 → Customize → Service → Enable at login** or run `8bitdo-linux enable` as your desktop user after package installation or upgrade. This restarts the listener with the installed version. Before removing a package, [stop the controller watcher](../../docs/reconnect.md#stop-and-remove-it), [remove its TV shortcut](../../docs/display.md#remove-the-shortcut), undo saved wake rules, run `8bitdo-linux disable`, then remove the package with your package manager. The [build guide](../../packaging/README.md) explains the package formats.
+For the separate Steam resume listener, open **Button Buddy ’95 → Customize → Service → Enable at login** or run `8bitdo-linux enable` as your desktop user after package installation or upgrade. This restarts the listener with the installed version. Before removing a package, turn off [login repair](../customization/settings.md#repair-settings-at-login) with `button-buddy startup disable`, [stop the controller watcher](../../docs/reconnect.md#stop-and-remove-it), [remove its TV shortcut](../../docs/display.md#remove-the-shortcut), undo saved wake rules, run `8bitdo-linux disable`, then remove the package with your package manager. The [build guide](../../packaging/README.md) explains the package formats.
 
 ## Install from a checkout
 

@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import time
 
-from . import compatibility, config, dependencies, display, doctor, reconnect, session, usb
+from . import compatibility, config, dependencies, display, doctor, reconnect, session, startup, usb
 
 FEATURES = ("gui", "usb", "display")
 DISPLAY_KEYS = ("WAKE_DISPLAY", "REFRESH_DISPLAY_DPMS", "REFRESH_DISPLAY_MODE")
@@ -57,18 +57,7 @@ class Plan:
         return "\n".join(lines)
 
 
-def _unit(name):
-    # Some systemd versions return a nonzero status even with LoadState=not-found.
-    try:
-        proc = subprocess.run(["systemctl", "--user", "show", name,
-                               "--property=LoadState,UnitFileState,ActiveState,FragmentPath,DropInPaths"],
-                              capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.SubprocessError):
-        return {}
-    fields = dict(line.split("=", 1) for line in proc.stdout.splitlines() if "=" in line)
-    if proc.returncode and fields.get("LoadState") != "not-found":
-        return {}
-    return fields
+_unit = session.unit_state
 
 
 def _running(unit):
@@ -292,7 +281,7 @@ def _configure(plan):
                                                  delete=False) as copy:
                     copy.write(config.CONFIG.read_bytes())
                     backup = Path(copy.name)
-            config.save(plan.changes)
+            config.save(plan.changes, track=False)
             saved = config.CONFIG.read_bytes()
         if plan.listener:
             touched.append(session.UNIT)
@@ -303,6 +292,15 @@ def _configure(plan):
         verified = check(plan.port)
         if not verified.ready or verified.identity != plan.identity:
             raise RuntimeError("Post-install checks failed.\n" + verified.summary())
+        updates = {}
+        if plan.watcher:
+            updates["receiver"] = [plan.identity, plan.trigger]
+        if plan.listener:
+            updates["listener"] = True
+        if plan.changes:
+            updates["settings"] = plan.changes
+        if updates:
+            startup.remember(**updates)
         return verified
     except ERRORS + (KeyboardInterrupt,) as exc:
         failures = []

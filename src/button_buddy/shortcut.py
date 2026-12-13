@@ -152,6 +152,13 @@ def inspect(key=DEFAULT_KEY):
 
 
 def install(key=DEFAULT_KEY):
+    from . import startup
+    result = _install(key)
+    startup.remember(key=key)
+    return result
+
+
+def _install(key):
     state = inspect(key)
     if state["state"] == "installed":
         if state["key"] != key:
@@ -160,6 +167,11 @@ def install(key=DEFAULT_KEY):
     if state["state"] != "available":
         raise ValueError(state["message"])
 
+    _publish(key)
+    return _register(key, created=True)
+
+
+def _publish(key):
     target = _path()
     target.parent.mkdir(parents=True, exist_ok=True)
     # Publish only a complete launcher. A concurrently created file wins.
@@ -170,6 +182,27 @@ def install(key=DEFAULT_KEY):
         # applications/. Make this private launcher executable from the start.
         os.fchmod(tmp.fileno(), 0o700)
         os.link(tmp.name, target)
+
+
+def restore(key):
+    """Recover a missing binding or launcher without displacing another shortcut."""
+    if not os.getenv("WAYLAND_DISPLAY") or not shutil.which("kscreen-doctor"):
+        raise ValueError("Check Plasma Wayland and kscreen-doctor before restoring the shortcut.")
+    current = _owned_key()
+    if current and current != key:
+        raise ValueError("Refresh TV uses a different shortcut. Left unchanged.")
+    if _matches(key):
+        if not current:
+            _publish(key)
+        return
+    if _bindings() or not _available(key):
+        raise ValueError("Plasma shortcut conflict. Review Refresh TV under Customize.")
+    if not current:
+        return _install(key)
+    return _register(key, created=False)
+
+
+def _register(key, *, created):
     try:
         # Follow Plasma's Shortcuts KCM. Registering a temporary action makes
         # KGlobalAccel load the desktop file and create its _launch action.
@@ -182,8 +215,8 @@ def install(key=DEFAULT_KEY):
             raise RuntimeError("Plasma did not confirm this shortcut. Try another key.")
     except (RuntimeError, OSError, KeyboardInterrupt) as error:
         # Undo only our new launcher and assignment, even after a lost reply.
-        if _owned_key() == key:
-            target.unlink()
+        if created and _owned_key() == key:
+            _path().unlink()
             try:
                 if _bindings() == [[_code(key)]]:
                     _call("unregister", "ss", COMPONENT, "_launch", reply="b")
@@ -194,6 +227,13 @@ def install(key=DEFAULT_KEY):
 
 
 def remove():
+    from . import startup
+    result = _remove()
+    startup.remember(key=None)
+    return result
+
+
+def _remove():
     key = _owned_key()
     if not key:
         return _report("available", DEFAULT_KEY, f"No shortcut installed by this copy of {APP_NAME}.")
