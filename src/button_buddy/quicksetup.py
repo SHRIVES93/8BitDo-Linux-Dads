@@ -9,8 +9,10 @@ import subprocess
 import tempfile
 import time
 
-from . import compatibility, config, dependencies, display, doctor, reconnect, session, usb
+from . import compatibility, config, dependencies, display, doctor, reconnect, session, startup, usb
 
+PROTECT = ("Save your setup and repair it at desktop login. This restores saved preferences, "
+           "enabled services and the Button Buddy shortcut after updates.")
 FEATURES = ("gui", "usb", "display")
 DISPLAY_KEYS = ("WAKE_DISPLAY", "REFRESH_DISPLAY_DPMS", "REFRESH_DISPLAY_MODE")
 SYSTEM_PATH = "/usr/sbin:/usr/bin:/sbin:/bin"
@@ -29,6 +31,7 @@ class Plan:
     trigger: str = "xbox"
     settings: dict = field(default_factory=dict)
     listener: bool = False
+    protect: bool = False
     steam_available: bool = False
     changes: dict = field(default_factory=dict)
     units: dict = field(default_factory=dict)
@@ -57,18 +60,7 @@ class Plan:
         return "\n".join(lines)
 
 
-def _unit(name):
-    # Some systemd versions return a nonzero status even with LoadState=not-found.
-    try:
-        proc = subprocess.run(["systemctl", "--user", "show", name,
-                               "--property=LoadState,UnitFileState,ActiveState,FragmentPath,DropInPaths"],
-                              capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.SubprocessError):
-        return {}
-    fields = dict(line.split("=", 1) for line in proc.stdout.splitlines() if "=" in line)
-    if proc.returncode and fields.get("LoadState") != "not-found":
-        return {}
-    return fields
+_unit = session.unit_state
 
 
 def _running(unit):
@@ -239,6 +231,14 @@ def check(port=""):
     _controller(plan, port)
     if plan.identity:
         _services(plan)
+        if not os.path.lexists(startup.profile()) and not os.path.lexists(startup.launcher()):
+            plan.protect = True
+            plan.actions.append(PROTECT)
+        else:
+            try:
+                plan.checks.append(startup.status())
+            except ERRORS as exc:
+                plan.checks.append(f"Review login repair in Customize → Service. {exc}")
     if plan.blockers and plan.packages:
         plan.checks.append("Missing packages: " + ", ".join(plan.packages))
     return plan
@@ -292,7 +292,7 @@ def _configure(plan):
                                                  delete=False) as copy:
                     copy.write(config.CONFIG.read_bytes())
                     backup = Path(copy.name)
-            config.save(plan.changes)
+            config.save(plan.changes, track=False)
             saved = config.CONFIG.read_bytes()
         if plan.listener:
             touched.append(session.UNIT)
@@ -301,8 +301,24 @@ def _configure(plan):
             touched.append(reconnect.UNIT)
             reconnect.control(Namespace(action="enable", apply=True, id=plan.identity, trigger=plan.trigger))
         verified = check(plan.port)
-        if not verified.ready or verified.identity != plan.identity:
+        if (verified.protect != plan.protect or verified.blockers or
+                verified.actions != ([PROTECT] if plan.protect else []) or verified.identity != plan.identity):
             raise RuntimeError("Post-install checks failed.\n" + verified.summary())
+        if plan.protect:
+            startup.enable(verified.units)
+            verified.protect = False
+            verified.actions.remove(PROTECT)
+            verified.checks.append("Login repair enabled.")
+        else:
+            updates = {}
+            if plan.watcher:
+                updates["receiver"] = [plan.identity, plan.trigger]
+            if plan.listener:
+                updates["listener"] = True
+            if plan.changes:
+                updates["settings"] = plan.changes
+            if updates:
+                startup.remember(**updates)
         return verified
     except ERRORS + (KeyboardInterrupt,) as exc:
         failures = []
@@ -347,7 +363,8 @@ def apply(reviewed):
             _load_driver(reviewed)
         current = check(reviewed.port)
         if (current.blockers or current.identity != reviewed.identity or current.packages or current.driver
-                or current.settings != reviewed.settings or current.trigger != reviewed.trigger
+                or current.protect != reviewed.protect or current.settings != reviewed.settings
+                or current.trigger != reviewed.trigger
                 or current.changes != reviewed.changes or current.listener != reviewed.listener
                 or current.watcher != reviewed.watcher or current.units != reviewed.units
                 or current.previous_trigger != reviewed.previous_trigger

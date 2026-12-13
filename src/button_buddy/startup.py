@@ -1,0 +1,301 @@
+"""Recover the last user-approved setup once per graphical login."""
+from contextlib import contextmanager
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+from . import ROOT, config, reconnect, session, shortcut
+from .desktop import desktop_arg
+
+ENTRY = "io.github.SHRIVES93.ButtonBuddy.Restore.desktop"
+ERRORS = (OSError, RuntimeError, ValueError, subprocess.SubprocessError)
+
+
+def profile():
+    return config.CONFIG.with_name("startup.json")
+
+
+def launcher():
+    return config.CONFIG.parents[1] / "autostart" / ENTRY
+
+
+def entry():
+    return ("[Desktop Entry]\nType=Application\nName=Button Buddy ’95 login repair\n"
+            f"Exec={desktop_arg(ROOT / 'bin/8bitdo-linux')} startup restore\nTerminal=false\n")
+
+
+def _regular(path):
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        raise ValueError(f"Review {path}. Expected a regular file.")
+    return path.exists()
+
+
+def enabled():
+    if not _regular(launcher()):
+        return False
+    if launcher().read_text() != entry():
+        raise ValueError("Another installation or a custom login entry exists. Left unchanged.")
+    return True
+
+
+@contextmanager
+def _lock():
+    directory = profile().parent
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (directory / "startup.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+def _write(path, text, *, create=False):
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete=False) as out:
+        temp = Path(out.name)
+        try:
+            out.write(text)
+            out.flush()
+            os.fsync(out.fileno())
+            if create:
+                os.link(temp, path)
+            else:
+                os.replace(temp, path)
+        finally:
+            temp.unlink(missing_ok=True)
+
+
+def _validate(data):
+    if (not isinstance(data, dict) or set(data) != {"version", "settings", "listener", "receiver", "key"}
+            or data["version"] != 1 or type(data["listener"]) is not bool
+            or data["key"] not in (None, *shortcut.KEYS)):
+        raise ValueError("Invalid login profile. Review settings before saving a new profile.")
+    values = data["settings"]
+    if (not isinstance(values, dict) or set(values) != set(config.FIELDS)
+            or not all(isinstance(v, str) for v in values.values())):
+        raise ValueError("Incomplete login settings.")
+    config.validate(values)
+    pad = data["receiver"]
+    if pad is not None:
+        if (not isinstance(pad, list) or len(pad) != 2 or not isinstance(pad[0], str)
+                or reconnect.device_id(pad[0]) != pad[0] or pad[1] not in ("connect", "xbox", "legacy")):
+            raise ValueError("Invalid saved controller.")
+    return data
+
+
+def _read():
+    if not _regular(profile()):
+        raise ValueError("Missing login profile. Save settings again under Customize → Service.")
+    return _validate(json.loads(profile().read_text()))
+
+
+def _save(data):
+    _write(profile(), json.dumps(_validate(data), indent=2) + "\n")
+
+
+def remember(**changes):
+    """Update only the setting explicitly changed, never adopt unrelated drift."""
+    if not os.path.lexists(launcher()):
+        return
+    with _lock():
+        if enabled():
+            data = _read()
+            if "settings" in changes:
+                data["settings"].update(changes.pop("settings"))
+            _save({**data, **changes})
+
+
+def _unit(name):
+    state = session.unit_state(name)
+    if not state:
+        raise RuntimeError("User service manager unavailable.")
+    return state
+
+
+def _receiver():
+    path = reconnect.DIRECTORY / reconnect.UNIT
+    if not _regular(path):
+        return None
+    content = path.read_text()
+    match = re.search(r" --id (2dc8:[0-9a-f]{4}) ", content)
+    if match:
+        for trigger in ("xbox", "connect", "legacy"):
+            if content == reconnect.unit_text(match[1], trigger):
+                return [match[1], trigger]
+    raise ValueError("Custom controller watcher. Left unchanged.")
+
+
+def enable(units=None):
+    """Take an explicit snapshot, including installations with no connected pad."""
+    with _lock():
+        exists = enabled()
+        _regular(profile())
+        _regular(config.CONFIG)
+        if units is None:
+            units = {name: _unit(name) for name in (session.UNIT, reconnect.UNIT)}
+        listener = units[session.UNIT]
+        watcher = units[reconnect.UNIT]
+        try:
+            key = shortcut._owned_key()
+        except ValueError:
+            # An unrelated or modified shortcut must never block setup.
+            key = None
+        data = dict(version=1, settings=config.load(),
+                    listener=listener.get("UnitFileState") == "enabled" and not listener.get("DropInPaths"),
+                    receiver=_receiver() if watcher.get("UnitFileState") == "enabled" else None,
+                    key=key)
+        if not exists:
+            _write(launcher(), entry(), create=True)
+        try:
+            _save(data)
+        except BaseException:
+            if not exists:
+                launcher().unlink(missing_ok=True)
+            raise
+
+
+def disable():
+    with _lock():
+        if enabled():
+            launcher().unlink()
+        # Keep an explicit opt-out so future automatic setup respects it.
+        _regular(profile())
+        _write(profile(), '{"disabled": true}\n')
+
+
+def _settings(values):
+    present = _regular(config.CONFIG)
+    current = config.load()
+    if values["REFRESH_DISPLAY_MODE"] == "1" and current != values:
+        raise ValueError("Review the saved HDMI mode change in After resume. " + config.WARNING)
+    if values["OPEN_STEAM_BIG_PICTURE"] == "1" and session.STEAM_HOOK.is_file() and os.access(session.STEAM_HOOK, os.X_OK):
+        raise ValueError("Existing Steam sleep hook detected. Review Big Picture in After resume.")
+    if current == values and present:
+        return
+    if present:
+        with tempfile.NamedTemporaryFile(dir=config.CONFIG.parent, prefix="config.before-login-",
+                                         delete=False) as copy:
+            copy.write(config.CONFIG.read_bytes())
+        print(f"Saved previous settings in {copy.name}")
+    config.save(values, track=False)
+    print("Restored Steam, delay and display settings.")
+
+
+def _service(name, pad=None):
+    state = _unit(name)
+    path = reconnect.DIRECTORY / name
+    fragment = state.get("FragmentPath")
+    if (state.get("DropInPaths") or state.get("LoadState") not in ("loaded", "not-found")
+            or state.get("UnitFileState", "") not in ("", "enabled", "disabled")
+            or state.get("ActiveState") not in ("active", "inactive", "failed", None)):
+        raise ValueError(f"Review custom, masked or transitional service {name}.")
+    changed = False
+    if pad:
+        if not os.getenv("WAYLAND_DISPLAY") or not shutil.which("kscreen-doctor"):
+            raise ValueError("Controller refresh needs Plasma Wayland and kscreen-doctor.")
+        current = _receiver()
+        if (fragment and fragment != str(path)) or (current and current[0] != pad[0]):
+            raise ValueError("Different controller watcher. Review USB & receiver.")
+        if current != pad:
+            _write(path, reconnect.unit_text(*pad), create=current is None)
+            changed = True
+    else:
+        if not shutil.which("gdbus"):
+            raise ValueError("Missing gdbus. Check Dependencies.")
+        if fragment == str(path) or not fragment:
+            if ROOT != Path.home() / ".local/lib/8bitdo-linux":
+                raise ValueError("Missing or overridden package service. Review your installation.")
+            template = (ROOT / "systemd/user/resume-display.service.in").read_text()
+            expected = template.replace("@BIN@", "%h/.local/bin/8bitdo-linux")
+            if _regular(path):
+                if path.read_text() not in (expected, expected.replace("Button Buddy ’95", "8BitDo Linux")):
+                    raise ValueError("Custom resume service. Left unchanged.")
+            else:
+                _write(path, expected, create=True)
+                changed = True
+        elif fragment != str(ROOT.parent.parent / "lib/systemd/user" / name) or os.path.lexists(path):
+            raise ValueError("Different resume service. Left unchanged.")
+    if changed or state.get("LoadState") == "not-found":
+        reconnect.manager("daemon-reload")
+        state = _unit(name)
+        if (state.get("FragmentPath") != str(path) or state.get("DropInPaths")
+                or state.get("UnitFileState") not in ("disabled", "enabled")):
+            raise ValueError(f"Check the restored {name} in Service.")
+    if state.get("UnitFileState") != "enabled":
+        reconnect.manager("enable", name)
+        print(f"Enabled {name}.")
+    if changed or state.get("ActiveState") != "active":
+        reconnect.manager("restart" if changed else "start", name)
+        print(f"Started {name}.")
+    verified = _unit(name)
+    if verified.get("ActiveState") != "active" or verified.get("UnitFileState") != "enabled":
+        raise RuntimeError(f"Could not verify {name}.")
+
+
+def _running_listener():
+    unit = _unit(session.UNIT)
+    return unit.get("UnitFileState") == "enabled" and unit.get("ActiveState") == "active"
+
+
+def restore():
+    if os.geteuid() == 0 or not session.active_desktop():
+        raise ValueError("Run login repair in your local desktop session as your normal user.")
+    with _lock():
+        if not enabled():
+            raise ValueError("Login repair is off.")
+        data = _read()
+        failures = []
+        try:
+            _settings(data["settings"])
+            if data["listener"]:
+                if data["settings"]["REFRESH_DISPLAY_MODE"] == "1" and not _running_listener():
+                    raise ValueError("Review the HDMI mode switch manually before repairing the listener.")
+                _service(session.UNIT)
+        except ERRORS as exc:
+            failures.append(str(exc))
+        if data["receiver"]:
+            try:
+                _service(reconnect.UNIT, data["receiver"])
+            except ERRORS as exc:
+                failures.append(str(exc))
+        if data["key"]:
+            try:
+                shortcut.restore(data["key"])
+            except ERRORS as exc:
+                failures.append(str(exc))
+        if failures:
+            raise RuntimeError("\n".join(failures))
+        print("Saved settings checked. No resume actions requested.")
+
+
+def status():
+    if not enabled():
+        return "Login repair is off."
+    data = _read()
+    items = ["resume settings"]
+    if data["listener"]:
+        items.append("resume listener")
+    if data["receiver"]:
+        items.append(" ".join(data["receiver"]))
+    if data["key"]:
+        items.append(data["key"])
+    return "Login repair is on for " + ", ".join(items) + "."
+
+
+def _command(args):
+    if args.action == "restore":
+        return restore()
+    if args.action == "enable":
+        enable()
+    if args.action == "disable":
+        disable()
+    print(status())
+
+
+def register(commands):
+    parser = commands.add_parser("startup", help="restore saved preferences at desktop login")
+    parser.add_argument("action", choices=("status", "enable", "disable", "restore"))
+    parser.set_defaults(handler=_command)

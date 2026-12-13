@@ -20,7 +20,9 @@ The easiest setup uses **KDE Plasma on Wayland, a 2.4 GHz 8BitDo receiver and a 
 2. **Connect** the receiver, turn on your controller and open Button Buddy ’95.
 3. On **Home**, review the changes and choose **Set everything up for me**. It checks your controller, desktop, display tools and Steam. Approve any missing packages when Linux asks.
 
-Setup verifies your login services. Steam is optional. Leave it running for Big Picture on resume unless you enable starting it when closed.
+Setup verifies your login services and saves a [repair copy](docs/customization/settings.md#repair-settings-at-login). At desktop login Button Buddy checks for changes after updates, even with your controller off. Already set up? Choose **Customize → Service → Save for login** once after upgrading.
+
+Steam is optional. Leave it running for Big Picture on resume unless you enable starting it when closed.
 
 ## How to get back into a game
 

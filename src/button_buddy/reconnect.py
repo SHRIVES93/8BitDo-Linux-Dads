@@ -193,7 +193,15 @@ def register(commands):
             cmd.add_argument("--id", required=True, type=device_id, help="physical 8BitDo USB vendor:product")
         if name != "status":
             cmd.add_argument("--apply", action="store_true", help="allow display refresh or change the login service")
-        cmd.set_defaults(handler=run_watch if name == "watch" else control)
+        cmd.set_defaults(handler=run_watch if name == "watch" else _change)
+
+
+def _change(args):
+    from . import startup
+    result = control(args)
+    if args.apply and args.action in ("enable", "disable"):
+        startup.remember(receiver=[args.id, args.trigger] if args.action == "enable" else None)
+    return result
 
 
 def run_watch(args):

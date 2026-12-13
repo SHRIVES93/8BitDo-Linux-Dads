@@ -1,0 +1,175 @@
+"""Run the real preference and launcher paths in an isolated graphical login."""
+from contextlib import ExitStack
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from src.button_buddy import cli, config, reconnect, session, shortcut, startup
+
+
+class LoginTests(unittest.TestCase):
+    def setUp(self):
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        home = self.home = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="dad games ")))
+        stack.enter_context(patch.dict(os.environ, HOME=str(home), WAYLAND_DISPLAY="wayland-test",
+                                      XDG_DATA_HOME=str(home / "share"), XDG_DATA_DIRS=str(home / "other")))
+        def mock(obj, key, *args, **kw):
+            return stack.enter_context(patch.object(obj, key, *args, **kw))
+        mock(startup.os, "geteuid", return_value=1000)
+        mock(config, "CONFIG", home / "prefs/resume-display/config")
+        mock(reconnect, "DIRECTORY", home / "prefs/systemd/user")
+        mock(session, "STEAM_HOOK", home / "hook")
+        mock(startup, "ROOT", Path("/usr/lib/8bitdo-linux"))
+        self.desktop = mock(session, "active_desktop", return_value=True)
+        mock(startup.shutil, "which", return_value="/usr/bin/tool")
+        self.watcher = reconnect.DIRECTORY / reconnect.UNIT
+        self.listener = Path("/usr/lib/systemd/user") / session.UNIT
+        self.watcher.parent.mkdir(parents=True)
+        self.watcher.write_text(reconnect.unit_text("2dc8:2031", "connect"))
+        self.units = {
+            name: dict(LoadState="loaded", ActiveState="active", UnitFileState="enabled",
+                       FragmentPath=str(path)) for name, path in
+            [(reconnect.UNIT, self.watcher), (session.UNIT, self.listener)]}
+        mock(session, "unit_state", side_effect=lambda name: self.units[name].copy())
+        self.manager = mock(reconnect, "manager", side_effect=self.manage)
+        self.run = mock(subprocess, "run", side_effect=AssertionError("Unexpected external command"))
+        self.resume = mock(session, "resume", side_effect=AssertionError("Unexpected resume"))
+        config.save({"RESUME_DELAY": "11", "STEAM_CLIENT": "flatpak",
+                     "REFRESH_DISPLAY_DPMS": "1", "OPEN_STEAM_BIG_PICTURE": "0"})
+
+    def manage(self, action, *args):
+        if action == "daemon-reload":
+            for path in (self.watcher, self.listener):
+                if self.units[path.name]["LoadState"] == "not-found" and path.exists():
+                    self.units[path.name].update(LoadState="loaded", UnitFileState="disabled",
+                                                 ActiveState="inactive", FragmentPath=str(path))
+        elif action == "enable":
+            self.units[args[0]]["UnitFileState"] = "enabled"
+        elif action in ("start", "restart"):
+            self.units[args[0]]["ActiveState"] = "active"
+
+    def invoke(self, *args):
+        with patch("sys.argv", ["button-buddy", *args]):
+            return cli.main()
+
+    def test_read_only_status_then_healthy_login_is_idle(self):
+        self.assertEqual(self.invoke("startup", "status"), 0)
+        self.assertFalse(startup.profile().exists())
+        self.assertEqual(self.invoke("startup", "enable"), 0)
+        self.assertEqual(startup.profile().stat().st_mode & 0o777, 0o600)
+        self.assertIn('Exec="/usr/lib/8bitdo-linux/bin/8bitdo-linux" startup restore', startup.launcher().read_text())
+        paths = (config.CONFIG, startup.profile(), self.watcher, startup.launcher())
+        before = [p.stat().st_mtime_ns for p in paths]
+        self.assertEqual(self.invoke("startup", "restore"), 0)
+        self.assertEqual(before, [p.stat().st_mtime_ns for p in paths])
+        self.manager.assert_not_called()
+
+    def test_reset_preferences_and_lost_watcher_recover_without_controller(self):
+        startup.enable()
+        saved = config.load()
+        config.CONFIG.write_text("# reset\nRESUME_DELAY=0\n")
+        self.watcher.unlink()
+        self.units[reconnect.UNIT] = dict(LoadState="not-found")
+        self.units[session.UNIT].update(ActiveState="inactive", UnitFileState="disabled")
+        startup.restore()
+        self.assertEqual(config.load(), saved)
+        self.assertEqual(self.watcher.read_text(), reconnect.unit_text("2dc8:2031", "connect"))
+        backup, = config.CONFIG.parent.glob("config.before-login-*")
+        self.assertEqual(backup.read_text(), "# reset\nRESUME_DELAY=0\n")
+        self.assertEqual(backup.stat().st_mode & 0o777, 0o600)
+        self.manager.assert_any_call("start", session.UNIT)
+        self.manager.assert_any_call("enable", reconnect.UNIT)
+        self.manager.reset_mock()
+        startup.restore()
+        self.manager.assert_not_called()
+
+    def test_latest_save_and_deliberate_disables_win(self):
+        startup.enable()
+        self.assertEqual(self.invoke("config", "RESUME_DELAY=20"), 0)
+        with patch.object(session, "service", return_value=0):
+            self.assertEqual(self.invoke("disable"), 0)
+        self.assertEqual(self.invoke("reconnect", "disable", "--apply"), 0)
+        config.CONFIG.unlink()
+        self.manager.reset_mock()
+        startup.restore()
+        self.assertEqual(config.load()["RESUME_DELAY"], "20")
+        self.assertFalse(self.watcher.exists())
+        self.assertFalse(startup._read()["listener"])
+        self.manager.assert_not_called()
+        self.assertEqual(self.invoke("startup", "disable"), 0)
+        self.assertFalse(startup.launcher().exists())
+        self.assertRaises(ValueError, startup.restore)
+
+    def test_saved_guide_trigger_survives_reset(self):
+        startup.enable()
+        with patch.object(reconnect, "check_guide"):
+            self.assertEqual(self.invoke("reconnect", "enable", "--id", "2dc8:2031", "--apply"), 0)
+        self.watcher.write_text(reconnect.unit_text("2dc8:2031", "connect"))
+        startup.restore()
+        self.assertEqual(self.watcher.read_text(), reconnect.unit_text("2dc8:2031", "xbox"))
+
+    def test_foreign_and_masked_units_untouched(self):
+        startup.enable()
+        self.units[session.UNIT]["DropInPaths"] = "local.conf"
+        self.watcher.write_text(reconnect.MARKER + "edited locally")
+        self.assertRaises(RuntimeError, startup.restore)
+        self.assertTrue(self.watcher.read_text().endswith("edited locally"))
+        self.watcher.unlink()
+        self.watcher.symlink_to("/dev/null")
+        self.units[reconnect.UNIT]["UnitFileState"] = "masked"
+        self.assertRaises(RuntimeError, startup.restore)
+        self.assertTrue(self.watcher.is_symlink())
+        self.manager.assert_not_called()
+
+    def test_missing_home_unit_uses_bundled_template(self):
+        root = self.home / ".local/lib/8bitdo-linux"
+        template = root / "systemd/user/resume-display.service.in"
+        template.parent.mkdir(parents=True)
+        template.write_text((config.ROOT / "systemd/user" / template.name).read_text())
+        self.listener = reconnect.DIRECTORY / session.UNIT
+        with patch.object(startup, "ROOT", root):
+            startup.enable()
+            self.units[session.UNIT] = dict(LoadState="not-found")
+            startup.restore()
+            self.assertIn('ExecStart="%h/.local/bin/8bitdo-linux" listen', self.listener.read_text())
+
+    def test_skip_inactive_session_invalid_profile_and_changed_launcher(self):
+        startup.enable()
+        config.CONFIG.unlink()
+        self.desktop.return_value = False
+        self.assertRaises(ValueError, startup.restore)
+        self.desktop.return_value = True
+        data = startup._read()
+        data["receiver"][0] = "2dc8:2031\nExecStart=invalid"
+        startup.profile().write_text(json.dumps(data))
+        self.assertRaises(ValueError, startup.restore)
+        startup.launcher().write_text("custom")
+        self.assertRaises(ValueError, startup.disable)
+        self.assertEqual(startup.launcher().read_text(), "custom")
+        self.assertFalse(config.CONFIG.exists())
+        self.manager.assert_not_called()
+
+    def test_do_not_follow_config_link_or_restore_hdmi_mode_without_review(self):
+        config.save({"REFRESH_DISPLAY_DPMS": "0", "REFRESH_DISPLAY_MODE": "1"}, accept_risk=True)
+        startup.enable()
+        config.CONFIG.unlink()
+        config.CONFIG.symlink_to(config.EXAMPLE)
+        self.assertRaisesRegex(RuntimeError, "regular file", startup.restore)
+        config.CONFIG.unlink()
+        with self.assertRaisesRegex(RuntimeError, "soundbar"):
+            startup.restore()
+        self.assertFalse(config.CONFIG.exists())
+        self.manager.assert_not_called()
+
+    def test_new_steam_hook_blocks_duplicate_activation(self):
+        config.save({"OPEN_STEAM_BIG_PICTURE": "1"})
+        startup.enable()
+        session.STEAM_HOOK.touch(mode=0o700)
+        self.units[session.UNIT]["ActiveState"] = "inactive"
+        self.assertRaisesRegex(RuntimeError, "Steam sleep hook", startup.restore)
+        self.manager.assert_not_called()

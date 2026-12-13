@@ -79,9 +79,9 @@ def check_paths(unit_text, desktop_text):
 
 
 def stage(app):
-    for folder in ("bin", "assets/mascot", "config"):
+    for folder in ("bin", "assets/mascot", "config", "systemd/user"):
         (app / folder).mkdir(parents=True, exist_ok=True)
-    for name in ("bin/8bitdo-linux", "bin/dependencies", "VERSION", "LICENSE",
+    for name in ("systemd/user/resume-display.service.in", "bin/8bitdo-linux", "bin/dependencies", "VERSION", "LICENSE",
                  "config/resume-display.conf.example", "assets/8bitdo-linux-icon.png", "assets/mascot/dad.png"):
         shutil.copy(name, app / name)
     subprocess.run(["bash", "packaging/install-python.sh", str(app)], check=True)
@@ -156,6 +156,9 @@ def update(action, tmp):
             if old:
                 activating = True
                 systemctl("disable", "--now", UNIT.name)
+            entry = CONF / "autostart/io.github.SHRIVES93.ButtonBuddy.Restore.desktop"
+            if entry.is_file() and (APP / "src/button_buddy/startup.py").is_file():
+                subprocess.run([APP / "bin/8bitdo-linux", "startup", "disable"], check=True)
             if SHORTCUT.is_file() and b"X-8BitDo-Linux-Shortcut=" in SHORTCUT.read_bytes():
                 subprocess.run([APP / "bin/8bitdo-linux", "shortcut", "remove", "--apply"], check=True)
         for path in (CMD, ALIAS, UNIT, DESKTOP, APP):
