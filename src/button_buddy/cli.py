@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from . import APP_NAME, VERSION, bluetooth, config, dependencies, display, doctor, hardware, quicksetup, reconnect, session, shortcut, startup, steam, usb, wake
+from . import APP_NAME, VERSION, api, bluetooth, config, dependencies, display, doctor, hardware, quicksetup, reconnect, session, shortcut, startup, steam, usb, wake
 
 
 def desktop(args):
@@ -21,16 +21,19 @@ def command_name():
 
 
 def service(args):
-    result = session.service(args.command)
-    if args.command in ("enable", "disable"):
+    if args.command not in ("enable", "disable"):
+        return session.service(args.command)
+    with config.transaction():
+        result = session.service(args.command)
         startup.remember(listener=args.command == "enable")
-    return result
+        return result
 
 
 def parser():
     app = argparse.ArgumentParser(prog=command_name(), description=f"{APP_NAME} — 8BitDo controller setup for couch gaming on Linux")
     app.add_argument("--version", action="version", version="%(prog)s " + VERSION)
     commands = app.add_subparsers(dest="command", required=True)
+    api.register(commands)
     settings = commands.add_parser("config", help="show settings or update KEY=value pairs")
     settings.add_argument("assignments", nargs="*", metavar="KEY=value")
     settings.add_argument("--accept-hdmi-risk", action="store_true", help=config.WARNING)
