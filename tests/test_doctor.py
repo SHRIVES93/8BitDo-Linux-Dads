@@ -1,0 +1,132 @@
+"""Exercise the support report without accessing a user's hardware or services."""
+from contextlib import ExitStack, redirect_stdout
+from io import StringIO
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from src.button_buddy import cli, doctor
+
+
+class DoctorTests(unittest.TestCase):
+    def setUp(self):
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        home = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        self.release = home / "os-release"
+        self.release.write_text('ID=cachyos\nPRETTY_NAME="PrivateDesktop"\n')
+        self.hook = home / "hook"
+        stack.enter_context(patch.object(doctor, "OS_RELEASE", self.release))
+        stack.enter_context(patch.object(doctor.session, "STEAM_HOOK", self.hook))
+        stack.enter_context(patch.dict(os.environ, {
+            "XDG_CURRENT_DESKTOP": "KDE", "KDE_SESSION_VERSION": "6",
+            "XDG_SESSION_TYPE": "wayland", "WAYLAND_DISPLAY": "PrivateDesktop",
+        }, clear=True))
+        self.settings = stack.enter_context(patch.object(doctor.config, "load", return_value={
+            "OPEN_STEAM_BIG_PICTURE": "1", "STEAM_CLIENT": "auto"}))
+        self.tools = {"kscreen-doctor", "busctl", "bluetoothctl", "flatpak"}
+        stack.enter_context(patch("shutil.which", side_effect=lambda command: command in self.tools))
+        self.devices = stack.enter_context(patch.object(doctor.usb, "discover", return_value=[{
+            "name": "PrivateDesktop", "id": "2dc8:3109", "gamepads": ["private/input"],
+            "drivers": ["xpad", "PrivateDesktop"], "wakeup": "unavailable",
+        }]))
+        self.run = stack.enter_context(patch("subprocess.run", side_effect=self.invoke))
+
+    def invoke(self, args, **options):
+        self.assertEqual(options["stdin"], subprocess.DEVNULL)
+        self.assertEqual(options["stderr"], subprocess.DEVNULL)
+        self.assertLessEqual(options["timeout"], 3)
+        if args[:3] == ("flatpak", "info", "--show-ref"):
+            output = "app/com.valvesoftware.Steam/PrivateDesktop/stable"
+        else:
+            self.assertEqual(args[0], "systemctl")
+            self.assertIn("show", args)
+            output = "Private=PrivateDesktop\nActiveState=active\nUnitFileState=enabled"
+        return subprocess.CompletedProcess(args, 0, output, "PrivateDesktop")
+
+    def read(self, *args):
+        with patch("sys.argv", ["button-buddy", "doctor", *args]), redirect_stdout(StringIO()) as out:
+            self.assertEqual(cli.main(), 0)
+        self.assertNotIn("PrivateDesktop", out.getvalue())
+        self.assertNotIn("private/input", out.getvalue())
+        return out.getvalue()
+
+    def test_plasma_report_in_both_formats(self):
+        result = json.loads(self.read("--json"))
+        self.assertEqual(result["schema"], 1)
+        self.assertEqual(result["desktop"], "Plasma")
+        self.assertEqual(result["distribution"], "cachyos")
+        self.assertEqual(result["guidance"], [])
+        self.assertEqual(result["listener"], "active")
+        self.assertTrue(result["flatpak_steam"])
+        self.assertFalse(result["native_steam"])
+        self.assertEqual(result["usb"], [{"id": "2dc8:3109", "xpad": True,
+                                          "gamepad": True, "wake": "unavailable"}])
+        self.assertIn("wake policy unavailable", self.read())
+
+    def test_non_plasma_desktop_skips_kscreen_advice(self):
+        os.environ["XDG_CURRENT_DESKTOP"] = "ubuntu:GNOME"
+        self.release.write_text('ID=ubuntu\nVERSION_ID="24.04"\n')
+        self.devices.return_value = []
+        self.tools.clear()
+        result = json.loads(self.read("--json"))
+        self.assertEqual(result["distribution"], "ubuntu 24.04")
+        self.assertEqual(result["desktop"], "GNOME")
+        self.assertEqual(result["usb"], [])
+        tips = " ".join(result["guidance"])
+        self.assertIn("Plasma Wayland", tips)
+        self.assertNotIn("--features display", tips)
+        self.assertIn("--features bluetooth", tips)
+        self.assertIn("--with-steam", tips)
+
+    def test_hook_warning_respects_user_settings(self):
+        self.hook.write_text("PrivateDesktop")
+        self.hook.chmod(0o700)
+        self.assertIn("OPEN_STEAM_BIG_PICTURE=0", self.read())
+        self.settings.return_value["OPEN_STEAM_BIG_PICTURE"] = "0"
+        self.assertNotIn("duplicate", self.read())
+
+    def test_unavailable_probes_are_distinct_from_absent_devices(self):
+        self.devices.side_effect = RuntimeError("PrivateDesktop")
+        self.settings.side_effect = ValueError("PrivateDesktop")
+        self.run.side_effect = subprocess.TimeoutExpired("PrivateDesktop", 3)
+        self.release.write_text("ID=PrivateDesktop\n")
+        os.environ["XDG_SESSION_TYPE"] = "PrivateDesktop"
+        result = json.loads(self.read("--json"))
+        self.assertIsNone(result["usb"])
+        self.assertIsNone(result["flatpak_steam"])
+        self.assertIsNone(result["big_picture"])
+        self.assertEqual(result["listener"], "unknown")
+        self.assertIn("sysfs", self.read())
+
+    def test_missing_kscreen_and_service_with_native_steam(self):
+        self.tools.remove("kscreen-doctor")
+        self.tools.remove("flatpak")
+        self.tools.add("steam")
+        self.run.side_effect = None
+        self.run.return_value = subprocess.CompletedProcess([], 0, "LoadState=not-found", "")
+        self.devices.return_value[0]["gamepads"] = []
+        result = json.loads(self.read("--json"))
+        self.assertTrue(result["native_steam"])
+        self.assertEqual(result["bluez"], "missing")
+        self.assertEqual(result["listener"], "missing")
+        tips = " ".join(result["guidance"])
+        self.assertIn("--features display", tips)
+        self.assertIn("without gamepad input", tips)
+        self.assertNotIn("--with-steam", tips)
+
+    def test_kde_x11_does_not_promise_tv_refresh(self):
+        os.environ["XDG_SESSION_TYPE"] = "x11"
+        os.environ.pop("WAYLAND_DISPLAY")
+        self.release.write_text("ID=fedora\nVERSION_ID=45\n")
+        self.run.side_effect = None
+        self.run.return_value = subprocess.CompletedProcess([], 0, "ActiveState=active\nUnitFileState=disabled", "")
+        result = json.loads(self.read("--json"))
+        self.assertEqual(result["session"], "x11")
+        self.assertEqual(result["distribution"], "fedora 45")
+        self.assertEqual(result["listener"], "active, disabled at login")
+        self.assertIn("Plasma Wayland", " ".join(result["guidance"]))

@@ -56,15 +56,17 @@ In our [USB wake tests](docs/hardware-notes.md#usb-wake-observations), the Steam
 
 ## Download a preview
 
-Upgrading from 8BitDo Linux? Look for **Button Buddy ’95** in the applications menu. The package and command are still `8bitdo-linux`. Existing settings and TV shortcuts keep working.
+Upgrading from 8BitDo Linux? Look for **Button Buddy ’95** in the applications menu. Use `button-buddy` for new commands. The `8bitdo-linux` package and original command still work. Existing settings and TV shortcuts keep working.
 
 Choose the newest [GitHub prerelease](https://github.com/SHRIVES93/8BitDo-Linux-Dads/releases) or use the home installer below. Use one installation method per machine. For a package, download the matching file and use its actual path in place of the example.
 
 | System | Install a downloaded package |
 | --- | --- |
-| CachyOS or Arch | `sudo pacman -U ./8bitdo-linux-0.11.0-1-any.pkg.tar.zst` |
-| Debian or Ubuntu | `sudo apt install ./8bitdo-linux_0.11.0-1_all.deb` |
-| Fedora | `sudo dnf install ./8bitdo-linux-0.11.0-1*.noarch.rpm` |
+| CachyOS or Arch | `sudo pacman -U ./8bitdo-linux-0.16.0-1-any.pkg.tar.zst` |
+| Debian or Ubuntu | `sudo apt install ./8bitdo-linux_0.16.0-1_all.deb` |
+| Fedora | `sudo dnf install ./8bitdo-linux-0.16.0-1*.noarch.rpm` |
+
+Prefer a single file? The [Setup AppImage](docs/appimage.md) installs the host tools on x86-64 Linux. The [Flatpak guide](docs/flatpak.md) is an optional Wayland checklist that works alongside the host application.
 
 Your package manager downloads required tools along with Button Buddy. Open **Dependencies** in the app to check extra tools for your desktop, including Plasma display controls. [See what gets installed](docs/dependencies.md).
 
@@ -77,10 +79,10 @@ For automatic actions, open **Button Buddy ’95 → Service → Enable at login
 Run these commands as your regular user in a Linux desktop session with Bash, Git and a running systemd user manager. On CachyOS/Arch, Debian/Ubuntu and Fedora, the installer checks for missing tools up front and asks your package manager to download them together. Review the package list and authenticate when requested.
 
 ```sh
-git clone --branch v0.11.0 https://github.com/SHRIVES93/8BitDo-Linux-Dads.git
+git clone --branch v0.16.0 https://github.com/SHRIVES93/8BitDo-Linux-Dads.git
 cd 8BitDo-Linux-Dads
 ./install.sh
-~/.local/bin/8bitdo-linux status
+~/.local/bin/button-buddy status
 ```
 
 Use `./install.sh --check` for a preview or `./install.sh --yes` to accept the package transaction automatically. Add `--with-steam` only if you want the installer to fetch Steam from Flathub when neither a native nor a Flatpak client is available. See [installation options and offline setup](docs/dependencies.md).
@@ -118,7 +120,7 @@ See [setup, troubleshooting and removal](docs/display.md#map-a-controller-shortc
 
 ## Desktop app
 
-Open **Button Buddy ’95** in your application menu or run `8bitdo-linux gui`. Choose **Dependencies → Install missing packages** to repair a setup. You can also run `8bitdo-linux deps --apply` in a terminal. After a minimal home install, run `./install.sh --features gui` in the checkout to add the desktop launcher.
+Open **Button Buddy ’95** in your application menu or run `button-buddy gui`. The [Setup guide](docs/setup.md) walks you through pairing, the TV shortcut and Big Picture. You can skip it or reopen it anytime. Select **Setup → Check compatibility** or run [`button-buddy doctor`](docs/diagnostics.md) to check the current desktop, Steam, receiver and sleep hook. Choose **Dependencies → Install missing packages** to repair a setup. You can also run `8bitdo-linux deps --apply` in a terminal. After a minimal home install, run `./install.sh --features gui` in the checkout to add the desktop launcher.
 
 Use **USB & receiver** to inspect drivers and preview wake settings. **Bluetooth** scans and pairs your selected address. **After resume** configures Steam and KDE actions. **Shortcut** guides you through controller setup for a blank TV. **Service** shows the listener status, enables or disables it and runs the saved actions on demand. Driver and USB wake changes still require a separate terminal command so you can review their scope before applying them.
 

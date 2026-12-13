@@ -26,6 +26,9 @@ if [[ -f "$unit" ]] && grep -Eq '8bitdo-linux|/resume-display-agent' "$unit"; th
   systemctl --user daemon-reload
 fi
 if [[ $(readlink "$cmd" || true) == "$app/bin/8bitdo-linux" ]]; then
+  if [[ $(readlink "$base/bin/button-buddy" || true) == 8bitdo-linux ]]; then
+    rm -f -- "$base/bin/button-buddy"
+  fi
   rm -f -- "$cmd"
 fi
 if [[ -f "$app/bin/8bitdo-linux" && -f "$app/VERSION" ]]; then

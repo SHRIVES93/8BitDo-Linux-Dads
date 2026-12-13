@@ -9,7 +9,7 @@ export XDG_CURRENT_DESKTOP=KDE
 ./bin/dependencies --features gui,bluetooth,usb,display --apply --yes
 ./bin/8bitdo-linux deps --check
 python3 -B - <<'PY'
-from bitdo import dependencies
+from src.button_buddy import dependencies
 plan = dependencies.check(dependencies.features())
 assert plan["ready"] and not plan["packages"], plan
 PY
@@ -26,9 +26,15 @@ cat >"$HOME/.local/bin/systemctl" <<'STUB'
 echo "$*" >> "$HOME/systemctl.log"
 STUB
 chmod +x "$HOME/.local/bin/systemctl"
+if ./install.sh --check --minimal --features gui; then
+    echo "Incompatible selections unexpectedly succeeded." >&2
+    exit 1
+fi
+test ! -e "$HOME/systemctl.log"
 ./install.sh --check
 test ! -e "$HOME/.local/bin/8bitdo-linux"
 ./install.sh
+button-buddy --version | grep -F "button-buddy "
 8bitdo-linux deps --check
 test -f "$HOME/.local/share/applications/8bitdo-linux.desktop"
 test -f "$HOME/.config/systemd/user/resume-display.service"

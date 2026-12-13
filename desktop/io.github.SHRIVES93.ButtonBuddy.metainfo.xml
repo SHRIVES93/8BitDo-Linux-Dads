@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.SHRIVES93.ButtonBuddy</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Button Buddy ’95</name>
+  <summary>Connect a gamepad and return to Steam after suspend</summary>
+  <description>
+    <p>Find 8BitDo USB receivers, pair controllers over Bluetooth and check which devices can wake your PC. Open Steam Big Picture when your desktop resumes.</p>
+    <p>On KDE Plasma Wayland you can refresh a blank TV and set up a controller shortcut. Hardware and firmware determine whether your controller can wake the computer.</p>
+  </description>
+  <launchable type="desktop-id">8bitdo-linux.desktop</launchable>
+  <provides>
+    <binary>button-buddy</binary>
+    <binary>8bitdo-linux</binary>
+  </provides>
+  <url type="homepage">https://github.com/SHRIVES93/8BitDo-Linux-Dads</url>
+  <url type="bugtracker">https://github.com/SHRIVES93/8BitDo-Linux-Dads/issues</url>
+  <content_rating type="oars-1.1"/>
+</component>

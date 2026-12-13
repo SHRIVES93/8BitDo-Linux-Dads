@@ -9,10 +9,13 @@ source:
 	bash packaging/build.sh source
 
 install:
-	install -d "$(BASE)/bin" "$(APP)/bin" "$(APP)/bitdo" "$(APP)/config" "$(APP)/assets"
+	install -d "$(BASE)/bin" "$(APP)/bin" "$(APP)/config" "$(APP)/assets"
 	install -m755 bin/8bitdo-linux bin/dependencies "$(APP)/bin/"
 	ln -sfn ../lib/8bitdo-linux/bin/8bitdo-linux "$(BASE)/bin/8bitdo-linux"
-	install -m644 bitdo/*.py "$(APP)/bitdo/"
+	ln -sfn 8bitdo-linux "$(BASE)/bin/button-buddy"
+	install -d "$(BASE)/share/metainfo"
+	install -m644 desktop/*.metainfo.xml "$(BASE)/share/metainfo/"
+	bash packaging/install-python.sh "$(APP)"
 	install -m644 VERSION "$(APP)/"
 	install -m644 config/resume-display.conf.example "$(APP)/config/"
 	install -d "$(BASE)/lib/systemd/user" "$(BASE)/share/applications" "$(BASE)/share/pixmaps"
@@ -22,7 +25,7 @@ install:
 	ln -sfn ../../../share/pixmaps/8bitdo-linux.png "$(APP)/assets/8bitdo-linux-icon.png"
 	install -d "$(BASE)/share/licenses/8bitdo-linux" "$(DOC)/docs" "$(DOC)/assets" "$(DOC)/packaging" "$(DOC)/config"
 	install -m644 LICENSE "$(BASE)/share/licenses/8bitdo-linux/"
-	install -m644 README.md CONTRIBUTING.md LICENSE "$(DOC)/"
+	install -m644 README.md CONTRIBUTING.md CHANGELOG.md LICENSE "$(DOC)/"
 	install -m644 docs/*.md "$(DOC)/docs/"
 	install -m644 assets/*.png "$(DOC)/assets/"
 	install -m644 config/resume-display.conf.example "$(DOC)/config/"

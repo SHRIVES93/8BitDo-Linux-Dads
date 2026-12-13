@@ -36,6 +36,8 @@ make install DESTDIR="%{buildroot}" PREFIX=%{_prefix}
 
 %files
 %{_bindir}/%{name}
+%{_bindir}/button-buddy
+%{_datadir}/metainfo/io.github.SHRIVES93.ButtonBuddy.metainfo.xml
 %{_prefix}/lib/%{name}/
 %{_prefix}/lib/systemd/user/resume-display.service
 %{_datadir}/applications/%{name}.desktop

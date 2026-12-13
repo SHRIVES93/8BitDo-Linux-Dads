@@ -10,5 +10,5 @@ For each independently reversible change, create one note with
 and test results. Keep the note in the same commit. Write the subject and
 body for the next human maintainer. Run the range check before handoff.
 
-For the first 28 commits, read docs/history/<first-seven-SHA-characters>.md.
+For the first 34 commits, read docs/history/<first-seven-SHA-characters>.md.
 These summaries infer intent from history and list the original changed paths.

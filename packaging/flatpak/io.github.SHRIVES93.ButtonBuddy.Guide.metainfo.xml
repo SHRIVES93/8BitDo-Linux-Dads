@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.SHRIVES93.ButtonBuddy.Guide</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Button Buddy ’95 Guide</name>
+  <summary>Set up your controller with a step-by-step checklist</summary>
+  <description>
+    <p>Follow a checklist to connect a controller to your Linux desktop and map a TV refresh shortcut in Steam Input. Copy a command for the connection type you use and run it in your desktop terminal.</p>
+    <p>The guide needs the separate Button Buddy host helper for hardware checks, Plasma shortcuts and resume actions. It has no direct access to your controllers or system services.</p>
+  </description>
+  <launchable type="desktop-id">io.github.SHRIVES93.ButtonBuddy.Guide.desktop</launchable>
+  <developer id="io.github.SHRIVES93"><name>8BitDo Linux Dads</name></developer>
+  <url type="homepage">https://github.com/SHRIVES93/8BitDo-Linux-Dads</url>
+  <url type="bugtracker">https://github.com/SHRIVES93/8BitDo-Linux-Dads/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="@VERSION@" date="@DATE@" type="development"/></releases>
+</component>

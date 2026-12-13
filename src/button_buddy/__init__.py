@@ -3,5 +3,5 @@ from pathlib import Path
 
 APP_NAME = "Button Buddy ’95"
 PROJECT = "8BitDo Linux Dads"
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
