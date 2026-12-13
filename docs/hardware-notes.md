@@ -38,6 +38,8 @@ The confirmation did not include a separate audio assessment, two documented sus
 - Steam Controller USB Puck seen as `28de:1304`
 - 8BitDo receiver seen as `2dc8:3109`
 
+The [original power guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.29.0/docs/power/README.md) described the controller as an 8BitDo Ultimate 3 using that receiver and recorded the owner's report that an Xbox tap after connection restored the picture. It explicitly left the packaged v0.21.0 Xbox watcher unverified. Keep that personal-setup observation separate from the packaged reconnect result above.
+
 ## USB wake observations
 
 - Enable firmware/BIOS USB wake before expecting controller wake. Check `/proc/acpi/wakeup` for the host USB controller (this system exposed `XHC`).
@@ -72,7 +74,7 @@ Edit the JSON locally. Replace `version` with the installed build number if the 
 | `distribution`, `desktop`, `session` | Distribution and desktop names with versions. Choose `wayland`, `x11` or `other` for the session. |
 | `systemd`, `driver` | Optional systemd version and active driver, such as xpad. |
 | `connection`, `usb_path` | Choose `receiver`, `wired` or `bluetooth`. Use `direct`, `hub` or `unknown` for USB and `none` for Bluetooth. |
-| `usb_id` | Only the relevant vendor and product code from `8bitdo-linux devices`, such as `2dc8:3109`. Use null for Bluetooth or unknown IDs. |
+| `usb_id` | Only the relevant vendor and product code from `button-buddy devices`, such as `2dc8:3109`. Use null for Bluetooth or unknown IDs. |
 | `steam` | Choose `native`, `flatpak` or `absent`. |
 
 ### Repeat the trial twice

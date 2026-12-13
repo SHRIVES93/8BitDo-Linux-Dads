@@ -10,8 +10,4 @@ The Xbox tap refreshes the display once Linux is awake. If the PC is still aslee
 
 ## What we tested
 
-- **Controller and receiver** — 8BitDo Ultimate 3 with an 8BitDo USB receiver (`2dc8:3109`)
-- **Graphics and display** — NVIDIA GeForce RTX 4090 connected to a 4K TV over HDMI
-- **Desktop** — CachyOS running KDE Plasma on Wayland with Steam open
-
-On this desktop, the owner reported that tapping Xbox after the receiver connected brought the picture back. The v0.21.0 watcher still needs a hardware trial. In [earlier USB wake tests](../../docs/hardware-notes.md#usb-wake-observations), the Steam Controller Puck woke the PC after we enabled wake on its hub. The 8BitDo receiver didn’t wake it from suspend.
+See the [reviewed hardware summary](../controllers/README.md#extended-family) for current observations and the [detailed wake evidence](../hardware-notes.md#usb-wake-observations) for the original ports and connection paths. A successful TV refresh is separate from a confirmed PC wake. Keep untested combinations unverified and [record your own trials](../hardware-notes.md#field-reports) before relying on controller wake.

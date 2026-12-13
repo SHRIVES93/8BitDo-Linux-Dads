@@ -8,9 +8,9 @@ Start with the model printed on the controller. A USB receiver can identify itse
 
 | Connection | What to use | What it tells you |
 | --- | --- | --- |
-| USB data cable | `8bitdo-linux devices` | Which driver and input nodes Linux assigned |
-| 2.4 GHz receiver | `8bitdo-linux devices` before and after turning on the controller | Whether the receiver changes mode or exposes input when the controller connects |
-| Bluetooth | `8bitdo-linux bluetooth scan` | Which devices BlueZ knows about, including cached entries |
+| USB data cable | `button-buddy devices` | Which driver and input nodes Linux assigned |
+| 2.4 GHz receiver | `button-buddy devices` before and after turning on the controller | Whether the receiver changes mode or exposes input when the controller connects |
+| Bluetooth | `button-buddy bluetooth scan` | Which devices BlueZ knows about, including cached entries |
 
 ## Set the hardware mode
 
@@ -27,29 +27,29 @@ For USB, use a data cable and try a direct motherboard port if you see no device
 
 ## Pair over Bluetooth
 
-Choose **Bluetooth → Check Bluetooth tools** or run `8bitdo-linux deps --features bluetooth --apply` to install missing BlueZ and systemd tools. Use a signed-in desktop session with a Bluetooth pairing agent. Enable Bluetooth in the desktop settings. The helper uses the default adapter shown by `bluetoothctl show`.
+Choose **Bluetooth → Check Bluetooth tools** or run `button-buddy deps --features bluetooth --apply` to install missing BlueZ and systemd tools. Use a signed-in desktop session with a Bluetooth pairing agent. Enable Bluetooth in the desktop settings. The helper uses the default adapter shown by `bluetoothctl show`.
 
 1. Put the controller in Bluetooth pairing mode as described above.
 2. Find its name and Bluetooth address.
 
    ```sh
-   8bitdo-linux bluetooth scan --seconds 12
+   button-buddy bluetooth scan --seconds 12
    ```
 
 3. Replace the example address with the one you identified. Check any confirmation request in the desktop’s Bluetooth settings.
 
    ```sh
-   8bitdo-linux bluetooth pair AA:BB:CC:DD:EE:FF
-   8bitdo-linux bluetooth list
+   button-buddy bluetooth pair AA:BB:CC:DD:EE:FF
+   button-buddy bluetooth list
    ```
 
 4. For later connections, turn on the controller and use its saved pairing.
 
    ```sh
-   8bitdo-linux bluetooth connect AA:BB:CC:DD:EE:FF
+   button-buddy bluetooth connect AA:BB:CC:DD:EE:FF
    ```
 
-Both actions accept `--trust` to tell BlueZ to remember the selected device as trusted. For example, `8bitdo-linux bluetooth connect AA:BB:CC:DD:EE:FF --trust` can authorize future connections. The helper leaves the trust setting alone by default. A desktop pairing agent may apply its own policy. Use `bluetoothctl untrust AA:BB:CC:DD:EE:FF` to clear trust without deleting a bond.
+Both actions accept `--trust` to tell BlueZ to remember the selected device as trusted. For example, `button-buddy bluetooth connect AA:BB:CC:DD:EE:FF --trust` can authorize future connections. The helper leaves the trust setting alone by default. A desktop pairing agent may apply its own policy. Use `bluetoothctl untrust AA:BB:CC:DD:EE:FF` to clear trust without deleting a bond.
 
 The helper reuses an existing pairing, never removes a device, and only attempts to connect to the address you specify. To read records programmatically, add `--json` to `bluetooth list` or `bluetooth scan`. Omit addresses and unrelated device names from public issue reports.
 

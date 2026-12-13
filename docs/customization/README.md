@@ -4,6 +4,8 @@ The default TV action is one Xbox tap after connection. Change one setting at a 
 
 - [Controller triggers](../reconnect.md)
 - [Optional Xbox + X shortcut](../display.md#map-a-controller-shortcut)
-- [Steam and display preferences](../customization/settings.md)
+- [Steam, display preferences and login repair](settings.md)
+
+Use the [screen map](../user-guide.md#find-a-screen) to find each control. For package prerequisites or the optional Decky check, open **Troubleshoot → System checks**.
 
 [Back to Button Buddy](../../README.md)

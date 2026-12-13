@@ -6,22 +6,20 @@
 
 **First install from source** — Open a terminal in the [checkout](../README.md#install-from-a-checkout) or unpacked release and run `./install.sh` as your desktop user. The installer can fetch Python itself. It checks every selected feature before copying the app, groups missing packages into one install request and checks again after the download.
 
-**Already installed** — Open **Button Buddy ’95 → Dependencies**. Select the features you use, choose **Check again**, review the list and select **Install missing packages**. If your desktop cannot authorize the request, choose **Copy terminal command**. You can also run these commands directly.
+**Already installed** — Open **Troubleshoot → System checks** and follow the [missing-tools steps](user-guide.md#bluetooth-and-missing-tools). If your desktop cannot authorize the request, choose **Copy terminal command**. The terminal equivalents are:
 
 ```sh
-8bitdo-linux deps --check
-8bitdo-linux deps --apply
+button-buddy deps --check
+button-buddy deps --apply
 ```
 
 Checking uses only local information. A check exits with status 1 if any selected requirement is missing. Rerunning the repair skips tools already present. It leaves your controller bindings, wake rules and listener settings alone.
 
 ## Optional: Steam Big Picture / Decky
 
-**Unreleased source preview.** The Dependencies page includes a separate **Optional: Steam Big Picture / Decky** section for the [Button Buddy plugin](decky.md). Opening the page or choosing **Check again** checks Decky Loader and the Button Buddy plugin files using local information. Choose **Check Decky again** after installing or repairing either one.
+**Unreleased source preview.** Under **Troubleshoot → System checks**, choose **Check Decky** in **Optional: Button Buddy in Steam** to read the Loader service and Button Buddy plugin status. This optional scan runs separately from package checks. Use **Decky install / recovery** or **Button Buddy plugin guide** for installation instructions, then check again. The [Decky status reference](decky.md#check-decky-from-the-desktop) explains each result and its limits.
 
-The report distinguishes a running, stopped or failed Loader service from a missing or unverifiable installation. It also checks whether the Button Buddy plugin files are installed, missing, incomplete or unverifiable, and shows their version when it can read valid package metadata. A running service still needs a working Decky tab in Steam; detected plugin files still need to be enabled and loaded there.
-
-Use **Decky install / recovery** to open the upstream instructions, or **Button Buddy plugin guide** for the matching plugin download and setup steps. The check does not install Decky, install the plugin, restart services or request administrator access. Missing Decky leaves the desktop app usable and does not add packages to **Install missing packages** or change the core dependency result.
+Missing Decky leaves the desktop app usable. The check does not install or restart Decky, add it to **Install missing packages**, or change the core dependency result.
 
 To include the same optional report in a terminal check:
 
@@ -29,7 +27,7 @@ To include the same optional report in a terminal check:
 button-buddy deps --check --with-decky
 ```
 
-The exit status still describes the selected core requirements; an optional Decky warning does not make that check fail. See [Decky check results](decky.md#check-decky-from-the-desktop) for the supported layouts and limits.
+The exit status still describes the selected core requirements; an optional Decky warning does not make that check fail.
 
 ## What gets downloaded
 
@@ -56,7 +54,7 @@ The source installer needs Bash and a running systemd user session. It also chec
 | Also fetch Steam if missing | `./install.sh --with-steam` |
 | Install offline with existing core tools | `./install.sh --no-deps` |
 
-The home installer enables the user service unless you run a preview. It adds the launcher when Tk is present. Use `--no-deps` on its own. A repair accepts the same feature selection, for example `8bitdo-linux deps --apply --features usb,bluetooth`. Core is always included.
+The home installer enables the user service unless you run a preview. It adds the launcher when Tk is present. Use `--no-deps` on its own. A repair accepts the same feature selection, for example `button-buddy deps --apply --features usb,bluetooth`. Core is always included.
 
 ## Downloads and authorization
 

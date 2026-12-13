@@ -10,19 +10,15 @@ The kids are asleep. The dishes are done. You’ve got 45 minutes before you fal
 
 Button Buddy ’95 helps your Linux gaming PC feel more like a console. Set up your 8BitDo controller once, bring the TV picture back with a tap and have Steam Big Picture waiting when your PC resumes.
 
-**[Download the preview](https://github.com/SHRIVES93/button-buddy-95/releases) · [Automatic setup](docs/quick-setup.md) · [Illustrated user guide](docs/user-guide.md) · [Customize](docs/customization/README.md) · [Get help](docs/troubleshooting/README.md)**
+**[Download the preview](https://github.com/SHRIVES93/button-buddy-95/releases) · [Start here: illustrated guide](docs/user-guide.md) · [Customize](docs/customization/README.md) · [Get help](docs/troubleshooting/README.md)**
 
 ## Download a preview
 
 The easiest setup uses **KDE Plasma on Wayland, a 2.4 GHz 8BitDo receiver and a controller in XInput mode**. For Bluetooth, start with the [pairing guide](docs/controllers.md). Check [hardware reports](docs/hardware-notes.md) for what’s been tested.
 
-1. **Install** the [package for your distribution](docs/getting-started/install.md) or use the [x86-64 Setup AppImage](docs/appimage.md).
-2. **Connect** the receiver, turn on your controller and open Button Buddy ’95.
-3. On **Home**, review the changes and choose **Set everything up for me**. It checks your controller, desktop, display tools and Steam. Approve any missing packages when Linux asks.
+Install the [package for your distribution](docs/getting-started/install.md) or use the [x86-64 Setup AppImage](docs/appimage.md), then follow the **[illustrated first-game guide](docs/user-guide.md#first-setup)**. Home reviews the setup plan and offers **Set everything up for me**. The guide covers testing, [saving your working setup](docs/user-guide.md#login-repair) and optional controls.
 
-Setup verifies your login services and saves a [repair copy](docs/customization/settings.md#repair-settings-at-login). At desktop login Button Buddy checks for changes after updates, even with your controller off. Already set up? Choose **Customize → Service → Save for login** once after upgrading.
-
-Need a hand? Choose **User guide** or press **F1** anywhere in the desktop app. Help works offline. Press **Esc** to return to your setup.
+Need a hand in the app? Choose **User guide** or press **F1** for offline help about the current screen.
 
 Steam is optional. Leave it running for Big Picture on resume unless you enable starting it when closed.
 
@@ -67,17 +63,7 @@ Hold **Xbox** and tap the **blue X**. This brings an already open Big Picture se
 
 ## Roadmap
 
-Planned for the couch crew
-
-- [More 2.4 GHz 8BitDo controllers](docs/roadmap.md#more-24-ghz-8bitdo-controllers) in automatic setup.
-- [8BitDo Bluetooth adapters](docs/roadmap.md#8bitdo-bluetooth-adapters) with the same one-tap TV refresh as 2.4 GHz receivers where supported.
-- [HDMI-CEC](docs/roadmap.md#hdmi-cec-for-tv-power-and-input-selection) for optional TV power and input switching once Linux is awake.
-- **[HDMI Slap](docs/roadmap.md#hdmi-slap)** to take the TV back from Apple TV with **Xbox + X**.
-- [Nintendo Switch Online controllers](docs/roadmap.md#nintendo-switch-online-controllers) with model-specific shortcuts.
-- [One PC and two rooms](docs/roadmap.md#one-pc-and-two-rooms), an illustrated guide to our basement gaming setup.
-- [A printable Wake-on-LAN button](docs/roadmap.md#a-printable-wake-on-lan-button) to wake the basement PC from the couch.
-
-[See the roadmap and help test your setup](docs/roadmap.md) · [Check current compatibility](docs/controllers/README.md#extended-family)
+See the [roadmap](docs/roadmap.md) for planned controller support, TV input control and couch projects. [Check current compatibility](docs/controllers/README.md#extended-family) or [help test your setup](docs/hardware-notes.md#field-reports) before relying on a new hardware combination.
 
 ## Install from a checkout
 

@@ -4,7 +4,7 @@
 
 ## Turn it on
 
-Open **Home → Set everything up for me**. To change only the trigger, select the gamepad under **USB & receiver → Use Xbox button**. Either method runs one watcher at login.
+Open **Home → Set everything up for me**. To change only the trigger, select the gamepad under **Customize → USB & receiver**, set **Refresh TV when** to **First Xbox tap after connection**, then choose **Apply trigger**. Either method runs one watcher at login.
 
 On upgrade, an already running watcher keeps its old behavior until restarted. Run automatic setup again with the controller connected. A v0.19 or v0.20 service without a trigger uses the new default the next time it starts. Setup keeps an explicit reconnect trigger. You can change it under **Customize → USB & receiver**.
 
@@ -26,7 +26,7 @@ If the preview reports a missing button or unreadable joystick, check XInput mod
 
 ## Automatic reconnect instead
 
-Choose **USB & receiver → Refresh on reconnect** or run the following command. It replaces the button trigger. The receiver must remove its gamepad input when the controller turns off and recreate it on connection.
+Under **USB & receiver**, set **Refresh TV when** to **Controller reconnects**, then choose **Apply trigger**, or run the following command. It replaces the button trigger. The receiver must remove its gamepad input when the controller turns off and recreate it on connection.
 
 ```sh
 button-buddy reconnect enable --id 2dc8:2031 --trigger connect --apply
@@ -36,4 +36,4 @@ The automatic mode waits for one second of stable input, skips existing devices 
 
 ## Stop and remove it
 
-Use **USB & receiver → Stop watcher** or run `button-buddy reconnect disable --apply`. Stop the watcher before removing or downgrading Button Buddy. The separate resume listener can still open Big Picture. Leave its display action off to avoid duplicate refreshes.
+Use **USB & receiver → Turn off controller refresh** or run `button-buddy reconnect disable --apply`. Stop the watcher before removing or downgrading Button Buddy. The separate resume listener can still open Big Picture. Leave its display action off to avoid duplicate refreshes.

@@ -1,10 +1,10 @@
-# Automatic setup for a USB receiver
+# Automatic setup reference
 
-Use Automatic setup in a local KDE Plasma Wayland session after installing Button Buddy. Plug in your 2.4 GHz receiver and turn the controller on. Leave it connected while setup runs. Bluetooth pairing and manual Xbox + X bindings are in the [step-by-step guide](setup.md).
+For your first game, follow the **[illustrated setup walkthrough](user-guide.md#first-setup)**. This reference describes the automatic plan for a connected USB receiver in a local KDE Plasma Wayland session.
 
 ## From the desktop
 
-Open **Home** and review the checks. Select a receiver if needed. Choose **Set everything up for me** to authorize the listed changes in one click. Use **Check again** after fixing a blocker. Choose **Advanced · Step by step** to control each part yourself.
+**Home → Set everything up for me** authorizes the listed changes. **Check again** refreshes the plan after you fix a blocker. Use **Customize** for individual settings, including [Bluetooth pairing](controllers.md) and the optional [Xbox + X shortcut](display.md#map-a-controller-shortcut).
 
 ## From a terminal
 
@@ -25,9 +25,9 @@ Run `button-buddy setup --apply` as your desktop user to approve the current pla
 
 Leave the computer awake. Let the controller connect to the dongle, then press and release Xbox by itself. The TV should refresh once. The next connection arms another tap. Steam may also open Guide. If it stays blank, use [Xbox + X](display.md#map-a-controller-shortcut). Check [USB wake and BIOS settings](wake.md) separately before testing suspend.
 
-Run the check again to verify the services. Repeating setup skips working components. To stop the watcher, use **USB & receiver → Stop watcher**. To stop the separate resume listener, use **Service → Disable**.
+Run the check again to verify the services. Repeating setup skips working components. **USB & receiver → Turn off controller refresh** stops the controller watcher. Clear **After resume → Run actions after resume** to stop the separate resume listener. **Recovery → Turn off login repair** removes the saved recovery copy while keeping your current settings.
 
-When updating existing settings, setup saves a private `config.before-setup-*` copy beside the [configuration file](../README.md#configure). Review it to restore prior options in **After resume**. If activation or verification fails, setup attempts to restore settings and service states and reports recovery failures. Installed packages and loaded drivers remain available. Check the plan again before retrying.
+When updating existing settings, setup saves a private `config.before-setup-*` copy beside the [configuration file](customization/settings.md#configure). Review it to restore prior options in **After resume**. If activation or verification fails, setup attempts to restore settings and service states and reports recovery failures. Installed packages and loaded drivers remain available. Check the plan again before retrying.
 
 ## Ready to play
 

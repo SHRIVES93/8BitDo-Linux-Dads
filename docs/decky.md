@@ -7,8 +7,8 @@ This is a preview. The first validation target is **CachyOS, KDE Plasma on Wayla
 ## Install the preview
 
 1. Install the Button Buddy host application using the [installation guide](getting-started/install.md). For this unreleased preview, use a build or source checkout from the **same revision as the plugin**. Older released host packages do not include the plugin command interface.
-2. Open the desktop application and complete [automatic setup](quick-setup.md). Try controller input and TV refresh there first.
-3. Open **Dependencies → Optional: Steam Big Picture / Decky** to check for Decky Loader. If needed, choose **Decky install / recovery** and follow the [upstream installation instructions](https://github.com/SteamDeckHomebrew/decky-loader). Then choose **Check Decky again**. Open Steam Big Picture and check that the Decky tab is available in the Quick Access Menu.
+2. Open the desktop application and follow the [first-setup guide](user-guide.md#first-setup). Try controller input and TV refresh there first.
+3. Open **Troubleshoot → System checks → Optional: Button Buddy in Steam** and choose **Check Decky**. If needed, choose **Decky install / recovery** and follow the [upstream installation instructions](https://github.com/SteamDeckHomebrew/decky-loader), then check again. Open Steam Big Picture and check that the Decky tab is available in the Quick Access Menu.
 4. Download the **decky-plugin** artifact from a successful [Linux packages workflow](https://github.com/SHRIVES93/button-buddy-95/actions/workflows/packages.yml) for that revision. Extract GitHub's artifact download to find `button-buddy-decky-0.1.0.zip` and its `.sha256` file. The inner ZIP is the plugin; do not extract it.
 5. In Decky's settings, enable Developer Mode and use its ZIP installation option to select the plugin ZIP. If your Decky version offers URL installation instead, use a URL to the exact plugin ZIP from a release you trust. This preview has not been submitted to the Plugin Store.
 6. Open **Quick Access Menu → Decky → Button Buddy**. Check the displayed core version and use **Refresh status** after changing the desktop setup.
@@ -23,11 +23,7 @@ Use the matching filenames when the plugin version changes. Its version is indep
 
 ## Check Decky from the desktop
 
-![Button Buddy ’95 source-preview card: open Dependencies, review the loader and plugin, then follow guides and check again. Decky stays optional; service and file checks do not confirm Steam loaded the plugin.](../assets/releases/unreleased/decky-prerequisites.png)
-
-[Read the infographic's plain-text caption](../assets/releases/unreleased/decky-prerequisites.md).
-
-The unreleased source preview adds a local, read-only check under **Dependencies → Optional: Steam Big Picture / Decky**. It runs when you open the Dependencies page or check prerequisites. **Check Decky again** refreshes only the optional report. **Troubleshoot** and `button-buddy doctor` include the same information.
+The unreleased source preview includes a local, read-only check under **Troubleshoot → System checks → Optional: Button Buddy in Steam**. **Check Decky** refreshes the optional report separately from package checks. `button-buddy doctor` includes the same local service and file information.
 
 | Result | What it means and what to do |
 | --- | --- |
@@ -86,7 +82,7 @@ A dedicated Gaming Mode session is a different environment. Switch to Desktop Mo
 
 | Message or symptom | What to check |
 | --- | --- |
-| Host application unavailable | Install Button Buddy for the desktop user through the normal host installer or package. The Flatpak guide alone is not the host application. |
+| Host application unavailable | Install Button Buddy for the desktop user through the normal host installer or package. |
 | Incompatible command interface | Update the host application and plugin together from the same revision. The plugin requires host API version 1. |
 | Desktop session unavailable | Sign into the local desktop and open Button Buddy there. The plugin needs that user's graphical session and systemd user manager. |
 | TV refresh unavailable | Check that this is a Plasma Wayland session with the display tools installed. Open desktop diagnostics for the specific missing prerequisite. |

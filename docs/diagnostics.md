@@ -16,15 +16,13 @@ The command reads local settings, USB sysfs, tool availability and systemd unit 
 | BlueZ inactive | For Bluetooth pairing, check the system Bluetooth service and enable the radio in desktop settings. |
 | Listener inactive | The manual TV shortcut can still work. Enable the listener only if you want automatic resume actions. |
 | Existing Steam sleep hook | Check whether it already opens Big Picture. [Avoid duplicate launches](display.md#keep-an-existing-big-picture-hook) before enabling another listener. |
-| Optional Decky Loader or plugin unavailable | Open **Dependencies → Optional: Steam Big Picture / Decky** for the local status and installation or recovery links. Desktop features remain available. |
+| Optional Decky Loader or plugin unavailable | Open **Troubleshoot → System checks → Optional: Button Buddy in Steam** and choose **Check Decky**. The installation and recovery links are beside the result. Desktop features remain available. |
 
 ## Optional Decky check
 
-In the unreleased source preview, `button-buddy doctor` and **Troubleshoot** also report Decky Loader and the Button Buddy plugin. Loader states distinguish **running**, **inactive**, **failed**, **missing** and **unknown**. Plugin states distinguish **installed**, **missing**, **incomplete** and **unknown**. A readable plugin version is included when available.
+In the unreleased source preview, `button-buddy doctor` also reports Decky Loader and the Button Buddy plugin. The [Decky status reference](decky.md#check-decky-from-the-desktop) owns the state definitions, supported layouts and next steps. A readable plugin version is included when available. Verify the Decky tab and enabled Button Buddy panel in Steam separately.
 
-**Unknown** means the check could not verify a service, installation location or file; it does not mean Decky needs reinstalling. **Running** confirms service activity, and **installed** confirms the expected local plugin files. Verify the Decky tab and enabled Button Buddy panel in Steam separately. These results do not establish host compatibility, controller support or successful TV recovery.
-
-The optional check uses local information and does not change the core dependency result, install software, restart services or ask for administrator access. See the [Decky guide](decky.md#check-decky-from-the-desktop) for supported layouts and next steps.
+The optional check uses local information and does not change the core dependency result, install software, restart services or ask for administrator access.
 
 ## Share a report
 
@@ -38,6 +36,6 @@ No raw command output, usernames, paths, Bluetooth addresses, serial numbers, US
 
 ## Guided repairs
 
-Open **Troubleshoot** to check local controller input, the TV watcher and the separate Steam listener. The first two suggested actions take you to the relevant settings or a package review. Check again after each fix. An intentionally disabled feature can stay disabled.
+Open **Troubleshoot → Overview** to check local controller input, the TV watcher and the separate Steam listener. The first two suggested actions take you to the relevant settings or a package review in **System checks**. Check again after each fix. An intentionally disabled feature can stay disabled.
 
 **Test TV refresh** is separate. It asks permission before blanking all screens for two seconds. No test runs when you open the page. If your controller vibrates but nothing changes on screen, verify that the PC is awake before testing the display.
