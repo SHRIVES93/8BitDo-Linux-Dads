@@ -1,0 +1,30 @@
+<p align="center">
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="8BitDo Linux home"></a>
+</p>
+
+# 8BitDo Linux release plan
+
+Each version is a separately installable Git tag. Use the previous tag to go back one step. Until physical compatibility is documented, these are preview releases. GitHub builds and reports from real hardware are separate sources of evidence.
+
+| Version | User outcome | Implementation and acceptance criteria |
+| --- | --- | --- |
+| 0.1.0 | Return to Steam after resume | Repair executable permissions and the user unit. Read settings as data, keep users’ existing files, use a targeted logind subscription, launch Big Picture through native or Flatpak Steam, and expose status and a manual action. An upgrade restarts the listener and removal preserves settings. |
+| 0.2.0 | Identify the controller | Inspect sysfs for USB IDs, drivers, input nodes and upstream wake attributes. Offer JSON output and a narrowly scoped way to load an existing xpad module. Distinguish detection, usable input and wake capability. |
+| 0.3.0 | Connect a controller | Document wired, receiver and Bluetooth modes by model. Offer BlueZ discovery, explicit pairing, reconnection and optional trust, preserving existing bonds. |
+| 0.4.0 | Enable wake on supported hardware | Preview the selected receiver and optionally its parent hubs. Apply temporary or persistent settings only by request. Give users a way to undo changes. Treat missing wake support as a hardware limitation. |
+| 0.5.0 | Recover a blank screen | Add a KDE output and mode listing, a DPMS wake option, and an opt-in cycle with output checks, an audio warning and restoration of the original mode. Provide manual commands for a desktop or Steam Input shortcut. |
+| 0.6.0 | Configure from the desktop | Install an application launcher and the project icon. Give users a graphical way to inspect controllers, manage Bluetooth connections, change resume options and view service health. Keep the command line available without a GUI. |
+| 0.7.0 | Install a packaged release | Ship a source archive and Arch, Debian and RPM builds with checksums. Make package activation explicit per user. Document the path to distribution repositories and limitations of sandboxed formats. |
+
+## Field validation
+
+Before promoting a build as stable, record the following outcomes with the distribution, desktop, controller model, firmware, mode and connection type. Report unavailable hardware as unverified.
+
+- On CachyOS Plasma Wayland, Ubuntu GNOME and Fedora, install as a user, sign in again, suspend and resume twice, then upgrade and remove. Check that one event triggers one action, that the user’s settings survive, and that Steam stays running after stopping the listener.
+- With Steam native, Steam Flatpak and Steam absent, check Big Picture requests and journal diagnostics. Compare receiver reconnect with an actual system wake recorded in the journal.
+- Cover USB, a 2.4 GHz receiver, a previously paired Bluetooth device, a first pairing and an absent controller. Record driver, input and wake independently. Check opt-in settings after replug and reboot, then undo them.
+- On Plasma, record the output mode before and after a change. Include a disconnected display, multiple displays, a non-60 Hz mode, and an interrupted restore. Disconnect affected audio equipment before experimenting with HDMI modes.
+
+## Release boundaries
+
+A user utility can request the Linux drivers already available on a system. New kernel support for unrecognized devices needs protocol evidence and upstream review. Controller firmware and motherboard power behavior remain hardware dependent. External store listings require maintainer accounts and separate submissions. See the [publishing guide](publishing.md).
