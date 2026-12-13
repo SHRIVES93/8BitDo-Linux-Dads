@@ -24,6 +24,10 @@ cat >"$HOME/.local/bin/systemctl" <<'STUB'
 #!/bin/sh
 [ "$1" = --user ] || exit 99
 echo "$*" >> "$HOME/systemctl.log"
+if [ "$2" = restart ] && [ -f "$HOME/refuse-restart" ]; then
+    rm "$HOME/refuse-restart"
+    exit 1
+fi
 STUB
 chmod +x "$HOME/.local/bin/systemctl"
 if ./install.sh --check --minimal --features gui; then
@@ -39,8 +43,21 @@ button-buddy --version | grep -F "button-buddy "
 test -f "$HOME/.local/share/applications/8bitdo-linux.desktop"
 test -f "$HOME/.config/systemd/user/resume-display.service"
 8bitdo-linux config OPEN_STEAM_BIG_PICTURE=0
+echo "personal TV script" > "$HOME/.local/bin/refresh-tv.sh"
+touch "$HOME/refuse-restart"
+if ./install.sh --no-deps; then
+    echo "Failed service activation unexpectedly succeeded." >&2
+    exit 1
+fi
+grep -q ' rolled-back$' "$HOME/.local/state/button-buddy/install.log"
+button-buddy config | grep -q '^OPEN_STEAM_BIG_PICTURE=0$'
 ./install.sh --no-deps
 grep -q '^OPEN_STEAM_BIG_PICTURE=0$' "$HOME/.config/resume-display/config"
 grep -q '^--user restart resume-display.service$' "$HOME/systemctl.log"
-echo "Home installation and offline reinstall passed."
+./uninstall.sh
+test ! -L "$HOME/.local/bin/button-buddy"
+test ! -e "$HOME/.local/lib/8bitdo-linux"
+grep -qx "personal TV script" "$HOME/.local/bin/refresh-tv.sh"
+grep -qx "OPEN_STEAM_BIG_PICTURE=0" "$HOME/.config/resume-display/config"
+echo "Home installation, failed activation, offline reinstall and removal passed."
 TEST
