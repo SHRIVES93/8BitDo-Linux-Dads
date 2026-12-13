@@ -33,7 +33,7 @@ class ShortcutWizardTests(unittest.TestCase):
     def enter(self, state="available", legacy=False):
         self.backend.inspect.return_value = dict(state=state, key="Ctrl+Alt+Shift+R",
                                                  message=state, legacy=legacy)
-        self.app.tabs.select(4)
+        self.app.open_settings("Shortcut")
         self.root.update()
         self.backend.inspect.assert_called_once_with("Ctrl+Alt+Shift+R")
         self.backend.install.assert_not_called()

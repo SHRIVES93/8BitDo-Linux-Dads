@@ -3,6 +3,7 @@ from tkinter import ttk
 from tkinter.scrolledtext import ScrolledText
 
 from .. import config, quicksetup
+from .commands import command
 from .components import CYAN, INK, MINT, PANEL, WARN, button, message, row
 from .settings import DISPLAY_ACTIONS, DISPLAY_KEYS
 
@@ -14,12 +15,15 @@ class QuickSetup:
         self.ports = []
         self.pane = ttk.Frame(guide.pane)
         header = row(self.pane)
-        ttk.Label(header, text="Quick setup", font=("sans", 17, "bold"),
-                  foreground="#fff1d6").pack(side="left")
+        self.portrait = ttk.Label(header, image=self.app.poses["setup"])
+        self.portrait.pack(side="left", padx=(0, 12))
+        self.welcome = ttk.Label(header, text="Hey, champ. Let’s get you gaming.",
+                                 font=("sans", 15, "bold"), foreground="#fff1d6")
+        self.welcome.pack(side="left")
         self.advanced = ttk.Button(header, text="Advanced · Step by step", command=guide.manual)
         self.advanced.pack(side="right")
-        message(self.pane, "Connect your controller to its USB receiver, then tap Xbox once to refresh the TV. "
-                "The PC must be awake. Steam can still respond to Guide.")
+        message(self.pane, "Automatic setup   /   Plug in your USB receiver and turn on the controller. "
+                "We’ll check your desktop before changing anything.")
         devices = row(self.pane)
         ttk.Label(devices, text="Receiver", foreground=CYAN).pack(side="left", padx=(0, 10))
         self.choice = ttk.Combobox(devices, width=28, state="readonly")
@@ -28,16 +32,24 @@ class QuickSetup:
         self.retry = button(devices, "Check again", self.check)
         actions = ttk.Frame(self.pane)
         actions.pack(side="bottom", fill="x", pady=(10, 0))
-        self.submit = button(actions, "Apply setup", self.apply, True)
+        self.submit = button(actions, "Set everything up for me", self.apply, True)
         self.submit.state(["disabled"])
-        self.hint = ttk.Label(actions, text="Checking your desktop…", wraplength=360, foreground=MINT)
+        self.hint = ttk.Label(actions, text="Checking your desktop…", wraplength=285, foreground=MINT)
         self.hint.pack(side="left")
-        self.skip = ttk.Button(actions, text="Skip setup", command=guide.close)
+        self.skip = ttk.Button(actions, text="Customize", command=guide.close)
         self.skip.pack(side="right")
+        self.play_bar = ttk.Frame(self.pane)
+        self.play = button(self.play_bar, "Launch Steam Big Picture", self.launch, True)
+        button(self.play_bar, "Check wake settings", lambda: self.app.open_settings("USB & receiver"))
+        button(self.play_bar, "Try suspend", self.app.try_suspend)
         self.report = ScrolledText(self.pane, height=8, width=50, bg=PANEL, fg=INK,
                                    font=("sans", 11), relief="flat", padx=12, pady=10,
                                    wrap="word", state="disabled")
         self.report.pack(fill="both", expand=True)
+
+    def launch(self):
+        self.app.run("Opening Big Picture", lambda: command("play"),
+                     lambda _: self.app.notice("Big Picture requested. Enjoy those 37 minutes."))
 
     def _text(self, text):
         self.report.configure(state="normal")
@@ -46,6 +58,8 @@ class QuickSetup:
         self.report.configure(state="disabled")
 
     def _run(self, label, work, done):
+        self.portrait.configure(image=self.app.poses["coffee"])
+        self.play_bar.pack_forget()
         self.plan = None
         self.submit.state(["disabled"])
         self.choice.state(["disabled"])
@@ -64,6 +78,7 @@ class QuickSetup:
             self.skip.state(["!disabled"])
             self.advanced.state(["!disabled"])
             if isinstance(result, str):
+                self.portrait.configure(image=self.app.poses["inspect"])
                 self._text(result)
                 self.hint.configure(text="Check again before retrying.", foreground=WARN)
                 self.app.notice("Setup incomplete. Installed packages and drivers may remain.")
@@ -82,6 +97,18 @@ class QuickSetup:
 
     def show(self, plan):
         self.plan = plan
+        self.play_bar.pack_forget()
+        if plan.ready:
+            self.play_bar.pack(side="bottom", fill="x", pady=6, before=self.report)
+            self.play.state(["!disabled" if plan.steam_available else "disabled"])
+        if plan.blockers:
+            title, pose = "Let’s check a few things.", "inspect"
+        elif plan.ready:
+            title, pose = "You’re good to go, Player 1.", "ready"
+        else:
+            title, pose = "Let’s get you gaming.", "setup"
+        self.portrait.configure(image=self.app.poses[pose])
+        self.welcome.configure(text=title)
         self.ports = [port for port, _ in plan.choices]
         self.choice.configure(values=[f"{identity}   ·   {port}" for port, identity in plan.choices])
         if plan.port in self.ports:
@@ -91,12 +118,12 @@ class QuickSetup:
         if plan.actions and not plan.blockers:
             self._text("\n".join(["Proposed changes", *plan.actions, "", "Checks", *plan.checks]))
         else:
-            self._text(plan.summary())
+            self._text("\n".join([*plan.blockers, "", *plan.checks]) if plan.blockers else plan.summary())
         self.submit.state(["disabled"])
         if plan.blockers:
             self.hint.configure(text="Resolve the items above, then check again.", foreground=WARN)
         elif plan.ready:
-            self.hint.configure(text="Connected? Tap Xbox once.", foreground=MINT)
+            self.hint.configure(text="Try reconnecting." if plan.trigger == "connect" else "Connected? Tap Xbox once.", foreground=MINT)
         else:
             self.hint.configure(text="Review the changes above. Linux may ask for your password.",
                                 foreground=CYAN)
@@ -118,6 +145,6 @@ class QuickSetup:
                     self.app.action.set(next(name for name, options in DISPLAY_ACTIONS.items() if options == flags))
                     self.app.display_options()
             self.guide.remember()
-            self.app.notice("Setup verified. Once connected, press and release Xbox by itself.")
+            self.app.notice("Setup verified. " + result.instruction)
 
         self._run("Applying and verifying setup", lambda: quicksetup.apply(plan), done)

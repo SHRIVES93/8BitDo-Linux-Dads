@@ -90,3 +90,17 @@ class FieldTests(unittest.TestCase):
                 hardware.main(["matrix", str(self.path)])
             self.assertNotIn("secret", out.getvalue())
             self.assertNotIn("private-report", out.getvalue())
+
+
+class CompatibilityTests(unittest.TestCase):
+    def test_packaged_catalog_matches_documentation(self):
+        with redirect_stdout(StringIO()) as out:
+            hardware.main(["list"])
+        self.assertIn(out.getvalue().strip(), (hardware.ROOT / "docs/controllers/README.md").read_text())
+        self.assertIn("2dc8:2031", out.getvalue())
+
+    def test_unknown_and_ambiguous_usb_modes(self):
+        from src.button_buddy.compatibility import lookup
+        self.assertIn("No field report", lookup("2dc8:0000"))
+        self.assertIn("PC wake — Unverified", lookup("2DC8:2031"))
+        self.assertIn("No wake reported", lookup("2dc8:3109"))

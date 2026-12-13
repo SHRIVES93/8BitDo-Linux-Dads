@@ -17,6 +17,9 @@ fi
 if [[ -x /usr/bin/8bitdo-linux ]]; then
     exec /usr/bin/8bitdo-linux "${@:-gui}"
 fi
+if (( $# == 0 )) && [[ -n ${DISPLAY:-}${WAYLAND_DISPLAY:-} ]]; then
+    exec bash "$payload/packaging/appimage/first-run.sh"
+fi
 echo 'Button Buddy ’95 needs a home install for the app, TV shortcut and resume service.'
 echo 'Run this AppImage with --install to review missing packages and install for your account.'
 if (( $# )) || [[ ! -t 0 ]]; then exit 1; fi

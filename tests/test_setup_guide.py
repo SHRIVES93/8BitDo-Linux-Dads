@@ -97,7 +97,7 @@ class SetupGuideTests(unittest.TestCase):
 
     def test_first_launch_skip_and_reopen(self):
         guide = self.guide
-        self.assertEqual(self.app.tabs.select(), str(guide.pane))
+        self.assertEqual(self.app.hub.select(), str(guide.pane))
         self.assertFalse(guide.marker.exists())
         with patch.object(self.app, "run") as calls:
             guide.next.invoke()
@@ -108,7 +108,7 @@ class SetupGuideTests(unittest.TestCase):
         self.assertEqual(self.app.tabs.index("current"), 0)
         self.assertTrue(guide.marker.is_file())
         self.assertFalse(self.settings.exists())
-        self.app.tabs.select(guide.pane)
+        self.app.hub.select(guide.pane)
         self.assertEqual(guide.index, 0)
         self.assertTrue(guide.back.instate(["disabled"]))
 
@@ -124,24 +124,38 @@ class SetupGuideTests(unittest.TestCase):
             guide.links["Bluetooth"].invoke()
             self.root.update()
             self.assertEqual(self.app.tabs.index("current"), 1)
-            self.app.tabs.select(guide.pane)
+            self.app.hub.select(guide.pane)
             self.assertEqual(guide.index, 1)
             guide.next.invoke()
             guide.links["Shortcut wizard"].invoke()
             self.root.update()
             self.assertEqual(self.app.tabs.index("current"), 4)
             self.assertEqual(calls.call_args.args[0], "Checking Plasma shortcuts")
-            self.app.tabs.select(guide.pane)
+            self.app.hub.select(guide.pane)
             self.root.update()
             calls.reset_mock()
             guide.next.invoke()
             guide.links["After resume"].invoke()
             self.root.update()
             self.assertEqual(self.app.tabs.index("current"), 2)
-            self.app.tabs.select(guide.pane)
+            self.app.hub.select(guide.pane)
             self.assertEqual(guide.next.cget("text"), "Finish")
             guide.next.invoke()
             self.root.update()
             calls.assert_not_called()
             self.assertFalse(self.settings.exists())
             self.assertTrue(guide.marker.exists())
+
+    def test_three_destinations_and_all_portraits(self):
+        app = self.app
+        self.assertEqual([app.hub.tab(t, "text") for t in app.hub.tabs()],
+                         ["Home", "Customize", "Troubleshoot"])
+        self.assertEqual(len(app.poses), 8)
+        self.assertTrue(all(p.width() >= 73 and p.height() >= 73 for p in app.poses.values()))
+        self.assertTrue(app.guide.quick.pane.winfo_ismapped())
+        app.open_settings("Bluetooth")
+        self.root.update()
+        self.assertTrue(app.pages["Bluetooth"].winfo_ismapped())
+        app.hub.select(app.help)
+        self.root.update()
+        self.assertTrue(app.health.winfo_ismapped())

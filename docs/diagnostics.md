@@ -26,3 +26,9 @@ button-buddy doctor --json
 Both formats use the same local checks. The JSON report includes a schema number, app version, known Linux distribution and session labels, tool and service states, USB vendor/product IDs, input and wake flags, and suggested actions. A successful report exits with zero even when some features are unavailable. An empty USB list means no matching device was found. A null USB result means the check could not run.
 
 No raw command output, usernames, paths, Bluetooth addresses, serial numbers, USB product names or journal entries are included. Review the report before posting it. Add your controller model, firmware, connection mode and observed behavior separately. The report cannot confirm a successful hardware wake or TV recovery.
+
+## Guided repairs
+
+Open **Troubleshoot** to check local controller input, the TV watcher and the separate Steam listener. The first two suggested actions take you to the relevant settings or a package review. Check again after each fix. An intentionally disabled feature can stay disabled.
+
+**Test TV refresh** is separate. It asks permission before blanking all screens for two seconds. No test runs when you open the page. If your controller vibrates but nothing changes on screen, verify that the PC is awake before testing the display.

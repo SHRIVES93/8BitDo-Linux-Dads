@@ -13,8 +13,8 @@ STEPS = [
      "terminal to check your session and available tools.", "button-buddy doctor"),
     ("Connect a controller", "Plug in the receiver, power on the controller and wait for a steady "
      "connection. For Bluetooth, enable pairing mode and scan nearby devices.", "button-buddy devices"),
-    ("Set up Xbox button refresh", "In the host helper, open Setup, review the checks and choose "
-     "Apply setup. The controller must already be connected.", "button-buddy gui"),
+    ("Set up Xbox button refresh", "In the host helper, open Home, review the checks and choose "
+     "Set everything up for me. The controller must already be connected.", "button-buddy gui"),
     ("Tap Xbox once", "With Linux awake, press and release Xbox by itself. Check that the TV "
      "refreshes once and sound returns. Steam may also show Guide.", None),
     ("Check the trigger", "Reconnect the controller. The TV should wait for your next Xbox tap. "

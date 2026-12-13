@@ -6,7 +6,7 @@ import re
 import shutil
 import subprocess
 
-from . import APP_NAME, VERSION, config, dependencies, session, usb
+from . import APP_NAME, VERSION, config, dependencies, reconnect, session, usb
 
 OS_RELEASE = Path("/etc/os-release")
 
@@ -99,6 +99,10 @@ def report():
     elif not data["bluez"].startswith("active"):
         tips.append("For Bluetooth, check the BlueZ service and enable Bluetooth in desktop settings.")
 
+    data["watcher"] = _unit(reconnect.UNIT, user=True)
+    if data["watcher"] != "active" and any(pad["gamepad"] and pad["id"].startswith("2dc8:")
+                                          for pad in data["usb"] or ()):
+        tips.append("Controller TV refresh is inactive. Review setup on Home if you want it enabled.")
     data["listener"] = _unit(session.UNIT, user=True)
     if data["listener"] == "unknown":
         tips.append("Check the systemd user manager from your signed-in desktop session.")
@@ -129,6 +133,27 @@ def report():
     return data
 
 
+def repairs(data):
+    """Order optional destinations from prerequisites to individual preferences."""
+    if data["desktop"] == "Plasma" and data["session"] == "wayland" and not data["kscreen"]:
+        yield ("Install display tools", "display")
+    pads = [pad for pad in data["usb"] or () if pad["id"].startswith("2dc8:")]
+    if not any(pad["gamepad"] for pad in pads):
+        yield ("Inspect receiver", "USB & receiver")
+        if not data["bluetoothctl"]:
+            yield ("Check Bluetooth tools", "bluetooth")
+        else:
+            yield ("Pair over Bluetooth", "Bluetooth")
+    elif data["watcher"] != "active" and data["desktop"] == "Plasma" and data["session"] == "wayland":
+        yield ("Review automatic setup", "Home")
+    if data["big_picture"] and data["steam_hook"]:
+        yield ("Review duplicate Steam requests", "After resume")
+    elif data["big_picture"] and data["listener"] != "active":
+        yield ("Inspect resume service", "Service")
+    if any(pad["wake"] != "enabled" for pad in pads) and any(pad["gamepad"] for pad in pads):
+        yield ("Check wake path", "USB & receiver")
+
+
 def _handle(args):
     data = report()
     if args.json:
@@ -141,6 +166,7 @@ def _handle(args):
     print(f"{APP_NAME} {VERSION} · {data['distribution']} · {data['desktop']} · {data['session']}")
     print(f"KScreen tool {flag(data['kscreen'])} · BlueZ {data['bluez']} · bluetoothctl {flag(data['bluetoothctl'])}")
     print(f"Steam native {flag(data['native_steam'])} · Flatpak {flag(data['flatpak_steam'])}")
+    print(f"Controller TV refresh {data['watcher']}")
     print(f"Listener {data['listener']} · Big Picture action {flag(data['big_picture'])} · "
           f"Steam sleep hook {flag(data['steam_hook'])}")
     for item in data["usb"] or ():

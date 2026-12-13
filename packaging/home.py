@@ -79,10 +79,10 @@ def check_paths(unit_text, desktop_text):
 
 
 def stage(app):
-    for folder in ("bin", "assets", "config"):
+    for folder in ("bin", "assets/mascot", "config"):
         (app / folder).mkdir(parents=True, exist_ok=True)
     for name in ("bin/8bitdo-linux", "bin/dependencies", "VERSION", "LICENSE",
-                 "config/resume-display.conf.example", "assets/8bitdo-linux-icon.png"):
+                 "config/resume-display.conf.example", "assets/8bitdo-linux-icon.png", "assets/mascot/dad.png"):
         shutil.copy(name, app / name)
     subprocess.run(["bash", "packaging/install-python.sh", str(app)], check=True)
     subprocess.run([app / "bin/8bitdo-linux", "config"], stdout=subprocess.DEVNULL, check=True)
@@ -176,7 +176,7 @@ def update(action, tmp):
             else:
                 print("For the desktop launcher, rerun ./install.sh --features gui.")
             activating = True
-            if not old or (enabled and active):
+            if (not old and action != "stage-desktop") or (enabled and active):
                 subprocess.run([CMD, "enable"], check=True)
             else:
                 systemctl("daemon-reload")
@@ -207,7 +207,7 @@ def update(action, tmp):
 
 
 def main(action):
-    if os.geteuid() == 0 or action not in ("install", "remove"):
+    if os.geteuid() == 0 or action not in ("install", "remove", "stage-desktop"):
         raise ValueError("Use install.sh or uninstall.sh as your regular user.")
     if not all(path.is_absolute() for path in (BASE, CONF, DATA, STATE)):
         raise ValueError("Home and XDG directories must be absolute paths.")

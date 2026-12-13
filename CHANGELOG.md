@@ -1,5 +1,29 @@
 # Button Buddy ’95 changes
 
+## 0.27.0 — Extended Family
+
+Look up reviewed USB observations from the desktop or with button-buddy hardware list. Create private two-cycle reports from Troubleshoot and choose what to share.
+
+## 0.26.0 — Have You Tried Turning It Off?
+
+Run local checks, see watcher and listener health separately and open the recommended repair screens. Tests and package changes still need your approval.
+
+## 0.25.0 — Couch Commander
+
+Launch Steam Big Picture on demand without changing login preferences. See receiver wake advice and optionally try suspend after confirmation.
+
+## 0.24.0 — Make It Yours
+
+Keep explicit reconnect and display choices when rechecking setup. Reconfirm changed settings and review potentially noisy HDMI mode switches manually.
+
+## 0.23.0 — Dad Mode
+
+Open Home for automatic setup. Choose Customize for individual controls or Troubleshoot for a local health check. First-time graphical AppImage installs can review missing packages on the desktop.
+
+## 0.22.0 — Back to Gaming
+
+Start with the controller, then find installation, power, customization and troubleshooting guides by task.
+
 ## 0.21.0 — Xbox button TV refresh
 
 Connect to the dongle, then tap Xbox by itself to refresh the TV once. Quick setup checks button support and can replace the old automatic watcher. Select **USB & receiver → Refresh on reconnect** to keep the automatic behavior. Steam bindings and USB wake settings stay unchanged.

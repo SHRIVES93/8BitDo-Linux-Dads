@@ -2,7 +2,7 @@
 Type=Application
 Name=Button Buddy ’95
 GenericName=Controller Setup
-Comment=Connect 8BitDo controllers, refresh your TV and open Steam Big Picture
+Comment=Set up your 8BitDo controller for couch gaming with Steam Big Picture
 Exec=8bitdo-linux gui
 Icon=8bitdo-linux
 Terminal=false
