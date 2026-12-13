@@ -2,7 +2,7 @@
 
 # Button Buddy ’95
 
-**Less tinkering. More gaming.** An 8BitDo Linux Dads production.
+**Less tinkering. More gaming.** A Project for Linux Users and lazy dads who just want things to work without much fuss.
 
 ## Who is this for?
 
