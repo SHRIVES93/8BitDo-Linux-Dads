@@ -10,10 +10,10 @@ Use the downloaded bundle for your architecture. Review the checksum and any pro
 
 ```sh
 flatpak install --user --bundle ./ButtonBuddy-Guide-*.flatpak
-flatpak run io.github.SHRIVES93.ButtonBuddy
+flatpak run io.github.SHRIVES93.ButtonBuddy.Guide
 ```
 
-Check the permissions with `flatpak info --user --show-permissions io.github.SHRIVES93.ButtonBuddy`. Remove the guide with `flatpak uninstall --user io.github.SHRIVES93.ButtonBuddy`. This leaves the host helper and controller settings in place.
+Check the permissions with `flatpak info --user --show-permissions io.github.SHRIVES93.ButtonBuddy.Guide`. Remove the guide with `flatpak uninstall --user io.github.SHRIVES93.ButtonBuddy.Guide`. This leaves the host helper and controller settings in place.
 
 ## Build
 

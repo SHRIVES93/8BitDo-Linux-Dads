@@ -2,7 +2,7 @@
 # Build the Wayland guide as a single-file Flatpak from a Git revision.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-id=io.github.SHRIVES93.ButtonBuddy
+id=io.github.SHRIVES93.ButtonBuddy.Guide
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p dist "$work/src"

@@ -7,7 +7,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
-APP_ID = "io.github.SHRIVES93.ButtonBuddy"
+APP_ID = "io.github.SHRIVES93.ButtonBuddy.Guide"
 STEPS = [
     ("Check your desktop", "Install the native helper first. Run the copied command in a host "
      "terminal to check your session and available tools.", "button-buddy doctor"),

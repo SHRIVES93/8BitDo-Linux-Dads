@@ -23,6 +23,8 @@ Never replace the source archive underneath a published PKGBUILD. Ship an update
 | Debian and Ubuntu | Install the local .deb with apt. A maintained archive or Ubuntu PPA needs separate source packaging and repository signing. |
 | Fedora | Use the local noarch RPM. The source RPM can also serve as input to a [COPR](https://copr.fedorainfracloud.org/) project. |
 | openSUSE and other systemd desktops | Use the home installer. Adapt RPM dependencies and macros in an [OBS](https://openbuildservice.org/) project before advertising a native build. |
-| Flatpak, Snap and AppImage | The current helper uses host logind, BlueZ, KScreen and per-user service installation. A sandboxed frontend needs a host component and specific permissions. An AppImage would still need that integration. The host helper can already control the Steam Flatpak. |
+| AppImage | The [x86-64 Setup AppImage](appimage.md) carries the home installer and launches a persistent host installation. |
+| Flatpak | The [Wayland guide](flatpak.md) copies commands. The native helper owns the actual USB, Bluetooth and desktop actions. |
+| Snap | A sandboxed distribution would need an integration design for host services. No Snap is currently produced. |
 
 Store listings and stable hardware compatibility are separate milestones from building these packages.

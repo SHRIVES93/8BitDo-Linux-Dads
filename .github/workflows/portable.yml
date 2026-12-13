@@ -41,7 +41,7 @@ jobs:
           flatpak install --user --noninteractive --no-related flathub org.gnome.Sdk//50 org.gnome.Platform//50
           bash packaging/flatpak/build.sh
           flatpak install --user --noninteractive --bundle dist/*.flatpak
-          flatpak info --user --show-permissions io.github.SHRIVES93.ButtonBuddy
+          flatpak info --user --show-permissions io.github.SHRIVES93.ButtonBuddy.Guide
       - uses: actions/upload-artifact@v6
         with:
           name: flatpak-guide

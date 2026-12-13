@@ -8,7 +8,7 @@ from xml.etree import ElementTree
 
 
 HERE = Path(__file__).resolve().parents[1] / "packaging/flatpak"
-APP_ID = "io.github.SHRIVES93.ButtonBuddy"
+APP_ID = "io.github.SHRIVES93.ButtonBuddy.Guide"
 
 
 class FlatpakGuideTests(unittest.TestCase):

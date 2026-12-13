@@ -60,6 +60,8 @@ Choose the newest [GitHub prerelease](https://github.com/SHRIVES93/8BitDo-Linux-
 | Debian or Ubuntu | `sudo apt install ./8bitdo-linux_0.15.0-1_all.deb` |
 | Fedora | `sudo dnf install ./8bitdo-linux-0.15.0-1*.noarch.rpm` |
 
+Prefer a single file? The [Setup AppImage](docs/appimage.md) installs the host tools on x86-64 Linux. The [Flatpak guide](docs/flatpak.md) is an optional Wayland checklist that works alongside the host application.
+
 Your package manager downloads required tools along with Button Buddy. Open **Dependencies** in the app to check extra tools for your desktop, including Plasma display controls. [See what gets installed](docs/dependencies.md).
 
 Already using a system sleep hook to open Steam Big Picture? [Keep the hook](docs/display.md#keep-an-existing-big-picture-hook) and disable the helper's Steam action before enabling the service or running the home installer.
