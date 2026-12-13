@@ -1,8 +1,8 @@
 <p align="center">
-  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="8BitDo Linux home"></a>
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
 </p>
 
-# Build 8BitDo Linux packages
+# Build Button Buddy ’95 packages
 
 Build the source archive once from the commit you plan to release. The script reads the three-part version from `VERSION` and exports committed files from Git. Uncommitted edits stay outside the archive.
 

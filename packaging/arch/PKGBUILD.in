@@ -2,9 +2,9 @@
 pkgname=8bitdo-linux
 pkgver=@VERSION@
 pkgrel=1
-pkgdesc='Controller setup, USB wake diagnostics and desktop resume actions for Linux'
+pkgdesc='Button Buddy ’95 for 8BitDo controller setup, USB wake and TV refresh'
 arch=('any')
-url='https://github.com/SHRIVES93/resume-display-helper'
+url='https://github.com/SHRIVES93/8BitDo-Linux-Dads'
 license=('MIT')
 depends=('python>=3.9' 'glib2' 'systemd' 'tk')
 optdepends=(

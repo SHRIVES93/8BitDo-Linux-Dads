@@ -8,7 +8,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from . import ROOT, VERSION, config, display, shortcut
+from . import APP_NAME, PROJECT, ROOT, VERSION, config, display, shortcut
 
 TOOL = ROOT / "bin/8bitdo-linux"
 BG = "#101619"
@@ -203,7 +203,7 @@ class ShortcutWizard:
 
     def remove(self):
         if self.state == "installed" and not self.app.busy and messagebox.askyesno(
-                "Remove Plasma shortcut?", f"Remove the 8BitDo Linux shortcut for {self.key.get()}? "
+                "Remove Plasma shortcut?", f"Remove the {APP_NAME} shortcut for {self.key.get()}? "
                 "Your Steam layout and personal scripts will stay in place.", default="no", parent=self.app.root):
             self.reset()
             self.app.run("Removing Plasma shortcut", shortcut.remove, self.display_result)
@@ -221,7 +221,7 @@ class App:
     def __init__(self, root, worker):
         self.root, self.worker = root, worker
         self.busy = False
-        root.title("8BitDo Linux")
+        root.title(APP_NAME)
         root.configure(bg=BG)
         root.minsize(725, 554)
         root.geometry("800x620")
@@ -250,7 +250,12 @@ class App:
         root.iconphoto(True, self.icon)
         self.small = self.icon.subsample(8)
         ttk.Label(header, image=self.small).pack(side="left")
-        ttk.Label(header, text="8BitDo Linux", font=("sans", 20, "bold")).pack(side="left", padx=12)
+        title = ttk.Frame(header)
+        title.pack(side="left", padx=12)
+        ttk.Label(title, text=APP_NAME, foreground="#fff1d6",
+                  font=("monospace", 19, "bold")).pack(anchor="w")
+        ttk.Label(title, text=PROJECT, foreground=CYAN,
+                  font=("monospace", 10, "bold")).pack(anchor="w")
         ttk.Label(header, text=f"v{VERSION}   PREVIEW", foreground=MINT).pack(side="right")
         self.status = ttk.Label(body, foreground=MINT, wraplength=680, padding=(0, 8))
         self.status.pack(side="bottom", fill="x")
@@ -291,7 +296,7 @@ class App:
                 done(future.result())
             except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as exc:
                 self.status.configure(text="Action failed", foreground=WARN)
-                messagebox.showerror("8BitDo Linux", str(exc), parent=self.root)
+                messagebox.showerror(APP_NAME, str(exc), parent=self.root)
 
         self.root.after(100, finish)
 
@@ -556,7 +561,7 @@ def launch(_args):
             try:
                 App(root, worker)
             except (ValueError, OSError) as exc:
-                messagebox.showerror("8BitDo Linux", str(exc), parent=root)
+                messagebox.showerror(APP_NAME, str(exc), parent=root)
                 return 1
             root.mainloop()
     except tk.TclError as exc:

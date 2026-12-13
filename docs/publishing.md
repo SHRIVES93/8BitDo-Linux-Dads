@@ -1,15 +1,15 @@
 <p align="center">
-  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="8BitDo Linux home"></a>
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
 </p>
 
-# Publishing 8BitDo Linux
+# Publishing Button Buddy ’95
 
 Use the [release plan](releases.md) for feature boundaries, rollback and field reports. The [build guide](../packaging/README.md) lists the tools for each distribution. The package identifier is `8bitdo-linux`. The repository URL and the existing systemd unit name remain compatible with the original project.
 
 ## Publish a preview
 
 1. Make a focused commit with a three-part version in `VERSION`. Update the user guides and file a compatibility note for any newly observed hardware.
-2. Push the branch and inspect [Linux packages](https://github.com/SHRIVES93/resume-display-helper/actions/workflows/packages.yml). The workflow has read-only repository access. It builds the committed source once and uses that archive for all packages.
+2. Push the branch and inspect [Linux packages](https://github.com/SHRIVES93/8BitDo-Linux-Dads/actions/workflows/packages.yml). The workflow has read-only repository access. It builds the committed source once and uses that archive for all packages.
 3. Download the `linux-release` artifact for that commit and compare the SHA-256 manifest with its contents. Check package contents, dependencies and the executable file modes. Use a real desktop to record the [field validation](releases.md#field-validation) results separately.
 4. Tag the build commit as `vX.Y.Z` and publish the archive, packages, source RPM, AUR metadata and `SHA256SUMS` in a GitHub prerelease. Record unresolved issues, supported installation formats and hardware evidence. A checksum detects corruption. It does not replace a maintainer signature.
 

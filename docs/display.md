@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="8BitDo Linux home"></a>
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
 </p>
 
 # Recover a blank display on KDE Plasma
@@ -149,7 +149,7 @@ and back on. The separate Big Picture hook runs automatically after resume.
 
 ### 1. Set up the keyboard shortcut
 
-Install the helper and open **8BitDo Linux → Shortcut** in your Plasma 6
+Install the helper and open **Button Buddy ’95 → Shortcut** in your Plasma 6
 Wayland session. Use your regular account. The wizard needs `busctl` from
 systemd and `kscreen-doctor` from KScreen. The manual shortcut works with
 automatic display actions off and the resume service disabled.

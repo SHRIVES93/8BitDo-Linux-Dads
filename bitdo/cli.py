@@ -1,9 +1,9 @@
-"""Command-line interface for 8BitDo Linux."""
+"""Command-line interface for Button Buddy ’95."""
 import argparse
 import subprocess
 import sys
 
-from . import VERSION, bluetooth, config, display, session, shortcut, usb, wake
+from . import APP_NAME, VERSION, bluetooth, config, display, session, shortcut, usb, wake
 
 
 def desktop(args):
@@ -15,7 +15,7 @@ def desktop(args):
 
 
 def parser():
-    app = argparse.ArgumentParser(prog="8bitdo-linux", description="Linux gamepad and desktop resume tools")
+    app = argparse.ArgumentParser(prog="8bitdo-linux", description=f"{APP_NAME} — controller setup and desktop recovery for Linux")
     app.add_argument("--version", action="version", version="%(prog)s " + VERSION)
     commands = app.add_subparsers(dest="command", required=True)
     settings = commands.add_parser("config", help="show settings or update KEY=value pairs")

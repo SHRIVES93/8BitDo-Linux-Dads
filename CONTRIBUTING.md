@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="README.md"><img src="assets/8bitdo-linux-icon.png" width="80" height="80" alt="8BitDo Linux home"></a>
+  <a href="README.md"><img src="assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
 </p>
 
 # Contributing

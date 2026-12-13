@@ -7,13 +7,14 @@ import string
 import subprocess
 import tempfile
 
-from . import ROOT, config, session
+from . import APP_NAME, ROOT, config, session
 from .desktop import desktop_arg
 
 DEFAULT_KEY = "Ctrl+Alt+Shift+R"
 KEYS = tuple("Ctrl+Alt+Shift+" + c for c in string.ascii_uppercase)
 COMPONENT = "io.github.SHRIVES93.RefreshTV.desktop"
-NAME = "8BitDo Linux – Refresh TV"
+NAME = f"{APP_NAME} – Refresh TV"
+PREVIOUS_NAME = "8BitDo Linux – Refresh TV"
 TOOL = ROOT / "bin/8bitdo-linux"
 ACTION = (4, COMPONENT, "_launch", NAME, NAME)
 
@@ -86,10 +87,10 @@ def _path():
     return data / "kglobalaccel" / COMPONENT
 
 
-def _entry(key):
+def _entry(key, name=NAME):
     return (
         "[Desktop Entry]\nType=Application\n"
-        f"Name={NAME}\nExec={desktop_arg(TOOL)} display refresh --apply\n"
+        f"Name={name}\nExec={desktop_arg(TOOL)} display refresh --apply\n"
         "Icon=8bitdo-linux\nStartupNotify=false\nX-KDE-GlobalAccel-CommandShortcut=true\n"
         f"X-8BitDo-Linux-Shortcut={key}\n"
     ).encode()
@@ -109,7 +110,8 @@ def _owned_key():
     if not target.is_symlink() and target.is_file() and target.stat().st_size < 8192:
         contents = target.read_bytes()
         for key in KEYS:
-            if contents == _entry(key):
+            # Upgrades keep v0.9.0 launchers, including their original display name.
+            if contents == _entry(key) or contents == _entry(key, PREVIOUS_NAME):
                 return key
     raise ValueError(f"Unrecognized or edited shortcut at {target}. Left unchanged.")
 
@@ -128,7 +130,7 @@ def inspect(key=DEFAULT_KEY):
     except ValueError as exc:
         return _report("changed", key, str(exc))
     if not os.environ.get("WAYLAND_DISPLAY"):
-        return _report("blocked", key, "Open 8BitDo Linux in your Plasma Wayland desktop session.")
+        return _report("blocked", key, f"Open {APP_NAME} in your Plasma Wayland desktop session.")
     try:
         if current:
             if _matches(current):
@@ -138,7 +140,7 @@ def inspect(key=DEFAULT_KEY):
         if not shutil.which("kscreen-doctor"):
             return _report("blocked", key, "Install kscreen-doctor (libkscreen on Arch) first.")
         if not os.access(TOOL, os.X_OK):
-            return _report("blocked", key, f"Missing executable at {TOOL}. Reinstall 8BitDo Linux.")
+            return _report("blocked", key, f"Missing executable at {TOOL}. Reinstall {APP_NAME}.")
         if _bindings():
             return _report("changed", key, "Plasma has a previous Refresh TV assignment. "
                            "Check System Settings → Shortcuts before installing.")
@@ -194,7 +196,7 @@ def install(key=DEFAULT_KEY):
 def remove():
     key = _owned_key()
     if not key:
-        return _report("available", DEFAULT_KEY, "No shortcut installed by this copy of 8BitDo Linux.")
+        return _report("available", DEFAULT_KEY, f"No shortcut installed by this copy of {APP_NAME}.")
     if not _matches(key):
         raise ValueError("The Plasma assignment changed. Review Refresh TV in System Settings → Shortcuts.")
     if not _call("unregister", "ss", COMPONENT, "_launch", reply="b") or _bindings():
@@ -221,7 +223,7 @@ def _command(args):
         else:
             key = _owned_key()
             print(f"Preview only. Pass --apply to remove {key} from Plasma." if key
-                  else "No shortcut installed by this copy of 8BitDo Linux.")
+                  else f"No shortcut installed by this copy of {APP_NAME}.")
         return 0
     if args.action == "install" and args.apply:
         result = install(args.key)

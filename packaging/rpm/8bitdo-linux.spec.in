@@ -1,9 +1,9 @@
 Name:           8bitdo-linux
 Version:        @VERSION@
 Release:        1%{?dist}
-Summary:        Controller setup and desktop resume actions for Linux
+Summary:        Button Buddy ’95 for 8BitDo controller setup and TV refresh
 License:        MIT
-URL:            https://github.com/SHRIVES93/resume-display-helper
+URL:            https://github.com/SHRIVES93/8BitDo-Linux-Dads
 Source0:        %{url}/releases/download/v%{version}/%{name}-%{version}.tar.gz
 BuildArch:      noarch
 BuildRequires:  make

@@ -39,8 +39,8 @@ sed 's|@BIN@|%h/.local/bin/8bitdo-linux|' systemd/user/resume-display.service.in
 desktop="${XDG_DATA_HOME:-$base/share}/applications/8bitdo-linux.desktop"
 if python3 -c 'import tkinter' 2>/dev/null; then
   python3 desktop/launcher.py "$base" "$desktop"
-  printf 'Open 8BitDo Linux from your applications menu or run %s gui\n' "$cmd"
+  printf 'Open Button Buddy ’95 from your applications menu or run %s gui\n' "$cmd"
 else
   echo "For a desktop launcher, install Python Tk support and rerun ./install.sh."
 fi
-printf 'Installed 8BitDo Linux. Run %s status\nSettings: %s\n' "$cmd" "$settings"
+printf 'Installed Button Buddy ’95. Run %s status\nSettings: %s\n' "$cmd" "$settings"

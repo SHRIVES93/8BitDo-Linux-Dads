@@ -1,5 +1,5 @@
 [Unit]
-Description=8BitDo Linux resume actions
+Description=Button Buddy ’95 resume actions
 
 [Service]
 Type=simple

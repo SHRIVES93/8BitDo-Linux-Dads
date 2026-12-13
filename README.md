@@ -1,8 +1,9 @@
-![A pixel penguin holds a game controller beside a glowing green and cyan eight-square heart](assets/8bitdo-linux-banner.png)
+![A pixel penguin in chunky glasses, striped socks and lime Crocs holds a gamepad beside a glowing eight-square heart](assets/8bitdo-linux-banner.png)
 
-<h1 align="center">8BitDo Linux</h1>
+<h1 align="center">Button Buddy ’95</h1>
 
 <p align="center">
+  <a href="#download-a-preview">Download</a> ·
   <a href="#install-from-a-checkout">Install</a> ·
   <a href="#set-up-xbox--x">Xbox + X</a> ·
   <a href="#configure">Configure</a> ·
@@ -10,31 +11,35 @@
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-8BitDo Linux is an independent community project for people using 8BitDo controllers on Linux. It has no affiliation with 8BitDo, Valve or the Linux Foundation.
+**Button Buddy ’95** helps you connect an 8BitDo controller, refresh a blank TV from the couch and open Steam Big Picture when your Linux PC wakes up.
+
+Built by **8BitDo Linux Dads**, an independent community project. We have no affiliation with 8BitDo, Valve or the Linux Foundation.
 
 **Preview software.** The resume helper listens for logind's wake event in your desktop session. It can ask Steam to open Big Picture after Linux wakes. The controller, receiver, USB path and firmware determine whether pressing a button can wake the computer. See the [hardware notes](docs/hardware-notes.md) and [release plan](docs/releases.md).
 
 ## Download a preview
 
-Choose the newest [GitHub prerelease](https://github.com/SHRIVES93/resume-display-helper/releases) or use the home installer below. Use one installation method per machine. For a package, download the matching file and use its actual path in place of the example.
+Upgrading from 8BitDo Linux? Look for **Button Buddy ’95** in the applications menu. The package and command are still `8bitdo-linux`. Existing settings and TV shortcuts keep working.
+
+Choose the newest [GitHub prerelease](https://github.com/SHRIVES93/8BitDo-Linux-Dads/releases) or use the home installer below. Use one installation method per machine. For a package, download the matching file and use its actual path in place of the example.
 
 | System | Install a downloaded package |
 | --- | --- |
-| CachyOS or Arch | `sudo pacman -U ./8bitdo-linux-0.9.0-1-any.pkg.tar.zst` |
-| Debian or Ubuntu | `sudo apt install ./8bitdo-linux_0.9.0-1_all.deb` |
-| Fedora | `sudo dnf install ./8bitdo-linux-0.9.0-1*.noarch.rpm` |
+| CachyOS or Arch | `sudo pacman -U ./8bitdo-linux-0.10.0-1-any.pkg.tar.zst` |
+| Debian or Ubuntu | `sudo apt install ./8bitdo-linux_0.10.0-1_all.deb` |
+| Fedora | `sudo dnf install ./8bitdo-linux-0.10.0-1*.noarch.rpm` |
 
 Already using a system sleep hook to open Steam Big Picture? [Keep the hook](docs/display.md#keep-an-existing-big-picture-hook) and disable the helper's Steam action before enabling the service or running the home installer.
 
-For automatic actions, open **8BitDo Linux → Service → Enable at login** or run `8bitdo-linux enable` as your desktop user after package installation or upgrade. This restarts the listener with the installed version. Before removing a package, [remove its TV shortcut](docs/display.md#remove-the-shortcut), undo saved wake rules, run `8bitdo-linux disable`, then remove the package with your package manager. The [build guide](packaging/README.md) explains the package formats.
+For automatic actions, open **Button Buddy ’95 → Service → Enable at login** or run `8bitdo-linux enable` as your desktop user after package installation or upgrade. This restarts the listener with the installed version. Before removing a package, [remove its TV shortcut](docs/display.md#remove-the-shortcut), undo saved wake rules, run `8bitdo-linux disable`, then remove the package with your package manager. The [build guide](packaging/README.md) explains the package formats.
 
 ## Install from a checkout
 
 Use a Linux desktop with systemd-logind, a systemd user manager, Bash, Python 3.9+ and GLib's `gdbus`. Run these commands as your normal desktop user. The Steam action supports native and Flatpak launchers.
 
 ```sh
-git clone --branch v0.9.0 https://github.com/SHRIVES93/resume-display-helper.git
-cd resume-display-helper
+git clone --branch v0.10.0 https://github.com/SHRIVES93/8BitDo-Linux-Dads.git
+cd 8BitDo-Linux-Dads
 ./install.sh
 ~/.local/bin/8bitdo-linux status
 ```
@@ -62,7 +67,7 @@ For automatic refresh, choose **After resume → Plasma display action → Refre
 
 ## Set up Xbox + X
 
-On **KDE Plasma 6 Wayland**, open **8BitDo Linux → Shortcut**. The wizard can create a TV shortcut for your account without a script or a background service. You need `kscreen-doctor` and `busctl`. The shortcut works while Linux is awake.
+On **KDE Plasma 6 Wayland**, open **Button Buddy ’95 → Shortcut**. The wizard can create a TV shortcut for your account without a script or a background service. You need `kscreen-doctor` and `busctl`. The shortcut works while Linux is awake.
 
 1. **Keyboard** — Check **Ctrl+Alt+Shift+R** and choose **Create shortcut**. If the keys already run your TV script, select **Use existing shortcut** to keep it.
 2. **Steam Input** — Choose **Open Steam settings** and follow the wizard to assign those keys to **X** in the Guide Button Chord Layout. You save the binding in Steam.
@@ -72,7 +77,7 @@ See [setup, troubleshooting and removal](docs/display.md#map-a-controller-shortc
 
 ## Desktop app
 
-Open **8BitDo Linux** in your application menu or run `8bitdo-linux gui`. The desktop app uses Python Tk. For source installs, install `tk` on CachyOS, `python3-tk` on Ubuntu or `python3-tkinter` on Fedora and rerun the installer if the shortcut is missing.
+Open **Button Buddy ’95** in your application menu or run `8bitdo-linux gui`. The desktop app uses Python Tk. For source installs, install `tk` on CachyOS, `python3-tk` on Ubuntu or `python3-tkinter` on Fedora and rerun the installer if the shortcut is missing.
 
 Use **USB & receiver** to inspect drivers and preview wake settings. **Bluetooth** scans and pairs your selected address. **After resume** configures Steam and KDE actions. **Shortcut** guides you through controller setup for a blank TV. **Service** shows the listener status, enables or disables it and runs the saved actions on demand. Changes requiring administrator privileges stay in the terminal so you can review their scope before applying them.
 
@@ -110,7 +115,7 @@ If this project is useful to you, voluntary donations are welcome through [Venmo
 ---
 
 <p align="center">
-  <a href="assets/8bitdo-linux-icon.png"><img src="assets/8bitdo-linux-icon.png" width="96" height="96" alt="A penguin holding the eight-square heart"></a>
+  <a href="assets/8bitdo-linux-icon.png"><img src="assets/8bitdo-linux-icon.png" width="96" height="96" alt="The bespectacled penguin in lime Crocs hugs a pixel heart"></a>
   <br>
   <a href="assets/8bitdo-linux-icon.png">Profile icon (500 × 500)</a> ·
   <a href="assets/8bitdo-linux-banner.png">Banner</a> ·

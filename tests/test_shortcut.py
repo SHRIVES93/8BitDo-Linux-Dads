@@ -79,6 +79,7 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual(self.keys, [234881106])
         content = self.launcher.read_text()
         self.assertEqual(self.launcher.stat().st_mode & 0o777, 0o700)
+        self.assertIn("Name=Button Buddy ’95 – Refresh TV\n", content)
         self.assertIn('Exec="', content)
         self.assertIn('50%%', content)
         self.assertIn('" display refresh --apply\n', content)
@@ -92,6 +93,42 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual(self.keys, [])
         self.assertFalse(self.launcher.exists())
         self.assertFalse((self.home / ".config").exists())
+
+    def previous_launcher(self):
+        # Keep the v0.9.0 format independent of the current template.
+        self.launcher.parent.mkdir(parents=True)
+        self.launcher.write_bytes((
+            "[Desktop Entry]\nType=Application\nName=8BitDo Linux – Refresh TV\n"
+            f"Exec={sc.desktop_arg(self.tool)} display refresh --apply\n"
+            "Icon=8bitdo-linux\nStartupNotify=false\nX-KDE-GlobalAccel-CommandShortcut=true\n"
+            "X-8BitDo-Linux-Shortcut=Ctrl+Alt+Shift+T\n"
+        ).encode())
+        self.keys = [0x0E000054]
+
+    def test_upgrade_preserves_previous_shortcut_and_allows_removal(self):
+        self.previous_launcher()
+        original = self.launcher.read_bytes()
+        self.assertEqual(sc.inspect()["state"], "installed")
+        self.assertEqual(sc.install("Ctrl+Alt+Shift+T")["state"], "installed")
+        self.assertEqual(self.launcher.read_bytes(), original)
+        self.assertNotIn("setForeignShortcutKeys", self.methods)
+        with self.assertRaises(ValueError):
+            sc.install("Ctrl+Alt+Shift+R")
+        self.assertEqual(sc.remove()["state"], "available")
+        self.assertEqual(self.keys, [])
+        self.assertFalse(self.launcher.exists())
+
+    def test_upgrade_rejects_edited_previous_shortcut(self):
+        self.previous_launcher()
+        edited = self.launcher.read_bytes().replace(b"display refresh --apply", b"display wake")
+        self.launcher.write_bytes(edited)
+        self.assertEqual(sc.inspect()["state"], "changed")
+        with self.assertRaises(ValueError):
+            sc.remove()
+        with self.assertRaises(ValueError):
+            sc.install("Ctrl+Alt+Shift+T")
+        self.assertEqual(self.launcher.read_bytes(), edited)
+        self.run.assert_not_called()
 
     def test_existing_binding_and_script_left_alone(self):
         legacy = self.home / ".local/bin/refresh-tv.sh"
