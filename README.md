@@ -25,11 +25,18 @@ If you play Steam games on a Linux PC connected to your TV, you’ve probably ha
 
 **First time?** [Install Button Buddy ’95](#download-a-preview), [connect your controller](#set-up-your-controller) and [set up Xbox + X](#set-up-xbox--x). Leave Steam running when you put the PC to sleep.
 
-![Three steps from left to right. The penguin turns on the controller, waits for the USB receiver to connect, then holds the green Xbox button and presses the blue X button.](assets/8bitdo-linux-steps.png)
+<table>
+  <tr>
+    <td colspan="3"><img src="assets/8bitdo-linux-steps.png" alt="The penguin powers on the controller, connects to the USB receiver, then uses the highlighted Xbox and X buttons."></td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><strong>1. Power on</strong><br>Leave the USB receiver plugged into your PC and turn on your 8BitDo controller.</td>
+    <td width="34%" valign="top"><strong>2. Wait for connection</strong><br>Let the controller reconnect to the receiver before you press either button.</td>
+    <td width="33%" valign="top"><strong>3. Hold Xbox and press X</strong><br>Hold the Xbox (Guide) button, then tap the blue X button once.</td>
+  </tr>
+</table>
 
-1. **Turn on your 8BitDo controller.** Leave the USB receiver plugged into the PC.
-2. **Wait for the controller to connect to the receiver.** Give it time to reconnect before pressing the shortcut.
-3. **Hold the Xbox (Guide) button and press X.** The shortcut turns all screens off for two seconds, then turns them back on so the TV can pick up the signal again.
+All screens go dark for two seconds, then turn back on so your TV can pick up the signal again.
 
 **PC still asleep?** Wake it with the power button or a wake-enabled keyboard, then repeat step 3. Steam Input can only run the shortcut once Linux is awake.
 
