@@ -15,7 +15,7 @@
 
 Built by **8BitDo Linux Dads**, an independent community project. We have no affiliation with 8BitDo, Valve or the Linux Foundation.
 
-**Preview software.** The resume helper listens for logind's wake event in your desktop session. It can ask Steam to open Big Picture after Linux wakes. The controller, receiver, USB path and firmware determine whether pressing a button can wake the computer. See the [hardware notes](docs/hardware-notes.md) and [release plan](docs/releases.md).
+**Preview software.** The resume helper listens for logind's wake event in your desktop session. It can ask Steam to open Big Picture after Linux wakes. The controller, receiver, USB path and firmware determine whether pressing a button can wake the computer. See the [hardware notes](docs/hardware-notes.md) and [release plan](docs/releases.md). Find each upgrade in the [changelog](CHANGELOG.md).
 
 ## Who is this for?
 
