@@ -118,20 +118,17 @@ For automatic refresh, choose **After resume → Plasma display action → Refre
 
 ## Set up Xbox + X
 
-**Optional Steam Input shortcut.** Use this if you want to repeat the refresh without reconnecting. The [default Xbox tap](#how-to-get-back-into-a-game) works without this shortcut.
+**Optional Steam Input shortcut.** Already used your [single Xbox tap](#how-to-get-back-into-a-game) and the TV says **No signal** again? Set up Xbox + X to refresh the picture whenever you need it, without reconnecting.
 
-<details>
-<summary>Show the two-button shortcut</summary>
+![A frustrated penguin sees “No signal” on his TV. He holds the center Xbox button and taps the blue X button, then pumps a flipper as his Steam Big Picture library reappears.](assets/8bitdo-linux-xbox-x-comic.png)
 
-![After the controller connects to the receiver, hold the center Xbox button and tap the blue X face button.](assets/8bitdo-linux-steps.png)
+**Hold Xbox (Guide) and tap the blue X.** With Linux awake and Steam running, the shortcut turns all screens off for two seconds and back on. If Steam Big Picture was already open, it should come back into view. [Opening Big Picture on resume](#configure) is a separate setting.
 
-</details>
-
-On **KDE Plasma 6 Wayland**, open **Button Buddy ’95 → Shortcut**. The wizard can create a TV shortcut for your account without a script or a background service. You need `kscreen-doctor` and `busctl`. The shortcut works while Linux is awake.
+On **KDE Plasma 6 Wayland**, open **Button Buddy ’95 → Shortcut**. The wizard can create a TV shortcut for your account without a script or a background service. You need `kscreen-doctor` and `busctl`.
 
 1. **Keyboard** — Check **Ctrl+Alt+Shift+R** and choose **Create shortcut**. If the keys already run your TV script, select **Use existing shortcut** to keep it.
 2. **Steam Input** — Choose **Open Steam settings** and follow the wizard to assign those keys to **X** in the Guide Button Chord Layout. You save the binding in Steam.
-3. **Test** — Try the keyboard first. With Steam running, hold **Xbox** and press **X**. All screens should go dark for two seconds and come back.
+3. **Test** — Try the keyboard shortcut first, then try [Xbox + X](assets/8bitdo-linux-steps.png) with the controller connected. Both should give you the same two-second refresh.
 
 See [setup, troubleshooting and removal](docs/display.md#map-a-controller-shortcut). Your existing Steam layouts and sleep hooks stay under your control.
 

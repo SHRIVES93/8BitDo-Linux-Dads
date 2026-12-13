@@ -142,6 +142,8 @@ never disables a screen or forces it to a fixed return resolution.
 
 ## Map a controller shortcut
 
+![The penguin sees “No signal”, holds Xbox and taps the blue X, then cheers as Steam Big Picture returns to the TV.](../assets/8bitdo-linux-xbox-x-comic.png)
+
 On the CachyOS reference PC, **hold Xbox (Guide) and press X** while the PC
 is awake. Steam Input sends a keyboard shortcut to Plasma, which runs
 `~/.local/bin/refresh-tv.sh`. The script turns all screens off for two seconds
