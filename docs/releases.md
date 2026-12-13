@@ -23,6 +23,7 @@ Each version is a separately installable Git tag. Use the previous tag to go bac
 | 0.12.0 | Modular desktop | Share Python package staging, split the desktop panels and separate Steam selection from the session listener. |
 | 0.13.0 | Command compatibility | Introduce button-buddy and the io.github.SHRIVES93.ButtonBuddy application ID while preserving 8bitdo-linux. |
 | 0.14.0 | Guided setup | Walk through dependencies, controller connection, TV recovery and Steam with a skippable Setup tab. |
+| 0.15.0 | Compatibility checks | Check desktop support, receiver input and duplicate Steam hooks in Setup or with button-buddy doctor. |
 
 ## Rolling back
 

@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## 0.15.0 — Compatibility checks
+
+Check desktop support, receiver input and duplicate Steam hooks in Setup or with button-buddy doctor.
+
 ## 0.14.0 — Guided setup
 
 Walk through dependencies, controller connection, TV recovery and Steam with a skippable Setup tab.
