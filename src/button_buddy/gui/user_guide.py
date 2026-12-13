@@ -59,7 +59,8 @@ TOPICS = {
         ("One TV refresh is enough",
          "Choose Leave screens unchanged to rely on your controller. An automatic refresh "
          "affects all screens and may interrupt HDMI audio. Switching resolution can cause "
-         "loud soundbar noise and saving that option tests it immediately."),
+         "loud soundbar noise. Saving validates the selected modes; use Test resume actions "
+         "when you are ready to try them."),
         ("Save and check",
          "Set Delay in seconds to give your TV time to reconnect. Choose Save settings. "
          "Check status, then enable Run actions after resume if you need the listener. "
