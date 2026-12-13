@@ -85,6 +85,10 @@ The KDE resolution cycle is off by default. Enabling it can cause HDMI audio equ
 
 This project is an early source-repository scaffold, not yet a validated cross-distro release. The current installer expects a systemd user session and `dbus-monitor`; the optional display action requires KDE's `kscreen-doctor`. See [publishing plan](docs/publishing.md) for the path to package repositories and app stores.
 
+## Support
+
+If this project is useful to you, voluntary donations are welcome through [Venmo](https://account.venmo.com/u/shrives93). Donations are optional and do not affect your rights under the MIT License.
+
 ## Project status and publishing
 
 The package name, license, maintainer contact, supported distribution matrix, and public repository URL are not finalized. See [publishing plan](docs/publishing.md) before creating marketplace submissions.
