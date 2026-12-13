@@ -1,0 +1,82 @@
+name: Publish verified Button Buddy v0.20.0 preview
+on:
+  push:
+    branches: [release/v0.20.0]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'SHRIVES93/8BitDo-Linux-Dads'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the merged revision and publish the eleven verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=a44df193fc0b6a2dbba4cb80c6f17bfe6ff5de58
+          tag=v0.20.0
+          test "$(gh api "repos/$GH_REPO/compare/$target...main" --jq '.merge_base_commit.sha')" = "$target"
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq 'length')" = 0
+          for id in 49108392018 49108392015 49108391897; do
+            test "$(gh api "repos/$GH_REPO/actions/runs/$id" --jq '[.head_sha,.conclusion] | join(" ")')" = "$target success"
+          done
+          mkdir files
+          gh run download 49108392015 -n linux-release -D files
+          gh run download 49108391897 -n setup-appimage -D files
+          gh run download 49108391897 -n flatpak-guide -D files
+          cat > expected <<'DIGESTS'
+          c2439181335d940a719d25e31bb92c5ff48487ec8c60c62558127409fc761b2b  8bitdo-linux-0.20.0-1-any.pkg.tar.zst
+          8676b2f3afdd1349a57ea70728e8680e90ff290c6f8dcc7abc790ab026c49543  8bitdo-linux-0.20.0-1.fc45.noarch.rpm
+          8026d19083a4a9fe2a167e6b90b77f3176de7d5e05ebcee8edebe544f34067e9  8bitdo-linux-0.20.0-1.fc45.src.rpm
+          727429b06fb57bf5f9cf68da280a547e6a8c8beefd2aec5a5917d8e0ada77fe7  8bitdo-linux-0.20.0-aur.tar.gz
+          d268aa77aad3453ff8a0b7619d8f9752d07dabd6ba7d1455a618c83369c77b4f  8bitdo-linux-0.20.0.tar.gz
+          e9e21cd5372b288a13adde70474ec87b943c457c9b67a0f2733c79040396508f  8bitdo-linux_0.20.0-1_all.deb
+          2fc89d5adca905ca52e9eb563d3890ef3732d877b7fee6c8867d3701b8a71c1a  ButtonBuddy-Guide-0.20.0-x86_64.flatpak
+          3c5053ad28a80e87965b2def3e6ad8cf5419a1a9ec781dbdbf420ed30e61db0d  ButtonBuddy-Guide-0.20.0-x86_64.flatpak.sha256
+          db962c69d8562aee81ff2234d92f19261a8ed50d58b69f383b8d0d35a7516acf  ButtonBuddy-Setup-0.20.0-x86_64.AppImage
+          6985f90cc968e066769b2da0403dc45b9e593f26fd6c305e2104dcf00ef79b18  ButtonBuddy-Setup-0.20.0-x86_64.AppImage.sha256
+          90c1c259de02a404115b1f1e31e4818e5a7a74d7fff21060bbba69d3a51cd86e  SHA256SUMS
+          DIGESTS
+          (cd files && sha256sum -c ../expected && sha256sum -c SHA256SUMS *.sha256)
+          mapfile -t names < <(awk '{print $2}' expected)
+          assets=()
+          for name in "${names[@]}"; do assets+=("files/$name"); done
+          cat > notes.md <<'NOTES'
+          ## Quick setup for Button Buddy ’95
+
+          On KDE Plasma Wayland, plug in the 8BitDo receiver and switch on the controller. Open **Setup**, review the checks and choose **Apply setup**. Use **Advanced · Step by step** for Bluetooth, Xbox + X, and manual settings.
+
+          Quick setup verifies the physical USB gamepad, missing packages, Steam hook and login services. Linux may prompt for authorization. The command line offers `button-buddy setup` for a preview and `button-buddy setup --apply` to approve changes.
+
+          ## Install or upgrade
+
+          Choose one installation method. Open Button Buddy ’95 after installation.
+
+          - CachyOS and Arch — `sudo pacman -U ./8bitdo-linux-0.20.0-1-any.pkg.tar.zst`
+          - Debian and Ubuntu — `sudo apt install ./8bitdo-linux_0.20.0-1_all.deb`
+          - Fedora — `sudo dnf install ./8bitdo-linux-0.20.0-1.fc45.noarch.rpm`
+          - Home installation — use the x86-64 Setup AppImage or the included 8bitdo-linux source tarball. The Flatpak is an optional setup guide.
+
+          ## Test with Linux awake
+
+          Turn the controller off and back on. The receiver must remove and recreate its joystick input. Reconnect refresh turns all screens off for two seconds and can briefly interrupt HDMI audio. Wake from suspend still depends on firmware, the receiver and the USB path.
+
+          All 102 automated tests passed. The physical CachyOS reconnect result for 2dc8:2031 covers v0.19.0. The new setup still needs a hardware trial. This is an unsigned preview. Verify the native downloads with SHA256SUMS and portable downloads with their individual checksum files.
+
+          [Quick setup and recovery](https://github.com/SHRIVES93/8BitDo-Linux-Dads/blob/v0.20.0/docs/quick-setup.md) · [Hardware notes](https://github.com/SHRIVES93/8BitDo-Linux-Dads/blob/v0.20.0/docs/hardware-notes.md)
+          NOTES
+          gh release create "$tag" --draft --prerelease --target "$target" --title "Button Buddy ’95 v0.20.0 — Quick setup" --notes-file notes.md "${assets[@]}"
+          verify_release() {
+            gh release view "$tag" --json assets --jq '.assets[] | [(.digest | sub("^sha256:";"")), .name] | join("  ")' | LC_ALL=C sort -k2 > uploaded
+            LC_ALL=C sort -k2 expected | diff -u - uploaded
+          }
+          verify_release
+          gh release edit "$tag" --draft=false --prerelease --latest=false
+          verify_release
+          test "$(gh api "repos/$GH_REPO/commits/$tag" --jq '.sha')" = "$target"
+          gh release view "$tag" --json url,isDraft,isPrerelease
