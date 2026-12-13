@@ -11,51 +11,44 @@
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-**Button Buddy ’95** helps you connect an 8BitDo controller, refresh a blank TV from the couch and open Steam Big Picture when your Linux PC wakes up.
+## Who is this for?
+
+**PC awake, TV still saying “No signal”?** If you play Steam games on a living room Linux PC, Button Buddy ’95 lets you bring the picture back from the couch with your 8BitDo controller. It can also open Steam Big Picture when Linux resumes.
 
 Built by **8BitDo Linux Dads**, an independent community project. We have no affiliation with 8BitDo, Valve or the Linux Foundation.
 
-**Preview software.** The resume helper listens for logind's wake event in your desktop session. It can ask Steam to open Big Picture after Linux wakes. The controller, receiver, USB path and firmware determine whether pressing a button can wake the computer. See the [hardware notes](docs/hardware-notes.md) and [release plan](docs/releases.md). Find each upgrade in the [changelog](CHANGELOG.md).
+## How to get back into a game
 
-## Who is this for?
+**Let the controller connect to the 2.4 GHz receiver, then tap Xbox (Guide) once.** On KDE Plasma Wayland, that’s the default in [v0.21.0](https://github.com/SHRIVES93/8BitDo-Linux-Dads/releases/tag/v0.21.0). You can leave your Steam Input layout alone.
 
-If you play Steam games on a Linux PC connected to your TV, you’ve probably had this happen. You settle into the couch, the PC wakes up, and the TV still says **No signal**. Button Buddy ’95 lets you bring the picture back with your controller and get straight into Steam Big Picture without reaching for a keyboard.
+<table>
+  <tr>
+    <td colspan="3"><img src="assets/8bitdo-linux-xbox-steps.png" alt="Turn on the controller, wait for the USB receiver to connect, then tap only the center Xbox button highlighted in green."></td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><strong>1. Power on</strong><br>Turn on your controller.</td>
+    <td width="34%" valign="top"><strong>2. Connect</strong><br>Wait for the USB dongle to connect.</td>
+    <td width="33%" valign="top"><strong>3. Tap Xbox</strong><br>Tap the center button alone.</td>
+  </tr>
+</table>
+
+All screens go dark for two seconds, then come back on. HDMI audio may pause briefly. Button Buddy refreshes once per connection, so later Xbox presses won’t interrupt your game. Steam can also open Guide on that first tap.
+
+### Set it up once
+
+[Install Button Buddy ’95](#download-a-preview), sign in to KDE Plasma on Wayland and connect your controller. Open **Setup → Quick setup**, review the checks and choose **Apply setup**. Try the Xbox tap while the PC is awake.
+
+**Upgrading from automatic refresh?** Select your controller under **USB & receiver** and choose **Use Xbox button** to switch immediately. To keep refreshing as soon as the controller connects, choose **Refresh on reconnect**. See [trigger options and troubleshooting](docs/reconnect.md).
+
+Want a backup you can use more than once per connection? [Set up the optional Xbox + X shortcut](#set-up-xbox--x) in Steam.
 
 ## Before you put the PC to sleep
+
+The Xbox tap refreshes the display once Linux is awake. If the PC is still asleep, wake it first with the power button or a wake-enabled keyboard.
 
 **For controller wake, enable USB wake from sleep in your BIOS/UEFI** if your motherboard offers that setting. The receiver and USB port must also support wake. [Check the firmware and test USB wake](docs/wake.md#check-the-bios-or-uefi-first) before relying on it from the couch.
 
 **We recommend enabling Wake-on-LAN** as a backup if your PC uses Ethernet. [Set up a Home Assistant wake button](docs/wake-on-lan.md) to wake the PC from your phone even if the receiver cannot.
-
-## How to get back into a game
-
-**Connect the controller to the dongle, then tap Xbox once.** The first standalone press and release after connection refreshes the TV. Connecting alone leaves the screen unchanged. Later taps stay available for Steam until the next connection.
-
-1. [Install Button Buddy ’95](#download-a-preview) and sign in to Plasma Wayland. Turn on the controller and wait for its USB receiver to connect.
-2. Open **Setup → Quick setup**, review the plan and choose **Apply setup**. Upgrading from the automatic watcher? Apply setup again to restart it with the new trigger.
-3. With Linux awake, press and release **Xbox (Guide)** by itself. All screens switch off for two seconds and come back on. HDMI audio may briefly cut out.
-
-Steam can also respond to the same tap. You can [choose automatic refresh on reconnect](docs/reconnect.md#automatic-reconnect-instead) or keep your [Xbox + X shortcut](#set-up-xbox--x) as a fallback. The PC must already be awake for the watcher to run.
-
-<details>
-<summary>Optional Steam Input fallback · Xbox + X</summary>
-
-<table>
-  <tr>
-    <td colspan="3"><img src="assets/8bitdo-linux-steps.png" alt="The penguin powers on the controller, connects to the USB receiver, then uses the highlighted Xbox and X buttons."></td>
-  </tr>
-  <tr>
-    <td width="33%" valign="top"><strong>1. Power on</strong><br>Leave the USB receiver plugged into your PC and turn on your 8BitDo controller.</td>
-    <td width="34%" valign="top"><strong>2. Wait for connection</strong><br>Let the controller reconnect to the receiver before you press either button.</td>
-    <td width="33%" valign="top"><strong>3. Hold Xbox and press X</strong><br>Hold the Xbox (Guide) button, then tap the blue X button once.</td>
-  </tr>
-</table>
-
-Set up the shortcut in Steam Input before using this fallback.
-
-**PC still asleep?** Wake it with the power button or a wake-enabled keyboard, then repeat step 3. Steam Input can only run the shortcut once Linux is awake.
-
-</details>
 
 ## What we tested
 
@@ -63,9 +56,11 @@ Set up the shortcut in Steam Input before using this fallback.
 - **Graphics and display** — NVIDIA GeForce RTX 4090 connected to a 4K TV over HDMI
 - **Desktop** — CachyOS running KDE Plasma on Wayland with Steam open
 
-In our [USB wake tests](docs/hardware-notes.md#usb-wake-observations), the Steam Controller USB Puck woke the PC after we enabled wake on its USB hub. The 8BitDo receiver couldn’t wake that same PC from suspend.
+On this desktop, the owner reported that tapping Xbox after the receiver connected brought the picture back. The v0.21.0 watcher still needs a hardware trial. In [earlier USB wake tests](docs/hardware-notes.md#usb-wake-observations), the Steam Controller Puck woke the PC after we enabled wake on its hub. The 8BitDo receiver didn’t wake it from suspend.
 
 ## Download a preview
+
+Check the [changelog](CHANGELOG.md) for recent changes and the [release plan](docs/releases.md) for planned work.
 
 Upgrading from 8BitDo Linux? Look for **Button Buddy ’95** in the applications menu. Use `button-buddy` for new commands. The `8bitdo-linux` package and original command still work. Existing settings and TV shortcuts keep working.
 
@@ -83,7 +78,7 @@ Your package manager downloads required tools along with Button Buddy. Open **De
 
 Already using a system sleep hook to open Steam Big Picture? [Keep the hook](docs/display.md#keep-an-existing-big-picture-hook) and disable the helper's Steam action before enabling the service or running the home installer.
 
-For automatic actions, open **Button Buddy ’95 → Service → Enable at login** or run `8bitdo-linux enable` as your desktop user after package installation or upgrade. This restarts the listener with the installed version. Before removing a package, [remove its TV shortcut](docs/display.md#remove-the-shortcut), undo saved wake rules, run `8bitdo-linux disable`, then remove the package with your package manager. The [build guide](packaging/README.md) explains the package formats.
+For the separate Steam resume listener, open **Button Buddy ’95 → Service → Enable at login** or run `8bitdo-linux enable` as your desktop user after package installation or upgrade. This restarts the listener with the installed version. Before removing a package, [stop the controller watcher](docs/reconnect.md#stop-and-remove-it), [remove its TV shortcut](docs/display.md#remove-the-shortcut), undo saved wake rules, run `8bitdo-linux disable`, then remove the package with your package manager. The [build guide](packaging/README.md) explains the package formats.
 
 ## Install from a checkout
 
@@ -123,6 +118,15 @@ For automatic refresh, choose **After resume → Plasma display action → Refre
 
 ## Set up Xbox + X
 
+**Optional Steam Input shortcut.** Use this if you want to repeat the refresh without reconnecting. The [default Xbox tap](#how-to-get-back-into-a-game) works without this shortcut.
+
+<details>
+<summary>Show the two-button shortcut</summary>
+
+![After the controller connects to the receiver, hold the center Xbox button and tap the blue X face button.](assets/8bitdo-linux-steps.png)
+
+</details>
+
 On **KDE Plasma 6 Wayland**, open **Button Buddy ’95 → Shortcut**. The wizard can create a TV shortcut for your account without a script or a background service. You need `kscreen-doctor` and `busctl`. The shortcut works while Linux is awake.
 
 1. **Keyboard** — Check **Ctrl+Alt+Shift+R** and choose **Create shortcut**. If the keys already run your TV script, select **Use existing shortcut** to keep it.
@@ -135,7 +139,7 @@ See [setup, troubleshooting and removal](docs/display.md#map-a-controller-shortc
 
 Open **Button Buddy ’95** in your application menu or run `button-buddy gui`. The [Setup guide](docs/setup.md) walks you through pairing, the TV shortcut and Big Picture. You can skip it or reopen it anytime. Select **Setup → Advanced → Check compatibility** or run [`button-buddy doctor`](docs/diagnostics.md) to check the current desktop, Steam, receiver and sleep hook. Choose **Dependencies → Install missing packages** to repair a setup. You can also run `8bitdo-linux deps --apply` in a terminal. After a minimal home install, run `./install.sh --features gui` in the checkout to add the desktop launcher.
 
-Use **USB & receiver** to inspect drivers and preview wake settings. **Bluetooth** scans and pairs your selected address. **After resume** configures Steam and KDE actions. **Shortcut** guides you through controller setup for a blank TV. **Service** shows the listener status, enables or disables it and runs the saved actions on demand. Quick setup can load xpad for a matching unbound interface. Changing USB wake policy requires a separate terminal command.
+Use **USB & receiver** to inspect drivers and preview wake settings. **Bluetooth** scans and pairs your selected address. **After resume** configures Steam and KDE actions. **Shortcut** sets up the optional Xbox + X fallback. **Service** shows the listener status, enables or disables it and runs the saved actions on demand. Quick setup can load xpad for a matching unbound interface. Changing USB wake policy requires a separate terminal command.
 
 ## Configure
 
