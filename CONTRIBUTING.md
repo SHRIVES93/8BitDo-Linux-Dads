@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="README.md"><img src="assets/8bitdo-linux-icon.png" width="80" height="80" alt="8BitDo Linux home"></a>
+</p>
+
 # Contributing
 
 Please include the distribution, desktop environment/session type, systemd version, Steam installation type, controller/receiver USB IDs, and relevant service journal when reporting a problem. Redact usernames, serial numbers, IP addresses, and other private data.

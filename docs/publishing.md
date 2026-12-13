@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="8BitDo Linux home"></a>
+</p>
+
 # Publishing plan
 
 There is no single marketplace that publishes one Linux utility everywhere. Maintain one source repository and build native packages from tagged releases.

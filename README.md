@@ -1,10 +1,17 @@
-# 8BitDo Linux
+![A pixel penguin holds a game controller beside a glowing green and cyan eight-square heart](assets/8bitdo-linux-banner.png)
 
-![Pixel-art penguin holding a retro game controller, with Linux-terminal green and cyan accents](assets/8bitdo-linux-banner.png)
+<h1 align="center">8BitDo Linux</h1>
+
+<p align="center">
+  <a href="#install-from-a-checkout">Install</a> ·
+  <a href="#configure">Configure</a> ·
+  <a href="docs/hardware-notes.md">Hardware notes</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
 A community project for making 8BitDo controllers easier to use on Linux. The current helper handles selected desktop actions after system resume: it can reopen Steam Big Picture and optionally refresh a KDE display mode. The broader project goal is to collect tested setup guidance and build practical Linux tooling for 8BitDo controllers.
 
-This is an unofficial community project and is not affiliated with 8BitDo, Valve, or the Linux Foundation. The banner is original artwork with a pixel-heart motif inspired by 8BitDo controller styling; it is not an official 8BitDo logo.
+8BitDo Linux is an independent community project with no affiliation to 8BitDo, Valve, or the Linux Foundation. The artwork pairs a Linux penguin with a color variation of 8BitDo’s pixel heart.
 
 The user service listens for systemd-logind's `PrepareForSleep` signal on the system D-Bus. It runs as the logged-in user; installation does not require root.
 
@@ -101,3 +108,13 @@ If this project is useful to you, voluntary donations are welcome through [Venmo
 - Add distro packages after the install and service behavior stabilize.
 
 The current code is a resume helper, not a complete controller driver or configuration tool. Reports and tested hardware details are welcome; see [contributing](CONTRIBUTING.md). The project uses the [MIT License](LICENSE).
+
+---
+
+<p align="center">
+  <a href="assets/8bitdo-linux-icon.png"><img src="assets/8bitdo-linux-icon.png" width="96" height="96" alt="A penguin holding the eight-square heart"></a>
+  <br>
+  <a href="assets/8bitdo-linux-icon.png">Profile icon (500 × 500)</a> ·
+  <a href="assets/8bitdo-linux-banner.png">Banner</a> ·
+  <a href="assets/8bitdo-linux-social.png">Social preview</a>
+</p>

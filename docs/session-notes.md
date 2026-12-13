@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="8BitDo Linux home"></a>
+</p>
+
 # Findings from the reference setup
 
 This project grew out of a CachyOS living-room PC setup. These notes separate working observations from unresolved behavior so they do not become misleading product promises.
