@@ -27,6 +27,16 @@ The milestones below are planned in order within each section. Timing depends on
 
 These are test candidates. A shared USB ID or a successful reconnect alone cannot establish support for an entire product family.
 
+## 8BitDo Bluetooth adapters
+
+**The goal is the same routine as a 2.4 GHz dongle.** Turn on the controller, wait for it to connect, then tap Xbox or Home once to bring the picture back. Later taps should work normally in Steam.
+
+Test the [original 8BitDo Wireless USB Adapter](https://www.8bitdo.com/wireless-usb-adapter/) and [USB Wireless Adapter 2](https://www.8bitdo.com/usb-wireless-adapter-2/) separately. Pair a compatible Bluetooth controller with the adapter itself. [Direct Bluetooth pairing with Linux](controllers.md#pair-over-bluetooth) is a separate setup.
+
+1. **Identify the adapter during automatic setup.** Record the model, firmware, USB ID, output mode and paired controller. Check which gamepad and Guide button events Linux sees.
+2. **Test two reconnects with the adapter left plugged in.** If Linux exposes a reliable connection change, enable one refresh on the first standalone tap per connection. Offer [automatic refresh on reconnect](reconnect.md#automatic-reconnect-instead) as an alternative. Check that idle time, held buttons and later Guide presses never trigger extra refreshes.
+3. **Show what works for each combination.** If the gamepad stays visible and no reliable reconnect signal exists, offer the [manual Xbox + X shortcut](display.md#map-a-controller-shortcut) or a custom Steam Input binding. Test [PC wake from suspend](wake.md) separately from controller input, TV recovery and Big Picture on resume.
+
 ## Nintendo Switch Online controllers
 
 Bring the [Nintendo Switch Online classic controllers](https://www.nintendo.com/us/online/nintendo-switch-online/classic-games/) to Linux game night. Start with **SNES and Nintendo 64**, then test **NES, SEGA Genesis and GameCube**. Each model is a candidate until tested.
