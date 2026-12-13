@@ -10,6 +10,7 @@ from .commands import command
 from .components import BG, CYAN, INK, MINT, MUTED, PANEL, WARN, button, message, row
 from .dependency_panel import DependencyPanel
 from .devices import DevicePages
+from .guide import SetupGuide
 from .settings import DISPLAY_ACTIONS, DISPLAY_KEYS, REFRESH_NOTICE, ResumePage
 from .shortcut_wizard import ShortcutWizard
 
@@ -30,7 +31,7 @@ class App(DevicePages, ResumePage):
         style.map("TButton", background=[("active", "#40545e")])
         style.configure("Primary.TButton", background=MINT, foreground="#052a25")
         style.map("Primary.TButton", background=[("active", "#8bfad4")])
-        style.configure("TNotebook.Tab", padding=(17, 9), foreground=MUTED)
+        style.configure("TNotebook.Tab", padding=(12, 9), foreground=MUTED)
         style.map("TNotebook.Tab", background=[("selected", PANEL)], foreground=[("selected", CYAN)])
         style.configure("Treeview", background=PANEL, rowheight=31)
         style.configure("Treeview.Heading", background="#253239", foreground=MUTED, padding=5)
@@ -60,12 +61,14 @@ class App(DevicePages, ResumePage):
         self.status.pack(side="bottom", fill="x")
         self.tabs = ttk.Notebook(body)
         self.tabs.pack(expand=True, fill="both")
+        self.pages = {}
         self.usb_page()
         self.bluetooth_page()
         self.options_page()
         self.service_page()
         self.shortcut_wizard = ShortcutWizard(self)
         self.setup = DependencyPanel(self, body)
+        self.guide = SetupGuide(self)
         self.scan_usb()
 
     def toggle_dependencies(self, feature=None):
@@ -87,6 +90,7 @@ class App(DevicePages, ResumePage):
     def page(self, title):
         pane = ttk.Frame(self.tabs, padding=(12, 10))
         self.tabs.add(pane, text=title)
+        self.pages[title] = pane
         return pane
 
     def notice(self, text):
