@@ -21,6 +21,10 @@ Built by **8BitDo Linux Dads**, an independent community project. We have no aff
 
 If you play Steam games on a Linux PC connected to your TV, you’ve probably had this happen. You settle into the couch, the PC wakes up, and the TV still says **No signal**. Button Buddy ’95 lets you bring the picture back with your controller and get straight into Steam Big Picture without reaching for a keyboard.
 
+## Before you put the PC to sleep
+
+**For controller wake, enable USB wake from sleep in your BIOS/UEFI** if your motherboard offers that setting. The receiver and USB port must also support wake. [Check the firmware and test USB wake](docs/wake.md#check-the-bios-or-uefi-first) before relying on it from the couch.
+
 ## How to get back into a game
 
 **First time?** [Install Button Buddy ’95](#download-a-preview), [connect your controller](#set-up-your-controller) and [set up Xbox + X](#set-up-xbox--x). Leave Steam running when you put the PC to sleep.
