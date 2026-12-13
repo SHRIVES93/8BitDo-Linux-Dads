@@ -235,7 +235,13 @@ class App(DevicePages, ResumePage):
         button(bar, "Disable", lambda: self.service_action("disable"))
         button(bar, "Run saved actions", lambda: self.service_action("resume"))
         message(pane, "Enabling starts the listener now and at login. Only the features you use need their optional tools.")
-        self.logs = ScrolledText(pane, height=10, bg=PANEL, fg=INK, relief="flat", padx=10,
+        bar = row(pane)
+        button(bar, "Save for login", lambda: self.service_action("startup enable"))
+        button(bar, "Repair now", lambda: self.service_action("startup restore"))
+        button(bar, "Turn off login repair", lambda: self.service_action("startup disable"))
+        message(pane, "Login repair restores saved preferences, enabled services and the TV shortcut. "
+                "It never runs your resume actions.")
+        self.logs = ScrolledText(pane, height=6, bg=PANEL, fg=INK, relief="flat", padx=10,
                                  pady=10, font=("monospace", 10), wrap="word")
         self.logs.pack(fill="both", expand=True)
         self.logs.configure(state="disabled")
@@ -267,13 +273,34 @@ class App(DevicePages, ResumePage):
                 messagebox.showerror("Settings", str(exc), parent=self.root)
                 return
 
+        if action == "startup enable" and not messagebox.askyesno(
+                "Save this setup for login?",
+                "Replace the saved login copy with current preferences, enabled services and the "
+                "Button Buddy shortcut? Login repair can undo later edits made outside this app.",
+                parent=self.root):
+            return
+        if action == "startup restore" and not messagebox.askyesno(
+                "Restore saved settings?", "Reapply your saved setup now? Changes to the settings file "
+                "will be backed up first.", default="no", parent=self.root):
+            return
+
         def work():
+            if action.startswith("startup "):
+                return command(*action.split())
+            if action == "status":
+                return command("startup", "status") + "\n" + command("status")
             result = command(action)
             if action in ("enable", "disable"):
                 return command("status")
             return result or "No resume actions enabled."
 
         def show(text):
+            if action == "startup restore":
+                for key, value in config.load().items():
+                    self.values[key].set(value)
+                flags = tuple(self.values[k].get() for k in DISPLAY_KEYS)
+                self.action.set(next(name for name, options in DISPLAY_ACTIONS.items() if options == flags))
+                self.display_options()
             self.logs.configure(state="normal")
             self.logs.delete("1.0", "end")
             self.logs.insert("end", text)

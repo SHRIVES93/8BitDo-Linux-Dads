@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## 0.28.0 — Saved Game
+
+Automatic setup can now restore preferences, enabled services and the managed Plasma shortcut at desktop login. Existing users can choose **Customize → Service → Save for login**. Repair backs up changed preferences, respects explicit opt-outs and leaves HDMI mode switches for review.
+
 ## 0.27.0 — Extended Family
 
 Look up reviewed USB observations from the desktop or with button-buddy hardware list. Create private two-cycle reports from Troubleshoot and choose what to share.

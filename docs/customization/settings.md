@@ -43,7 +43,7 @@ Settings live at `~/.config/resume-display/config` or under `XDG_CONFIG_HOME`. T
 
 ## Repair settings at login
 
-Save a working setup once with `button-buddy startup enable`. This takes a private snapshot of your current resume preferences, enabled Button Buddy services, controller ID, trigger and managed Plasma shortcut. It registers a check at **graphical desktop login**. The controller can be off. A healthy login leaves running services alone. Repair never runs the resume action, starts Steam or cycles the TV.
+Automatic setup offers login repair as part of the reviewed plan. For an existing setup, choose **Customize → Service → Save for login** once or run `button-buddy startup enable`. This takes a private snapshot of your current resume preferences, enabled Button Buddy services, controller ID, trigger and managed Plasma shortcut. It registers a check at **graphical desktop login**. The controller can be off. A healthy login leaves running services alone. Repair never runs the resume action, starts Steam or cycles the TV.
 
 | Command | What it does |
 | --- | --- |
@@ -51,6 +51,8 @@ Save a working setup once with `button-buddy startup enable`. This takes a priva
 | `button-buddy startup restore` | Check and repair your saved setup now in your local desktop session. |
 | `button-buddy startup enable` | Save the current setup as the new reference and enable automatic repair. |
 | `button-buddy startup disable` | Remove the login check and clear its saved copy. Keep your current settings and services. |
+
+Use **Repair now** on the Service tab to check the saved setup immediately. **Turn off login repair** stops these checks. The separate **Disable** button only controls the resume listener.
 
 Changes made through Button Buddy update the saved copy. Stopping the watcher, disabling the listener or removing the app’s shortcut through Button Buddy takes that item out of repair. If you edit files or use systemctl directly, run `button-buddy startup enable` afterward to keep your edits. Otherwise the next login can undo them.
 

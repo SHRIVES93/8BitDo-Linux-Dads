@@ -20,7 +20,9 @@ class SetupTests(unittest.TestCase):
         def mock(obj, key, *args, **kwargs):
             return stack.enter_context(patch.object(obj, key, *args, **kwargs))
         mock(os, "geteuid", return_value=1000)
-        mock(config, "CONFIG", self.home / "config")
+        mock(config, "CONFIG", self.home / "resume-display/config")
+        config.CONFIG.parent.mkdir()
+        mock(setup.startup.shortcut, "_owned_key", return_value=None)
         mock(reconnect, "DIRECTORY", self.home)
         mock(session, "STEAM_HOOK", self.home / "steam-bigpicture")
         self.tools = mock(setup.shutil, "which", side_effect=lambda name, **kw: "/usr/bin/" + name)
@@ -52,7 +54,8 @@ class SetupTests(unittest.TestCase):
         args = cli.parser().parse_args(["setup"])
         self.assertFalse(args.apply)
         self.assertEqual(args.handler(args), 0)
-        self.assertEqual(list(self.home.iterdir()), [])
+        self.assertEqual(list(self.home.iterdir()), [config.CONFIG.parent])
+        self.assertFalse(list(config.CONFIG.parent.iterdir()))
         self.manager.assert_not_called()
         plan = setup.check()
         self.assertTrue(plan.watcher and plan.listener)
@@ -64,6 +67,29 @@ class SetupTests(unittest.TestCase):
         self.service.assert_called_once_with("enable")
         self.install.assert_not_called()
         self.refresh.assert_not_called()
+
+    def test_setup_protects_verified_settings_and_keeps_opt_out(self):
+        plan = setup.check()
+        self.assertIn(setup.PROTECT, plan.actions)
+        self.assertFalse(setup.startup.profile().exists())
+        self.assertTrue(setup.apply(plan).ready)
+        data = setup.startup._read()
+        self.assertEqual(data["receiver"], [self.pad["id"], "xbox"])
+        self.assertTrue(data["listener"])
+        self.assertTrue(setup.startup.enabled())
+        setup.startup.disable()
+        self.assertTrue(setup.check().ready)
+        self.assertFalse(setup.startup.enabled())
+
+    def test_no_profile_or_launcher_if_saving_fails(self):
+        with patch.object(setup.startup, "_save", side_effect=OSError("disk full")):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                setup.apply(setup.check())
+        self.assertFalse(setup.startup.enabled())
+        self.assertFalse(setup.startup.profile().exists())
+        self.assertFalse(self.target.exists())
+        self.manager.assert_any_call("disable", session.UNIT)
+        self.manager.assert_any_call("stop", session.UNIT)
 
     def test_upgrade_review_and_restore_previous_trigger(self):
         self.states[reconnect.UNIT].update(LoadState="loaded", UnitFileState="enabled", ActiveState="active")
@@ -102,7 +128,7 @@ class SetupTests(unittest.TestCase):
         old = "# my preferences\nRESUME_DELAY=8\nREFRESH_DISPLAY_DPMS=1\n"
         config.CONFIG.write_text(old)
         self.assertTrue(setup.apply(setup.check()).ready)
-        self.assertEqual(next(self.home.glob("config.before-setup-*")).read_text(), old)
+        self.assertEqual(next(config.CONFIG.parent.glob("config.before-setup-*")).read_text(), old)
         self.assertEqual(config.load()["OPEN_STEAM_BIG_PICTURE"], "0")
         self.assertEqual(config.load()["REFRESH_DISPLAY_DPMS"], "1")
         self.assertEqual(config.load()["RESUME_DELAY"], "8")
