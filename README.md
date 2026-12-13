@@ -15,7 +15,7 @@
 
 Built by **8BitDo Linux Dads**, an independent community project. We have no affiliation with 8BitDo, Valve or the Linux Foundation.
 
-**Preview software.** The resume helper listens for logind's wake event in your desktop session. It can ask Steam to open Big Picture after Linux wakes. The controller, receiver, USB path and firmware determine whether pressing a button can wake the computer. See the [hardware notes](docs/hardware-notes.md) and [release plan](docs/releases.md).
+**Preview software.** The resume helper listens for logind's wake event in your desktop session. It can ask Steam to open Big Picture after Linux wakes. The controller, receiver, USB path and firmware determine whether pressing a button can wake the computer. See the [hardware notes](docs/hardware-notes.md) and [release plan](docs/releases.md). Find each upgrade in the [changelog](CHANGELOG.md).
 
 ## Who is this for?
 
@@ -62,9 +62,9 @@ Choose the newest [GitHub prerelease](https://github.com/SHRIVES93/8BitDo-Linux-
 
 | System | Install a downloaded package |
 | --- | --- |
-| CachyOS or Arch | `sudo pacman -U ./8bitdo-linux-0.16.0-1-any.pkg.tar.zst` |
-| Debian or Ubuntu | `sudo apt install ./8bitdo-linux_0.16.0-1_all.deb` |
-| Fedora | `sudo dnf install ./8bitdo-linux-0.16.0-1*.noarch.rpm` |
+| CachyOS or Arch | `sudo pacman -U ./8bitdo-linux-0.18.0-1-any.pkg.tar.zst` |
+| Debian or Ubuntu | `sudo apt install ./8bitdo-linux_0.18.0-1_all.deb` |
+| Fedora | `sudo dnf install ./8bitdo-linux-0.18.0-1*.noarch.rpm` |
 
 Prefer a single file? The [Setup AppImage](docs/appimage.md) installs the host tools on x86-64 Linux. The [Flatpak guide](docs/flatpak.md) is an optional Wayland checklist that works alongside the host application.
 
@@ -79,7 +79,7 @@ For automatic actions, open **Button Buddy ’95 → Service → Enable at login
 Run these commands as your regular user in a Linux desktop session with Bash, Git and a running systemd user manager. On CachyOS/Arch, Debian/Ubuntu and Fedora, the installer checks for missing tools up front and asks your package manager to download them together. Review the package list and authenticate when requested.
 
 ```sh
-git clone --branch v0.16.0 https://github.com/SHRIVES93/8BitDo-Linux-Dads.git
+git clone --branch v0.18.0 https://github.com/SHRIVES93/8BitDo-Linux-Dads.git
 cd 8BitDo-Linux-Dads
 ./install.sh
 ~/.local/bin/button-buddy status
@@ -147,9 +147,11 @@ journalctl --user -u resume-display.service -b
 8bitdo-linux enable
 ```
 
-To remove a home installation, run `./uninstall.sh` in the checkout. It keeps your settings.
+To remove a home installation, run `./uninstall.sh` in the checkout. It keeps your settings. See [home backups and recovery](docs/home-recovery.md) for the log, restore steps and handling edited files.
 
 ## Support and contributions
+
+To record a controller test, run `button-buddy hardware new ~/controller-test.json` and follow the [two-cycle field checklist](docs/hardware-notes.md#field-reports). The report stays on your computer until you choose to share it.
 
 See the [contributing guide](CONTRIBUTING.md) for reporting hardware results and [reference observations](docs/session-notes.md) for the original CachyOS setup. Code is available under the [MIT License](LICENSE).
 

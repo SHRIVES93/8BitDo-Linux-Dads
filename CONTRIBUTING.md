@@ -12,6 +12,10 @@ Hardware-specific wake behavior should be reported as an observation with the ex
 
 Before proposing a default display-mode cycle, document its effect on HDMI audio, HDR, VRR, color range, resolution, refresh rate, and multi-display layouts.
 
+## Send changes through a pull request
+
+Use a topic branch and open a pull request against `main`, including for maintainer changes. The [main branch rules](https://github.com/SHRIVES93/8BitDo-Linux-Dads/rules/29402164) require the commit context check, Linux source and native builds, the checksum bundle and both portable builds. Use a merge commit so the reviewed commits and their notes keep their IDs.
+
 ## Make one change per commit
 
 Can someone revert this change without losing an unrelated improvement?

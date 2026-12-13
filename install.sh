@@ -57,40 +57,4 @@ if (( !have_manager )); then check_session; fi
 # Validate existing settings before touching a running installation.
 ./bin/8bitdo-linux config >/dev/null
 
-base="$HOME/.local"
-app="$base/lib/8bitdo-linux"
-cmd="$base/bin/8bitdo-linux"
-conf="${XDG_CONFIG_HOME:-$HOME/.config}"
-unit="$conf/systemd/user/resume-display.service"
-settings="$conf/resume-display/config"
-if [[ -e "$cmd" || -L "$cmd" ]] && [[ $(readlink "$cmd" || true) != "$app/bin/8bitdo-linux" ]]; then
-  echo "A different program already exists at $cmd." >&2
-  exit 1
-fi
-alias_path="$base/bin/button-buddy"
-if [[ -e $alias_path || -L $alias_path ]] && [[ $(readlink "$alias_path" || true) != 8bitdo-linux ]]; then
-  echo "A different program already exists at $alias_path." >&2
-  exit 1
-fi
-mkdir -p "$base/bin" "$app/bin" "$app/config" "$conf/systemd/user" "$conf/resume-display"
-install -m 755 bin/8bitdo-linux bin/dependencies "$app/bin/"
-bash packaging/install-python.sh "$app"
-install -m 644 VERSION LICENSE "$app/"
-install -m 644 config/resume-display.conf.example "$app/config/"
-mkdir -p "$app/assets"
-install -m 644 assets/8bitdo-linux-icon.png "$app/assets/"
-if [[ ! -e "$settings" ]]; then
-  install -m 600 config/resume-display.conf.example "$settings"
-fi
-ln -sfn "$app/bin/8bitdo-linux" "$cmd"
-ln -sfn 8bitdo-linux "$alias_path"
-sed 's|@BIN@|%h/.local/bin/8bitdo-linux|' systemd/user/resume-display.service.in > "$unit"
-"$cmd" enable
-desktop="${XDG_DATA_HOME:-$base/share}/applications/8bitdo-linux.desktop"
-if python3 -I -c 'import tkinter' 2>/dev/null; then
-  python3 desktop/launcher.py "$base" "$desktop"
-  printf 'Open Button Buddy ’95 from your applications menu or run %s gui\n' "$cmd"
-else
-  echo "For a desktop launcher, rerun ./install.sh --features gui."
-fi
-printf 'Installed Button Buddy ’95. Run %s status\nSettings: %s\n' "$cmd" "$settings"
+exec python3 -IB packaging/home.py install

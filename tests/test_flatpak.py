@@ -18,6 +18,7 @@ class FlatpakGuideTests(unittest.TestCase):
         app = entry["Desktop Entry"]
         meta = ElementTree.parse(HERE / (APP_ID + ".metainfo.xml"))
         self.assertEqual(meta.findtext("id"), APP_ID)
+        self.assertEqual(meta.find("developer").get("id"), "io.github.shrives93")
         self.assertEqual(meta.findtext("launchable"), APP_ID + ".desktop")
         self.assertEqual(meta.findtext("name"), app["Name"])
         self.assertEqual(app["Icon"], APP_ID)

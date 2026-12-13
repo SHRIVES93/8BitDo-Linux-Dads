@@ -25,6 +25,19 @@ Each version is a separately installable Git tag. Use the previous tag to go bac
 | 0.14.0 | Guided setup | Walk through dependencies, controller connection, TV recovery and Steam with a skippable Setup tab. |
 | 0.15.0 | Compatibility checks | Check desktop support, receiver input and duplicate Steam hooks in Setup or with button-buddy doctor. |
 | 0.16.0 | Portable setup | Offer an x86-64 AppImage installer and a separate Wayland Flatpak checklist for use with the host utility. |
+| 0.17.0 | Home upgrade recovery | Stage home updates, back up settings and recover the previous installation if activation fails. |
+
+## Path to 1.0
+
+Use **0.18.0** as the feature freeze for physical testing. Keep fixes and their regression tests separate. Run the [field checklist](hardware-notes.md#field-reports) using the packaged build, then record each result with the exact hardware and software versions. The original scripts provide useful context but do not establish results for this build.
+
+| Milestone | Evidence needed | Current status |
+| --- | --- | --- |
+| 1.0.0-rc.1 | Review two suspend cycles on the reference CachyOS and Plasma system. Record controller connection, a journal-confirmed wake source, Xbox + X, audio and the number of Big Picture requests separately. Test the upgrade and recovery path using the existing personal shortcut. | Awaiting physical trials |
+| 1.0.0 | Repeat the field validation below on the candidate. Document tested desktop and hardware combinations, known limits, unverified combinations, reported regressions and their resolutions. Verify the published files against the tested commit. | Awaiting a tested candidate |
+
+A confirmed failure to wake from a particular receiver is a useful result. Keep that configuration marked unsupported for hardware wake, document [Wake-on-LAN](wake-on-lan.md) as a fallback and evaluate TV recovery after the PC resumes. Never infer wake support from a vibration or receiver light.
+| 0.18.0 | Hardware field reports | Create and validate private two-cycle reports that distinguish receiver connection, PC wake, TV recovery and audio. |
 
 ## Rolling back
 
