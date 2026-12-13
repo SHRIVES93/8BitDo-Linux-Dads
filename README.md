@@ -25,6 +25,8 @@ If you play Steam games on a Linux PC connected to your TV, you’ve probably ha
 
 **First time?** [Install Button Buddy ’95](#download-a-preview), [connect your controller](#set-up-your-controller) and [set up Xbox + X](#set-up-xbox--x). Leave Steam running when you put the PC to sleep.
 
+![Three steps from left to right. The penguin turns on the controller, waits for the USB receiver to connect, then holds the green Xbox button and presses the blue X button.](assets/8bitdo-linux-steps.png)
+
 1. **Turn on your 8BitDo controller.** Leave the USB receiver plugged into the PC.
 2. **Wait for the controller to connect to the receiver.** Give it time to reconnect before pressing the shortcut.
 3. **Hold the Xbox (Guide) button and press X.** The shortcut turns all screens off for two seconds, then turns them back on so the TV can pick up the signal again.
