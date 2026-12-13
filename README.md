@@ -22,6 +22,8 @@ The easiest setup uses **KDE Plasma on Wayland, a 2.4 GHz 8BitDo receiver and a 
 
 Setup verifies your login services and saves a [repair copy](docs/customization/settings.md#repair-settings-at-login). At desktop login Button Buddy checks for changes after updates, even with your controller off. Already set up? Choose **Customize → Service → Save for login** once after upgrading.
 
+Need a hand? Choose **User guide** or press **F1** anywhere in the desktop app. Help works offline. Press **Esc** to return to your setup.
+
 Steam is optional. Leave it running for Big Picture on resume unless you enable starting it when closed.
 
 ## How to get back into a game

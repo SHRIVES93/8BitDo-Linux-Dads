@@ -14,6 +14,7 @@ from .guide import SetupGuide
 from .mascot import portraits
 from .settings import DISPLAY_ACTIONS, DISPLAY_KEYS, REFRESH_NOTICE, ResumePage
 from .shortcut_wizard import ShortcutWizard
+from .user_guide import UserGuide
 
 
 class App(DevicePages, ResumePage):
@@ -56,7 +57,12 @@ class App(DevicePages, ResumePage):
                   font=("monospace", 19, "bold")).pack(anchor="w")
         ttk.Label(title, text=PROJECT, foreground=CYAN,
                   font=("monospace", 10, "bold")).pack(anchor="w")
-        ttk.Label(header, text=f"v{VERSION}   PREVIEW", foreground=MINT).pack(side="right")
+        ttk.Label(title, text=f"v{VERSION}   PREVIEW", foreground=MINT,
+                  font=("monospace", 9)).pack(anchor="w")
+        self.user_guide = None
+        self.guide_btn = ttk.Button(header, text="User guide   F1", command=self.show_guide)
+        self.guide_btn.pack(side="right")
+        root.bind("<F1>", self.show_guide)
         self.deps_btn = ttk.Button(header, text="Dependencies", command=self.toggle_dependencies)
         self.deps_btn.pack(side="right", padx=12)
         self.status = ttk.Label(body, foreground=MINT, wraplength=680, padding=(0, 8))
@@ -81,6 +87,17 @@ class App(DevicePages, ResumePage):
         self.guide = SetupGuide(self)
         self.help_page()
         self.hub.bind("<<NotebookTabChanged>>", self.section_changed)
+
+    def show_guide(self, _event=None):
+        if self.setup.pane.winfo_manager():
+            topic = "Dependencies"
+        elif self.hub.select() == str(self.customize):
+            topic = self.tabs.tab("current", "text")
+        else:
+            topic = self.hub.tab("current", "text")
+        if self.user_guide is None or not self.user_guide.window.winfo_exists():
+            self.user_guide = UserGuide(self)
+        self.user_guide.show(topic)
 
     def section_changed(self, _event=None):
         if self.busy or self.worker is None:
@@ -158,7 +175,7 @@ class App(DevicePages, ResumePage):
             self.notice("Local checks complete. No settings changed.")
         self.run("Checking your setup", doctor.report, show)
 
-    def toggle_dependencies(self, feature=None):
+    def toggle_dependencies(self, feature=None, *, refresh=True):
         if self.busy:
             self.root.bell()
             return
@@ -167,7 +184,8 @@ class App(DevicePages, ResumePage):
             self.hub.pack(expand=True, fill="both")
             self.deps_btn.configure(text="Dependencies")
             self.notice("Ready")
-            self.section_changed()
+            if refresh:
+                self.section_changed()
         else:
             self.hub.pack_forget()
             self.deps_btn.configure(text="Back to app")
