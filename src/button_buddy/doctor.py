@@ -6,7 +6,7 @@ import re
 import shutil
 import subprocess
 
-from . import APP_NAME, VERSION, config, dependencies, reconnect, session, usb
+from . import APP_NAME, VERSION, config, decky, dependencies, reconnect, session, usb
 
 OS_RELEASE = Path("/etc/os-release")
 
@@ -68,7 +68,7 @@ def _devices():
              "wake": d["wakeup"]} for d in devices]
 
 
-def report():
+def report(*, include_decky=True):
     """Use only bounded values in public fields, including failure cases."""
     desktop = _desktop()
     kind = os.getenv("XDG_SESSION_TYPE", "").lower()
@@ -130,6 +130,8 @@ def report():
         elif settings["STEAM_CLIENT"] != "auto" and not data[settings["STEAM_CLIENT"] + "_steam"]:
             tips.append("The selected Steam client is unavailable. Review STEAM_CLIENT in button-buddy config.")
     data["guidance"] = tips
+    if include_decky:
+        data["decky"] = decky.report()
     return data
 
 
@@ -174,6 +176,7 @@ def _handle(args):
               f"wake policy {item['wake']}")
     for item in data["guidance"]:
         print("-", item)
+    print("\n" + decky.describe(data["decky"]))
     return 0
 
 

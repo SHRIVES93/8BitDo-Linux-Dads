@@ -95,7 +95,9 @@ def _service_state(name):
 
 def status():
     values, revision = config.snapshot()
-    report = doctor.report()
+    # The already-running Decky client does not need a filesystem/service check
+    # for its own loader on every status request.
+    report = doctor.report(include_decky=False)
     warnings = []
     receiver = None
     managed = True

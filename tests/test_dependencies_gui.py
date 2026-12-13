@@ -21,6 +21,9 @@ class DependencyPanelTests(unittest.TestCase):
         self.missing = dict(ready=False, can_install=True, packages=("bluez", "bluez-utils"),
                             command="8bitdo-linux deps --apply", summary="Missing bluez and bluez-utils")
         self.backend.check.return_value = self.missing
+        self.decky = self.mock(gui.dependency_panel.decky, "report")
+        self.decky.return_value = {"loader": "missing", "plugin": "missing", "plugin_version": None}
+        self.browser = self.mock(gui.dependency_panel.webbrowser, "open")
         self.confirm = self.mock(gui.messagebox, "askyesno")
         self.confirm.return_value = False
         with patch.object(config, "CONFIG", Path(tmp.name) / "config"), patch.object(gui.App, "scan_usb"):
@@ -78,5 +81,44 @@ class DependencyPanelTests(unittest.TestCase):
         self.assertTrue(self.panel.install_btn.instate(["disabled"]))
         self.assertTrue(self.panel.copy_btn.instate(["!disabled"]))
         self.assertTrue(self.app.deps_btn.instate(["!disabled"]))
+        self.panel.decky_check_btn.invoke()
+        self.assertTrue(self.panel.install_btn.instate(["disabled"]))
         self.panel.check_btn.invoke()
         self.assertTrue(self.panel.install_btn.instate(["!disabled"]))
+
+    def test_missing_decky_does_not_block_ready_desktop_or_install_it(self):
+        self.backend.check.return_value = dict(ready=True, can_install=False, packages=(),
+                                               command="", summary="All tools available")
+        self.app.deps_btn.invoke()
+        self.assertTrue(self.panel.report["ready"])
+        self.assertEqual(self.panel.decky_report["loader"], "missing")
+        self.assertIn("All tools available", self.panel.summary.get("1.0", "end"))
+        self.assertIn("Optional", self.panel.decky_summary.get("1.0", "end"))
+        self.assertTrue(self.panel.install_btn.instate(["disabled"]))
+        self.backend.install.assert_not_called()
+        self.browser.assert_not_called()
+
+    def test_decky_recheck_preserves_package_plan_and_updates_plugin_status(self):
+        from src.button_buddy import decky
+
+        self.app.deps_btn.invoke()
+        plan = self.panel.report
+        self.decky.return_value = {"loader": "running", "plugin": "installed", "plugin_version": "0.1.0"}
+        self.panel.decky_check_btn.invoke()
+        self.assertIs(self.panel.report, plan)
+        self.backend.check.assert_called_once()
+        self.assertTrue(self.panel.install_btn.instate(["!disabled"]))
+        self.assertIn("0.1.0", self.panel.decky_summary.get("1.0", "end"))
+        self.assertEqual(self.panel.decky_report["loader"], "running")
+        self.panel.decky_guide_btn.invoke()
+        self.browser.assert_called_once_with(decky.DECKY_GUIDE_URL)
+        self.panel.plugin_guide_btn.invoke()
+        self.browser.assert_called_with(decky.PLUGIN_GUIDE_URL)
+
+    def test_decky_failure_is_unknown_and_does_not_erase_package_result(self):
+        self.decky.side_effect = OSError("private/path")
+        self.app.deps_btn.invoke()
+        self.assertEqual(self.panel.report, self.missing)
+        self.assertEqual(self.panel.decky_report["loader"], "unknown")
+        self.assertTrue(self.panel.install_btn.instate(["!disabled"]))
+        self.assertNotIn("private/path", self.panel.decky_summary.get("1.0", "end"))

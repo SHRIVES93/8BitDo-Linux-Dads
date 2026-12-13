@@ -15,6 +15,22 @@
 
 Checking uses only local information. A check exits with status 1 if any selected requirement is missing. Rerunning the repair skips tools already present. It leaves your controller bindings, wake rules and listener settings alone.
 
+## Optional: Steam Big Picture / Decky
+
+**Unreleased source preview.** The Dependencies page includes a separate **Optional: Steam Big Picture / Decky** section for the [Button Buddy plugin](decky.md). Opening the page or choosing **Check again** checks Decky Loader and the Button Buddy plugin files using local information. Choose **Check Decky again** after installing or repairing either one.
+
+The report distinguishes a running, stopped or failed Loader service from a missing or unverifiable installation. It also checks whether the Button Buddy plugin files are installed, missing, incomplete or unverifiable, and shows their version when it can read valid package metadata. A running service still needs a working Decky tab in Steam; detected plugin files still need to be enabled and loaded there.
+
+Use **Decky install / recovery** to open the upstream instructions, or **Button Buddy plugin guide** for the matching plugin download and setup steps. The check does not install Decky, install the plugin, restart services or request administrator access. Missing Decky leaves the desktop app usable and does not add packages to **Install missing packages** or change the core dependency result.
+
+To include the same optional report in a terminal check:
+
+```sh
+button-buddy deps --check --with-decky
+```
+
+The exit status still describes the selected core requirements; an optional Decky warning does not make that check fail. See [Decky check results](decky.md#check-decky-from-the-desktop) for the supported layouts and limits.
+
 ## What gets downloaded
 
 Native packages ask your package manager for the desktop, Bluetooth and USB runtime dependencies. Use the repair command for optional tools such as Plasma display control or a missing `sudo`. The home installer checks all the groups below by default and includes display control when it detects KDE Plasma.

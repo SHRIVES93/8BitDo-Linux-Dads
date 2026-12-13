@@ -1,10 +1,11 @@
 """Select features, review missing packages and authorize repairs."""
 import subprocess
 import tkinter as tk
+import webbrowser
 from tkinter import messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from .. import dependencies
+from .. import decky, dependencies
 from .components import INK, PANEL, button, message, row
 
 
@@ -15,6 +16,8 @@ class DependencyPanel:
         self.app = app
         self.pane = ttk.Frame(body, padding=(12, 10))
         self.report = None
+        self.package_plan_valid = False
+        self.decky_report = None
         ttk.Label(self.pane, text="Set up system tools", font=("sans", 14, "bold")).pack(anchor="w")
         message(self.pane, "Core tools and the desktop app are always checked. Choose the extra features "
                 "you use. Clearing a selection never removes software.")
@@ -30,9 +33,22 @@ class DependencyPanel:
         self.check_btn = button(actions, "Check again", self.check)
         self.install_btn = button(actions, "Install missing packages", self.install, True)
         self.copy_btn = button(actions, "Copy terminal command", self.copy)
-        self.summary = ScrolledText(self.pane, height=10, bg=PANEL, fg=INK, relief="flat", padx=10,
+        self.summary = ScrolledText(self.pane, height=5, bg=PANEL, fg=INK, relief="flat", padx=10,
                                     pady=10, font=("monospace", 10), wrap="word", state="disabled")
         self.summary.pack(fill="both", expand=True, pady=(8, 0))
+        optional = ttk.Frame(self.pane, padding=(0, 12, 0, 0))
+        optional.pack(fill="both", expand=True)
+        ttk.Label(optional, text="Optional: Steam Big Picture / Decky", font=("sans", 12, "bold")).pack(anchor="w")
+        message(optional, "Decky adds Button Buddy to Steam. Desktop setup works without it.")
+        links = row(optional)
+        self.decky_check_btn = button(links, "Check Decky again", self.check_decky)
+        self.decky_guide_btn = button(links, "Decky install / recovery",
+                                      lambda: self.open_guide(decky.DECKY_GUIDE_URL))
+        self.plugin_guide_btn = button(links, "Button Buddy plugin guide",
+                                       lambda: self.open_guide(decky.PLUGIN_GUIDE_URL))
+        self.decky_summary = ScrolledText(optional, height=5, bg=PANEL, fg=INK, relief="flat",
+                                          padx=10, pady=10, font=("sans", 10), wrap="word", state="disabled")
+        self.decky_summary.pack(fill="both", expand=True)
 
     def open(self, feature=None):
         defaults = dependencies.features()
@@ -52,6 +68,7 @@ class DependencyPanel:
 
     def reset(self, checking=False):
         self.report = None
+        self.package_plan_valid = False
         self.install_btn.state(["disabled"])
         self.copy_btn.state(["disabled"])
         if checking:
@@ -66,8 +83,22 @@ class DependencyPanel:
             self.reset(checking=True)
             self.run("Checking dependencies", lambda: dependencies.check(features))
 
+    def check_decky(self):
+        if not self.app.busy:
+            self.run("Checking optional Decky integration")
+
+    def open_guide(self, url):
+        if self.app.busy:
+            return
+
+        def finish(opened):
+            self.app.notice("Guide opened in your browser." if opened else "Copy the guide link from the Decky report.")
+
+        self.app.run("Opening setup guide", lambda: webbrowser.open(url), finish)
+
     def install(self):
-        if self.app.busy or not self.report or not self.report["can_install"] or not self.report["packages"]:
+        if (self.app.busy or not self.package_plan_valid or not self.report
+                or not self.report["can_install"] or not self.report["packages"]):
             return
         features = self.selection()
         packages = tuple(self.report["packages"])
@@ -77,9 +108,10 @@ class DependencyPanel:
         if messagebox.askyesno("Install missing packages?", prompt, default="no", parent=self.app.root):
             self.run("Installing packages and checking again", lambda: dependencies.install(features, packages))
 
-    def run(self, label, operation):
+    def run(self, label, operation=None):
         # Lock the selection while the worker checks it or applies the confirmed plan.
-        controls = [*self.options.values(), self.check_btn, self.app.deps_btn]
+        controls = [*self.options.values(), self.check_btn, self.app.deps_btn,
+                    self.decky_check_btn, self.decky_guide_btn, self.plugin_guide_btn]
         for control in controls:
             control.state(["disabled"])
         self.install_btn.state(["disabled"])
@@ -87,27 +119,49 @@ class DependencyPanel:
 
         def work():
             try:
-                return operation()
+                report = operation() if operation is not None else None
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
-                return exc
+                report = exc
+            try:
+                optional = decky.report()
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+                optional = {"loader": "unknown", "plugin": "unknown", "plugin_version": None}
+            return report, optional
 
-        def finish(report):
+        def finish(result):
+            report, self.decky_report = result
             for control in controls:
                 control.state(["!disabled"])
+            self.decky_summary.configure(state="normal")
+            self.decky_summary.delete("1.0", "end")
+            self.decky_summary.insert("end", decky.describe(self.decky_report))
+            self.decky_summary.configure(state="disabled")
+            if operation is None:
+                self.update_actions()
+                self.app.notice("Optional Decky check complete. Desktop requirements are unchanged.")
+                return
             if isinstance(report, Exception):
+                self.package_plan_valid = False
                 if self.report and self.report["command"]:
                     self.copy_btn.state(["!disabled"])
                 self.write(f"{report}\n\nCheck again before retrying.")
                 self.app.notice("Dependency setup was interrupted.")
                 return
             self.report = report
-            can_install = not report["ready"] and report["can_install"] and report["packages"]
-            self.install_btn.state(["!disabled" if can_install else "disabled"])
-            self.copy_btn.state(["!disabled" if report["command"] and not report["ready"] else "disabled"])
+            self.package_plan_valid = True
+            self.update_actions()
             self.write(report["summary"])
             self.app.notice("Selected dependencies are ready." if report["ready"] else "Review missing dependencies.")
 
         self.app.run(label, work, finish)
+
+    def update_actions(self):
+        report = self.report
+        can_install = (self.package_plan_valid and report and not report["ready"]
+                       and report["can_install"] and report["packages"])
+        self.install_btn.state(["!disabled" if can_install else "disabled"])
+        can_copy = report and report["command"] and not report["ready"]
+        self.copy_btn.state(["!disabled" if can_copy else "disabled"])
 
     def copy(self):
         self.app.root.clipboard_clear()

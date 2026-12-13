@@ -35,6 +35,8 @@ class DoctorTests(unittest.TestCase):
             "drivers": ["xpad", "PrivateDesktop"], "wakeup": "unavailable",
         }]))
         self.run = stack.enter_context(patch("subprocess.run", side_effect=self.invoke))
+        self.decky = stack.enter_context(patch.object(doctor.decky, "report", return_value={
+            "loader": "missing", "plugin": "missing", "plugin_version": None}))
 
     def invoke(self, args, **options):
         self.assertEqual(options["stdin"], subprocess.DEVNULL)
@@ -67,6 +69,13 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(result["usb"], [{"id": "2dc8:3109", "xpad": True,
                                           "gamepad": True, "wake": "unavailable"}])
         self.assertIn("wake policy unavailable", self.read())
+        self.assertEqual(result["decky"]["loader"], "missing")
+        self.assertIn("Optional", self.read())
+
+    def test_companion_can_skip_its_own_optional_loader_probe(self):
+        result = doctor.report(include_decky=False)
+        self.assertNotIn("decky", result)
+        self.decky.assert_not_called()
 
     def test_non_plasma_desktop_skips_kscreen_advice(self):
         os.environ["XDG_CURRENT_DESKTOP"] = "ubuntu:GNOME"
