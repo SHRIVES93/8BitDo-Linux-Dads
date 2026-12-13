@@ -4,6 +4,8 @@
 
 # Findings from the reference setup
 
+**Historical observations from the original personal setup.** For current supported behavior and test status, use the [hardware evidence](hardware-notes.md) and [user guide](user-guide.md). These notes are retained as evidence, not maintained as setup instructions.
+
 This project grew out of a CachyOS living-room PC setup. These notes separate working observations from unresolved behavior so they do not become misleading product promises.
 
 ## What worked

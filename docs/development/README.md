@@ -2,13 +2,34 @@
 
 Keep changes reversible and report the hardware you actually tried.
 
+- [Architecture and event ownership](../architecture/README.md)
 - [Local companion API](companion-api.md)
 - [Release criteria](../releases.md)
 - [Packaging](../../packaging/README.md)
 - [Decky plugin and validation](../decky.md)
 - [Publishing](../publishing.md)
 - [Release and feature infographics](release-infographics.md)
-- [Original setup](../session-notes.md)
 - [Contributing](../../CONTRIBUTING.md)
+
+## Documentation owners
+
+| Information | Canonical source |
+| --- | --- |
+| First setup, daily controls and Steam mapping | [Illustrated user guide](../user-guide.md); F1 gives concise help for the current screen |
+| Automatic setup changes, preservation and undo | [Setup reference](../quick-setup.md) |
+| Saved preferences and login recovery | [Settings reference](../customization/settings.md) |
+| Controller trigger details and display commands | [Controller triggers](../reconnect.md) and [display reference](../display.md) |
+| Optional integration states and installation | [Decky guide](../decky.md) |
+| Current hardware summary | `src/button_buddy/compatibility.py`; run `python3 tools/hardware_docs.py update`, then `python3 tools/hardware_docs.py check` |
+| Detailed hardware evidence | [Hardware notes and reports](../hardware-notes.md) |
+| Future scope, completed changes and release gates | [Roadmap](../roadmap.md), [changelog](../../CHANGELOG.md) and [release criteria](../releases.md) respectively |
+
+Link to the owner instead of copying its procedure into another page. Keep README and section indexes short. When a label changes, update the user guide and its matching F1 topic together; capture current screenshots before embedding them. Distinguish unreleased source behavior from the guide at the installed release tag.
+
+`python3 -B -m unittest discover -s tests -p test_documentation.py` checks local document and image paths in active guides. It skips external URLs, fragments and historical change notes.
+
+## Historical context
+
+The [original setup notes](../session-notes.md) preserve the experiments that started the project. `docs/commits` and `docs/history` preserve change context; they are historical records, not extra copies of current instructions. Leave their descriptions of earlier behavior intact.
 
 [Back to Button Buddy](../../README.md)
