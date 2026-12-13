@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Run from the checkout root as an unprivileged user in the Arch builder.
+set -euo pipefail
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+mkdir -m700 "$scratch"/{bin,config,cache,data,runtime,state}
+cat > "$scratch/bin/kscreen-doctor" <<'STUB'
+#!/bin/sh
+echo "$*" >> "$HOME/display.log"
+STUB
+chmod 755 "$scratch/bin/kscreen-doctor"
+
+# Plasma 6 ships the daemon as a library loaded by KWin. Host the actual
+# registration service without starting a window manager or an input loop.
+c++ -std=c++20 -fPIC -I/usr/include/KF6/KGlobalAccel -o "$scratch/host" \
+    -x c++ - -l:libKGlobalAccelD.so.0 $(pkg-config --cflags --libs Qt6Widgets Qt6DBus) <<'CPP'
+#include <QApplication>
+#include <KGlobalAccelD/kglobalacceld.h>
+int main(int argc, char **argv) {
+    QApplication app(argc, argv);
+    KGlobalAccelD daemon;
+    return daemon.init() ? app.exec() : 1;
+}
+CPP
+
+# Discard inherited bus/display variables. The helper sees a dummy
+# Wayland socket. No physical display, gamepad or Steam client is involved.
+env -i HOME="$scratch" PATH="$scratch/bin:/usr/bin" LANG=C.UTF-8 \
+    XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache" \
+    XDG_DATA_HOME="$scratch/data" XDG_STATE_HOME="$scratch/state" \
+    XDG_RUNTIME_DIR="$scratch/runtime" XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 \
+    QT_QPA_PLATFORM=xcb xvfb-run -a dbus-run-session -- bash -euo pipefail <<'TEST'
+start_service() {
+    WAYLAND_DISPLAY=wayland-test "$HOME/host" &
+    pid=$!
+    gdbus wait --session --timeout 15 org.kde.kglobalaccel
+}
+stop_service() {
+    kill "$pid"
+    wait "$pid" || [[ $? == 143 ]]
+}
+shortcut() {
+    WAYLAND_DISPLAY=wayland-test XDG_SESSION_TYPE=wayland ./bin/8bitdo-linux shortcut "$@"
+}
+expect_available() {
+    # Ask Plasma independently of the CLI. The Qt code is Ctrl+Alt+Shift+R.
+    busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel \
+        globalShortcutAvailable '(ai)s' 4 "$((0x0E000052))" 0 0 0 '' | grep -Fx "b $1"
+}
+start_service
+trap 'stop_service' EXIT
+key=Ctrl+Alt+Shift+R
+expect_available true
+shortcut install --key "$key" --apply
+shortcut status | grep -F "$key"
+expect_available false
+
+# KGlobalAccelD batches writes. Wait for the binding to reach disk.
+for i in {1..100}; do
+    if grep -q '^_launch=' "$XDG_CONFIG_HOME/kglobalshortcutsrc" 2>/dev/null; then break; fi
+    sleep 0.1
+done
+grep '^_launch=' "$XDG_CONFIG_HOME/kglobalshortcutsrc"
+stop_service
+start_service
+expect_available false
+shortcut status | grep -F "$key"
+component=$(busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel \
+    getComponent s io.github.SHRIVES93.RefreshTV.desktop | cut -d '"' -f2)
+busctl --user call org.kde.kglobalaccel "$component" org.kde.kglobalaccel.Component \
+    invokeShortcut s _launch
+for i in {1..100}; do
+    if grep -Fxq -- '--dpms on' "$HOME/display.log" 2>/dev/null; then break; fi
+    sleep 0.1
+done
+diff -u <(printf '%s\n' '--dpms off' '--dpms on') "$HOME/display.log"
+shortcut remove --apply
+expect_available true
+TEST

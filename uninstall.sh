@@ -11,6 +11,12 @@ app="$base/lib/8bitdo-linux"
 cmd="$base/bin/8bitdo-linux"
 unit="$conf/systemd/user/resume-display.service"
 desktop="${XDG_DATA_HOME:-$base/share}/applications/8bitdo-linux.desktop"
+shortcut="${XDG_DATA_HOME:-$base/share}/kglobalaccel/io.github.SHRIVES93.RefreshTV.desktop"
+if [[ -f "$shortcut" && -x "$app/bin/8bitdo-linux" ]] && grep -Fq "$app/bin/8bitdo-linux" "$shortcut"; then
+  if ! "$app/bin/8bitdo-linux" shortcut remove --apply; then
+    echo "Could not remove the TV shortcut. Check Refresh TV under Plasma System Settings → Shortcuts." >&2
+  fi
+fi
 if [[ -f "$desktop" ]] && grep -Fq '/bin/8bitdo-linux' "$desktop"; then
   rm -f -- "$desktop"
 fi

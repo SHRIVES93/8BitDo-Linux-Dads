@@ -1,0 +1,165 @@
+"""Plasma registration behavior with isolated files and a simulated session bus."""
+from contextlib import ExitStack, redirect_stdout
+from io import StringIO
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from bitdo import shortcut as sc, cli, session
+
+
+class ShortcutTests(unittest.TestCase):
+    def setUp(self):
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        self.home = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        stack.enter_context(patch.dict(os.environ, HOME=str(self.home), WAYLAND_DISPLAY="wayland-0",
+                                      XDG_DATA_HOME=str(self.home / "my data"),
+                                      XDG_DATA_DIRS=str(self.home / "system")))
+        stack.enter_context(patch("shutil.which", return_value="/usr/bin/kscreen-doctor"))
+        self.tool = self.home / 'a path with 50% "quotes" $var' / "8bitdo-linux"
+        self.tool.parent.mkdir()
+        self.tool.touch(mode=0o755)
+        stack.enter_context(patch.object(sc, "TOOL", self.tool))
+        self.run = stack.enter_context(patch("subprocess.run", side_effect=self.bus))
+        self.launcher = sc._path()
+        self.keys = []
+        self.busy = False
+        self.other = False
+        self.methods = []
+
+    def bus(self, command, **kwargs):
+        self.assertEqual(command[:2], ["busctl", "--user"])
+        method, sig, *args = command[command.index("org.kde.KGlobalAccel") + 1:]
+        self.methods.append(method)
+        output = ""
+
+        def result(t, value):
+            return json.dumps({"type": t, "data": [value]})
+
+        if method == "shortcutKeys":
+            output = result("a(ai)", [[[n, 0, 0, 0]] for n in self.keys])
+        elif method == "globalShortcutAvailable":
+            self.assertEqual(sig, "(ai)s")
+            output = result("b", not self.busy and int(args[1]) not in self.keys)
+        elif method == "doRegister":
+            self.assertTrue(self.launcher.is_file())
+            self.assertEqual(args[2], "")
+        elif method == "setForeignShortcutKeys":
+            self.assertEqual(sig, "asa(ai)")
+            self.assertEqual(args[:3], ["4", sc.COMPONENT, "_launch"])
+            self.assertEqual(args[5:7], ["1", "4"])
+            self.keys = [int(args[7])]
+        elif method == "actionList":
+            output = result("as", ["other" if self.other else sc.COMPONENT, "_launch", "TV", "TV"])
+        elif method == "unregister":
+            self.assertEqual(args[0], sc.COMPONENT)
+            if args[1] == "_launch":
+                self.keys = []
+            output = result("b", True)
+        else:
+            self.fail(method)
+        return subprocess.CompletedProcess(command, 0, output, "")
+
+    def invoke(self, *args):
+        with patch("sys.argv", ["8bitdo-linux", "shortcut", *args]), redirect_stdout(StringIO()):
+            return cli.main()
+
+    def test_preview_has_no_side_effects(self):
+        self.assertEqual(self.invoke("install"), 0)
+        self.assertEqual(self.methods, ["shortcutKeys", "globalShortcutAvailable"])
+        self.assertFalse(self.launcher.parent.exists())
+
+    def test_roundtrip_without_scripts_or_settings(self):
+        self.assertEqual(self.invoke("install", "--apply"), 0)
+        self.assertEqual(self.keys, [234881106])
+        content = self.launcher.read_text()
+        self.assertIn('Exec="', content)
+        self.assertIn('50%%', content)
+        self.assertIn('" display refresh --apply\n', content)
+        self.assertNotIn("sh -c", content)
+        self.assertEqual(sc.inspect()["state"], "installed")
+        self.assertEqual(sc.install()["state"], "installed")
+        self.assertEqual(self.methods.count("setForeignShortcutKeys"), 1)
+        self.assertEqual(self.invoke("remove"), 0)
+        self.assertTrue(self.launcher.is_file())
+        self.assertEqual(self.invoke("remove", "--apply"), 0)
+        self.assertEqual(self.keys, [])
+        self.assertFalse(self.launcher.exists())
+        self.assertFalse((self.home / ".config").exists())
+
+    def test_existing_binding_and_script_left_alone(self):
+        legacy = self.home / ".local/bin/refresh-tv.sh"
+        legacy.parent.mkdir(parents=True)
+        legacy.write_text("#!/bin/sh\nexit 0\n")
+        legacy.chmod(0o700)
+        self.busy = True
+        self.assertTrue(sc.inspect()["legacy"])
+        self.assertEqual(sc.inspect()["state"], "conflict")
+        with self.assertRaises(ValueError):
+            sc.install()
+        self.assertFalse(self.launcher.exists())
+        self.assertEqual(legacy.read_text(), "#!/bin/sh\nexit 0\n")
+        self.assertNotIn("setForeignShortcutKeys", self.methods)
+
+    def test_alternate_key_and_changed_assignment(self):
+        self.assertEqual(sc.install("Ctrl+Alt+Shift+T")["key"], "Ctrl+Alt+Shift+T")
+        self.assertEqual(self.keys, [0x0E000054])
+        with self.assertRaises(ValueError):
+            sc.install()
+        self.keys = [42]
+        with self.assertRaises(ValueError):
+            sc.remove()
+        self.assertEqual(self.keys, [42])
+        self.assertTrue(self.launcher.exists())
+
+    def test_lost_race_rolls_back_only_new_action(self):
+        self.other = True
+        with self.assertRaises(RuntimeError):
+            sc.install()
+        self.assertFalse(self.launcher.exists())
+        self.assertEqual(self.keys, [])
+
+    def test_edited_or_symlink_launcher_never_overwritten(self):
+        self.launcher.parent.mkdir(parents=True)
+        self.launcher.write_text("custom data")
+        with self.assertRaises(ValueError):
+            sc.remove()
+        with self.assertRaises(ValueError):
+            sc.install()
+        self.assertEqual(self.launcher.read_text(), "custom data")
+        self.launcher.unlink()
+        self.launcher.symlink_to(self.tool)
+        with self.assertRaises(ValueError):
+            sc.install()
+        self.assertTrue(self.launcher.is_symlink())
+        self.run.assert_not_called()
+
+    def test_malformed_or_unavailable_bus_blocks_changes(self):
+        self.run.side_effect = None
+        self.run.return_value = subprocess.CompletedProcess([], 0, "{}", "")
+        with self.assertRaisesRegex(ValueError, "Unexpected Plasma"):
+            sc.install()
+        self.run.side_effect = FileNotFoundError
+        self.assertEqual(sc.inspect()["state"], "blocked")
+        self.assertFalse(self.launcher.exists())
+
+    def test_invalid_key_or_no_wayland_rejected(self):
+        with self.assertRaises(ValueError):
+            sc.install("Ctrl+R\nExec=unsafe")
+        del os.environ["WAYLAND_DISPLAY"]
+        with self.assertRaisesRegex(ValueError, "Wayland"):
+            sc.install()
+        self.run.assert_not_called()
+
+    def test_open_steam_targets_settings_only(self):
+        self.run.side_effect = None
+        with patch.object(sc.config, "load", return_value={"STEAM_CLIENT": "native"}), \
+                patch.object(session, "running_steam", return_value=None), \
+                patch("shutil.which", return_value="/usr/bin/steam"):
+            sc.open_steam()
+        self.assertEqual(self.run.call_args.args[0][-2:], ["/usr/bin/steam", "steam://open/settings"])

@@ -3,12 +3,8 @@ from pathlib import Path
 import sys
 
 
-def desktop_arg(path):
-    value = str(path).replace("%", "%%")
-    if "\n" in value or "\r" in value:
-        raise ValueError("A desktop entry cannot contain a newline in the executable path.")
-    value = "".join("\\" + c if c in '"$\\' + chr(96) else c for c in value)
-    return '"' + value.replace("\\", "\\\\") + '"'
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from bitdo.desktop import desktop_arg
 
 
 base, desktop = map(Path, sys.argv[1:])

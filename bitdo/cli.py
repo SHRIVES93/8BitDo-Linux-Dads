@@ -3,7 +3,7 @@ import argparse
 import subprocess
 import sys
 
-from . import VERSION, bluetooth, config, display, session, usb, wake
+from . import VERSION, bluetooth, config, display, session, shortcut, usb, wake
 
 
 def desktop(args):
@@ -31,6 +31,7 @@ def parser():
     bluetooth.register(commands)
     wake.register(commands)
     display.register(commands)
+    shortcut.register(commands)
     commands.add_parser("gui", help="open desktop settings").set_defaults(handler=desktop)
     return app
 

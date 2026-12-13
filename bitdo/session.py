@@ -55,7 +55,7 @@ def running_steam():
     return None
 
 
-def steam_command(settings):
+def steam_command(settings, uri=URI):
     active = running_steam()
     preference = settings["STEAM_CLIENT"]
     if active is None and settings["START_STEAM"] != "1":
@@ -65,10 +65,10 @@ def steam_command(settings):
         raise RuntimeError(f"Steam is running as {active}. Check STEAM_CLIENT.")
     choice = active or preference
     if choice in ("native", "auto") and shutil.which("steam"):
-        return [shutil.which("steam"), URI]
+        return [shutil.which("steam"), uri]
     if choice in ("flatpak", "auto") and shutil.which("flatpak"):
         if capture("flatpak", "info", "--show-ref", FLATPAK_ID):
-            return [shutil.which("flatpak"), "run", FLATPAK_ID, URI]
+            return [shutil.which("flatpak"), "run", FLATPAK_ID, uri]
     raise RuntimeError(f"No {choice} Steam launcher found. Check STEAM_CLIENT.")
 
 
