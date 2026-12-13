@@ -21,7 +21,7 @@ class DisplaySettingsTests(unittest.TestCase):
             app = gui.App(root, None)
             self.assertEqual(root.title(), "Button Buddy ’95")
             self.assertEqual((app.icon.width(), app.icon.height()), (500, 500))
-            app.tabs.select(2)
+            app.open_settings("After resume")
             root.update()
             self.assertEqual(gui.DISPLAY_ACTIONS[app.action.get()], ("1", "0", "1"))
             for name, flags in gui.DISPLAY_ACTIONS.items():

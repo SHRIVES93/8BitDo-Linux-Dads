@@ -11,6 +11,7 @@ from .components import BG, CYAN, INK, MINT, MUTED, PANEL, WARN, button, message
 from .dependency_panel import DependencyPanel
 from .devices import DevicePages
 from .guide import SetupGuide
+from .mascot import portraits
 from .settings import DISPLAY_ACTIONS, DISPLAY_KEYS, REFRESH_NOTICE, ResumePage
 from .shortcut_wizard import ShortcutWizard
 
@@ -21,8 +22,8 @@ class App(DevicePages, ResumePage):
         self.busy = False
         root.title(APP_NAME)
         root.configure(bg=BG)
-        root.minsize(725, 554)
-        root.geometry("800x620")
+        root.minsize(760, 610)
+        root.geometry("900x690")
         style = ttk.Style(root)
         style.theme_use("clam")
         style.configure(".", background=BG, foreground=INK, fieldbackground=PANEL,
@@ -46,7 +47,8 @@ class App(DevicePages, ResumePage):
         image_path = ROOT / "assets/8bitdo-linux-icon.png"
         self.icon = tk.PhotoImage(file=str(image_path))
         root.iconphoto(True, self.icon)
-        self.small = self.icon.subsample(8)
+        self.poses = portraits(root)
+        self.small = self.poses["family"]
         ttk.Label(header, image=self.small).pack(side="left")
         title = ttk.Frame(header)
         title.pack(side="left", padx=12)
@@ -59,7 +61,15 @@ class App(DevicePages, ResumePage):
         self.deps_btn.pack(side="right", padx=12)
         self.status = ttk.Label(body, foreground=MINT, wraplength=680, padding=(0, 8))
         self.status.pack(side="bottom", fill="x")
-        self.tabs = ttk.Notebook(body)
+        self.hub = ttk.Notebook(body)
+        self.hub.pack(expand=True, fill="both")
+        self.home = ttk.Frame(self.hub, padding=(12, 10))
+        self.customize = ttk.Frame(self.hub)
+        self.help = ttk.Frame(self.hub, padding=(12, 10))
+        for pane, name in ((self.home, "Home"), (self.customize, "Customize"),
+                           (self.help, "Troubleshoot")):
+            self.hub.add(pane, text=name)
+        self.tabs = ttk.Notebook(self.customize)
         self.tabs.pack(expand=True, fill="both")
         self.pages = {}
         self.usb_page()
@@ -69,10 +79,48 @@ class App(DevicePages, ResumePage):
         self.shortcut_wizard = ShortcutWizard(self)
         self.setup = DependencyPanel(self, body)
         self.guide = SetupGuide(self)
-        if self.tabs.select() == str(self.guide.pane) and self.worker is not None:
+        self.help_page()
+        self.hub.bind("<<NotebookTabChanged>>", self.section_changed)
+
+    def section_changed(self, _event=None):
+        if self.busy or self.worker is None:
+            return
+        active = self.hub.select()
+        if active == str(self.home) and self.guide.quick.pane.winfo_manager():
             self.guide.quick.check()
-        else:
-            self.scan_usb()
+        elif active == str(self.customize):
+            self.tab_changed(None)
+        elif active == str(self.help):
+            self.diagnose()
+
+    def open_settings(self, name):
+        if self.busy:
+            self.root.bell()
+            return
+        self.hub.select(self.customize)
+        self.tabs.select(self.pages[name])
+
+    def help_page(self):
+        header = row(self.help)
+        ttk.Label(header, image=self.poses["inspect"]).pack(side="left", padx=(0, 12))
+        ttk.Label(header, text="Let’s get you back in the game.",
+                  font=("sans", 14, "bold")).pack(side="left")
+        bar = row(self.help)
+        button(bar, "Check again", self.diagnose, True)
+        button(bar, "Check tools", self.toggle_dependencies)
+        button(bar, "Test TV refresh", self.test_refresh)
+        self.health = ScrolledText(self.help, bg=PANEL, fg=INK, height=9, relief="flat",
+                                   padx=12, pady=10, wrap="word", state="disabled")
+        self.health.pack(fill="both", expand=True)
+
+    def diagnose(self):
+        def show(text):
+            self.health.configure(state="normal")
+            self.health.delete("1.0", "end")
+            self.health.insert("end", text)
+            self.health.configure(state="disabled")
+            self.notice("Local checks complete. No settings changed.")
+        self.run("Checking your setup", lambda: command("doctor"), show)
 
     def toggle_dependencies(self, feature=None):
         if self.busy:
@@ -80,13 +128,12 @@ class App(DevicePages, ResumePage):
             return
         if self.setup.pane.winfo_manager():
             self.setup.pane.pack_forget()
-            self.tabs.pack(expand=True, fill="both")
+            self.hub.pack(expand=True, fill="both")
             self.deps_btn.configure(text="Dependencies")
             self.notice("Ready")
-            if self.tabs.index("current") == 4 and self.shortcut_wizard.step == 0:
-                self.shortcut_wizard.check()
+            self.section_changed()
         else:
-            self.tabs.pack_forget()
+            self.hub.pack_forget()
             self.deps_btn.configure(text="Back to app")
             self.setup.open(feature)
 
@@ -104,6 +151,9 @@ class App(DevicePages, ResumePage):
             self.root.bell()
             return
         self.busy = True
+        for idx in range(3):
+            if idx != self.hub.index("current"):
+                self.hub.tab(idx, state="disabled")
         self.notice(label + "…")
         self.root.configure(cursor="watch")
         future = self.worker.submit(work)
@@ -113,6 +163,8 @@ class App(DevicePages, ResumePage):
                 self.root.after(100, finish)
                 return
             self.busy = False
+            for idx in range(3):
+                self.hub.tab(idx, state="normal")
             self.root.configure(cursor="")
             self.notice("Ready")
             try:
@@ -143,7 +195,7 @@ class App(DevicePages, ResumePage):
         self.tabs.bind("<<NotebookTabChanged>>", self.tab_changed)
 
     def tab_changed(self, _event):
-        if self.busy:
+        if self.busy or self.hub.select() != str(self.customize):
             return
         active = self.tabs.index("current")
         if active == 0 and not self.usb_data and self.worker is not None:
@@ -152,8 +204,7 @@ class App(DevicePages, ResumePage):
             self.service_action("status")
         elif active == 4 and self.shortcut_wizard.step == 0:
             self.shortcut_wizard.check()
-        elif active == 5 and self.guide.quick.pane.winfo_manager() and self.worker is not None:
-            self.guide.quick.check()
+
 
     def service_action(self, action):
         if action == "resume":

@@ -4,9 +4,9 @@
 
 ## Turn it on
 
-Open **Setup → Quick setup → Apply setup**. To change only the trigger, select the gamepad under **USB & receiver → Use Xbox button**. Either method runs one watcher at login.
+Open **Home → Set everything up for me**. To change only the trigger, select the gamepad under **USB & receiver → Use Xbox button**. Either method runs one watcher at login.
 
-On upgrade, an already running watcher keeps its old behavior until restarted. Apply setup again with the controller connected. A v0.19 or v0.20 service without a trigger uses the new default the next time it starts. To keep automatic refresh, choose it explicitly below.
+On upgrade, an already running watcher keeps its old behavior until restarted. Set everything up for me again with the controller connected. A v0.19 or v0.20 service without a trigger uses the new default the next time it starts. To keep automatic refresh, choose it explicitly below.
 
 Use your own ID from `button-buddy devices` in place of `2dc8:2031`. The first command previews the service, the second applies it and the third checks its status.
 

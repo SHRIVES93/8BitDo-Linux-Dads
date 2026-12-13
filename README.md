@@ -18,7 +18,7 @@ The easiest setup uses **KDE Plasma on Wayland, a 2.4 GHz 8BitDo receiver and a 
 
 1. **Install** the [package for your distribution](docs/getting-started/install.md) or use the [x86-64 Setup AppImage](docs/appimage.md).
 2. **Connect** the receiver, turn on your controller and open Button Buddy ’95.
-3. **Review and apply** the automatic setup plan. It checks your controller, desktop, display tools and Steam. Approve any missing packages when Linux asks.
+3. On **Home**, review the changes and choose **Set everything up for me**. It checks your controller, desktop, display tools and Steam. Approve any missing packages when Linux asks.
 
 Setup verifies your login services. Steam is optional. Leave it running for Big Picture on resume unless you enable starting it when closed.
 

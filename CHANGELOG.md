@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## 0.23.0 — Dad Mode
+
+Open Home for automatic setup. Choose Customize for individual controls or Troubleshoot for a local health check. First-time graphical AppImage installs can review missing packages on the desktop.
+
 ## 0.22.0 — Back to Gaming
 
 Start with the controller, then find installation, power, customization and troubleshooting guides by task.

@@ -23,9 +23,9 @@ For automatic refresh, choose **After resume → Plasma display action → Refre
 
 ## Desktop app
 
-Open **Button Buddy ’95** in your application menu or run `button-buddy gui`. The [Setup guide](../../docs/setup.md) walks you through pairing, the TV shortcut and Big Picture. You can skip it or reopen it anytime. Select **Setup → Advanced → Check compatibility** or run [`button-buddy doctor`](../../docs/diagnostics.md) to check the current desktop, Steam, receiver and sleep hook. Choose **Dependencies → Install missing packages** to repair a setup. You can also run `8bitdo-linux deps --apply` in a terminal. After a minimal home install, run `./install.sh --features gui` in the checkout to add the desktop launcher.
+Open **Button Buddy ’95** in your application menu or run `button-buddy gui`. The [Setup guide](../../docs/setup.md) walks you through pairing, the TV shortcut and Big Picture. You can skip it or reopen it anytime. Select **Home → Advanced → Check compatibility** or run [`button-buddy doctor`](../../docs/diagnostics.md) to check the current desktop, Steam, receiver and sleep hook. Choose **Dependencies → Install missing packages** to repair a setup. You can also run `8bitdo-linux deps --apply` in a terminal. After a minimal home install, run `./install.sh --features gui` in the checkout to add the desktop launcher.
 
-Use **USB & receiver** to inspect drivers and preview wake settings. **Bluetooth** scans and pairs your selected address. **After resume** configures Steam and KDE actions. **Shortcut** sets up the optional Xbox + X fallback. **Service** shows the listener status, enables or disables it and runs the saved actions on demand. Quick setup can load xpad for a matching unbound interface. Changing USB wake policy requires a separate terminal command.
+Use **USB & receiver** to inspect drivers and preview wake settings. **Bluetooth** scans and pairs your selected address. **After resume** configures Steam and KDE actions. **Shortcut** sets up the optional Xbox + X fallback. **Service** shows the listener status, enables or disables it and runs the saved actions on demand. Automatic setup can load xpad for a matching unbound interface. Changing USB wake policy requires a separate terminal command.
 
 ## Configure
 

@@ -33,7 +33,7 @@ class SetupGuide:
     def __init__(self, app):
         self.app = app
         self.marker = config.CONFIG.with_name("setup-seen")
-        self.pane = app.page("Setup")
+        self.pane = app.home
         self.walkthrough = ttk.Frame(self.pane)
         self.quick = QuickSetup(self)
         self.cards = []
@@ -45,7 +45,8 @@ class SetupGuide:
 
         bar = row(self.walkthrough)
         self.icon = app.icon.subsample(5)
-        ttk.Label(bar, image=self.icon).pack(side="left", padx=(0, 16))
+        self.portrait = ttk.Label(bar, image=self.icon)
+        self.portrait.pack(side="left", padx=(0, 16))
         heading = ttk.Frame(bar)
         heading.pack(side="left", fill="x", expand=True)
         self.counter = ttk.Label(heading, foreground=CYAN, font=("monospace", 10, "bold"))
@@ -57,7 +58,7 @@ class SetupGuide:
         navigation = ttk.Frame(self.walkthrough)
         navigation.pack(side="bottom", fill="x", pady=(10, 0))
         self.skip = button(navigation, "Skip setup", self.close)
-        button(navigation, "Quick setup", self.automatic)
+        button(navigation, "Automatic setup", self.automatic)
         self.next = ttk.Button(navigation, style="Primary.TButton", command=self.advance)
         self.next.pack(side="right")
         self.back = ttk.Button(navigation, text="Back", command=lambda: self.show(self.index - 1))
@@ -94,8 +95,8 @@ class SetupGuide:
                   ("Service", self.open_page("Service")))
         self.show(0)
         self.quick.pane.pack(fill="both", expand=True)
-        if first_run(config.CONFIG, config.EXAMPLE, self.marker):
-            app.tabs.select(self.pane)
+        if not first_run(config.CONFIG, config.EXAMPLE, self.marker):
+            self.quick.welcome.configure(text="Welcome back, Player 1.")
 
     def manual(self):
         self.quick.pane.pack_forget()
@@ -136,11 +137,12 @@ class SetupGuide:
             if self.app.busy:
                 self.app.root.bell()
                 return
-            self.app.tabs.select(self.app.pages[name])
-            self.app.notice("Return to Setup to continue the guide.")
+            self.app.open_settings(name)
+            self.app.notice("Return to Home to continue the guide.")
         return go
 
     def show(self, index):
+        self.portrait.configure(image=self.app.poses[("setup", "inspect", "settings", "sleep")[index]])
         self.index = index
         for _, card in self.cards:
             card.pack_forget()
@@ -160,7 +162,9 @@ class SetupGuide:
             self.show(self.index + 1)
 
     def close(self):
-        self.app.tabs.select(self.app.pages["USB & receiver"])
+        self.app.open_settings("USB & receiver")
+        self.walkthrough.pack_forget()
+        self.quick.pane.pack(fill="both", expand=True)
         self.show(0)
         self.remember()
 
@@ -170,4 +174,4 @@ class SetupGuide:
         except OSError:
             self.app.notice("Could not save your choice. Setup may open next time.")
         else:
-            self.app.notice("Open Setup any time to revisit the guide.")
+            self.app.notice("Open Home any time to revisit the guide.")
