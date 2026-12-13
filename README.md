@@ -60,6 +60,12 @@ Hold **Xbox** and tap the **blue X**. This brings an already open Big Picture se
 | Change Steam, delay or display preferences | [Settings](docs/customization/settings.md) |
 | Fix a problem or restore an install | [Troubleshooting](docs/troubleshooting/README.md) |
 
+## Roadmap
+
+Next up for the couch crew — **more 2.4 GHz 8BitDo controllers** in automatic setup and optional **HDMI-CEC** to turn on the TV and switch to the gaming PC’s input once Linux is awake.
+
+[See the roadmap and help test your setup](docs/roadmap.md) · [Check current compatibility](docs/controllers/README.md#extended-family)
+
 ## Install from a checkout
 
 [Source installation, upgrades and removal](docs/getting-started/install.md#install-from-a-checkout) · [All guides](docs/README.md) · [Changelog](CHANGELOG.md)

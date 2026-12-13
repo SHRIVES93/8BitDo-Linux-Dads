@@ -1,0 +1,44 @@
+<p align="center">
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
+</p>
+
+# Button Buddy ’95 roadmap
+
+**The goal is one fewer remote to dig out of the couch.** Pick up your 8BitDo controller, connect it, tap the center button and land in Steam Big Picture on the right TV input.
+
+**Today** you can [refresh the picture](reconnect.md) on Plasma Wayland once Linux is awake. The current preview sends no HDMI-CEC commands. [Waking the PC](power/README.md) still depends on your hardware and firmware or a separate method such as Wake-on-LAN.
+
+The milestones below are planned in order within each section. Timing depends on hardware tests. See the [release plan](releases.md) for the checks before 1.0.
+
+## More 2.4 GHz 8BitDo controllers
+
+| Milestone | What players will get | How we’ll check it |
+| --- | --- | --- |
+| 1. Identify the controller | Automatic setup will suggest the right mode and receiver, or ask you to choose when the match is ambiguous. | Compare the receiver’s USB ID before and after connecting, the physical gamepad input and the printed model. Exclude Steam virtual pads. |
+| 2. Choose a working trigger | Use a single Xbox or Home tap when Linux can read it. Offer automatic refresh when reconnecting creates a new input device. Keep the manual shortcut available. | Test two reconnects, check for one refresh each time and confirm later Guide presses still work in Steam. Preserve custom settings. |
+| 3. Publish results by setup | Look up what worked with a specific controller, firmware, mode and USB path. | Review two suspend trials per setup. Record PC wake, Steam input, picture and audio separately in the [compatibility table](controllers/README.md#extended-family). |
+
+### First controllers to test
+
+- **Ultimate 3-mode Controller for Xbox, Rare edition** — repeat the original living room setup with the packaged app and confirm the first Xbox tap.
+- **Pro 3 Bluetooth Gamepad in 2.4 GHz mode** — compare a direct USB port with a hub and verify which input appears when connected. See the [mode guide](controllers.md#set-the-hardware-mode).
+- **[Ultimate 2 Wireless](https://www.8bitdo.com/ultimate-2-wireless-controller/)** — compare the receiver in its charging dock with a direct connection.
+- **[Ultimate 2C Wireless](https://www.8bitdo.com/ultimate-2c-wireless-controller/)** — check the center button and whether Linux sees the gamepad disconnect while the dongle stays plugged in.
+
+These are test candidates. A shared USB ID or a successful reconnect alone cannot establish support for an entire product family.
+
+## HDMI-CEC for TV power and input selection
+
+HDMI Consumer Electronics Control (CEC) lets compatible devices send commands over HDMI. Button Buddy would send them from an **awake Linux PC**. A working HDMI picture alone doesn’t tell us whether Linux can send CEC commands.
+
+1. **Check compatibility first.** Detect a [Linux CEC adapter](https://docs.kernel.org/userspace-api/media/cec/cec-intro.html), check permissions and transmission support, and explain missing hardware or tools. Make this check read-only. Keep setup usable without CEC.
+2. **Try the TV controls separately.** Offer explicit tests to turn on the TV and select the PC as the active source. Test direct HDMI and paths through a receiver or soundbar. Check the picture, selected input and audio independently.
+3. **Make it automatic by choice.** Let players enable either action for the first controller tap, reconnect or resume. Combine overlapping events so the TV switches once. Leave other inputs alone by default and never send a TV standby command on disconnect.
+
+Before enabling automation, test two cycles with the TV off, already on and showing another input. Verify that a missing adapter or unresponsive TV can’t block Steam, that later Guide presses leave the TV alone and that soundbar audio returns without a pop. Keep the [existing two-second refresh](display.md#refresh-all-screens-for-two-seconds) available independently.
+
+## Help test from your couch
+
+**Have another 2.4 GHz controller?** Open **Troubleshoot → New test report**, follow the [two-cycle checklist](hardware-notes.md#field-reports) and [share a reviewed report](https://github.com/SHRIVES93/8BitDo-Linux-Dads/issues/new?template=controller-report.md). Include the model printed on the controller, receiver ID, firmware if known and which trigger you tried. Failed tests help too.
+
+**Want to test CEC?** [Describe your TV setup](https://github.com/SHRIVES93/8BitDo-Linux-Dads/issues/new) with the TV model, any CEC adapter, the HDMI connection path and whether you want power, input switching or both. Omit serial numbers, personal details and raw logs.
