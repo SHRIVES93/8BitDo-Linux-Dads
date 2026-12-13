@@ -65,6 +65,7 @@ Hold **Xbox** and tap the **blue X**. This brings an already open Big Picture se
 Planned for the couch crew
 
 - [More 2.4 GHz 8BitDo controllers](docs/roadmap.md#more-24-ghz-8bitdo-controllers) in automatic setup.
+- [8BitDo Bluetooth adapters](docs/roadmap.md#8bitdo-bluetooth-adapters) with the same one-tap TV refresh as 2.4 GHz receivers where supported.
 - [HDMI-CEC](docs/roadmap.md#hdmi-cec-for-tv-power-and-input-selection) for optional TV power and input switching once Linux is awake.
 - **[HDMI Slap](docs/roadmap.md#hdmi-slap)** to take the TV back from Apple TV with **Xbox + X**.
 - [Nintendo Switch Online controllers](docs/roadmap.md#nintendo-switch-online-controllers) with model-specific shortcuts.
