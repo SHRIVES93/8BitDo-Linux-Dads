@@ -4,6 +4,7 @@ import subprocess
 import sys
 
 from . import VERSION, config, session
+from . import usb
 
 
 def parser():
@@ -19,6 +20,7 @@ def parser():
         commands.add_parser(name, help=help_text).set_defaults(handler=lambda a: session.service(a.command))
     commands.add_parser("resume", help="run configured actions now").set_defaults(handler=lambda _: session.resume())
     commands.add_parser("listen", help="run the logind listener in the foreground").set_defaults(handler=lambda _: session.listen())
+    usb.register(commands)
     return app
 
 

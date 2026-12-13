@@ -26,6 +26,8 @@ cd resume-display-helper
 
 The installer starts a user service and enables it at login. Run it again to update. Existing configuration is preserved. If `~/.local/bin` is outside your PATH, substitute `~/.local/bin/8bitdo-linux` for the command in the examples.
 
+Run `8bitdo-linux devices` to inspect connected USB hardware. The [USB guide](docs/usb.md) covers input events, JSON output and loading the existing xpad driver.
+
 ## Configure
 
 ```sh
