@@ -8,7 +8,7 @@ These are observations from one CachyOS desktop, not universal controller guaran
 
 ## Compatibility matrix
 
-The owner tested these paths on CachyOS with KDE Plasma Wayland. The rows describe the original setup. A packaged Button Buddy build still needs separate field tests.
+The owner tested these paths on CachyOS with KDE Plasma Wayland. The first rows describe the original setup. The final row records the packaged v0.19.0 reconnect test.
 
 | Device and connection | Receiver or input | PC wake from suspend | TV refresh and sound |
 | --- | --- | --- | --- |
@@ -17,8 +17,17 @@ The owner tested these paths on CachyOS with KDE Plasma Wayland. The rows descri
 | 8BitDo receiver connected directly to the motherboard | Owner reported a steady light and vibration | No wake reported | Unverified for this path |
 | Steam Input Xbox + X after the PC wakes | Controller shortcut reached Plasma | Already awake | Personal DPMS script restored the picture without the earlier soundbar pop |
 | Bluetooth or wired 8BitDo controller | Unverified | Unverified | Unverified |
+| Button Buddy v0.19.0, 8BitDo 2.4 GHz gamepad input `2dc8:2031` | Input disappeared when the controller turned off and returned on reconnect | Not established by this test | Owner confirmed automatic reconnect TV refresh worked after package installation. Audio was not separately reported. |
 
 A receiver light confirms only a connection indicator. A blank TV can also hide an awake PC. The historical reports lack paired timestamps for the button and resume events. Use the [field checklist](#field-reports) to test your setup.
+
+## Packaged reconnect test on December 13, 2026
+
+After the manual watcher succeeded, the owner installed the v0.19.0 CachyOS package and received the command `button-buddy reconnect enable --id 2dc8:2031 --apply`. The owner then confirmed that it worked. This records a successful packaged installation and reconnect TV refresh on the reference desktop.
+
+The Linux input name was **Generic X-Box pad**. The physical input disappeared while the controller was off and returned after it reconnected to its plugged-in 2.4 GHz receiver. The new input instance provides the trigger for the [automatic reconnect refresh](reconnect.md).
+
+The confirmation did not include a separate audio assessment, two documented suspend trials, a reboot test, firmware versions or a journal-confirmed hardware wake source. Those outcomes remain unverified for v0.19.0. The packaged field result applies to this reported connection and desktop.
 
 ## Reference environment
 
