@@ -24,7 +24,7 @@ def _doctor(*args):
             errors="replace", timeout=4, stdin=subprocess.DEVNULL,
         )
     except FileNotFoundError as exc:
-        raise RuntimeError("Install kscreen-doctor for KDE display control.") from exc
+        raise RuntimeError("Missing kscreen-doctor. Run 8bitdo-linux deps --features display --apply.") from exc
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"kscreen-doctor timed out on {args[0]}") from exc
 

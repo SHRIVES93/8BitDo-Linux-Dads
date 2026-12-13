@@ -433,6 +433,7 @@ class App:
         button(bar, "Refresh devices", self.scan_usb, True)
         button(bar, "Preview wake path", self.preview)
         button(bar, "Copy command", self.copy_plan)
+        button(bar, "Check USB tools", lambda: self.toggle_dependencies("usb"))
         message(pane, "Connect a USB data cable or receiver. Select a device to see Linux input nodes and upstream hubs.")
         self.usb = table(row(pane), [("port", "Port", 80), ("name", "Device", 235),
                          ("id", "USB ID", 110), ("driver", "Driver", 110), ("wake", "Wake", 105)], 4)

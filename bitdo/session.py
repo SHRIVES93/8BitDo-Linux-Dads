@@ -147,7 +147,7 @@ def service(action):
                   file=sys.stderr)
     if action == "enable":
         if not shutil.which("gdbus"):
-            raise RuntimeError("Install GLib's gdbus tool first.")
+            raise RuntimeError("Missing gdbus. Run 8bitdo-linux deps --minimal --apply.")
         for args in (["daemon-reload"], ["enable", UNIT], ["restart", UNIT]):
             subprocess.run(["systemctl", "--user", *args], check=True, timeout=60)
     elif action == "disable":

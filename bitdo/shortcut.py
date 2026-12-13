@@ -34,7 +34,7 @@ def _call(method, signature, *args, reply=None):
         proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace",
                               stdin=subprocess.DEVNULL, timeout=6)
     except FileNotFoundError as exc:
-        raise RuntimeError("Install systemd busctl to manage Plasma shortcuts.") from exc
+        raise RuntimeError("Missing busctl. Run 8bitdo-linux deps --features display --apply.") from exc
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"Plasma timed out during {method}. Check your session.") from exc
     if proc.returncode:
@@ -138,7 +138,7 @@ def inspect(key=DEFAULT_KEY):
             return _report("changed", current, "The saved shortcut and Plasma differ. "
                            "Check Refresh TV in System Settings → Shortcuts.")
         if not shutil.which("kscreen-doctor"):
-            return _report("blocked", key, "Install kscreen-doctor (libkscreen on Arch) first.")
+            return _report("blocked", key, "Missing kscreen-doctor. Run 8bitdo-linux deps --features display --apply.")
         if not os.access(TOOL, os.X_OK):
             return _report("blocked", key, f"Missing executable at {TOOL}. Reinstall {APP_NAME}.")
         if _bindings():

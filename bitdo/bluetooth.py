@@ -21,7 +21,7 @@ def _run(*args, timeout=8):
             text=True, errors="replace", env={**os.environ, "LC_ALL": "C"},
         )
     except FileNotFoundError as exc:
-        raise RuntimeError(f"Missing {args[0]}. Install BlueZ tools and systemd busctl.") from exc
+        raise RuntimeError(f"Missing {args[0]}. Run 8bitdo-linux deps --features bluetooth --apply.") from exc
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"{args[0]} timed out. Check bluetooth.service and the controller.") from exc
     if result.returncode:
@@ -103,7 +103,7 @@ def _discovery(adapter, seconds):
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
     except FileNotFoundError as exc:
-        raise RuntimeError("Install the BlueZ tools providing bluetoothctl.") from exc
+        raise RuntimeError("Missing bluetoothctl. Run 8bitdo-linux deps --features bluetooth --apply.") from exc
     try:
         deadline = time.monotonic() + 4
         while not _properties(adapter, ADAPTER, "Discovering")["Discovering"]:

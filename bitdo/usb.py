@@ -126,7 +126,7 @@ def admin(command, *args, data=None):
     def system_binary(name):
         path = shutil.which(name, path="/usr/sbin:/usr/bin:/sbin:/bin")
         if not path:
-            raise RuntimeError(f"Missing system utility: {name}")
+            raise RuntimeError(f"Missing {name}. Run 8bitdo-linux deps --features usb --apply.")
         return path
 
     if os.geteuid() == 0:
