@@ -53,6 +53,7 @@ selected() { [[ ,$features, == *,"$1",* ]]; }
 user_path=$PATH
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
+if ((EUID == 0)); then user_path=$PATH; fi
 has() { type -P "$1" >/dev/null; }
 user_has() { PATH=$user_path type -P "$1" >/dev/null; }
 has_steam() {
@@ -132,11 +133,11 @@ probe() {
     need grep grep
     need systemd systemctl loginctl systemd-run busctl
     need gdbus gdbus
-    if ! user_has python3 || ! PATH=$user_path python3 -c 'import sys; sys.exit(sys.version_info < (3,9))' 2>/dev/null; then
+    if ! user_has python3 || ! PATH=$user_path python3 -I -c 'import sys; sys.exit(sys.version_info < (3,9))' 2>/dev/null; then
         missing+=("Python 3.9+")
         package python3
     fi
-    if selected gui && ! PATH=$user_path python3 -c 'import tkinter' 2>/dev/null; then
+    if selected gui && ! PATH=$user_path python3 -I -c 'import tkinter' 2>/dev/null; then
         missing+=("Python Tk")
         package tk
     fi
@@ -229,10 +230,17 @@ install_packages() {
         apt-get)
             # Cold images may have no package lists. Never refresh on a check
             # or silently change the GUI's approved package list.
-            if [[ -z $approved ]] && has apt-cache && ! candidate "${packages[0]}"; then
-                run_manager update || die "Could not refresh APT metadata. Check your configured repositories."
-                probe
-                if ((${#packages[@]} == 0)); then return; fi
+            if [[ -z $approved ]] && has apt-cache; then
+                local pkg
+                for pkg in "${packages[@]}"; do
+                    if ! candidate "$pkg"; then
+                        run_manager update || die "Could not refresh APT metadata. Check your configured repositories."
+                        probe
+                        if ((${#packages[@]} == 0)); then return; fi
+                        printf 'Packages after refreshing APT: %s\n' "${packages[*]}"
+                        break
+                    fi
+                done
             fi
             args=(--no-remove install)
             if ((yes)); then args+=(-y); fi ;;

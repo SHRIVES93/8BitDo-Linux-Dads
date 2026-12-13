@@ -72,7 +72,7 @@ ln -sfn "$app/bin/8bitdo-linux" "$cmd"
 sed 's|@BIN@|%h/.local/bin/8bitdo-linux|' systemd/user/resume-display.service.in > "$unit"
 "$cmd" enable
 desktop="${XDG_DATA_HOME:-$base/share}/applications/8bitdo-linux.desktop"
-if python3 -c 'import tkinter' 2>/dev/null; then
+if python3 -I -c 'import tkinter' 2>/dev/null; then
   python3 desktop/launcher.py "$base" "$desktop"
   printf 'Open Button Buddy ’95 from your applications menu or run %s gui\n' "$cmd"
 else

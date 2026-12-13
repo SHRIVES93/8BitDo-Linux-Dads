@@ -198,3 +198,32 @@ class DependencyScriptTests(unittest.TestCase):
                 result = self.invoke("--features", "display", "--apply", "--yes")
                 self.assertNotEqual(result.returncode, 0, result.stdout)
                 self.assertFalse(self.log.exists())
+
+    def test_apt_refreshes_once_if_only_later_package_lacks_candidate(self):
+        self.release.write_text("ID=ubuntu\n")
+        self.path("gdbus").unlink()
+        self.tool("apt-cache", '''
+            case "$2" in
+                libglib2.0-bin) echo "Candidate: 2.0" ;;
+                libkf5screen-bin) test -f "$HOME/updated" && echo "Candidate: 5.27" ;;
+            esac
+        ''')
+        self.tool("apt-get", '''
+            echo "$*" >> "$LOG"
+            if [ "$1" = update ]; then : > "$HOME/updated"; exit 0; fi
+            for program in gdbus kscreen-doctor; do
+                echo installed > "$TOOLS/$program"
+                /bin/chmod +x "$TOOLS/$program"
+            done
+        ''')
+        result = self.invoke("--features", "display", "--apply", "--yes")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(self.log.read_text().splitlines(), [
+            "update", "--no-remove install -y libglib2.0-bin libkf5screen-bin"])
+
+    def test_no_privileged_call_if_no_interactive_approval(self):
+        self.manager("pacman")
+        plan = self.invoke("--apply", "--features", "display")
+        self.assertNotEqual(plan.returncode, 0)
+        self.assertIn("terminal", plan.stdout)
+        self.assertFalse(self.log.exists())

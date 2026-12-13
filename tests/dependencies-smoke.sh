@@ -16,7 +16,7 @@ PY
 
 # Simulate only the user manager. The installer, Tk, app and tools are real.
 useradd --create-home buddytest
-runuser -u buddytest -- bash -euo pipefail <<'TEST'
+sudo -H -u buddytest -- bash -euo pipefail <<'TEST'
 export XDG_CURRENT_DESKTOP=KDE
 export PATH="$HOME/.local/bin:$PATH"
 mkdir -p "$HOME/.local/bin"

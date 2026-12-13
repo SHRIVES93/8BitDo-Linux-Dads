@@ -47,6 +47,8 @@ def install(selected, packages):
 
 
 def _handle(args):
+    if args.apply and os.geteuid() == 0:
+        raise RuntimeError("Run deps --apply as your regular user. Only the package manager needs authorization.")
     cmd = [str(HELPER), "--features", args.features]
     if args.with_steam:
         cmd.append("--with-steam")
