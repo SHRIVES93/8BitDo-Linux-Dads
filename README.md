@@ -28,6 +28,8 @@ The installer starts a user service and enables it at login. Run it again to upd
 
 Run `8bitdo-linux devices` to inspect connected USB hardware. The [USB guide](docs/usb.md) covers input events, JSON output and loading the existing xpad driver.
 
+Run `8bitdo-linux bluetooth scan` to find a controller. Follow the [connection guide](docs/controllers.md) for the Rare edition and Pro 3, pairing, reconnecting and optional trust.
+
 ## Configure
 
 ```sh

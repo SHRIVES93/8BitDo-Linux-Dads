@@ -4,6 +4,7 @@ import subprocess
 import sys
 
 from . import VERSION, config, session
+from . import bluetooth
 from . import usb
 
 
@@ -21,6 +22,7 @@ def parser():
     commands.add_parser("resume", help="run configured actions now").set_defaults(handler=lambda _: session.resume())
     commands.add_parser("listen", help="run the logind listener in the foreground").set_defaults(handler=lambda _: session.listen())
     usb.register(commands)
+    bluetooth.register(commands)
     return app
 
 
