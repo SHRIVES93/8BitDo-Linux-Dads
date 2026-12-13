@@ -27,12 +27,12 @@ The package workflow runs `tests/dependencies-smoke.sh` in disposable Arch, Debi
 The [TV shortcut wizard](../docs/display.md#map-a-controller-shortcut) works without the listener. If you want automatic resume actions, each desktop user can enable the listener independently. The package manager installs the unit and leaves activation to the user.
 
 ```sh
-8bitdo-linux enable
+button-buddy enable
 ```
 
 Repeat the command after an upgrade to restart an enabled listener. If you already use a Steam sleep hook, [avoid duplicate requests](../docs/display.md#keep-an-existing-big-picture-hook) before enabling.
 
-When switching from a home-directory install, run the original checkout’s `./uninstall.sh` first. Otherwise the user unit in the home directory can override the packaged unit. Before package removal, [disable reconnect refresh](../docs/reconnect.md#stop-and-remove-it) if enabled. Then [remove any TV shortcut created by the wizard](../docs/display.md#remove-the-shortcut) and disable the listener in each session that enabled it with `systemctl --user disable --now resume-display.service`. Undo any persistent USB wake changes separately by following the [wake guide](../docs/wake.md).
+When switching from a home-directory install, run the original checkout’s `./uninstall.sh` first. Otherwise the user unit in the home directory can override the packaged unit. Before package removal, follow the [canonical removal steps](../docs/getting-started/install.md#service-and-removal), including turning off login repair before stopping managed services.
 
 ## Prepare an AUR submission
 
