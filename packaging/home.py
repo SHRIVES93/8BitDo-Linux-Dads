@@ -79,10 +79,10 @@ def check_paths(unit_text, desktop_text):
 
 
 def stage(app):
-    for folder in ("bin", "assets", "config"):
+    for folder in ("bin", "assets/mascot", "config"):
         (app / folder).mkdir(parents=True, exist_ok=True)
     for name in ("bin/8bitdo-linux", "bin/dependencies", "VERSION", "LICENSE",
-                 "config/resume-display.conf.example", "assets/8bitdo-linux-icon.png"):
+                 "config/resume-display.conf.example", "assets/8bitdo-linux-icon.png", "assets/mascot/dad.png"):
         shutil.copy(name, app / name)
     subprocess.run(["bash", "packaging/install-python.sh", str(app)], check=True)
     subprocess.run([app / "bin/8bitdo-linux", "config"], stdout=subprocess.DEVNULL, check=True)

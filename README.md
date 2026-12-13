@@ -72,6 +72,8 @@ If this project is useful to you, voluntary donations are welcome through [Venmo
 
 ## Please consider donating to the following locations
 
+![Penguin dad sets up, tweaks his TV, checks the USB receiver, naps, refuels with coffee and plays with his kids.](assets/mascot/dad.png)
+
 Sometimes you’ve got just enough time before bedtime for one more race. We built Button Buddy ’95 so you can spend those minutes playing. If you’d like to help more kids and parents share moments like that, here are three efforts we love.
 
 | | How you can help |

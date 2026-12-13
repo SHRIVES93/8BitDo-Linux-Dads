@@ -32,7 +32,7 @@ class HomeRecoveryTests(unittest.TestCase):
                     "XDG_DATA_HOME": str(self.home / "custom-data")}
         for name in ("packaging/home.py", "systemd/user/resume-display.service.in",
                      "desktop/launcher.py", "desktop/8bitdo-linux.desktop", "VERSION",
-                     "LICENSE", "config/resume-display.conf.example", "assets/8bitdo-linux-icon.png"):
+                     "LICENSE", "config/resume-display.conf.example", "assets/8bitdo-linux-icon.png", "assets/mascot/dad.png"):
             dest = self.checkout / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, dest)

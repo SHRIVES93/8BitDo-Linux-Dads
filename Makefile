@@ -31,5 +31,8 @@ install:
 		install -Dm644 -t "$(DOC)/docs/$$section" docs/$$section/*.md; \
 	done
 	install -m644 assets/*.png "$(DOC)/assets/"
+	install -Dm644 assets/mascot/dad.png "$(DOC)/assets/mascot/dad.png"
+	install -d "$(APP)/assets/mascot"
+	ln -sfn ../../../../share/doc/8bitdo-linux/assets/mascot/dad.png "$(APP)/assets/mascot/dad.png"
 	install -m644 config/resume-display.conf.example "$(DOC)/config/"
 	install -m644 packaging/README.md "$(DOC)/packaging/"

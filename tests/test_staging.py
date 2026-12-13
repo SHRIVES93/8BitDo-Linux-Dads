@@ -48,3 +48,4 @@ class PackageLayoutTests(unittest.TestCase):
             self.assertIn("Preview only", run("display", "refresh"))
             self.assertTrue(os.access(app / "bin/dependencies", os.X_OK))
             self.assertTrue((app / "assets/8bitdo-linux-icon.png").is_file())
+            self.assertEqual((app / "assets/mascot/dad.png").read_bytes(), (ROOT / "assets/mascot/dad.png").read_bytes())
