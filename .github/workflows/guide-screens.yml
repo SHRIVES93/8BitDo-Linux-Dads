@@ -1,0 +1,23 @@
+name: Capture guide screens
+on:
+  push:
+    branches: [preview/player-guide]
+permissions:
+  contents: read
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth python3-tk imagemagick
+          xvfb-run -a /usr/bin/python3 -B capture_guide.py
+      - uses: actions/upload-artifact@v6
+        with:
+          name: guide-screens
+          path: screenshots/*.png
+      - run: xvfb-run -a /usr/bin/python3 -B -m unittest discover -s tests -p 'test_user_guide.py' -v
