@@ -12,6 +12,12 @@ from .desktop import desktop_arg
 
 ENTRY = "io.github.SHRIVES93.ButtonBuddy.Restore.desktop"
 ERRORS = (OSError, RuntimeError, ValueError, subprocess.SubprocessError)
+# Freeze the original schema instead of comparing old profiles to a growing
+# config.FIELDS. Additive settings are optional until explicitly saved; a
+# renamed/removed field or changed meaning needs an explicit schema migration.
+V1_SETTINGS = frozenset({"RESUME_DELAY", "OPEN_STEAM_BIG_PICTURE", "STEAM_CLIENT", "START_STEAM",
+                         "WAKE_DISPLAY", "REFRESH_DISPLAY_DPMS", "REFRESH_DISPLAY_MODE",
+                         "KSCREEN_OUTPUT", "KSCREEN_TEMP_MODE", "KSCREEN_RETURN_MODE"})
 
 
 def profile():
@@ -70,11 +76,11 @@ def _write(path, text, *, create=False):
 
 def _validate(data):
     if (not isinstance(data, dict) or set(data) != {"version", "settings", "listener", "receiver", "key"}
-            or data["version"] != 1 or type(data["listener"]) is not bool
+            or type(data["version"]) is not int or data["version"] != 1 or type(data["listener"]) is not bool
             or data["key"] not in (None, *shortcut.KEYS)):
         raise ValueError("Invalid login profile. Review settings before saving a new profile.")
     values = data["settings"]
-    if (not isinstance(values, dict) or set(values) != set(config.FIELDS)
+    if (not isinstance(values, dict) or not V1_SETTINGS.issubset(values)
             or not all(isinstance(v, str) for v in values.values())):
         raise ValueError("Incomplete login settings.")
     config.validate(values)
@@ -180,11 +186,14 @@ def disable():
 def _settings(values):
     present = _regular(config.CONFIG)
     current = config.load()
-    if values["REFRESH_DISPLAY_MODE"] == "1" and current != values:
+    # An older profile owns only the fields it saved. Preserve newer current
+    # values and defaults without silently adding them to the saved intent.
+    desired = config.validate({**current, **values})
+    if desired["REFRESH_DISPLAY_MODE"] == "1" and current != desired:
         raise ValueError("Review the saved HDMI mode change in After resume. " + config.WARNING)
-    if values["OPEN_STEAM_BIG_PICTURE"] == "1" and session.STEAM_HOOK.is_file() and os.access(session.STEAM_HOOK, os.X_OK):
+    if desired["OPEN_STEAM_BIG_PICTURE"] == "1" and session.STEAM_HOOK.is_file() and os.access(session.STEAM_HOOK, os.X_OK):
         raise ValueError("Existing Steam sleep hook detected. Review Big Picture in After resume.")
-    if current == values and present:
+    if current == desired and present:
         return
     if present:
         with tempfile.NamedTemporaryFile(dir=config.CONFIG.parent, prefix="config.before-login-",

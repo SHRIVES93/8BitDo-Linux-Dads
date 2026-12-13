@@ -180,6 +180,45 @@ class LoginTests(unittest.TestCase):
         self.assertEqual(startup.profile().read_bytes(), disabled)
         self.assertFalse(startup.enabled())
 
+    def test_older_profile_survives_an_added_setting_without_adopting_it(self):
+        startup.enable()
+        before = startup.profile().read_bytes()
+        defaults = self.home / "new-defaults.conf"
+        defaults.write_text(config.EXAMPLE.read_text() + "FUTURE_OPTION=0\n")
+        with patch.dict(config.FIELDS, {"FUTURE_OPTION": "[01]"}), patch.object(config, "EXAMPLE", defaults):
+            self.assertNotIn("FUTURE_OPTION", startup.read_profile()["settings"])
+            self.assertEqual(startup.profile().read_bytes(), before)
+            config.save({"FUTURE_OPTION": "1", "RESUME_DELAY": "0"}, track=False)
+            startup.restore()
+            self.assertEqual(config.load()["RESUME_DELAY"], "11")
+            self.assertEqual(config.load()["FUTURE_OPTION"], "1")
+            self.assertEqual(startup.profile().read_bytes(), before)
+            stamp = config.CONFIG.stat().st_mtime_ns
+            backups = set(config.CONFIG.parent.glob("config.before-login-*"))
+            startup.restore()
+            self.assertEqual(config.CONFIG.stat().st_mtime_ns, stamp)
+            self.assertEqual(set(config.CONFIG.parent.glob("config.before-login-*")), backups)
+            config.save({"START_STEAM": "1"})
+            self.assertNotIn("FUTURE_OPTION", startup.read_profile()["settings"])
+            config.save({"FUTURE_OPTION": "0"})
+            self.assertEqual(startup.read_profile()["settings"]["FUTURE_OPTION"], "0")
+        self.manager.assert_not_called()
+
+    def test_unknown_schema_and_incomplete_original_settings_remain_rejected(self):
+        startup.enable()
+        original = startup.read_profile()
+        missing = original["settings"].copy()
+        missing.pop("RESUME_DELAY")
+        for data in ({**original, "version": 2}, {**original, "version": True},
+                     {**original, "settings": missing},
+                     {**original, "settings": {**original["settings"], "UNKNOWN": "1"}}):
+            with self.subTest(data=data):
+                content = json.dumps(data)
+                startup.profile().write_text(content)
+                self.assertRaises(ValueError, startup.read_profile)
+                self.assertEqual(startup.profile().read_text(), content)
+        self.manager.assert_not_called()
+
     def test_saved_guide_trigger_survives_reset(self):
         startup.enable()
         with patch.object(reconnect, "check_guide"):
