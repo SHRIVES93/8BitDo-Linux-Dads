@@ -112,7 +112,7 @@ See [setup, troubleshooting and removal](docs/display.md#map-a-controller-shortc
 
 ## Desktop app
 
-Open **Button Buddy ’95** in your application menu or run `button-buddy gui`. The [Setup guide](docs/setup.md) walks you through pairing, the TV shortcut and Big Picture. You can skip it or reopen it anytime. Choose **Dependencies → Install missing packages** to repair a setup. You can also run `8bitdo-linux deps --apply` in a terminal. After a minimal home install, run `./install.sh --features gui` in the checkout to add the desktop launcher.
+Open **Button Buddy ’95** in your application menu or run `button-buddy gui`. The [Setup guide](docs/setup.md) walks you through pairing, the TV shortcut and Big Picture. You can skip it or reopen it anytime. Select **Setup → Check compatibility** or run [`button-buddy doctor`](docs/diagnostics.md) to check the current desktop, Steam, receiver and sleep hook. Choose **Dependencies → Install missing packages** to repair a setup. You can also run `8bitdo-linux deps --apply` in a terminal. After a minimal home install, run `./install.sh --features gui` in the checkout to add the desktop launcher.
 
 Use **USB & receiver** to inspect drivers and preview wake settings. **Bluetooth** scans and pairs your selected address. **After resume** configures Steam and KDE actions. **Shortcut** guides you through controller setup for a blank TV. **Service** shows the listener status, enables or disables it and runs the saved actions on demand. Driver and USB wake changes still require a separate terminal command so you can review their scope before applying them.
 

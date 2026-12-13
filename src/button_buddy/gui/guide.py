@@ -1,5 +1,8 @@
 """A repeatable first-run tour. Actions open the existing setup controls."""
 from tkinter import ttk
+from tkinter.scrolledtext import ScrolledText
+
+from .commands import command
 
 from .. import config
 from .components import CYAN, INK, MINT, MUTED, PANEL, button, row
@@ -60,7 +63,10 @@ class SetupGuide:
                   "Start with the tools you need. Choose Bluetooth for pairing, USB tools for "
                   "receiver wake settings or Plasma display for your TV.",
                   "Review the package list before installing. Choose Back to app to continue here.",
-                  ("Check dependencies", app.toggle_dependencies))
+                  ("Check dependencies", app.toggle_dependencies),
+                  ("Check compatibility", self.diagnose))
+        self.report = ScrolledText(self.cards[0][1], height=6, bg=PANEL, fg=INK, wrap="word",
+                                   relief="flat", padx=10, pady=8, state="disabled")
         self.card("Connect a controller",
                   "For a cable or 2.4 GHz receiver, plug it in and turn on the controller. "
                   "Wait for it to connect, then look for gamepad inputs under USB & receiver.",
@@ -99,6 +105,17 @@ class SetupGuide:
         for i, (name, action) in enumerate(actions):
             self.links[name] = button(actions_bar, name, action, i == 0)
         self.cards.append((title, panel))
+
+    def diagnose(self):
+        def show(text):
+            self.report.configure(state="normal")
+            self.report.delete("1.0", "end")
+            self.report.insert("1.0", text)
+            self.report.configure(state="disabled")
+            self.report.pack(expand=True, fill="both", pady=(8, 0))
+            self.app.notice("Local report ready. No changes made.")
+
+        self.app.run("Checking compatibility", lambda: command("doctor"), show)
 
     def open_page(self, name):
         def go():

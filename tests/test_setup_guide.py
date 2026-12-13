@@ -60,6 +60,16 @@ class SetupGuideTests(unittest.TestCase):
         self.guide = self.app.guide
         self.root.update()
 
+    def test_compatibility_is_an_explicit_read_only_check(self):
+        from src.button_buddy.gui import guide
+        self.app.run = lambda label, work, done: done(work())
+        with patch.object(guide, "command", return_value="Steam sleep hook yes") as doctor:
+            self.guide.links["Check compatibility"].invoke()
+            doctor.assert_called_once_with("doctor")
+        self.assertIn("Steam sleep hook yes", self.guide.report.get("1.0", "end"))
+        self.assertEqual(str(self.guide.report["state"]), "disabled")
+        self.assertFalse(self.settings.exists())
+
     def test_first_launch_skip_and_reopen(self):
         guide = self.guide
         self.assertEqual(self.app.tabs.select(), str(guide.pane))
