@@ -29,10 +29,11 @@ Each version is a separately installable Git tag. Use the previous tag to go bac
 | 0.18.0 | Hardware field reports | Create and validate private two-cycle reports that distinguish receiver connection, PC wake, TV recovery and audio. |
 | 0.19.0 | Controller reconnect refresh | Optionally refresh the TV when a selected physical 8BitDo gamepad reconnects, with a login service and explicit desktop controls. |
 | 0.20.0 | [Quick setup](quick-setup.md) | Preview and verify a one-click USB reconnect setup on Plasma Wayland. Keep manual and Bluetooth choices in Advanced. |
+| 0.21.0 | [Xbox button TV refresh](reconnect.md) | Connect, tap Xbox once and verify a single TV refresh. Preserve the automatic trigger as an alternative. |
 
 ## Path to 1.0
 
-Repeat physical testing with **0.20.0**, including the new Quick setup and the Advanced walkthrough. Keep fixes and their regression tests separate. Run the [field checklist](hardware-notes.md#field-reports) using the packaged build, then record each result with the exact hardware and software versions. The original scripts provide useful context but do not establish results for this build.
+Repeat physical testing with **0.21.0**, including the first standalone Xbox tap, subsequent Steam Guide behavior and the optional automatic trigger. Keep fixes and their regression tests separate. Run the [field checklist](hardware-notes.md#field-reports) using the packaged build, then record each result with the exact hardware and software versions. The original scripts provide useful context but do not establish results for this build.
 
 | Milestone | Evidence needed | Current status |
 | --- | --- | --- |

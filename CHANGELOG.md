@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## 0.21.0 — Xbox button TV refresh
+
+Connect to the dongle, then tap Xbox by itself to refresh the TV once. Quick setup checks button support and can replace the old automatic watcher. Select **USB & receiver → Refresh on reconnect** to keep the automatic behavior. Steam bindings and USB wake settings stay unchanged.
+
 ## 0.20.0 — Quick setup
 
 Review required packages, USB gamepad input, Plasma displays and login services in one place. Apply the listed changes with one click or choose Advanced for the existing walkthrough. The terminal equivalent is `button-buddy setup` followed by `button-buddy setup --apply`.

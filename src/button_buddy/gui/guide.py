@@ -78,7 +78,7 @@ class SetupGuide:
                   "mode and start a scan on the Bluetooth tab.",
                   ("USB & receiver", self.open_page("USB & receiver")),
                   ("Bluetooth", self.open_page("Bluetooth")))
-        self.card("Bring the TV back",
+        self.card("Optional Xbox + X fallback",
                   "On Plasma 6 Wayland, check a keyboard shortcut or keep your working TV "
                   "script. Follow the Shortcut wizard to assign those keys to Xbox + X in Steam.",
                   "Test with the PC awake. Hold Xbox and tap X. A refresh briefly turns all "

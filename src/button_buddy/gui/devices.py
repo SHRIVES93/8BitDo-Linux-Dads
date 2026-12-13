@@ -24,14 +24,15 @@ class DevicePages:
                                    padx=10, pady=8, font=("monospace", 10), wrap="word")
         self.report.pack(fill="both", expand=True, pady=5)
         controls = row(pane)
-        button(controls, "Refresh on reconnect", self.enable_reconnect)
-        button(controls, "Reconnect status", lambda: self.run("Checking reconnect service",
+        button(controls, "Use Xbox button", self.enable_reconnect, True)
+        button(controls, "Refresh on reconnect", lambda: self.enable_reconnect("connect"))
+        button(controls, "Status", lambda: self.run("Checking reconnect service",
                lambda: command("reconnect", "status"), self.report_text))
-        button(controls, "Stop reconnect refresh", self.disable_reconnect)
+        button(controls, "Stop watcher", self.disable_reconnect)
         self.usb_data = {}
         self.report_text("Looking for controllers…")
 
-    def enable_reconnect(self):
+    def enable_reconnect(self, trigger="xbox"):
         port = self.selected(self.usb)
         if not port:
             return
@@ -39,19 +40,22 @@ class DevicePages:
         if not device["id"].startswith("2dc8:"):
             self.notice("Choose an 8BitDo device.")
             return
-        if not messagebox.askyesno("Refresh TV on reconnect?",
-                "Turn all screens off for two seconds when this controller reconnects? "
-                "This also enables a separate service at login. "
-                "The gamepad input must disappear when the controller turns off. "
-                "The PC must already be awake. Avoid a second automatic display refresh after resume.",
+        prompt = ("Refresh the TV on the first standalone Xbox tap after connecting? "
+                  "Steam can also respond to this tap. " if trigger == "xbox" else
+                  "Refresh the TV automatically when the gamepad input reappears, without pressing Xbox? ")
+        if not messagebox.askyesno("Choose TV refresh trigger?",
+                prompt + "This replaces the current watcher and starts at login. "
+                "All screens turn off for two seconds. HDMI audio may briefly cut out. "
+                "The PC must already be awake.",
                 default="no", parent=self.root):
             return
-        self.run("Enabling reconnect refresh",
-                 lambda: command("reconnect", "enable", "--id", device["id"], "--apply"), self.report_text)
+        self.run("Enabling TV refresh",
+                 lambda: command("reconnect", "enable", "--id", device["id"], "--trigger", trigger, "--apply"),
+                 self.report_text)
 
     def disable_reconnect(self):
-        if messagebox.askyesno("Stop reconnect refresh?",
-                "Stop and remove the automatic reconnect refresh service?",
+        if messagebox.askyesno("Stop the TV watcher?",
+                "Stop and remove the controller TV refresh service?",
                 default="no", parent=self.root):
             self.run("Stopping reconnect refresh",
                      lambda: command("reconnect", "disable", "--apply"), self.report_text)

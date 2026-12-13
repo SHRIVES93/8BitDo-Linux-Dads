@@ -33,6 +33,7 @@ class SetupTests(unittest.TestCase):
         self.pad = dict(port="1-11.2", id="2dc8:2031", wakeup="unsupported", parents=[],
                         gamepads=["event13"], drivers=["xpad"], xpad_candidate=False)
         self.devices = mock(usb, "discover", return_value=[self.pad])
+        self.guide = mock(reconnect, "check_guide")
         self.inputs = mock(reconnect, "identities", return_value={"/devices/pci/usb1/1-11/1-11.2/input/input92"})
         self.target = self.home / reconnect.UNIT
         self.states = {session.UNIT: dict(LoadState="loaded", UnitFileState="disabled", ActiveState="inactive"),
@@ -63,6 +64,31 @@ class SetupTests(unittest.TestCase):
         self.service.assert_called_once_with("enable")
         self.install.assert_not_called()
         self.refresh.assert_not_called()
+
+    def test_upgrade_review_and_restore_previous_trigger(self):
+        self.states[reconnect.UNIT].update(LoadState="loaded", UnitFileState="enabled", ActiveState="active")
+        for old in ("legacy", "connect"):
+            previous = reconnect.unit_text(self.pad["id"], old)
+            self.target.write_text(previous)
+            plan = setup.check()
+            self.assertEqual(plan.previous_trigger, old)
+            self.assertTrue(plan.watcher)
+            self.assertIn("Xbox button", plan.summary())
+            self.assertEqual(self.target.read_text(), previous)
+            with patch.object(setup, "check", side_effect=[plan, plan, setup.Plan(blockers=["failed"])]):
+                with self.assertRaisesRegex(RuntimeError, "Post-install"):
+                    setup.apply(plan)
+            self.assertEqual(self.target.read_text(), previous)
+            self.assertTrue(setup.apply(setup.check()).ready)
+            self.assertIn("--trigger xbox --apply", self.target.read_text())
+
+    def test_unavailable_guide_does_not_enable_automatic_fallback(self):
+        self.guide.side_effect = ValueError("Xbox button unavailable")
+        plan = setup.check()
+        self.assertTrue(plan.blockers)
+        with self.assertRaisesRegex(ValueError, "Xbox button unavailable"):
+            setup.apply(plan)
+        self.manager.assert_not_called()
 
     def test_multiple_pads_and_no_auto_selection_of_steam(self):
         self.devices.return_value += [dict(self.pad, port="1-9"), dict(self.pad, id="28de:1304", port="1-3")]

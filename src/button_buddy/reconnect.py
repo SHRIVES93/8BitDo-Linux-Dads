@@ -7,7 +7,7 @@ import subprocess
 import sys
 import time
 
-from . import ROOT, display, session
+from . import ROOT, display, guide_button, session
 
 INPUTS = Path("/proc/bus/input/devices")
 UNIT = "button-buddy-reconnect.service"
@@ -15,19 +15,56 @@ DIRECTORY = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") /
 MARKER = "# Button Buddy managed controller reconnect\n"
 
 
-def identities(usb_id):
+def joysticks(usb_id):
     """Track physical input instances, never Steam's virtual controller."""
     vendor, product = usb_id.split(":")
-    found = set()
+    found = {}
     for block in INPUTS.read_text().split("\n\n"):
         header = re.search(r"^I: .*Vendor=([0-9a-fA-F]{4}) Product=([0-9a-fA-F]{4})\b", block, re.M)
         path = re.search(r"^S: Sysfs=(.+)$", block, re.M)
         handlers = re.search(r"^H: Handlers=(.*)$", block, re.M)
+        joystick = handlers and re.search(r"\bjs[0-9]+\b", handlers[1])
         if (header and tuple(x.lower() for x in header.groups()) == (vendor, product)
                 and path and "/virtual/" not in path[1] and "/usb" in path[1]
-                and handlers and re.search(r"\bjs[0-9]+\b", handlers[1])):
-            found.add(path[1])
+                and joystick):
+            found[path[1]] = joystick[0]
     return found
+
+
+def identities(usb_id):
+    return set(joysticks(usb_id))
+
+
+def check_guide(usb_id, port=None):
+    for path, node in joysticks(usb_id).items():
+        if port is None or port in Path(path).parts:
+            try:
+                guide_button.Joystick(path, node).close()
+            except (OSError, ValueError) as exc:
+                raise ValueError(f"Xbox button unavailable. {exc} Check joystick access or use "
+                                 "Refresh on reconnect in USB & receiver.") from exc
+            return
+    raise ValueError("Turn on the selected controller and let it connect first.")
+
+
+def watch_guide(usb_id, apply=False):
+    def refresh():
+        if not apply:
+            print("Xbox tap detected. Preview only, no display changes.", flush=True)
+            return True
+        try:
+            session.update_environment()
+            if not session.active_desktop():
+                print("No active local desktop. Press Xbox again when ready.", flush=True)
+                return False
+            display.dpms_refresh(apply=True)
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+            print(f"Xbox refresh failed: {exc}", file=sys.stderr, flush=True)
+            return False
+        return True
+
+    print("Connect the controller, then tap Xbox once. Stop with Ctrl+C.", flush=True)
+    guide_button.watch(lambda: joysticks(usb_id), refresh)
 
 
 class Connections:
@@ -78,10 +115,12 @@ def quote(value):
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%").replace("$", "$$") + '"'
 
 
-def unit_text(usb_id):
+def unit_text(usb_id, trigger="xbox"):
+    # The original v0.19 and v0.20 unit had no explicit trigger.
+    option = {"xbox": " --trigger xbox", "connect": " --trigger connect", "legacy": ""}[trigger]
     return (MARKER + "[Unit]\nDescription=Button Buddy controller reconnect TV refresh\n\n"
             "[Service]\nType=simple\nExecStart=" + quote(ROOT / "bin/8bitdo-linux")
-            + " reconnect watch --id " + usb_id + " --apply\nRestart=on-failure\nRestartSec=10\n"
+            + " reconnect watch --id " + usb_id + option + " --apply\nRestart=on-failure\nRestartSec=10\n"
             "TimeoutStopSec=15\n\n[Install]\nWantedBy=default.target\n")
 
 
@@ -90,6 +129,7 @@ def manager(*args):
 
 
 def control(args):
+    trigger = getattr(args, "trigger", "xbox")
     target = DIRECTORY / UNIT
     if args.action == "status":
         subprocess.run(["systemctl", "--user", "--no-pager", "status", UNIT], timeout=15)
@@ -97,7 +137,7 @@ def control(args):
     if target.is_symlink() or (target.exists() and not target.read_text().startswith(MARKER)):
         raise ValueError("A different service uses this filename. No changes made.")
     if not args.apply:
-        print(unit_text(args.id) if args.action == "enable" else "Stop and remove " + UNIT)
+        print(unit_text(args.id, trigger) if args.action == "enable" else "Stop and remove " + UNIT)
         print("Preview only. Pass --apply to change this login service.")
         return 0
     if args.action == "disable":
@@ -108,8 +148,10 @@ def control(args):
         return 0
     if not os.environ.get("WAYLAND_DISPLAY") or not shutil.which("kscreen-doctor"):
         raise ValueError("Enable from your Plasma Wayland terminal with kscreen-doctor installed.")
+    if trigger == "xbox":
+        check_guide(args.id)
     manager("show", "--property=Version", "--quiet")
-    text = unit_text(args.id)
+    text = unit_text(args.id, trigger)
     old = target.read_text() if target.exists() else None
     DIRECTORY.mkdir(parents=True, exist_ok=True)
     target.write_text(text)
@@ -127,7 +169,10 @@ def control(args):
         if old is not None:
             manager("restart", UNIT)
         raise
-    print("TV refresh enabled on reconnect. Turn the controller off and on to test.")
+    if trigger == "xbox":
+        print("Connected? Tap Xbox once to refresh. Reconnect to arm the next tap.")
+    else:
+        print("TV refresh enabled on reconnect. Turn the controller off and on to test.")
 
 
 def device_id(value):
@@ -138,12 +183,18 @@ def device_id(value):
 
 
 def register(commands):
-    parser = commands.add_parser("reconnect", help="refresh the TV when an 8BitDo gamepad reconnects")
+    parser = commands.add_parser("reconnect", help="refresh the TV with Xbox after your gamepad connects")
     actions = parser.add_subparsers(dest="action", required=True)
     for name in ("watch", "enable", "disable", "status"):
         cmd = actions.add_parser(name)
         if name in ("watch", "enable"):
+            cmd.add_argument("--trigger", choices=("connect", "xbox"), default="xbox",
+                             help="first standalone Xbox tap (default) or automatic refresh on connect")
             cmd.add_argument("--id", required=True, type=device_id, help="physical 8BitDo USB vendor:product")
         if name != "status":
             cmd.add_argument("--apply", action="store_true", help="allow display refresh or change the login service")
-        cmd.set_defaults(handler=(lambda a: watch(a.id, a.apply)) if name == "watch" else control)
+        cmd.set_defaults(handler=run_watch if name == "watch" else control)
+
+
+def run_watch(args):
+    return (watch_guide if args.trigger == "xbox" else watch)(args.id, args.apply)

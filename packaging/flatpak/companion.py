@@ -13,12 +13,12 @@ STEPS = [
      "terminal to check your session and available tools.", "button-buddy doctor"),
     ("Connect a controller", "Plug in the receiver, power on the controller and wait for a steady "
      "connection. For Bluetooth, enable pairing mode and scan nearby devices.", "button-buddy devices"),
-    ("Set up the TV shortcut", "On Plasma 6 Wayland, open Shortcut in the helper and test the keyboard "
-     "combination. Keep an existing refresh script if it already works.", "button-buddy gui"),
-    ("Bind Xbox + X", "In Steam Input, open the Guide Button Chord Layout and bind X to the same "
-     "keys. Save and leave Steam running.", None),
-    ("Test while awake", "Hold Xbox and tap X. Check that the picture and sound return. A connection "
-     "light alone cannot confirm that the PC has resumed.", None),
+    ("Set up Xbox button refresh", "In the host helper, open Setup, review the checks and choose "
+     "Apply setup. The controller must already be connected.", "button-buddy gui"),
+    ("Tap Xbox once", "With Linux awake, press and release Xbox by itself. Check that the TV "
+     "refreshes once and sound returns. Steam may also show Guide.", None),
+    ("Check the trigger", "Reconnect the controller. The TV should wait for your next Xbox tap. "
+     "For automatic refresh instead, use USB & receiver in the host app.", None),
 ]
 
 
