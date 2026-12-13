@@ -1,0 +1,88 @@
+name: Publish verified Button Buddy v0.21.0 preview
+on:
+  push:
+    branches: [release/v0.21.0]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'SHRIVES93/8BitDo-Linux-Dads'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the merged revision and publish the eleven verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=d78892a2b0e36865d1b20311dc4ac9978c0359d4
+          tag=v0.21.0
+          test "$(gh api "repos/$GH_REPO/compare/$target...main" --jq '.merge_base_commit.sha')" = "$target"
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq 'length')" = 0
+          for id in 49110237734 49110237826 49110237740; do
+            test "$(gh api "repos/$GH_REPO/actions/runs/$id" --jq '[.head_sha,.conclusion] | join(" ")')" = "$target success"
+          done
+          mkdir files
+          gh run download 49110237826 -n linux-release -D files
+          gh run download 49110237740 -n setup-appimage -D files
+          gh run download 49110237740 -n flatpak-guide -D files
+          cat > expected <<'DIGESTS'
+          3fdf8fd58036aaab282b803551ccfe7b7ed1df63bbc1c58aac21885b69857554  8bitdo-linux-0.21.0-1-any.pkg.tar.zst
+          269c8bb379c6e1d79b5abc5c6ac0b6852976c3e02622746031912036c62b2f99  8bitdo-linux-0.21.0-1.fc45.noarch.rpm
+          ec58c83d334a6865ea98c3b048d1acb0975301bee83a1711abf2d40d8043004d  8bitdo-linux-0.21.0-1.fc45.src.rpm
+          88263d8342e1b14f3eb0838b0a2ebcd344c34f129a9064b673b05961e3f2063f  8bitdo-linux-0.21.0-aur.tar.gz
+          096e4cde2d2176fe8b1fd891a70c25e39df94fab43f9b1b2fe446a52ed186677  8bitdo-linux-0.21.0.tar.gz
+          9a0285609493c2dd703dde7709e8af7cf98b604185102360791703c95b9e035d  8bitdo-linux_0.21.0-1_all.deb
+          59f5a33e23c8a35fe2b161c124946990c24bd01dedee6bd9a7fae2233ec42803  ButtonBuddy-Guide-0.21.0-x86_64.flatpak
+          e1d94f2ebe1a6037607db56c021700a010c68d4c28ebb8ccd0e44603581f78ca  ButtonBuddy-Guide-0.21.0-x86_64.flatpak.sha256
+          b3db693f7d38d7f090f525cdaf6f321fc88265067169647f987d2ee1d8c97a02  ButtonBuddy-Setup-0.21.0-x86_64.AppImage
+          be9acc04dbc70f05cf4f3a161d75f1a0c3ee9aaa3ed374fe0ea9fe0f88071496  ButtonBuddy-Setup-0.21.0-x86_64.AppImage.sha256
+          bea3a431b6c17e2b3c24233c3614add2ef2ed13fbf59e289eded3b9e8b1fd878  SHA256SUMS
+          DIGESTS
+          (cd files && sha256sum -c ../expected && sha256sum -c SHA256SUMS *.sha256)
+          mapfile -t names < <(awk '{print $2}' expected)
+          assets=()
+          for name in "${names[@]}"; do assets+=("files/$name"); done
+          cat > notes.md <<'NOTES'
+          ## Refresh the TV with Xbox
+
+          Let the controller connect to the 2.4 GHz dongle, then press and release **Xbox** by itself. On KDE Plasma Wayland the screens turn off for two seconds and come back on. Connecting alone leaves the picture unchanged.
+
+          Button Buddy waits for the first successful standalone tap per connection. Other button combinations are ignored. Steam can see the same press and may open Guide. After the refresh, Button Buddy stops listening to that controller until it reconnects.
+
+          ## Choose your trigger
+
+          Run **Setup → Apply setup** with your controller connected. On upgrade, use **USB & receiver → Use Xbox button** to change only the watcher. With USB ID `2dc8:2031` you can also run `button-buddy reconnect enable --id 2dc8:2031 --apply`. Use your own ID from `button-buddy devices`.
+
+          An existing watcher keeps running until restarted. Older watchers without an explicit trigger use Xbox on their next start. For automatic refresh, choose **USB & receiver → Refresh on reconnect**. You can keep your manual Xbox + X binding.
+
+          ## Install or upgrade
+
+          Choose one installation method. Open Button Buddy ’95 after installation.
+
+          - CachyOS and Arch — `sudo pacman -U ./8bitdo-linux-0.21.0-1-any.pkg.tar.zst`
+          - Debian and Ubuntu — `sudo apt install ./8bitdo-linux_0.21.0-1_all.deb`
+          - Fedora — `sudo dnf install ./8bitdo-linux-0.21.0-1.fc45.noarch.rpm`
+          - Home installation — use the x86-64 Setup AppImage or the included 8bitdo-linux source tarball. The Flatpak is an optional setup guide.
+
+          ## Test with Linux awake
+
+          Try the tap before testing suspend. The receiver needs to expose the Guide button and recreate its gamepad input on reconnect. Waking a sleeping PC still depends on the hardware and firmware. The refresh may briefly interrupt HDMI audio.
+
+          All 111 automated tests passed. The new watcher still needs a physical controller trial. This is an unsigned preview. Verify native downloads with SHA256SUMS and portable downloads with their individual checksum files.
+
+          [Quick setup and recovery](https://github.com/SHRIVES93/8BitDo-Linux-Dads/blob/v0.21.0/docs/quick-setup.md) · [Hardware notes](https://github.com/SHRIVES93/8BitDo-Linux-Dads/blob/v0.21.0/docs/hardware-notes.md)
+          NOTES
+          gh release create "$tag" --draft --prerelease --target "$target" --title "Button Buddy ’95 v0.21.0 — Xbox button TV refresh" --notes-file notes.md "${assets[@]}"
+          verify_release() {
+            gh release view "$tag" --json assets --jq '.assets[] | [(.digest | sub("^sha256:";"")), .name] | join("  ")' | LC_ALL=C sort -k2 > uploaded
+            LC_ALL=C sort -k2 expected | diff -u - uploaded
+          }
+          verify_release
+          gh release edit "$tag" --draft=false --prerelease --latest=false
+          verify_release
+          test "$(gh api "repos/$GH_REPO/commits/$tag" --jq '.sha')" = "$target"
+          gh release view "$tag" --json url,isDraft,isPrerelease
