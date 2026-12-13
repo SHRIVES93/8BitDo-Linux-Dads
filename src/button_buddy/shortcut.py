@@ -7,7 +7,7 @@ import string
 import subprocess
 import tempfile
 
-from . import APP_NAME, ROOT, config, session
+from . import APP_NAME, ROOT, config, steam
 from .desktop import desktop_arg
 
 DEFAULT_KEY = "Ctrl+Alt+Shift+R"
@@ -210,7 +210,7 @@ def remove():
 def open_steam():
     """User-initiated navigation only. Steam owns its controller layouts."""
     settings = {**config.load(), "START_STEAM": "1"}
-    launcher = session.steam_command(settings, "steam://open/settings")
+    launcher = steam.steam_command(settings, "steam://open/settings")
     subprocess.run(["systemd-run", "--user", "--quiet", "--collect",
                     "--property=Type=exec", "--", *launcher], timeout=15, check=True)
     return "Requested Steam settings. Open Controller and find Guide Button Chord Layout."

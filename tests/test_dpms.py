@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from src.button_buddy import cli, config, display, session
+from src.button_buddy import cli, config, display, session, steam
 
 
 OFF = ["kscreen-doctor", "--dpms", "off"]
@@ -114,7 +114,7 @@ class DisplayRefreshTests(unittest.TestCase):
         config.CONFIG.write_text("START_STEAM=1\nSTEAM_CLIENT=native\n")
         with patch.object(session, "active_desktop", return_value=True), \
                 patch.object(session, "update_environment"), \
-                patch.object(session, "running_steam", return_value=None), \
+                patch.object(steam, "running_steam", return_value=None), \
                 patch("shutil.which", return_value="/usr/bin/steam"):
             self.assertEqual(session.resume(automatic=True), 0)
         self.events.sleep.assert_called_once_with(5)

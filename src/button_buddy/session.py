@@ -1,4 +1,4 @@
-"""Per-user Steam activation and logind event handling."""
+"""Per-user logind listener and resume action ordering."""
 import os
 from pathlib import Path
 import re
@@ -10,19 +10,14 @@ import time
 
 from . import config
 from .display import refresh
+from .process import capture
+from .steam import FLATPAK_ID, big_picture
 
 UNIT = "resume-display.service"
 STEAM_HOOK = Path("/usr/lib/systemd/system-sleep/steam-bigpicture")
-URI = "steam://open/bigpicture"
-FLATPAK_ID = "com.valvesoftware.Steam"
 RESUMED = re.compile(r"/org/freedesktop/login1:\s+org\.freedesktop\.login1\.Manager\.PrepareForSleep\s+\(false,?\)")
 MONITOR = ["gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1",
            "--object-path", "/org/freedesktop/login1"]
-
-
-def capture(*argv):
-    result = subprocess.run(argv, capture_output=True, text=True, timeout=8)
-    return result.stdout.strip() if not result.returncode else ""
 
 
 def update_environment():
@@ -35,50 +30,6 @@ def update_environment():
             words = shlex.split(raw)
             if len(words) == 1:
                 os.environ[name] = words[0]
-
-
-def running_steam():
-    if shutil.which("flatpak"):
-        try:
-            if FLATPAK_ID in capture("flatpak", "ps", "--columns=application").splitlines():
-                return "flatpak"
-        except subprocess.TimeoutExpired:
-            pass
-    for path in Path("/proc").glob("[0-9]*/comm"):
-        try:
-            if path.stat().st_uid == os.getuid() and path.read_bytes().strip() == b"steam":
-                if (path.parent / "root/.flatpak-info").exists():
-                    return "flatpak"
-                return "native"
-        except OSError:
-            continue
-    return None
-
-
-def steam_command(settings, uri=URI):
-    active = running_steam()
-    preference = settings["STEAM_CLIENT"]
-    if active is None and settings["START_STEAM"] != "1":
-        print("Steam is closed. Set START_STEAM=1 to allow launching it.", flush=True)
-        return None
-    if active and preference not in ("auto", active):
-        raise RuntimeError(f"Steam is running as {active}. Check STEAM_CLIENT.")
-    choice = active or preference
-    if choice in ("native", "auto") and shutil.which("steam"):
-        return [shutil.which("steam"), uri]
-    if choice in ("flatpak", "auto") and shutil.which("flatpak"):
-        if capture("flatpak", "info", "--show-ref", FLATPAK_ID):
-            return [shutil.which("flatpak"), "run", FLATPAK_ID, uri]
-    raise RuntimeError(f"No {choice} Steam launcher found. Check STEAM_CLIENT.")
-
-
-def big_picture(settings):
-    command = steam_command(settings)
-    if command:
-        # A separate unit keeps the client alive when the listener is stopped.
-        subprocess.run(["systemd-run", "--user", "--quiet", "--collect",
-                        "--property=Type=exec", "--", *command], timeout=15, check=True)
-        print("Requested Steam Big Picture.", flush=True)
 
 
 def active_desktop():

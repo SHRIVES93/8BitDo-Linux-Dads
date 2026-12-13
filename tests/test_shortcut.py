@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from src.button_buddy import shortcut as sc, cli, session
+from src.button_buddy import shortcut as sc, cli, steam
 
 
 class ShortcutTests(unittest.TestCase):
@@ -197,7 +197,7 @@ class ShortcutTests(unittest.TestCase):
     def test_open_steam_targets_settings_only(self):
         self.run.side_effect = None
         with patch.object(sc.config, "load", return_value={"STEAM_CLIENT": "native"}), \
-                patch.object(session, "running_steam", return_value=None), \
+                patch.object(steam, "running_steam", return_value=None), \
                 patch("shutil.which", return_value="/usr/bin/steam"):
             sc.open_steam()
         self.assertEqual(self.run.call_args.args[0][-2:], ["/usr/bin/steam", "steam://open/settings"])
