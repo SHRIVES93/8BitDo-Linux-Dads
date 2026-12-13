@@ -19,6 +19,22 @@ class QuickCallbacks(unittest.TestCase):
         self.view.app.busy = False
         self.view.app.poses = dict.fromkeys(("coffee", "inspect", "setup", "ready"))
         self.view.app.run.side_effect = lambda label, work, done: done(work())
+        self.view.app.loaded_settings = quicksetup.config._read(quicksetup.config.EXAMPLE)
+        self.view.app.settings_revision = "before-setup"
+        self.view.app.values = {}
+        for key, text in self.view.app.loaded_settings.items():
+            value = Mock()
+            value.get.return_value = text
+            value.set.side_effect = lambda text, field=value: setattr(field.get, "return_value", text)
+            self.view.app.values[key] = value
+
+        def set_settings(values, revision):
+            self.view.app.loaded_settings = values.copy()
+            self.view.app.settings_revision = revision
+            for key, text in values.items():
+                self.view.app.values[key].set(text)
+
+        self.view.app.set_settings.side_effect = set_settings
         self.view.ports = ["1-11.2", "1-12"]
         self.view.choice.current.return_value = 1
 
@@ -34,9 +50,9 @@ class QuickCallbacks(unittest.TestCase):
 
     def test_approval_applies_once_and_updates_settings_view(self):
         plan = quicksetup.Plan(actions=["Keep existing Steam hook"], changes={"OPEN_STEAM_BIG_PICTURE": "0"})
-        self.view.app.values = {"OPEN_STEAM_BIG_PICTURE": Mock()}
+        saved = {**self.view.app.loaded_settings, **plan.changes}
         with patch.object(quicksetup, "apply", return_value=quicksetup.Plan()) as apply, \
-                patch.object(quicksetup.config, "load", return_value=plan.changes):
+                patch.object(quicksetup.config, "snapshot", return_value=(saved, "after-setup")):
             self.view.show(plan)
             self.view.submit.state.assert_called_with(["!disabled"])
             apply.assert_not_called()
@@ -44,7 +60,23 @@ class QuickCallbacks(unittest.TestCase):
             self.view.apply()
             apply.assert_called_once_with(plan)
             self.view.app.values["OPEN_STEAM_BIG_PICTURE"].set.assert_called_once_with("0")
+            self.assertEqual(self.view.app.settings_revision, "after-setup")
+            self.assertEqual(self.view.app.loaded_settings, saved)
             self.view.guide.remember.assert_called_once()
+
+    def test_setup_refreshes_revision_without_losing_unrelated_unsaved_fields(self):
+        plan = quicksetup.Plan(actions=["Keep existing Steam hook"], changes={"OPEN_STEAM_BIG_PICTURE": "0"})
+        self.view.app.values["RESUME_DELAY"].get.return_value = "27"
+        saved = {**self.view.app.loaded_settings, **plan.changes, "START_STEAM": "1"}
+        with patch.object(quicksetup, "apply", return_value=quicksetup.Plan()), \
+                patch.object(quicksetup.config, "snapshot", return_value=(saved, "after-setup")):
+            self.view.show(plan)
+            self.view.apply()
+        self.assertEqual(self.view.app.settings_revision, "after-setup")
+        self.assertEqual(self.view.app.loaded_settings, saved)
+        self.assertEqual(self.view.app.values["RESUME_DELAY"].get(), "27")
+        self.assertEqual(self.view.app.values["START_STEAM"].get(), "1")
+        self.assertEqual(self.view.app.values["OPEN_STEAM_BIG_PICTURE"].get(), "0")
 
     def test_cancel_requires_new_check(self):
         plan = quicksetup.Plan(actions=["Install KScreen"])

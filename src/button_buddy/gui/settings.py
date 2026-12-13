@@ -20,7 +20,8 @@ REFRESH_NOTICE = ("Plasma Wayland will turn ALL screens off for two seconds, the
 class ResumePage:
     def options_page(self):
         pane = self.page("After resume")
-        self.values = {k: tk.StringVar(value=v) for k, v in config.load().items()}
+        self.loaded_settings, self.settings_revision = config.snapshot()
+        self.values = {k: tk.StringVar(value=v) for k, v in self.loaded_settings.items()}
         v = self.values
         bar = row(pane)
         ttk.Label(bar, text="Delay in seconds").pack(side="left")
@@ -59,7 +60,26 @@ class ResumePage:
         ttk.Entry(guard, textvariable=v["KSCREEN_RETURN_MODE"], width=21).pack(side="left", padx=8)
         message(self.mode_panel, "Choose an output and a temporary mode. The current mode will be restored automatically.")
         self.display_options()
-        button(row(pane), "Save settings", self.save, True)
+        bar = row(pane)
+        button(bar, "Save settings", self.save, True)
+        button(bar, "Reload settings", self.reload_settings)
+
+    def set_settings(self, values, revision):
+        self.loaded_settings, self.settings_revision = values, revision
+        for key, value in values.items():
+            self.values[key].set(value)
+        flags = tuple(values[key] for key in DISPLAY_KEYS)
+        self.action.set(next(name for name, options in DISPLAY_ACTIONS.items() if options == flags))
+        self.display_options()
+
+    def reload_settings(self):
+        if self.busy:
+            return
+        if any(value.get() != self.loaded_settings[key] for key, value in self.values.items()):
+            if not messagebox.askyesno("Reload saved settings?", "Discard your unsaved changes?",
+                                      default="no", parent=self.root):
+                return
+        self.run("Reading settings", config.snapshot, lambda data: self.set_settings(*data))
 
     def display_options(self, _event=None):
         for key, flag in zip(DISPLAY_KEYS, DISPLAY_ACTIONS[self.action.get()]):
@@ -100,10 +120,19 @@ class ResumePage:
             return
 
         def write():
-            if cycle:
-                config.validate(changes)
-                display.cycle(changes["KSCREEN_OUTPUT"], changes["KSCREEN_TEMP_MODE"],
-                              expected=changes["KSCREEN_RETURN_MODE"])
-            config.save(changes, accept_risk=cycle)
+            with config.transaction():
+                if config.revision(config.load()) != self.settings_revision:
+                    raise config.SettingsConflict("Settings changed in another window. Reload settings and try again.")
+                if cycle:
+                    config.validate(changes)
+                    display.cycle(changes["KSCREEN_OUTPUT"], changes["KSCREEN_TEMP_MODE"],
+                                  expected=changes["KSCREEN_RETURN_MODE"])
+                config.save(changes, accept_risk=cycle, expected_revision=self.settings_revision)
+                return config.snapshot()
 
-        self.run("Saving settings", write, lambda _: self.notice("Saved. Changes take effect on the next resume."))
+        def saved(data):
+            # Keep edits made while the worker waited for a lock or checked displays.
+            self.loaded_settings, self.settings_revision = data
+            self.notice("Saved. Changes take effect on the next resume.")
+
+        self.run("Saving settings", write, saved)

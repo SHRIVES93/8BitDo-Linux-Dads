@@ -1,9 +1,14 @@
-"""Read the original KEY=value format without executing shell code."""
+"""Validated settings shared by the desktop, CLI and optional companions."""
+from contextlib import contextmanager
+import fcntl
+import hashlib
+import json
 import os
 from pathlib import Path
 import re
 import shlex
 import tempfile
+import threading
 
 from . import ROOT
 
@@ -24,6 +29,41 @@ FIELDS = {
     "KSCREEN_TEMP_MODE": MODE,
     "KSCREEN_RETURN_MODE": f"(?:{MODE})?",
 }
+
+_guard = threading.RLock()
+_local = threading.local()
+
+
+class SettingsConflict(ValueError):
+    """The caller is editing a settings snapshot which is no longer current."""
+
+
+@contextmanager
+def transaction():
+    """Serialize settings and login repair, including nested calls in one thread."""
+    with _guard:
+        if getattr(_local, "locked", False):
+            yield
+            return
+        CONFIG.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        # Keep the existing login-repair lock name for installed services.
+        with (CONFIG.parent / "startup.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            _local.locked = True
+            try:
+                yield
+            finally:
+                _local.locked = False
+
+
+def revision(values):
+    return hashlib.sha256(json.dumps(values, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def snapshot():
+    # Writers replace the complete file atomically; reads need no lock file.
+    values = load()
+    return values, revision(values)
 
 
 def validate(values):
@@ -58,7 +98,15 @@ def load():
     return validate(defaults)
 
 
-def save(changes, accept_risk=False, *, track=True):
+def save(changes, accept_risk=False, *, track=True, expected_revision=None):
+    with transaction():
+        values = load()
+        if expected_revision is not None and expected_revision != revision(values):
+            raise SettingsConflict("Settings changed in another window. Reload settings and try again.")
+        return _save(changes, accept_risk=accept_risk, track=track)
+
+
+def _save(changes, accept_risk=False, *, track=True):
     values = load()
     validate({**values, **changes})
     if changes.get("REFRESH_DISPLAY_MODE") == "1" and values["REFRESH_DISPLAY_MODE"] != "1" and not accept_risk:

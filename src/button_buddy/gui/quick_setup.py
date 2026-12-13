@@ -136,14 +136,19 @@ class QuickSetup:
 
         def done(result):
             self.show(result)
-            if plan.changes:
-                values = config.load()
-                for key in plan.changes:
-                    self.app.values[key].set(values[key])
-                if any(key in plan.changes for key in DISPLAY_KEYS):
-                    flags = tuple(values[k] for k in DISPLAY_KEYS)
-                    self.app.action.set(next(name for name, options in DISPLAY_ACTIONS.items() if options == flags))
-                    self.app.display_options()
+            # Setup is a writer too: advance the desktop's revision and retain
+            # unrelated edits the user left in Customize before returning Home.
+            pending = {key: value.get() for key, value in self.app.values.items()
+                       if key not in plan.changes and value.get() != self.app.loaded_settings[key]}
+            if any(key in pending for key in DISPLAY_KEYS):
+                pending.update({key: self.app.values[key].get() for key in DISPLAY_KEYS
+                                if key not in plan.changes})
+            self.app.set_settings(*config.snapshot())
+            for key, value in pending.items():
+                self.app.values[key].set(value)
+            flags = tuple(self.app.values[key].get() for key in DISPLAY_KEYS)
+            self.app.action.set(next(name for name, options in DISPLAY_ACTIONS.items() if options == flags))
+            self.app.display_options()
             self.guide.remember()
             self.app.notice("Setup verified. " + result.instruction)
 

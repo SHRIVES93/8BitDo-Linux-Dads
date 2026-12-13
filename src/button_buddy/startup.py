@@ -1,6 +1,4 @@
 """Recover the last user-approved setup once per graphical login."""
-from contextlib import contextmanager
-import fcntl
 import json
 import os
 from pathlib import Path
@@ -43,13 +41,8 @@ def enabled():
     return True
 
 
-@contextmanager
 def _lock():
-    directory = profile().parent
-    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with (directory / "startup.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        yield
+    return config.transaction()
 
 
 def _write(path, text, *, create=False):
