@@ -176,7 +176,7 @@ def update(action, tmp):
             else:
                 print("For the desktop launcher, rerun ./install.sh --features gui.")
             activating = True
-            if not old or (enabled and active):
+            if (not old and action != "stage-desktop") or (enabled and active):
                 subprocess.run([CMD, "enable"], check=True)
             else:
                 systemctl("daemon-reload")
@@ -207,7 +207,7 @@ def update(action, tmp):
 
 
 def main(action):
-    if os.geteuid() == 0 or action not in ("install", "remove"):
+    if os.geteuid() == 0 or action not in ("install", "remove", "stage-desktop"):
         raise ValueError("Use install.sh or uninstall.sh as your regular user.")
     if not all(path.is_absolute() for path in (BASE, CONF, DATA, STATE)):
         raise ValueError("Home and XDG directories must be absolute paths.")

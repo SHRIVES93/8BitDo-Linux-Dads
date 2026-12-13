@@ -4,5 +4,5 @@ Name=Button Buddy ’95 Setup
 Comment=Install or open the Linux controller helper
 Exec=button-buddy
 Icon=io.github.SHRIVES93.ButtonBuddy
-Terminal=true
+Terminal=false
 Categories=Settings;HardwareSettings;

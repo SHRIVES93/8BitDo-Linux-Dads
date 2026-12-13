@@ -168,3 +168,11 @@ class HomeRecoveryTests(unittest.TestCase):
         self.invoke(success=False)
         self.assertFalse(self.unit.exists())
         self.assertFalse(self.app.exists())
+
+    def test_desktop_install_waits_for_setup_approval(self):
+        self.invoke("stage-desktop")
+        actions = (self.home / "actions").read_text()
+        self.assertTrue(self.unit.exists())
+        self.assertIn("daemon-reload", actions)
+        self.assertNotIn("--user enable", actions)
+        self.assertNotIn("--user restart", actions)

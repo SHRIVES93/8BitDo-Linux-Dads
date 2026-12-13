@@ -37,3 +37,32 @@ class SetupImageTests(unittest.TestCase):
     def test_explicit_install_and_standalone_version(self):
         self.assertEqual(self.invoke("--install", "--check"), ["payload/install.sh", "<--check>"])
         self.assertEqual(self.invoke("--version"), ["payload/bin/8bitdo-linux", "<--version>"])
+
+    @unittest.skipIf(os.geteuid() == 0, "Use a regular user")
+    def test_desktop_first_install_reviews_before_activation(self):
+        base = self.base / "payload"
+        setup = Path("packaging/appimage/first-run.sh")
+        dest = base / setup
+        dest.parent.mkdir(parents=True)
+        dest.write_bytes(setup.read_bytes())
+        def script(name, source):
+            p = base / "bin" / name
+            p.write_text("#!/bin/bash\n" + source)
+            p.chmod(0o755)
+        script("systemctl", "exit 0")
+        script("kdialog", 'echo review; exit "$ANSWER"')
+        script("dependencies", """if [[ $1 == --report ]]; then
+            printf '0\\t1\\ttk kscreen\\nMissing packages\\n'; exit 1
+        fi
+        echo "deps $*"
+        """)
+        script("python3", 'echo "python $*"')
+        env = dict(os.environ, HOME=str(self.base), PATH=str(base / "bin") + ":" + os.environ["PATH"])
+        for answer in ("1", "0"):
+            r = subprocess.run(["bash", str(dest)], env=dict(env, ANSWER=answer), text=True,
+                               cwd=self.base, capture_output=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(r.stdout.splitlines(), ["review"] if answer == "1" else
+                             ["review", "deps --apply --yes --approved tk kscreen",
+                              "deps --check", "python -IB packaging/home.py stage-desktop",
+                              ".local/lib/8bitdo-linux/bin/8bitdo-linux", "<gui>"])

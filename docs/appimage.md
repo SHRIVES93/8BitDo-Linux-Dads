@@ -1,6 +1,6 @@
 # Button Buddy ’95 Setup for x86-64 Linux
 
-The Setup AppImage carries a copy of the home installer. It opens a compatible home or native installation when available. Otherwise, launch it from a desktop terminal to review installation for your account. The app, service and TV shortcut need permanent executable paths after the image closes.
+The Setup AppImage carries a copy of the home installer. On first launch from a graphical desktop, it shows the package plan through KDialog, Zenity or Python Tk and opens automatic setup after installation. Linux may ask for authentication. It opens a compatible home or native installation when available. If your file manager cannot launch it or the desktop lacks a supported dialog, launch it from a desktop terminal to review installation for your account. The app, service and TV shortcut need permanent executable paths after the image closes.
 
 ```sh
 chmod +x ButtonBuddy-Setup-*-x86_64.AppImage
