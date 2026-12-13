@@ -27,7 +27,7 @@ For USB, use a data cable and try a direct motherboard port if you see no device
 
 ## Pair over Bluetooth
 
-Install your distribution’s BlueZ command-line tools (`bluetoothctl`) and systemd tools (`busctl`). Use a signed-in desktop session with a Bluetooth pairing agent. Enable Bluetooth in the desktop settings. The helper uses the default adapter shown by `bluetoothctl show`.
+Choose **Bluetooth → Check Bluetooth tools** or run `8bitdo-linux deps --features bluetooth --apply` to install missing BlueZ and systemd tools. Use a signed-in desktop session with a Bluetooth pairing agent. Enable Bluetooth in the desktop settings. The helper uses the default adapter shown by `bluetoothctl show`.
 
 1. Put the controller in Bluetooth pairing mode as described above.
 2. Find its name and Bluetooth address.

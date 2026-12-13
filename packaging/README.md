@@ -14,11 +14,13 @@ Copy `dist/8bitdo-linux-X.Y.Z.tar.gz` to the same path on each builder. Use the 
 
 | Builder | Required tools and packages | Command | Output |
 | --- | --- | --- | --- |
-| Arch or CachyOS | `base-devel python glib2 systemd tk`, unprivileged account | `bash packaging/build.sh arch` | `.pkg.tar.zst` and AUR metadata archive |
+| Arch or CachyOS | `base-devel python glib2 systemd tk bluez bluez-utils kmod`, unprivileged account | `bash packaging/build.sh arch` | `.pkg.tar.zst` and AUR metadata archive |
 | Debian or Ubuntu | `dpkg-dev make tar gzip coreutils` | `bash packaging/build.sh deb` | `_all.deb` |
 | Fedora | `rpm-build make python3 tar gzip coreutils` | `bash packaging/build.sh rpm` | `.noarch.rpm` and `.src.rpm` |
 
-Use a clean `dist/` per version to keep release checksums scoped to a single build. The desktop packages include Tk as a dependency. The [source installer](../README.md#install-from-a-checkout) also supports command-line use without Tk.
+Use a clean `dist/` per version to keep release checksums scoped to a single build. The desktop packages declare Python, Tk, GLib, systemd, BlueZ and USB utilities as dependencies. Leave Plasma and Steam optional. For a command-line home install use `./install.sh --minimal`. See [dependency setup](../docs/dependencies.md).
+
+The package workflow runs `tests/dependencies-smoke.sh` in disposable Arch, Debian, Ubuntu and Fedora containers. It retrieves packages from configured repositories, checks the CLI and desktop report, then installs and reinstalls as a regular user with a simulated systemd user manager. Keep this test inside the disposable containers. It requires root to install packages and create a temporary user.
 
 ## Activate after installing
 

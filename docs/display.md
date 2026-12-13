@@ -151,7 +151,9 @@ and back on. The separate Big Picture hook runs automatically after resume.
 
 Install the helper and open **Button Buddy ’95 → Shortcut** in your Plasma 6
 Wayland session. Use your regular account. The wizard needs `busctl` from
-systemd and `kscreen-doctor` from KScreen. The manual shortcut works with
+systemd and `kscreen-doctor` from KScreen. Choose **Check display tools**
+or run `8bitdo-linux deps --features display --apply` to install missing tools.
+The manual shortcut works with
 automatic display actions off and the resume service disabled.
 
 - **New setup** — Choose **Ctrl+Alt+Shift+R** and select **Check shortcut**.

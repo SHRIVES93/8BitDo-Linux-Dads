@@ -42,7 +42,7 @@ On the reference PC the receiver appeared as `2dc8:3109` with a HID interface. A
    8bitdo-linux devices
    ```
 
-   This requires `sudo` and `modprobe` from kmod. Loading a kernel module is system-wide. Linux decides which devices to bind. The tool leaves existing bindings, module configuration and USB ID tables alone. If the module is missing, install the module package matching your running kernel through your distribution. A kernel update may require a restart.
+   Run `8bitdo-linux deps --features usb --apply` if you need `sudo` or `modprobe` from kmod. Loading a kernel module is system-wide. Linux decides which devices to bind. The tool leaves existing bindings, module configuration and USB ID tables alone. If the module is missing, install the module package matching your running kernel through your distribution. A kernel update may require a restart.
 
 4. When you see a gamepad event, use Steam → Settings → Controller to check the buttons. If only your game misses input, review its Steam Input setting. A working gamepad can still lack USB wake support.
 

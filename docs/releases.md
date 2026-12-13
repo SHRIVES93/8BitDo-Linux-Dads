@@ -18,6 +18,7 @@ Each version is a separately installable Git tag. Use the previous tag to go bac
 | 0.8.0 | Refresh a TV without changing resolution | Reproduce the two-second Plasma DPMS shortcut on demand or after resume. Default to preview for the manual command. Test recovery from interruption and alert users to an existing Big Picture hook. |
 | 0.9.0 | Set up Xbox + X from the desktop | Check for conflicts, register a user shortcut in Plasma 6, or keep the existing TV script. Guide the user through Steam Input and separate keyboard and controller tests. Verify the binding after a shortcut service restart and provide removal. |
 | 0.10.0 | Find Button Buddy ’95 in the applications menu | Introduce the 8BitDo Linux Dads mascot and new app name. Preserve package IDs, service names, settings and TV shortcuts from 0.9.0. |
+| 0.11.0 | [Install missing dependencies](dependencies.md) in one pass | Check desktop, Bluetooth, USB and Plasma tools before the home install. Fetch missing packages through pacman, APT or DNF and verify the results. Offer repairs in the app and CLI, an offline path and optional Steam installation. |
 
 ## Rolling back
 

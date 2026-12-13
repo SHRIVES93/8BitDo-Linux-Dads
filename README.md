@@ -56,9 +56,11 @@ Choose the newest [GitHub prerelease](https://github.com/SHRIVES93/8BitDo-Linux-
 
 | System | Install a downloaded package |
 | --- | --- |
-| CachyOS or Arch | `sudo pacman -U ./8bitdo-linux-0.10.0-1-any.pkg.tar.zst` |
-| Debian or Ubuntu | `sudo apt install ./8bitdo-linux_0.10.0-1_all.deb` |
-| Fedora | `sudo dnf install ./8bitdo-linux-0.10.0-1*.noarch.rpm` |
+| CachyOS or Arch | `sudo pacman -U ./8bitdo-linux-0.11.0-1-any.pkg.tar.zst` |
+| Debian or Ubuntu | `sudo apt install ./8bitdo-linux_0.11.0-1_all.deb` |
+| Fedora | `sudo dnf install ./8bitdo-linux-0.11.0-1*.noarch.rpm` |
+
+Your package manager downloads required tools along with Button Buddy. Open **Dependencies** in the app to check extra tools for your desktop, including Plasma display controls. [See what gets installed](docs/dependencies.md).
 
 Already using a system sleep hook to open Steam Big Picture? [Keep the hook](docs/display.md#keep-an-existing-big-picture-hook) and disable the helper's Steam action before enabling the service or running the home installer.
 
@@ -66,14 +68,16 @@ For automatic actions, open **Button Buddy ’95 → Service → Enable at login
 
 ## Install from a checkout
 
-Use a Linux desktop with systemd-logind, a systemd user manager, Bash, Python 3.9+ and GLib's `gdbus`. Run these commands as your normal desktop user. The Steam action supports native and Flatpak launchers.
+Run these commands as your regular user in a Linux desktop session with Bash, Git and a running systemd user manager. On CachyOS/Arch, Debian/Ubuntu and Fedora, the installer checks for missing tools up front and asks your package manager to download them together. Review the package list and authenticate when requested.
 
 ```sh
-git clone --branch v0.10.0 https://github.com/SHRIVES93/8BitDo-Linux-Dads.git
+git clone --branch v0.11.0 https://github.com/SHRIVES93/8BitDo-Linux-Dads.git
 cd 8BitDo-Linux-Dads
 ./install.sh
 ~/.local/bin/8bitdo-linux status
 ```
+
+Use `./install.sh --check` for a preview or `./install.sh --yes` to accept the package transaction automatically. Add `--with-steam` only if you want the installer to fetch Steam from Flathub when neither a native nor a Flatpak client is available. See [installation options and offline setup](docs/dependencies.md).
 
 The installer starts a user service and enables it at login. To update, check out a newer release tag and run it again. Existing configuration is preserved. If `~/.local/bin` is outside your PATH, substitute `~/.local/bin/8bitdo-linux` for the command in the examples.
 
@@ -108,9 +112,9 @@ See [setup, troubleshooting and removal](docs/display.md#map-a-controller-shortc
 
 ## Desktop app
 
-Open **Button Buddy ’95** in your application menu or run `8bitdo-linux gui`. The desktop app uses Python Tk. For source installs, install `tk` on CachyOS, `python3-tk` on Ubuntu or `python3-tkinter` on Fedora and rerun the installer if the shortcut is missing.
+Open **Button Buddy ’95** in your application menu or run `8bitdo-linux gui`. Choose **Dependencies → Install missing packages** to repair a setup. You can also run `8bitdo-linux deps --apply` in a terminal. After a minimal home install, run `./install.sh --features gui` in the checkout to add the desktop launcher.
 
-Use **USB & receiver** to inspect drivers and preview wake settings. **Bluetooth** scans and pairs your selected address. **After resume** configures Steam and KDE actions. **Shortcut** guides you through controller setup for a blank TV. **Service** shows the listener status, enables or disables it and runs the saved actions on demand. Changes requiring administrator privileges stay in the terminal so you can review their scope before applying them.
+Use **USB & receiver** to inspect drivers and preview wake settings. **Bluetooth** scans and pairs your selected address. **After resume** configures Steam and KDE actions. **Shortcut** guides you through controller setup for a blank TV. **Service** shows the listener status, enables or disables it and runs the saved actions on demand. Driver and USB wake changes still require a separate terminal command so you can review their scope before applying them.
 
 ## Configure
 

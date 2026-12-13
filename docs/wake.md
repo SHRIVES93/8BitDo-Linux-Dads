@@ -28,7 +28,7 @@ The helper refuses to enable a receiver with no usable wake flag. Enabling a par
 
 Both commands only show a plan. Use `--parents` when the path includes a disabled USB hub that should also wake the computer. This option can affect other devices connected to those hubs. Root hubs, host controller and firmware settings are display-only. Check your motherboard's USB wake and standby power options if necessary.
 
-Apply your chosen plan as your regular user. Only `--apply` requests elevated permissions through `sudo`. The system utilities come from GNU coreutils. Persistence also uses `udevadm`.
+Apply your chosen plan as your regular user. Only `--apply` requests elevated permissions through `sudo`. The system utilities come from GNU coreutils. Persistence also uses `udevadm`. To install missing utilities, run `8bitdo-linux deps --features usb --apply`.
 
 ```sh
 8bitdo-linux wake 1-8.1 --parents --apply
