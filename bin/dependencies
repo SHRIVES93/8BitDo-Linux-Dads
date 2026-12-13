@@ -1,0 +1,271 @@
+#!/usr/bin/env bash
+# Shared by the home installer and the installed CLI. Runs even before Python exists.
+set -euo pipefail
+
+usage() {
+    cat <<'USAGE'
+Usage: 8bitdo-linux deps [--features core,gui,bluetooth,usb,display] [--with-steam]
+                         [--check | --apply [--yes]]
+  --check        List missing tools and packages without installing (default).
+  --apply        Install missing tools from your configured system repositories.
+  --yes          Accept the package transaction without a terminal review.
+  --features     Select groups, separated by commas. Core is always checked.
+                 Default: GUI, Bluetooth, USB and display on KDE Plasma.
+  --minimal      Core only. Skip the desktop and optional features.
+  --with-steam   If Steam is absent, install its Flatpak from Flathub for this
+                 account. This may add a per-user Flathub remote and runtime.
+USAGE
+}
+
+die() { printf '%s\n' "$*" >&2; exit 1; }
+apply=0
+yes=0
+steam=0
+report=0
+approved=
+features=auto
+while (($#)); do
+    case $1 in
+        --check) apply=0 ;;
+        --apply) apply=1 ;;
+        --yes) yes=1 ;;
+        --features) shift; features=${1:?Missing feature list} ;;
+        --minimal) features=core ;;
+        --with-steam) steam=1 ;;
+        --report) report=1 ;;
+        --approved) shift; approved=${1:?Missing approved package list} ;;
+        -h|--help) usage; exit 0 ;;
+        *) die "Unknown dependency option $1. Try --help." ;;
+    esac
+    shift
+done
+if [[ $features == auto ]]; then
+    features=gui,bluetooth,usb
+    case ":${XDG_CURRENT_DESKTOP:-}:${KDE_FULL_SESSION:-}:" in
+        *:KDE:*|*:Plasma:*|*:true:*) features+=,display ;;
+    esac
+fi
+[[ $features =~ ^(core|gui|bluetooth|usb|display)(,(core|gui|bluetooth|usb|display))*$ ]] ||
+    die "Invalid features. Choose core,gui,bluetooth,usb,display."
+selected() { [[ ,$features, == *,"$1",* ]]; }
+
+# Always resolve privileged executables through system directories.
+user_path=$PATH
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+has() { type -P "$1" >/dev/null; }
+user_has() { PATH=$user_path type -P "$1" >/dev/null; }
+has_steam() {
+    user_has steam || (user_has flatpak && PATH=$user_path flatpak info --show-ref com.valvesoftware.Steam >/dev/null 2>&1)
+}
+
+
+id= like=
+if [[ -r /etc/os-release ]]; then
+    while IFS='=' read -r name value; do
+        value=${value//\"/}
+        value=${value//\'/}
+        case $name in
+            ID) id=$value ;;
+            ID_LIKE) like=$value ;;
+        esac
+    done </etc/os-release
+fi
+manager=
+case " $id $like " in
+    *" arch "*|*" cachyos "*|*" manjaro "*) manager=pacman ;;
+    *" debian "*|*" ubuntu "*) manager=apt-get ;;
+    *" fedora "*) manager=dnf ;;
+esac
+if [[ -e /run/ostree-booted || $id == steamos || $id == bazzite || $id == chimeraos ]]; then
+    manager=
+fi
+
+# Only fixed package names from this table may enter an elevated command.
+package() {
+    local name=$1 item
+    case "$manager:$1" in
+        pacman:python3) name=python ;;
+        pacman:gdbus|dnf:gdbus) name=glib2 ;;
+        pacman:udev) name=systemd ;;
+        pacman:bluetoothctl) name=bluez-utils ;;
+        apt-get:tk) name=python3-tk ;;
+        apt-get:gdbus) name=libglib2.0-bin ;;
+        apt-get:display)
+            name=libkscreen-bin
+            if has apt-cache && ! candidate libkscreen-bin && candidate libkf5screen-bin; then
+                name=libkf5screen-bin
+            fi ;;
+        dnf:tk) name=python3-tkinter ;;
+        dnf:udev) name=systemd-udev ;;
+        *:display) name=libkscreen ;;
+        *:bluetoothctl) name=bluez ;;
+    esac
+    for item in "${packages[@]-}"; do
+        if [[ $item == "$name" ]]; then return; fi
+    done
+    packages+=("$name")
+}
+
+candidate() {
+    LC_ALL=C apt-cache policy "$1" 2>/dev/null | grep -E 'Candidate: [0-9]' >/dev/null
+}
+
+need() {
+    local group=$1 cmd
+    shift
+    for cmd in "$@"; do
+        if ! has "$cmd"; then
+            missing+=("$cmd")
+            package "$group"
+        fi
+    done
+}
+
+
+probe() {
+    packages=()
+    missing=()
+    needs_steam=0
+    need coreutils install mkdir ln readlink rm dd chmod
+    need sed sed
+    need grep grep
+    need systemd systemctl loginctl systemd-run busctl
+    need gdbus gdbus
+    if ! user_has python3 || ! PATH=$user_path python3 -c 'import sys; sys.exit(sys.version_info < (3,9))' 2>/dev/null; then
+        missing+=("Python 3.9+")
+        package python3
+    fi
+    if selected gui && ! PATH=$user_path python3 -c 'import tkinter' 2>/dev/null; then
+        missing+=("Python Tk")
+        package tk
+    fi
+    if selected bluetooth; then
+        if [[ ! -f /usr/lib/systemd/system/bluetooth.service && ! -f /lib/systemd/system/bluetooth.service &&
+              ! -x /usr/lib/bluetooth/bluetoothd ]] && ! has bluetoothd; then
+            missing+=("BlueZ daemon")
+            package bluez
+        fi
+        need bluetoothctl bluetoothctl
+    fi
+    if selected usb; then
+        need kmod modprobe
+        need udev udevadm
+        need sudo sudo
+    fi
+    if selected display; then need display kscreen-doctor; fi
+    if ! has_steam && ((steam)); then
+        needs_steam=1
+        need flatpak flatpak
+    fi
+
+    ready=0
+    can_install=0
+    if ((${#missing[@]} == 0 && !needs_steam)); then
+        ready=1
+    elif [[ -n $manager ]] && has "$manager" && has pkexec; then
+        can_install=1
+    fi
+}
+
+describe() {
+    if ((report)); then
+        printf '%s\t%s\t%s\n' "$ready" "$can_install" "${packages[*]-}"
+    fi
+    printf 'Selected tools: %s\n' "$features"
+    if ((ready)); then
+        echo 'All selected tools are installed.'
+    elif ((${#missing[@]})); then
+        printf 'Missing: %s\n' "${missing[*]}"
+        if [[ -n $manager ]] && has "$manager"; then
+            printf 'Packages via %s: %s\n' "$manager" "${packages[*]}"
+            if ((report && !can_install)); then
+                echo 'Graphical authorization is unavailable. Use the terminal command below.'
+            fi
+        else
+            echo 'No supported package manager on this system. Install the missing tools with your distribution.'
+        fi
+    fi
+    if ((needs_steam)); then
+        echo 'Also install Steam for your account from Flathub. This may add its remote and runtime.'
+    elif ! has_steam; then
+        echo 'Optional: Steam is absent. Use --with-steam to request the Flathub client.'
+    fi
+    if selected display && [[ -z ${WAYLAND_DISPLAY:-} ]]; then
+        echo 'Screen refresh and global shortcuts require a Plasma Wayland session.'
+    fi
+}
+
+
+# Keep password entry in sudo or the desktop's polkit agent. Elevate the
+# distribution package manager only. Do not run any application code as root.
+run_manager() {
+    local exe
+    exe=$(type -P "$manager") || die "Package manager $manager not found."
+    if ((EUID == 0)); then
+        "$exe" "$@"
+    elif [[ -n $approved ]]; then
+        "$(type -P pkexec)" "$exe" "$@"
+    elif has sudo; then
+        "$(type -P sudo)" -- "$exe" "$@"
+    elif has pkexec; then
+        "$(type -P pkexec)" "$exe" "$@"
+    else
+        die "Ask your administrator to install the listed packages. Neither sudo nor pkexec is available."
+    fi
+}
+
+install_packages() {
+    [[ -n $manager ]] && has "$manager" || die "Automatic installation unavailable. No package changes made."
+    if [[ -n $approved ]]; then
+        has pkexec || die "Use the terminal command to authorize installation."
+        [[ $approved == "${packages[*]}" ]] || die "The package list changed. Check again before installing."
+    fi
+    local -a args
+    case $manager in
+        pacman)
+            args=(-S --needed)
+            if ((yes)); then args+=(--noconfirm); fi ;;
+        apt-get)
+            # Cold images may have no package lists. Never refresh on a check
+            # or silently change the GUI's approved package list.
+            if [[ -z $approved ]] && has apt-cache && ! candidate "${packages[0]}"; then
+                run_manager update || die "Could not refresh APT metadata. Check your configured repositories."
+                probe
+                if ((${#packages[@]} == 0)); then return; fi
+            fi
+            args=(--no-remove install)
+            if ((yes)); then args+=(-y); fi ;;
+        dnf)
+            args=(install)
+            if ((yes)); then args+=(-y); fi ;;
+        *) die "Unsupported package manager." ;;
+    esac
+    run_manager "${args[@]}" "${packages[@]}" ||
+        die "Package installation cancelled or failed. Resolve the package manager error and retry."
+}
+
+probe
+describe
+if ((ready)); then exit 0; fi
+if ((report || !apply)); then exit 1; fi
+if ((needs_steam && EUID == 0)); then die "Request Steam from your regular desktop account."; fi
+if (( !yes )) && [[ ! -t 0 ]]; then
+    die "Run in a terminal to review package changes, or pass --yes to accept them."
+fi
+if ((${#packages[@]})); then
+    install_packages
+    hash -r
+    probe
+    if ((${#missing[@]})); then
+        die "Still missing: ${missing[*]}. Check your PATH, Python environment and distribution packages."
+    fi
+fi
+if ((needs_steam)); then
+    args=(install --user)
+    if ((yes)); then args+=(-y); fi
+    flatpak "${args[@]}" https://dl.flathub.org/repo/appstream/com.valvesoftware.Steam.flatpakref ||
+        die "Steam installation failed. Retry without --with-steam to skip this optional client."
+    has_steam || die "Flatpak could not find the installed Steam application."
+fi
+echo 'All selected tools are now installed.'

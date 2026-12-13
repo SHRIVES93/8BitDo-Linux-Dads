@@ -2,14 +2,49 @@
 set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+  echo "Usage: ./install.sh [--check | --no-deps | --yes] [--minimal | --features LIST] [--with-steam]"
+  echo "Without --check the installer also copies the app and enables the user service."
+  echo "--no-deps checks core requirements only and never installs packages."
+  exec ./bin/dependencies --help
+fi
 if [[ $(uname -s) != Linux || $EUID == 0 ]]; then
   echo "Install from a Linux desktop terminal as your regular user." >&2
   exit 1
 fi
-for program in python3 systemctl loginctl systemd-run gdbus install sed; do
-  command -v "$program" >/dev/null || { echo "Missing $program" >&2; exit 1; }
+mode=install
+features=auto
+extra=()
+while (($#)); do
+  case $1 in
+    --no-deps|--check)
+      [[ $mode == install ]] || { echo "Choose --check or --no-deps." >&2; exit 1; }
+      mode=$1 ;;
+    --minimal) features=core ;;
+    --features) shift; features=${1:?Missing feature list} ;;
+    --with-steam|--yes) extra+=("$1") ;;
+    *) echo "Unknown option $1. Try ./install.sh --help." >&2; exit 1 ;;
+  esac
+  shift
 done
-systemctl --user show-environment >/dev/null
+if [[ $mode == --check ]]; then
+  exec ./bin/dependencies --check --features "$features" "${extra[@]}"
+fi
+check_session() {
+  if ! systemctl --user show-environment >/dev/null; then
+    echo "Sign in to a Linux desktop with a running systemd user manager and retry." >&2
+    exit 1
+  fi
+}
+# Avoid package downloads for a session that cannot start the service.
+if command -v systemctl >/dev/null; then check_session; fi
+if [[ $mode == --no-deps ]]; then
+  [[ ${#extra[@]} == 0 && $features == auto ]] || { echo "Use --no-deps on its own." >&2; exit 1; }
+  ./bin/dependencies --check --minimal
+else
+  ./bin/dependencies --apply --features "$features" "${extra[@]}"
+fi
+check_session
 # Validate existing settings before touching a running installation.
 ./bin/8bitdo-linux config >/dev/null
 
@@ -24,7 +59,7 @@ if [[ -e "$cmd" || -L "$cmd" ]] && [[ $(readlink "$cmd" || true) != "$app/bin/8b
   exit 1
 fi
 mkdir -p "$base/bin" "$app/bin" "$app/config" "$app/bitdo" "$conf/systemd/user" "$conf/resume-display"
-install -m 755 bin/8bitdo-linux "$app/bin/"
+install -m 755 bin/8bitdo-linux bin/dependencies "$app/bin/"
 install -m 644 bitdo/*.py "$app/bitdo/"
 install -m 644 VERSION LICENSE "$app/"
 install -m 644 config/resume-display.conf.example "$app/config/"
@@ -41,6 +76,6 @@ if python3 -c 'import tkinter' 2>/dev/null; then
   python3 desktop/launcher.py "$base" "$desktop"
   printf 'Open Button Buddy ’95 from your applications menu or run %s gui\n' "$cmd"
 else
-  echo "For a desktop launcher, install Python Tk support and rerun ./install.sh."
+  echo "For a desktop launcher, rerun ./install.sh --features gui."
 fi
 printf 'Installed Button Buddy ’95. Run %s status\nSettings: %s\n' "$cmd" "$settings"

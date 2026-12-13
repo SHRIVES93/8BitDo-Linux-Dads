@@ -6,14 +6,12 @@ pkgdesc='Button Buddy ’95 for 8BitDo controller setup, USB wake and TV refresh
 arch=('any')
 url='https://github.com/SHRIVES93/8BitDo-Linux-Dads'
 license=('MIT')
-depends=('python>=3.9' 'glib2' 'systemd' 'tk')
+depends=('bash' 'coreutils' 'grep' 'sed' 'python>=3.9' 'glib2' 'systemd' 'tk' 'bluez' 'bluez-utils' 'kmod')
 optdepends=(
-    'bluez: Bluetooth daemon'
-    'bluez-utils: controller discovery and pairing'
     'libkscreen: KDE display controls'
+    'polkit: graphical package authorization'
     'steam: native Big Picture support'
     'flatpak: support for Flatpak Steam'
-    'kmod: loading the xpad kernel module'
     'sudo: applying driver or USB wake changes'
 )
 source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")

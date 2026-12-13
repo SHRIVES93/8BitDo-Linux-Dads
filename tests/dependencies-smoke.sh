@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Downloads real packages. Invoke only in a disposable CI container.
+set -euo pipefail
+if [[ $EUID != 0 || ! -f /.dockerenv || ${BUTTON_BUDDY_TEST_CONTAINER:-} != 1 ]]; then
+    echo "This test requires a disposable Docker container." >&2
+    exit 1
+fi
+export XDG_CURRENT_DESKTOP=KDE
+./bin/dependencies --features gui,bluetooth,usb,display --apply --yes
+./bin/8bitdo-linux deps --check
+python3 -B - <<'PY'
+from bitdo import dependencies
+plan = dependencies.check(dependencies.features())
+assert plan["ready"] and not plan["packages"], plan
+PY
+
+# Simulate only the user manager. The installer, Tk, app and tools are real.
+useradd --create-home buddytest
+runuser -u buddytest -- bash -euo pipefail <<'TEST'
+export XDG_CURRENT_DESKTOP=KDE
+export PATH="$HOME/.local/bin:$PATH"
+mkdir -p "$HOME/.local/bin"
+cat >"$HOME/.local/bin/systemctl" <<'STUB'
+#!/bin/sh
+[ "$1" = --user ] || exit 99
+echo "$*" >> "$HOME/systemctl.log"
+STUB
+chmod +x "$HOME/.local/bin/systemctl"
+./install.sh --check
+test ! -e "$HOME/.local/bin/8bitdo-linux"
+./install.sh
+8bitdo-linux deps --check
+test -f "$HOME/.local/share/applications/8bitdo-linux.desktop"
+test -f "$HOME/.config/systemd/user/resume-display.service"
+8bitdo-linux config OPEN_STEAM_BIG_PICTURE=0
+./install.sh --no-deps
+grep -q '^OPEN_STEAM_BIG_PICTURE=0$' "$HOME/.config/resume-display/config"
+grep -q '^--user restart resume-display.service$' "$HOME/systemctl.log"
+echo "Home installation and offline reinstall passed."
+TEST

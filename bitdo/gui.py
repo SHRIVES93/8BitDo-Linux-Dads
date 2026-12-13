@@ -8,7 +8,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from . import APP_NAME, PROJECT, ROOT, VERSION, config, display, shortcut
+from . import APP_NAME, PROJECT, ROOT, VERSION, config, dependencies, display, shortcut
 
 TOOL = ROOT / "bin/8bitdo-linux"
 BG = "#101619"
@@ -76,6 +76,113 @@ def table(parent, columns, height):
     return tree
 
 
+class DependencyPanel:
+    """Show one package plan for the selected features before asking for approval."""
+
+    def __init__(self, app, body):
+        self.app = app
+        self.pane = ttk.Frame(body, padding=(12, 10))
+        self.report = None
+        ttk.Label(self.pane, text="Set up system tools", font=("sans", 14, "bold")).pack(anchor="w")
+        message(self.pane, "Core tools and the desktop app are always checked. Choose the extra features "
+                "you use. Clearing a selection never removes software.")
+        choices = row(self.pane)
+        self.options = {}
+        self.selected = {}
+        for name, label in (("bluetooth", "Bluetooth"), ("usb", "USB tools"), ("display", "Plasma display")):
+            self.selected[name] = tk.BooleanVar()
+            option = ttk.Checkbutton(choices, text=label, variable=self.selected[name], command=self.reset)
+            option.pack(side="left", padx=(0, 18))
+            self.options[name] = option
+        actions = row(self.pane)
+        self.check_btn = button(actions, "Check again", self.check)
+        self.install_btn = button(actions, "Install missing packages", self.install, True)
+        self.copy_btn = button(actions, "Copy terminal command", self.copy)
+        self.summary = ScrolledText(self.pane, height=10, bg=PANEL, fg=INK, relief="flat", padx=10,
+                                    pady=10, font=("monospace", 10), wrap="word", state="disabled")
+        self.summary.pack(fill="both", expand=True, pady=(8, 0))
+
+    def open(self, feature=None):
+        defaults = dependencies.features()
+        for name, value in self.selected.items():
+            value.set(name in defaults or name == feature)
+        self.pane.pack(expand=True, fill="both")
+        self.check()
+
+    def selection(self):
+        return ("gui", *(name for name, value in self.selected.items() if value.get()))
+
+    def write(self, text):
+        self.summary.configure(state="normal")
+        self.summary.delete("1.0", "end")
+        self.summary.insert("end", text)
+        self.summary.configure(state="disabled")
+
+    def reset(self, checking=False):
+        self.report = None
+        self.install_btn.state(["disabled"])
+        self.copy_btn.state(["disabled"])
+        if checking:
+            self.write("Checking your system for the selected tools…")
+        else:
+            self.write("Select Check again to review the packages for these features.")
+            self.app.notice("Selection changed.")
+
+    def check(self):
+        if not self.app.busy:
+            features = self.selection()
+            self.reset(checking=True)
+            self.run("Checking dependencies", lambda: dependencies.check(features))
+
+    def install(self):
+        if self.app.busy or not self.report or not self.report["can_install"] or not self.report["packages"]:
+            return
+        features = self.selection()
+        packages = tuple(self.report["packages"])
+        prompt = ("Install these packages from your system repositories?\n\n" + ", ".join(packages) +
+                  "\n\nYour package manager may also install required dependencies. "
+                  "Your desktop may ask you to authenticate.")
+        if messagebox.askyesno("Install missing packages?", prompt, default="no", parent=self.app.root):
+            self.run("Installing packages and checking again", lambda: dependencies.install(features, packages))
+
+    def run(self, label, operation):
+        # Lock the selection while the worker checks it or applies the confirmed plan.
+        controls = [*self.options.values(), self.check_btn, self.app.deps_btn]
+        for control in controls:
+            control.state(["disabled"])
+        self.install_btn.state(["disabled"])
+        self.copy_btn.state(["disabled"])
+
+        def work():
+            try:
+                return operation()
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+                return exc
+
+        def finish(report):
+            for control in controls:
+                control.state(["!disabled"])
+            if isinstance(report, Exception):
+                if self.report and self.report["command"]:
+                    self.copy_btn.state(["!disabled"])
+                self.write(f"{report}\n\nCheck again before retrying.")
+                self.app.notice("Dependency setup was interrupted.")
+                return
+            self.report = report
+            can_install = not report["ready"] and report["can_install"] and report["packages"]
+            self.install_btn.state(["!disabled" if can_install else "disabled"])
+            self.copy_btn.state(["!disabled" if report["command"] and not report["ready"] else "disabled"])
+            self.write(report["summary"])
+            self.app.notice("Selected dependencies are ready." if report["ready"] else "Review missing dependencies.")
+
+        self.app.run(label, work, finish)
+
+    def copy(self):
+        self.app.root.clipboard_clear()
+        self.app.root.clipboard_append(self.report["command"])
+        self.app.notice("Command copied. Review it in a terminal before running it.")
+
+
 class ShortcutWizard:
     """Connect a Plasma command to Steam's Guide button without editing Steam files."""
 
@@ -99,6 +206,7 @@ class ShortcutWizard:
         self.key.pack(side="left", padx=(0, 10))
         self.key.bind("<<ComboboxSelected>>", self.reset)
         button(bar, "Check shortcut", self.check)
+        button(bar, "Check display tools", lambda: app.toggle_dependencies("display"))
         self.feedback = ttk.Label(keyboard, wraplength=660, justify="left")
         self.feedback.pack(anchor="w", pady=10)
         bar = row(keyboard)
@@ -257,6 +365,8 @@ class App:
         ttk.Label(title, text=PROJECT, foreground=CYAN,
                   font=("monospace", 10, "bold")).pack(anchor="w")
         ttk.Label(header, text=f"v{VERSION}   PREVIEW", foreground=MINT).pack(side="right")
+        self.deps_btn = ttk.Button(header, text="Dependencies", command=self.toggle_dependencies)
+        self.deps_btn.pack(side="right", padx=12)
         self.status = ttk.Label(body, foreground=MINT, wraplength=680, padding=(0, 8))
         self.status.pack(side="bottom", fill="x")
         self.tabs = ttk.Notebook(body)
@@ -266,7 +376,24 @@ class App:
         self.options_page()
         self.service_page()
         self.shortcut_wizard = ShortcutWizard(self)
+        self.setup = DependencyPanel(self, body)
         self.scan_usb()
+
+    def toggle_dependencies(self, feature=None):
+        if self.busy:
+            self.root.bell()
+            return
+        if self.setup.pane.winfo_manager():
+            self.setup.pane.pack_forget()
+            self.tabs.pack(expand=True, fill="both")
+            self.deps_btn.configure(text="Dependencies")
+            self.notice("Ready")
+            if self.tabs.index("current") == 4 and self.shortcut_wizard.step == 0:
+                self.shortcut_wizard.check()
+        else:
+            self.tabs.pack_forget()
+            self.deps_btn.configure(text="Back to app")
+            self.setup.open(feature)
 
     def page(self, title):
         pane = ttk.Frame(self.tabs, padding=(12, 10))
@@ -373,6 +500,7 @@ class App:
         bar = row(pane)
         button(bar, "Scan for 10 seconds", lambda: self.scan_bt("scan"), True)
         button(bar, "Known devices", lambda: self.scan_bt("list"))
+        button(bar, "Check Bluetooth tools", lambda: self.toggle_dependencies("bluetooth"))
         message(pane, "Enable Bluetooth and put the controller in pairing mode. Check the address before connecting. "
                 "Results can include cached devices and other nearby hardware.")
         self.bt = table(row(pane), [("name", "Device", 205), ("address", "Address", 175),

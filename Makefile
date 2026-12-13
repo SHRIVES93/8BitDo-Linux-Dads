@@ -10,7 +10,7 @@ source:
 
 install:
 	install -d "$(BASE)/bin" "$(APP)/bin" "$(APP)/bitdo" "$(APP)/config" "$(APP)/assets"
-	install -m755 bin/8bitdo-linux "$(APP)/bin/"
+	install -m755 bin/8bitdo-linux bin/dependencies "$(APP)/bin/"
 	ln -sfn ../lib/8bitdo-linux/bin/8bitdo-linux "$(BASE)/bin/8bitdo-linux"
 	install -m644 bitdo/*.py "$(APP)/bitdo/"
 	install -m644 VERSION "$(APP)/"

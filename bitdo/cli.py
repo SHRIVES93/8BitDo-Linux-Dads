@@ -3,14 +3,15 @@ import argparse
 import subprocess
 import sys
 
-from . import APP_NAME, VERSION, bluetooth, config, display, session, shortcut, usb, wake
+from . import APP_NAME, VERSION, bluetooth, config, dependencies, display, session, shortcut, usb, wake
 
 
 def desktop(args):
     try:
         from .gui import launch
     except ImportError as exc:
-        raise RuntimeError("Install Python Tk support (tk, python3-tk or python3-tkinter) for the GUI.") from exc
+        raise RuntimeError("Desktop unavailable. Run 8bitdo-linux deps --features gui --apply "
+                           f"to check Python Tk support. {exc}") from exc
     return launch(args)
 
 
@@ -22,6 +23,7 @@ def parser():
     settings.add_argument("assignments", nargs="*", metavar="KEY=value")
     settings.add_argument("--accept-hdmi-risk", action="store_true", help=config.WARNING)
     settings.set_defaults(handler=config.configure)
+    dependencies.register(commands)
     for name, help_text in (("status", "inspect service and dependencies"), ("enable", "start at login and now"),
                             ("disable", "stop now and disable at login")):
         commands.add_parser(name, help=help_text).set_defaults(handler=lambda a: session.service(a.command))

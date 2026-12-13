@@ -47,19 +47,26 @@ jobs:
           path: dist
       - name: Build Debian and Ubuntu package
         if: matrix.target == 'deb'
-        run: bash packaging/build.sh deb
+        run: |
+          for image in debian:13-slim ubuntu:24.04; do
+            docker run --rm -v "$PWD:/build:ro" -w /build -e BUTTON_BUDDY_TEST_CONTAINER=1 \
+              -e DEBIAN_FRONTEND=noninteractive "$image" bash tests/dependencies-smoke.sh
+          done
+          bash packaging/build.sh deb
       - name: Build Fedora packages
         if: matrix.target == 'rpm'
         run: |
-          docker run --rm -v "$PWD:/build" -w /build fedora:latest bash -ec '
+          docker run --rm -e BUTTON_BUDDY_TEST_CONTAINER=1 -v "$PWD:/build" -w /build fedora:latest bash -ec '
+            bash tests/dependencies-smoke.sh
             dnf install -y rpm-build make python3 tar gzip
             bash packaging/build.sh rpm
           '
       - name: Build Arch package and AUR recipe as an unprivileged user
         if: matrix.target == 'arch'
         run: |
-          docker run --rm -v "$PWD:/build" -w /build archlinux:base-devel bash -ec '
-            pacman -Syu --noconfirm --needed python glib2 systemd tk dbus kglobalacceld xorg-server-xvfb xorg-xauth
+          docker run --rm -e BUTTON_BUDDY_TEST_CONTAINER=1 -v "$PWD:/build" -w /build archlinux:base-devel bash -ec '
+            pacman -Syu --noconfirm --needed dbus kglobalacceld xorg-server-xvfb xorg-xauth
+            bash tests/dependencies-smoke.sh
             useradd --create-home builder
             dbus-uuidgen --ensure
             runuser -u builder -- bash tests/plasma-smoke.sh
