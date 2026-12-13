@@ -1,6 +1,6 @@
 # Button Buddy ’95 Guide for Wayland
 
-The Flatpak is a GTK checklist for connecting a controller, configuring Steam Input and testing Xbox + X. It can copy commands to your clipboard. Run those commands in a host terminal after [installing the Linux helper](../README.md#download-a-preview). The checklist resets each time the guide closes.
+The Flatpak is a GTK checklist for connecting a controller, setting up the host helper and testing an Xbox tap after connection. It can copy commands to your clipboard. Run those commands in a host terminal after [installing the Linux helper](../README.md#download-a-preview). The checklist resets each time the guide closes.
 
 The guide requests only the Wayland display socket. It cannot run host commands, read your home directory, talk directly to USB devices or modify system services. The link to the Linux helper opens through the desktop portal. Hardware access, package installation and wake configuration stay with the separately installed helper. This preview has no marketplace listing.
 

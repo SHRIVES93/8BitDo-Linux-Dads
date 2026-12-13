@@ -18,9 +18,8 @@ class QuickSetup:
                   foreground="#fff1d6").pack(side="left")
         self.advanced = ttk.Button(header, text="Advanced · Step by step", command=guide.manual)
         self.advanced.pack(side="right")
-        message(self.pane, "Turn on your controller and connect the USB receiver. "
-                "Quick setup restores the TV on reconnect once Linux is awake. "
-                "USB wake and BIOS settings stay unchanged.")
+        message(self.pane, "Connect your controller to its USB receiver, then tap Xbox once to refresh the TV. "
+                "The PC must be awake. Steam can still respond to Guide.")
         devices = row(self.pane)
         ttk.Label(devices, text="Receiver", foreground=CYAN).pack(side="left", padx=(0, 10))
         self.choice = ttk.Combobox(devices, width=28, state="readonly")
@@ -97,7 +96,7 @@ class QuickSetup:
         if plan.blockers:
             self.hint.configure(text="Resolve the items above, then check again.", foreground=WARN)
         elif plan.ready:
-            self.hint.configure(text="Ready for a reconnect test.", foreground=MINT)
+            self.hint.configure(text="Connected? Tap Xbox once.", foreground=MINT)
         else:
             self.hint.configure(text="Review the changes above. Linux may ask for your password.",
                                 foreground=CYAN)
@@ -119,6 +118,6 @@ class QuickSetup:
                     self.app.action.set(next(name for name, options in DISPLAY_ACTIONS.items() if options == flags))
                     self.app.display_options()
             self.guide.remember()
-            self.app.notice("Setup verified. Test the controller with the PC awake.")
+            self.app.notice("Setup verified. Once connected, press and release Xbox by itself.")
 
         self._run("Applying and verifying setup", lambda: quicksetup.apply(plan), done)

@@ -6,7 +6,7 @@
 
 On KDE Plasma Wayland, plug in the USB receiver, turn on the controller and let it connect. Select a receiver if you have more than one. The initial check is read-only. Choose **Check again** after connecting a device or resolving a blocker.
 
-Review the listed changes, then click **Apply setup** once. Linux may ask you to authenticate. The app verifies the result before inviting you to test. Leave the computer awake and reconnect the controller. All screens should switch off for two seconds and come back on. See [what changes and how to undo it](quick-setup.md).
+Review the listed changes, then click **Apply setup** once. Linux may ask you to authenticate. The app verifies the result before inviting you to test. Leave the computer awake. Once the controller connects, press and release Xbox by itself. All screens should switch off for two seconds and come back on. See [what changes and how to undo it](quick-setup.md).
 
 ## Advanced
 

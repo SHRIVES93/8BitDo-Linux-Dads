@@ -25,6 +25,7 @@ class Plan:
     packages: tuple = ()
     driver: bool = False
     watcher: bool = False
+    previous_trigger: str = ""
     listener: bool = False
     changes: dict = field(default_factory=dict)
     units: dict = field(default_factory=dict)
@@ -43,7 +44,7 @@ class Plan:
         elif self.actions:
             lines += ["", "Proposed changes", *self.actions]
         else:
-            lines += ["", "Ready to test. With Linux awake, turn the controller off and back on."]
+            lines += ["", "Ready to test. Connect the controller, then tap Xbox once to refresh the TV."]
         return "\n".join(lines)
 
 
@@ -96,7 +97,12 @@ def _controller(plan, port):
     if not any(port in Path(path).parts for path in paths):
         plan.blockers.append("No physical joystick input on this port. Check controller power, XInput mode and joydev.")
     else:
-        plan.checks.append("Physical gamepad input detected. Reconnect watches all devices with this USB ID.")
+        try:
+            reconnect.check_guide(plan.identity, port)
+        except ValueError as exc:
+            plan.blockers.append(str(exc))
+        else:
+            plan.checks.append("Xbox button detected. The watcher covers physical gamepads with this USB ID.")
 
 
 def _services(plan):
@@ -106,18 +112,26 @@ def _services(plan):
     if not watcher or not listener:
         plan.blockers.append("Sign in to a desktop with a running systemd user manager.")
         return
+    if target.is_file() and not target.is_symlink():
+        content = target.read_text()
+        for trigger in ("legacy", "connect", "xbox"):
+            if content == reconnect.unit_text(plan.identity, trigger):
+                plan.previous_trigger = trigger
+                break
     if (target.is_symlink() or watcher.get("DropInPaths") or
             watcher.get("FragmentPath") not in (None, "", str(target)) or
-            (target.exists() and target.read_text() != reconnect.unit_text(plan.identity))):
+            (target.exists() and not plan.previous_trigger)):
         plan.blockers.append("A different reconnect service exists. Review it in USB & receiver first.")
     elif target.exists() != (watcher.get("LoadState") == "loaded"):
         plan.blockers.append("Reconnect service changed on disk. Run systemctl --user daemon-reload and check again.")
-    elif not (target.exists() and _running(watcher)):
+    elif plan.previous_trigger != "xbox" or not _running(watcher):
         plan.watcher = True
-        plan.actions.append("Enable TV refresh at login. On reconnect all screens turn off for two seconds, "
-                            "then on. HDMI audio may briefly cut out.")
+        if plan.previous_trigger in ("connect", "legacy"):
+            plan.actions.append("Replace automatic reconnect refresh with the Xbox button.")
+        plan.actions.append("Start the watcher at login. The first Xbox tap after connecting turns all screens "
+                            "off for two seconds, then on. HDMI audio may briefly cut out.")
     else:
-        plan.checks.append("Reconnect refresh is running and enabled at login.")
+        plan.checks.append("Xbox button refresh is running and enabled at login.")
 
     settings = config.load()
     if config.CONFIG.is_symlink():
@@ -216,7 +230,7 @@ def _load_driver(plan):
     raise RuntimeError("Could not verify xpad and gamepad input. Check the receiver and try again.")
 
 
-def _restore(name, unit, identity):
+def _restore(name, unit, identity, previous_trigger):
     if unit.get("LoadState") == "not-found":
         target = reconnect.DIRECTORY / name
         if target.is_symlink() or (target.exists() and target.read_text() != reconnect.unit_text(identity)):
@@ -224,6 +238,13 @@ def _restore(name, unit, identity):
         if target.exists():
             reconnect.control(Namespace(action="disable", apply=True))
         return
+    if name == reconnect.UNIT and previous_trigger in ("legacy", "connect"):
+        target = reconnect.DIRECTORY / name
+        previous = reconnect.unit_text(identity, previous_trigger)
+        if target.is_symlink() or target.read_text() not in (previous, reconnect.unit_text(identity)):
+            raise RuntimeError("The controller service changed. Review it manually.")
+        target.write_text(previous)
+        reconnect.manager("daemon-reload")
     reconnect.manager("enable" if unit["UnitFileState"] == "enabled" else "disable", name)
     reconnect.manager("restart" if unit["ActiveState"] == "active" else "stop", name)
 
@@ -265,7 +286,7 @@ def _configure(plan):
                 failures.append(str(rollback))
         for name in reversed(touched):
             try:
-                _restore(name, plan.units[name], plan.identity)
+                _restore(name, plan.units[name], plan.identity, plan.previous_trigger)
             except ERRORS as rollback:
                 failures.append(f"{name} — {rollback}")
         if failures:
@@ -296,6 +317,7 @@ def apply(reviewed):
         if (current.blockers or current.identity != reviewed.identity or current.packages or current.driver
                 or current.changes != reviewed.changes or current.listener != reviewed.listener
                 or current.watcher != reviewed.watcher or current.units != reviewed.units
+                or current.previous_trigger != reviewed.previous_trigger
                 or not set(current.actions).issubset(reviewed.actions)):
             raise RuntimeError("Checks changed. Review again.\n" + current.summary())
         return _configure(current)
@@ -310,7 +332,7 @@ def _handle(args):
 
 
 def register(commands):
-    cmd = commands.add_parser("setup", help="check or configure Plasma TV refresh on USB reconnect")
+    cmd = commands.add_parser("setup", help="configure Xbox button TV refresh after a USB gamepad connects")
     cmd.add_argument("--port", default="", help="select one 8BitDo port from devices")
     mode = cmd.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="preview only (default)")

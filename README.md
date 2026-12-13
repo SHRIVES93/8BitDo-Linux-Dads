@@ -5,7 +5,7 @@
 <p align="center">
   <a href="#download-a-preview">Download</a> ·
   <a href="#install-from-a-checkout">Install</a> ·
-  <a href="#set-up-xbox--x">Xbox + X</a> ·
+  <a href="#how-to-get-back-into-a-game">Xbox button</a> ·
   <a href="#configure">Configure</a> ·
   <a href="docs/hardware-notes.md">Hardware notes</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
@@ -29,9 +29,16 @@ If you play Steam games on a Linux PC connected to your TV, you’ve probably ha
 
 ## How to get back into a game
 
-**First time?** [Install Button Buddy ’95](#download-a-preview), plug in the receiver and turn on the controller. On Plasma Wayland, open **Setup → Quick setup** and review the automatic checks. Choose **Apply setup** to [refresh the TV on reconnect](docs/quick-setup.md). Leave Steam running for Big Picture.
+**Connect the controller to the dongle, then tap Xbox once.** The first standalone press and release after connection refreshes the TV. Connecting alone leaves the screen unchanged. Later taps stay available for Steam until the next connection.
 
-Prefer to configure things yourself? Choose **Advanced · Step by step** for Bluetooth, [Xbox + X](#set-up-xbox--x) and manual settings. Here’s how to use the optional shortcut.
+1. [Install Button Buddy ’95](#download-a-preview) and sign in to Plasma Wayland. Turn on the controller and wait for its USB receiver to connect.
+2. Open **Setup → Quick setup**, review the plan and choose **Apply setup**. Upgrading from the automatic watcher? Apply setup again to restart it with the new trigger.
+3. With Linux awake, press and release **Xbox (Guide)** by itself. All screens switch off for two seconds and come back on. HDMI audio may briefly cut out.
+
+Steam can also respond to the same tap. You can [choose automatic refresh on reconnect](docs/reconnect.md#automatic-reconnect-instead) or keep your [Xbox + X shortcut](#set-up-xbox--x) as a fallback. The PC must already be awake for the watcher to run.
+
+<details>
+<summary>Optional Steam Input fallback · Xbox + X</summary>
 
 <table>
   <tr>
@@ -44,9 +51,11 @@ Prefer to configure things yourself? Choose **Advanced · Step by step** for Blu
   </tr>
 </table>
 
-All screens go dark for two seconds, then turn back on so your TV can pick up the signal again.
+Set up the shortcut in Steam Input before using this fallback.
 
 **PC still asleep?** Wake it with the power button or a wake-enabled keyboard, then repeat step 3. Steam Input can only run the shortcut once Linux is awake.
+
+</details>
 
 ## What we tested
 
@@ -99,7 +108,7 @@ Run `8bitdo-linux bluetooth scan` to find a controller. Follow the [connection g
 
 Use `8bitdo-linux wake PORT --parents` to preview the wake path. Replace `PORT` with a port printed by `devices`. See the [wake guide](docs/wake.md) for optional administrator changes and how to undo any saved rules before uninstalling.
 
-Want the TV to refresh when the controller reconnects? See [automatic reconnect refresh](docs/reconnect.md). This needs a receiver whose gamepad input disappears when the controller turns off.
+See [controller TV refresh](docs/reconnect.md) to test the Xbox button, choose automatic refresh or stop the watcher.
 
 ## Recover a blank TV
 

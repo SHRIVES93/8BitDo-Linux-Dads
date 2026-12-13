@@ -115,8 +115,9 @@ def quote(value):
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%").replace("$", "$$") + '"'
 
 
-def unit_text(usb_id, trigger="connect"):
-    option = " --trigger xbox" if trigger == "xbox" else ""
+def unit_text(usb_id, trigger="xbox"):
+    # The original v0.19 and v0.20 unit had no explicit trigger.
+    option = {"xbox": " --trigger xbox", "connect": " --trigger connect", "legacy": ""}[trigger]
     return (MARKER + "[Unit]\nDescription=Button Buddy controller reconnect TV refresh\n\n"
             "[Service]\nType=simple\nExecStart=" + quote(ROOT / "bin/8bitdo-linux")
             + " reconnect watch --id " + usb_id + option + " --apply\nRestart=on-failure\nRestartSec=10\n"
@@ -128,7 +129,7 @@ def manager(*args):
 
 
 def control(args):
-    trigger = getattr(args, "trigger", "connect")
+    trigger = getattr(args, "trigger", "xbox")
     target = DIRECTORY / UNIT
     if args.action == "status":
         subprocess.run(["systemctl", "--user", "--no-pager", "status", UNIT], timeout=15)
@@ -182,13 +183,13 @@ def device_id(value):
 
 
 def register(commands):
-    parser = commands.add_parser("reconnect", help="refresh the TV when an 8BitDo gamepad reconnects")
+    parser = commands.add_parser("reconnect", help="refresh the TV with Xbox after your gamepad connects")
     actions = parser.add_subparsers(dest="action", required=True)
     for name in ("watch", "enable", "disable", "status"):
         cmd = actions.add_parser(name)
         if name in ("watch", "enable"):
-            cmd.add_argument("--trigger", choices=("connect", "xbox"), default="connect",
-                             help="refresh on reconnect or on the first standalone Xbox tap")
+            cmd.add_argument("--trigger", choices=("connect", "xbox"), default="xbox",
+                             help="first standalone Xbox tap (default) or automatic refresh on connect")
             cmd.add_argument("--id", required=True, type=device_id, help="physical 8BitDo USB vendor:product")
         if name != "status":
             cmd.add_argument("--apply", action="store_true", help="allow display refresh or change the login service")

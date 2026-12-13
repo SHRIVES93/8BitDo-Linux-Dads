@@ -97,7 +97,7 @@ class ReconnectTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(rc, "DIRECTORY", Path(tmp)), \
                 patch.dict(rc.os.environ, WAYLAND_DISPLAY="wayland-0"), \
                 patch.object(rc.shutil, "which", return_value="/usr/bin/kscreen-doctor"), \
-                patch.object(rc, "manager", side_effect=[None, None, None, subprocess.CalledProcessError(1, "restart"), None]), \
+                patch.object(rc, "check_guide"), patch.object(rc, "manager", side_effect=[None, None, None, subprocess.CalledProcessError(1, "restart"), None]), \
                 patch.object(rc.subprocess, "run"):
             args = cli.parser().parse_args(["reconnect", "enable", "--id", "2dc8:2031", "--apply"])
             with self.assertRaises(subprocess.CalledProcessError):
@@ -134,7 +134,10 @@ class ReconnectTests(unittest.TestCase):
             app.enable_reconnect()
             with patch.object(devices, "command") as command:
                 app.run.call_args.args[1]()
-                command.assert_called_once_with("reconnect", "enable", "--id", "2dc8:2031", "--apply")
+                command.assert_called_once_with("reconnect", "enable", "--id", "2dc8:2031", "--trigger", "xbox", "--apply")
+                app.enable_reconnect("connect")
+                app.run.call_args.args[1]()
+                command.assert_called_with("reconnect", "enable", "--id", "2dc8:2031", "--trigger", "connect", "--apply")
         app.run.reset_mock()
         app.usb_data["1-11.2"]["id"] = "28de:1304"
         app.enable_reconnect()

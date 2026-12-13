@@ -76,6 +76,15 @@ class GuideTests(unittest.TestCase):
             rc.watch_guide("2dc8:2031", True)
             refresh.assert_called_once_with(apply=True)
 
+    def test_xbox_default_and_automatic_override(self):
+        parser = cli.parser()
+        for operation in ("enable", "watch"):
+            command = ["reconnect", operation, "--id", "2dc8:2031"]
+            self.assertEqual(parser.parse_args(command).trigger, "xbox")
+            self.assertEqual(parser.parse_args(command + ["--trigger", "connect"]).trigger, "connect")
+        self.assertIn("--trigger xbox --apply", rc.unit_text("2dc8:2031"))
+        self.assertIn("--trigger connect --apply", rc.unit_text("2dc8:2031", "connect"))
+
     def test_explicit_trigger_is_persisted(self):
         args = cli.parser().parse_args(["reconnect", "watch", "--id", "2dc8:2031", "--trigger", "xbox"])
         with patch.object(rc, "watch_guide") as watch:
