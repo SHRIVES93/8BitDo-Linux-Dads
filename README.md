@@ -66,7 +66,7 @@ Settings live at `~/.config/resume-display/config` or under `XDG_CONFIG_HOME`. T
 
 - Set `START_STEAM=1` to launch Steam even if closed. The default only requests Big Picture from a running client. Choose `auto`, `native` or `flatpak` for `STEAM_CLIENT`. Set `OPEN_STEAM_BIG_PICTURE=0` to skip Steam entirely.
 - Choose a delay from 0 to 60 seconds. The manual `resume` command runs the configured actions immediately.
-- **Leave resolution cycling off on systems with HDMI audio noise.** A soundbar produced a loud pop even with software mute on the reference PC. A resolution change can interrupt audio, HDR and display layout. The optional KDE action requires `kscreen-doctor`.
+- **Resolution cycling is off by default.** The [CachyOS reference PC](docs/hardware-notes.md#hdmidisplay-observations) now resumes quietly. Earlier tests produced a loud soundbar pop even with software mute. Changing modes with `kscreen-doctor` can also affect HDR and display layout.
 
 ## Service and removal
 

@@ -29,10 +29,11 @@ power settings. It does not switch the TV's input or send HDMI-CEC commands.
 
 ## Optional HDMI mode cycle
 
-> **Audio warning** — A soundbar produced a loud pop during a mode change on
-> the [reference setup](hardware-notes.md), even with PipeWire muted. Disconnect
-> affected audio equipment before experimenting. Keep cycling off if your setup
-> exhibits this problem.
+> **Audio warning** — Changing HDMI modes can cause a loud soundbar pop even
+> with PipeWire muted. This happened in earlier tests on the
+> [reference PC](hardware-notes.md#hdmidisplay-observations), which now resumes
+> quietly. Disconnect affected audio equipment before experimenting. If you
+> hear a pop, leave mode cycling off.
 
 List active outputs and their modes. An asterisk marks the current mode. Pick a
 **different** resolution or refresh rate supported by the same output. For example,

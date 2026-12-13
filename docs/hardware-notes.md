@@ -27,5 +27,6 @@ These are observations from one CachyOS desktop, not universal controller guaran
 
 - Disabling `HDMI-A-1` failed because it was the only active output.
 - Switching `HDMI-A-1` from `3840x2160@60` to `1920x1080@60` and back made the TV reacquire the signal.
-- PipeWire mute did not prevent a loud soundbar noise during HDMI renegotiation. Therefore resolution cycling is disabled by default and must carry a prominent warning. Software mute is not a reliable mitigation for hardware/link transients.
+- The owner reports that **the PC now resumes without the HDMI soundbar pop**. We haven't confirmed which display action runs locally or what stopped the noise.
+- During earlier mode changes, the soundbar popped even when PipeWire was muted. Resolution cycling remains opt-in. See the [display guide](display.md#optional-hdmi-mode-cycle) for precautions.
 - Big Picture mode after resume may redraw the desktop UI, but it is not a proven replacement for a GPU modeset or HDMI link reset.
