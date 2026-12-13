@@ -30,6 +30,7 @@ install:
 	set -e; for section in getting-started controllers customization power troubleshooting development; do \
 		install -Dm644 -t "$(DOC)/docs/$$section" docs/$$section/*.md; \
 	done
+	install -Dm644 -t "$(DOC)/assets/guides" assets/guides/*.png
 	install -m644 assets/*.png "$(DOC)/assets/"
 	install -Dm644 assets/mascot/dad.png "$(DOC)/assets/mascot/dad.png"
 	install -d "$(APP)/assets/mascot"

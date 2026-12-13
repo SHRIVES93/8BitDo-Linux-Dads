@@ -1,5 +1,6 @@
 # Button Buddy ’95 guides
 
+- [Illustrated user guide](user-guide.md)
 - [Getting Started](getting-started/README.md)
 - [Controllers](controllers/README.md)
 - [Customization](customization/README.md)
