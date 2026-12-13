@@ -1,10 +1,23 @@
 # Button Buddy ’95 changes
 
-## Unreleased — Big Picture companion
+## Unreleased — Big Picture companion and simpler setup
 
-An optional Decky plugin exposes common Button Buddy controls inside Steam Big Picture while retaining the full desktop application. Both interfaces use the installed core and shared settings; loading or removing the plugin does not own the background services. The preview includes a versioned local command interface, controller-friendly status and settings, confirmed TV recovery, login repair and desktop launching. A reproducible plugin ZIP and checksum are tested before the existing source build gate. Physical controller and Steam session validation is still required; see the [Decky guide](docs/decky.md).
+An optional Decky plugin exposes common Button Buddy controls inside Steam Big Picture while retaining the full desktop application. Both interfaces use the installed core and shared settings; loading or removing the plugin does not own the background services. The preview includes a versioned local command interface, controller-friendly status and settings, TV refresh after confirmation, login repair and desktop launching. A reproducible plugin ZIP and checksum are tested alongside the host build, and both must pass before the required release bundle succeeds. Physical controller and Steam session validation is still required; see the [Decky guide](docs/decky.md).
 
-The source preview also adds an **Optional: Steam Big Picture / Decky** prerequisite section. It checks Loader service status and Button Buddy plugin files, shows the plugin version when available, and links to installation and recovery guidance. **Check Decky again**, `button-buddy deps --check --with-decky`, Troubleshoot and doctor share the read-only report. Missing Decky does not block core setup or package checks, and the checker does not install or restart anything. Confirm the Decky tab and plugin in Steam separately; see [check results and limits](docs/decky.md#check-decky-from-the-desktop).
+The source preview also adds **Optional: Button Buddy in Steam** under **Troubleshoot → System checks**. **Check Decky** inspects Loader service status and Button Buddy plugin files, shows the plugin version when available, and links to installation and recovery guidance. It shares the read-only report with `button-buddy deps --check --with-decky` and doctor. Ordinary desktop/package checks do not wait for a Decky scan. Missing Decky does not block core setup, and the checker does not install or restart anything. Confirm the Decky tab and plugin in Steam separately; see [check results and limits](docs/decky.md#check-decky-from-the-desktop).
+
+### Consolidation and maintenance
+
+- Home is the single automatic setup path. Individual controls remain in Customize, with offline F1 help; the duplicate step-by-step wizard is removed.
+- After resume contains its settings, enable switch, status and explicit test action. Recovery owns saving and restoring a working setup. Controller refresh uses one trigger selector with a separate turn-off action that works when the controller is disconnected.
+- Troubleshoot keeps Overview and System checks in one navigation structure. Optional Decky checks preserve the independent package plan.
+- The [user guide](docs/user-guide.md) owns the player journey, with separate instructions for what setup changes and advanced behavior. The hardware summary is generated from the app's catalog, and active documentation links and installed copies are checked.
+- The [copy-only Flatpak checklist is retired](docs/flatpak.md). Native packages, Setup AppImage, and both native and Flatpak Steam remain supported.
+- Shared service observations consistently distinguish missing services from unavailable status. Managed controller units use one inspection path and preserve custom edits for manual review.
+- Manual resume tests use the reviewed settings snapshot, even when another interface saves changes during confirmation.
+- Login repair validates and stages saved intent before live changes, reports partial success accurately, and preserves older profiles when supported settings are added. New settings join saved intent only when explicitly saved.
+
+These changes are in the source preview. They do not change the published v0.29.0 packages or announce a new release.
 
 ## 0.29.0 — Player’s Guide
 
