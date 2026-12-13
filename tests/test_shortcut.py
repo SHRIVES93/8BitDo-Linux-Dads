@@ -78,6 +78,7 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual(self.invoke("install", "--apply"), 0)
         self.assertEqual(self.keys, [234881106])
         content = self.launcher.read_text()
+        self.assertEqual(self.launcher.stat().st_mode & 0o777, 0o700)
         self.assertIn('Exec="', content)
         self.assertIn('50%%', content)
         self.assertIn('" display refresh --apply\n', content)

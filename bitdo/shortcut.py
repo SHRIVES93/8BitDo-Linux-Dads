@@ -164,6 +164,9 @@ def install(key=DEFAULT_KEY):
     with tempfile.NamedTemporaryFile(dir=target.parent) as tmp:
         tmp.write(_entry(key))
         tmp.flush()
+        # KIO adds a header on first use of a non-executable launcher outside
+        # applications/. Make this private launcher executable from the start.
+        os.fchmod(tmp.fileno(), 0o700)
         os.link(tmp.name, target)
     try:
         # Follow Plasma's Shortcuts KCM. Registering a temporary action makes

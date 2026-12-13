@@ -18,6 +18,7 @@ c++ -std=c++20 -fPIC -I/usr/include/KF6/KGlobalAccel -o "$scratch/host" \
 #include <KGlobalAccelD/kglobalacceld.h>
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
+    app.setQuitOnLastWindowClosed(false);
     KGlobalAccelD daemon;
     return daemon.init() ? app.exec() : 1;
 }
@@ -74,6 +75,11 @@ for i in {1..100}; do
     sleep 0.1
 done
 diff -u <(printf '%s\n' '--dpms off' '--dpms on') "$HOME/display.log"
+shortcut status | grep -F "$key"
 shortcut remove --apply
+expect_available true
+sleep 1
+stop_service
+start_service
 expect_available true
 TEST
