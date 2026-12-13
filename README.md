@@ -147,7 +147,7 @@ journalctl --user -u resume-display.service -b
 8bitdo-linux enable
 ```
 
-To remove a home installation, run `./uninstall.sh` in the checkout. It keeps your settings.
+To remove a home installation, run `./uninstall.sh` in the checkout. It keeps your settings. See [home backups and recovery](docs/home-recovery.md) for the log, restore steps and handling edited files.
 
 ## Support and contributions
 
