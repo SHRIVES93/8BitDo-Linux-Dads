@@ -16,8 +16,11 @@ Each version is a separately installable Git tag. Use the previous tag to go bac
 | 0.6.0 | Configure from the desktop | Install an application launcher and the project icon. Give users a graphical way to inspect controllers, manage Bluetooth connections, change resume options and view service health. Keep the command line available without a GUI. |
 | 0.7.0 | Install a packaged release | Ship a source archive and Arch, Debian and RPM builds with checksums. Make package activation explicit per user. Document the path to distribution repositories and limitations of sandboxed formats. |
 | 0.8.0 | Refresh a TV without changing resolution | Reproduce the two-second Plasma DPMS shortcut on demand or after resume. Default to preview for the manual command. Test recovery from interruption and alert users to an existing Big Picture hook. |
+| 0.9.0 | Set up Xbox + X from the desktop | Check for conflicts, register a user shortcut in Plasma 6, or keep the existing TV script. Guide the user through Steam Input and separate keyboard and controller tests. Verify the binding after a shortcut service restart and provide removal. |
 
 ## Rolling back
+
+Before reverting to a release without the wizard, [remove the shortcut](display.md#remove-the-shortcut) that the wizard installed. Existing personal shortcuts are independent of the wizard.
 
 For versions before 0.8.0, back up your settings and remove the entire `REFRESH_DISPLAY_DPMS` assignment if present. Older releases reject unknown keys even when set to zero.
 
@@ -32,6 +35,7 @@ Before promoting a build as stable, record the following outcomes with the distr
 - Cover USB, a 2.4 GHz receiver, a previously paired Bluetooth device, a first pairing and an absent controller. Record driver, input and wake independently. Check opt-in settings after replug and reboot, then undo them.
 - On Plasma, record the output mode before and after a change. Include a disconnected display, multiple displays, a non-60 Hz mode, and an interrupted restore. Disconnect affected audio equipment before experimenting with HDMI modes.
 - Check the two-second DPMS refresh separately from resolution changes. Confirm every screen comes back, the TV shows a picture, audio resumes normally and each wake sends at most one Big Picture request.
+- Test the wizard with an unused key and an occupied key. Confirm the working keyboard and Xbox + X mappings after signing out and back in. Check that removing the shortcut leaves personal scripts and Steam layouts intact.
 
 ## Release boundaries
 

@@ -147,29 +147,89 @@ is awake. Steam Input sends a keyboard shortcut to Plasma, which runs
 `~/.local/bin/refresh-tv.sh`. The script turns all screens off for two seconds
 and back on. The separate Big Picture hook runs automatically after resume.
 
-To set up the same controls with the packaged helper, leave automatic display
-actions off. You can use this shortcut without enabling the resume service.
+### 1. Set up the keyboard shortcut
 
-1. In **KDE System Settings → Keyboard → Shortcuts**, add a command shortcut for
-   `8bitdo-linux display refresh --apply`. If Plasma cannot find the command,
-   replace `8bitdo-linux` with the full path from `command -v 8bitdo-linux`.
-   If you already have a working shortcut for the script, keep it and skip
-   creating another one.
-2. Choose an unused keyboard combination such as **Ctrl+Alt+Shift+R**.
-   Test it from the keyboard first. All screens should go dark briefly and
-   come back on.
-3. Connect the controller. In **Steam → Settings → Controller**, open
-   **Guide Button Chord Layout**. Check the current binding for **X** before
-   replacing it. Assign **X** to send the same keyboard combination, with
-   the modifiers held together. This layout supplies the Guide button, so
-   you can keep your regular X binding.
-4. With Steam running, hold **Xbox** and tap **X**. If the keyboard test
-   worked but the controller does nothing, check the controller's
-   [Steam Input layout](https://wiki.archlinux.org/title/Steam_Input_Configurator)
-   and confirm that the two shortcuts match.
+Install the helper and open **8BitDo Linux → Shortcut** in your Plasma 6
+Wayland session. Use your regular account. The wizard needs `busctl` from
+systemd and `kscreen-doctor` from KScreen. The manual shortcut works with
+automatic display actions off and the resume service disabled.
 
-This shortcut needs a running desktop session. If the PC is still suspended,
-start with [USB wake](wake.md).
+- **New setup** — Choose **Ctrl+Alt+Shift+R** and select **Check shortcut**.
+  If Plasma already uses it, choose a different letter and check again.
+  Select **Create shortcut** and confirm. The wizard registers the shortcut
+  with Plasma, then checks which action owns the key combination.
+- **Working TV script** — Select the combination that already runs your
+  script and choose **Use existing shortcut**. Confirm that the keys work.
+  The wizard skips registration. It can detect an executable
+  `~/.local/bin/refresh-tv.sh` but cannot infer how you mapped it.
+  If the controller already works too, you can skip the Steam changes.
+
+Creating a shortcut does not blank the screens. The command it runs is
+`8bitdo-linux display refresh --apply`. It affects **every screen** for two
+seconds. HDMI audio may briefly drop out.
+
+### 2. Assign X in Steam Input
+
+Connect your controller and select **Open Steam settings**. This can start
+native or Flatpak Steam. The wizard leaves your Steam files alone.
+
+1. In **Controller**, find **Guide Button Chord Layout**. If necessary, show
+   advanced settings. Choose **Edit Layout → Buttons**.
+2. Check what **X** currently does while holding Guide. Keep a record of the
+   original action so you can restore it. You can choose an unused button
+   instead. The Guide button is implicit in this layout.
+3. For the default shortcut, assign **Ctrl** to **X**. Use the gear menu and
+   **Add Sub Command** for **Alt**, **Shift** and **R** one at a time.
+   Substitute the letter you chose in step 1. Leave **Cycle Commands** off
+   so Steam sends all the keys together. Save the layout in Steam.
+
+### 3. Check keyboard and controller separately
+
+Keep the computer awake. Test the keyboard combination, wait for the picture
+to return, then hold **Xbox** and tap **X** in Steam. The wizard's **Test
+display only** button runs the display command after confirmation, bypassing
+both mappings. You can close the app after setup.
+
+| What happens | What to check |
+| --- | --- |
+| The display test fails | Check the Plasma Wayland session and `kscreen-doctor`. See [recovery](#recovery-and-troubleshooting). |
+| The display test works but the keyboard does nothing | Run `8bitdo-linux shortcut status`. Check **Refresh TV** under Plasma's **Shortcuts** and confirm the keys match. |
+| The keyboard works but Xbox + X does nothing | Check the connected controller's [Guide Button Chord Layout](https://wiki.archlinux.org/title/Steam_Input_Configurator) and confirm all four keys are sent together. |
+| The PC is asleep | See [USB wake](wake.md). The shortcut requires a running desktop session. |
+
+### Manage the shortcut from a terminal
+
+Preview first. Only the command with `--apply` creates a shortcut. You can
+substitute any uppercase letter A through Z, keeping all three modifiers.
+
+```sh
+8bitdo-linux shortcut status
+8bitdo-linux shortcut install --key Ctrl+Alt+Shift+R
+8bitdo-linux shortcut install --key Ctrl+Alt+Shift+R --apply
+```
+
+Use an installed copy. Running from a checkout ties the shortcut to that
+checkout's absolute path. Plasma stores the key binding. The helper creates
+one launcher under `$XDG_DATA_HOME/kglobalaccel` (normally
+`~/.local/share/kglobalaccel/io.github.SHRIVES93.RefreshTV.desktop`).
+It uses the live [KGlobalAccel interface](https://github.com/KDE/kglobalaccel/blob/master/src/org.kde.KGlobalAccel.xml)
+and leaves the shared KDE configuration file to Plasma.
+
+### Remove the shortcut
+
+Before switching installs or removing the native package, choose **Shortcut →
+Remove shortcut** and confirm. Alternatively, run the following command
+in the same Plasma account.
+
+```sh
+8bitdo-linux shortcut remove --apply
+```
+
+Only the helper's matching launcher and binding are removed. For a new
+letter, remove the old shortcut first and repeat setup. If the launcher or
+binding has been edited outside the wizard, review it in Plasma's
+**Shortcuts**. Restore your previous Guide button binding in Steam if desired.
+An existing personal script, keyboard shortcut or sleep hook stays intact.
 
 ## Turn off automatic display actions
 

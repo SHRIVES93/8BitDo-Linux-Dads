@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="#install-from-a-checkout">Install</a> ·
+  <a href="#set-up-xbox--x">Xbox + X</a> ·
   <a href="#configure">Configure</a> ·
   <a href="docs/hardware-notes.md">Hardware notes</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
@@ -19,20 +20,20 @@ Choose the newest [GitHub prerelease](https://github.com/SHRIVES93/resume-displa
 
 | System | Install a downloaded package |
 | --- | --- |
-| CachyOS or Arch | `sudo pacman -U ./8bitdo-linux-0.8.0-1-any.pkg.tar.zst` |
-| Debian or Ubuntu | `sudo apt install ./8bitdo-linux_0.8.0-1_all.deb` |
-| Fedora | `sudo dnf install ./8bitdo-linux-0.8.0-1*.noarch.rpm` |
+| CachyOS or Arch | `sudo pacman -U ./8bitdo-linux-0.9.0-1-any.pkg.tar.zst` |
+| Debian or Ubuntu | `sudo apt install ./8bitdo-linux_0.9.0-1_all.deb` |
+| Fedora | `sudo dnf install ./8bitdo-linux-0.9.0-1*.noarch.rpm` |
 
 Already using a system sleep hook to open Steam Big Picture? [Keep the hook](docs/display.md#keep-an-existing-big-picture-hook) and disable the helper's Steam action before enabling the service or running the home installer.
 
-For automatic actions, open **8BitDo Linux → Service → Enable at login** or run `8bitdo-linux enable` as your desktop user after package installation or upgrade. This restarts the listener with the installed version. For removal, undo saved wake rules, run `8bitdo-linux disable`, then remove the package with your package manager. The [build guide](packaging/README.md) explains the package formats.
+For automatic actions, open **8BitDo Linux → Service → Enable at login** or run `8bitdo-linux enable` as your desktop user after package installation or upgrade. This restarts the listener with the installed version. Before removing a package, [remove its TV shortcut](docs/display.md#remove-the-shortcut), undo saved wake rules, run `8bitdo-linux disable`, then remove the package with your package manager. The [build guide](packaging/README.md) explains the package formats.
 
 ## Install from a checkout
 
 Use a Linux desktop with systemd-logind, a systemd user manager, Bash, Python 3.9+ and GLib's `gdbus`. Run these commands as your normal desktop user. The Steam action supports native and Flatpak launchers.
 
 ```sh
-git clone --branch v0.8.0 https://github.com/SHRIVES93/resume-display-helper.git
+git clone --branch v0.9.0 https://github.com/SHRIVES93/resume-display-helper.git
 cd resume-display-helper
 ./install.sh
 ~/.local/bin/8bitdo-linux status
@@ -57,15 +58,23 @@ On KDE Plasma Wayland, try `8bitdo-linux display wake` first. If the TV stays bl
 8bitdo-linux display refresh --apply   # run once
 ```
 
-**From the controller**, [map Xbox + X in Steam Input](docs/display.md#map-a-controller-shortcut) to the KDE keyboard shortcut that runs the refresh. On the reference PC, the user holds the Xbox (Guide) button and presses X once the PC is awake. The shortcut works independently of the resume service.
+For automatic refresh, choose **After resume → Plasma display action → Refresh all screens** and save. All automatic display actions are off by default.
 
-**For automatic refresh**, choose **After resume → Plasma display action → Refresh all screens** and save. All automatic display actions are off by default.
+## Set up Xbox + X
+
+On **KDE Plasma 6 Wayland**, open **8BitDo Linux → Shortcut**. The wizard can create a TV shortcut for your account without a script or a background service. You need `kscreen-doctor` and `busctl`. The shortcut works while Linux is awake.
+
+1. **Keyboard** — Check **Ctrl+Alt+Shift+R** and choose **Create shortcut**. If the keys already run your TV script, select **Use existing shortcut** to keep it.
+2. **Steam Input** — Choose **Open Steam settings** and follow the wizard to assign those keys to **X** in the Guide Button Chord Layout. You save the binding in Steam.
+3. **Test** — Try the keyboard first. With Steam running, hold **Xbox** and press **X**. All screens should go dark for two seconds and come back.
+
+See [setup, troubleshooting and removal](docs/display.md#map-a-controller-shortcut). Your existing Steam layouts and sleep hooks stay under your control.
 
 ## Desktop app
 
 Open **8BitDo Linux** in your application menu or run `8bitdo-linux gui`. The desktop app uses Python Tk. For source installs, install `tk` on CachyOS, `python3-tk` on Ubuntu or `python3-tkinter` on Fedora and rerun the installer if the shortcut is missing.
 
-Use **USB & receiver** to inspect drivers and preview wake settings. **Bluetooth** scans and pairs your selected address. **After resume** configures Steam and KDE actions. **Service** shows the listener status, enables or disables it and runs the saved actions on demand. Changes requiring administrator privileges stay in the terminal so you can review their scope before applying them.
+Use **USB & receiver** to inspect drivers and preview wake settings. **Bluetooth** scans and pairs your selected address. **After resume** configures Steam and KDE actions. **Shortcut** guides you through controller setup for a blank TV. **Service** shows the listener status, enables or disables it and runs the saved actions on demand. Changes requiring administrator privileges stay in the terminal so you can review their scope before applying them.
 
 ## Configure
 
