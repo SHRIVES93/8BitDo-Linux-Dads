@@ -16,7 +16,7 @@ class DependencyPanelTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = gui.tk.Tk()
         self.addCleanup(self.root.destroy)
-        self.backend = self.mock(gui, "dependencies")
+        self.backend = self.mock(gui.dependency_panel, "dependencies")
         self.backend.features.return_value = ("gui", "bluetooth")
         self.missing = dict(ready=False, can_install=True, packages=("bluez", "bluez-utils"),
                             command="8bitdo-linux deps --apply", summary="Missing bluez and bluez-utils")

@@ -20,7 +20,7 @@ class ShortcutWizardTests(unittest.TestCase):
             self.app = gui.App(self.root, None)
         self.app.run = lambda label, work, done: done(work())
         self.wizard = self.app.shortcut_wizard
-        self.backend = self.mock(gui, "shortcut")
+        self.backend = self.mock(gui.shortcut_wizard, "shortcut")
         self.confirm = self.mock(gui.messagebox, "askyesno")
         self.confirm.return_value = False
         self.root.update()
