@@ -40,3 +40,11 @@ button-buddy reconnect disable --apply
 Use **Stop reconnect refresh** in the app for the same operation. Disable this optional service before removing or downgrading Button Buddy. It is separate from `resume-display.service`.
 
 Check its log with `journalctl --user -u button-buddy-reconnect.service -b`. Missing or unreadable input information restarts the watcher after a delay. Errors from KScreen are logged and do not stop future connection checks. An inactive desktop session skips the action. Receiver lights alone cannot confirm that Linux has resumed.
+
+## Xbox button after connection
+
+To try a standalone Xbox (Guide) tap, run `button-buddy reconnect watch --id 2dc8:2031 --trigger xbox` with your own USB ID. Connect the controller to the dongle, then press and release Xbox once. The preview prints a detection message without changing your screens. Stop it with Ctrl+C. To save this trigger at login, run `button-buddy reconnect enable --id 2dc8:2031 --trigger xbox --apply`.
+
+Button Buddy reads the selected physical joystick's button map and ignores startup state and button combinations. Each controller gets one successful refresh per connection. The watcher releases the joystick afterward. Starting the watcher with the controller already connected also arms the first tap. Steam can still see the button and may open its overlay. The helper never changes Steam bindings or requests exclusive access.
+
+If the preview reports a missing button or unreadable joystick, check XInput mode and local desktop access to the controller. If Steam is running, compare the preview with Steam closed. Use automatic reconnect refresh or the manual shortcut when the Guide button is unavailable.
