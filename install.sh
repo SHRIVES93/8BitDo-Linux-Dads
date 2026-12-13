@@ -6,7 +6,7 @@ if [[ $(uname -s) != Linux || $EUID == 0 ]]; then
   echo "Install from a Linux desktop terminal as your regular user." >&2
   exit 1
 fi
-for program in python3 systemctl systemd-run gdbus install sed; do
+for program in python3 systemctl loginctl systemd-run gdbus install sed; do
   command -v "$program" >/dev/null || { echo "Missing $program" >&2; exit 1; }
 done
 systemctl --user show-environment >/dev/null

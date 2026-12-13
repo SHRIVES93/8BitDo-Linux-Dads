@@ -37,6 +37,12 @@ def update_environment():
 
 
 def running_steam():
+    if shutil.which("flatpak"):
+        try:
+            if FLATPAK_ID in capture("flatpak", "ps", "--columns=application").splitlines():
+                return "flatpak"
+        except subprocess.TimeoutExpired:
+            pass
     for path in Path("/proc").glob("[0-9]*/comm"):
         try:
             if path.stat().st_uid == os.getuid() and path.read_bytes().strip() == b"steam":
@@ -74,13 +80,28 @@ def big_picture(settings):
         print("Requested Steam Big Picture.", flush=True)
 
 
+def active_desktop():
+    """Only react in an active local graphical session owned by this user."""
+    sessions = capture("loginctl", "list-sessions", "--no-legend", "--no-pager")
+    for line in sessions.splitlines():
+        fields = line.split()
+        if len(fields) < 2 or fields[1] != str(os.getuid()):
+            continue
+        props = capture("loginctl", "show-session", fields[0],
+                        "--property=Active,Remote,Type")
+        flags = set(props.splitlines())
+        if {"Active=yes", "Remote=no"} <= flags and flags & {"Type=x11", "Type=wayland"}:
+            return True
+    return False
+
+
 def resume(automatic=False):
     settings = config.load()
     if automatic:
         time.sleep(int(settings["RESUME_DELAY"]))
         update_environment()
-        if not (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY")):
-            print("No graphical session. Skipped resume.", flush=True)
+        if not active_desktop() or not (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY")):
+            print("No active local graphical session. Skipped resume.", flush=True)
             return 0
     failures = []
     try:
@@ -99,7 +120,8 @@ def resume(automatic=False):
 
 def listen():
     print("Listening for system resume.", flush=True)
-    with subprocess.Popen(MONITOR, env=dict(os.environ, LC_ALL="C"),
+    subscription = ["stdbuf", "-oL", *MONITOR] if shutil.which("stdbuf") else MONITOR
+    with subprocess.Popen(subscription, env=dict(os.environ, LC_ALL="C"),
                           stdout=subprocess.PIPE, text=True, errors="replace") as monitor:
         try:
             for line in monitor.stdout:
@@ -127,7 +149,7 @@ def service(action):
         print(capture("systemctl", "--user", "show", UNIT, "--property=LoadState,ActiveState,UnitFileState,SubState")
               or "User service manager unavailable")
         print(f"Settings: {config.CONFIG}")
-        for program in ("gdbus", "systemd-run", "steam", "flatpak", "kscreen-doctor", "bluetoothctl", "busctl"):
+        for program in ("gdbus", "loginctl", "systemd-run", "steam", "flatpak", "kscreen-doctor", "bluetoothctl", "busctl"):
             print(f"{program}: {shutil.which(program) or 'missing'}")
         config.load()
     return 0

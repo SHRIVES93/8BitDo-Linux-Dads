@@ -16,6 +16,10 @@ Each version is a separately installable Git tag. Use the previous tag to go bac
 | 0.6.0 | Configure from the desktop | Install an application launcher and the project icon. Give users a graphical way to inspect controllers, manage Bluetooth connections, change resume options and view service health. Keep the command line available without a GUI. |
 | 0.7.0 | Install a packaged release | Ship a source archive and Arch, Debian and RPM builds with checksums. Make package activation explicit per user. Document the path to distribution repositories and limitations of sandboxed formats. |
 
+## Rolling back
+
+Run the current uninstall script before reinstalling a previous source tag. Back up the settings file displayed by `8bitdo-linux config`. If reverting to a version earlier than 0.5.0, move the newer settings file aside before installation. That version lacks `WAKE_DISPLAY` and requires a concrete `KSCREEN_RETURN_MODE`. Reapply only supported settings. Undo any persistent USB policy before switching to a release without the wake tool.
+
 ## Field validation
 
 Before promoting a build as stable, record the following outcomes with the distribution, desktop, controller model, firmware, mode and connection type. Report unavailable hardware as unverified.
