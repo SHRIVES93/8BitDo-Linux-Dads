@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/resume-display/config"
+
+RESUME_DELAY=5
+OPEN_STEAM_BIG_PICTURE=1
+REFRESH_DISPLAY_MODE=0
+KSCREEN_OUTPUT=HDMI-A-1
+KSCREEN_TEMP_MODE=1920x1080@60
+KSCREEN_RETURN_MODE=3840x2160@60
+
+if [[ -r "$CONFIG_FILE" ]]; then
+  # This is a shell config owned by the user running the user service.
+  # shellcheck disable=SC1090
+  source "$CONFIG_FILE"
+fi
+
+log() {
+  logger --tag resume-display -- "$*"
+}
+
+run_resume_actions() {
+  sleep "$RESUME_DELAY"
+
+  if [[ "$OPEN_STEAM_BIG_PICTURE" == 1 ]]; then
+    if command -v steam >/dev/null 2>&1; then
+      log 'Requesting Steam Big Picture mode'
+      steam steam://open/bigpicture >/dev/null 2>&1 || log 'Steam Big Picture request failed'
+    else
+      log 'Steam action requested, but steam executable was not found'
+    fi
+  fi
+
+  if [[ "$REFRESH_DISPLAY_MODE" == 1 ]]; then
+    if command -v kscreen-doctor >/dev/null 2>&1; then
+      log "Cycling KDE output $KSCREEN_OUTPUT through $KSCREEN_TEMP_MODE"
+      kscreen-doctor "output.${KSCREEN_OUTPUT}.mode.${KSCREEN_TEMP_MODE}" || log 'Temporary display mode failed'
+      sleep 2
+      kscreen-doctor "output.${KSCREEN_OUTPUT}.mode.${KSCREEN_RETURN_MODE}" || log 'Restore display mode failed'
+    else
+      log 'Display refresh requested, but kscreen-doctor was not found'
+    fi
+  fi
+}
+
+if ! command -v dbus-monitor >/dev/null 2>&1; then
+  log 'dbus-monitor is required but was not found'
+  exit 1
+fi
+
+dbus-monitor --system \
+  "type='signal',interface='org.freedesktop.login1.Manager',member='PrepareForSleep'" |
+while IFS= read -r line; do
+  case "$line" in
+    *member=PrepareForSleep*)
+      if IFS= read -r payload && [[ "$payload" == *'boolean false'* ]]; then
+        run_resume_actions
+      fi
+      ;;
+  esac
+done

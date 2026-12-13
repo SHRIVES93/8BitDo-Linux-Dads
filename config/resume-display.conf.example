@@ -1,0 +1,12 @@
+# Seconds to wait after resume before issuing desktop actions.
+RESUME_DELAY=5
+
+# Open the running Steam client in Big Picture after resume (1=yes, 0=no).
+OPEN_STEAM_BIG_PICTURE=1
+
+# Optional KDE-only resolution cycle. This may cause HDMI audio transients.
+# Leave disabled unless you have tested it safely with your own equipment.
+REFRESH_DISPLAY_MODE=0
+KSCREEN_OUTPUT=HDMI-A-1
+KSCREEN_TEMP_MODE=1920x1080@60
+KSCREEN_RETURN_MODE=3840x2160@60

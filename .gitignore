@@ -1,0 +1,7 @@
+*.swp
+*~
+.DS_Store
+dist/
+build/
+pkg/
+src/

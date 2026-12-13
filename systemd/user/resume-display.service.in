@@ -1,0 +1,12 @@
+[Unit]
+Description=Run configured desktop actions after system resume
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=@BIN@
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
