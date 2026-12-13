@@ -21,6 +21,7 @@ Each version is a separately installable Git tag. Use the previous tag to go bac
 | 0.11.0 | [Install missing dependencies](dependencies.md) in one pass | Check desktop, Bluetooth, USB and Plasma tools before the home install. Fetch missing packages through pacman, APT or DNF and verify the results. Offer repairs in the app and CLI, an offline path and optional Steam installation. |
 | 0.11.1 | Installer safeguards | Reject conflicting feature flags before downloading packages and complete the history index. |
 | 0.12.0 | Modular desktop | Share Python package staging, split the desktop panels and separate Steam selection from the session listener. |
+| 0.13.0 | Command compatibility | Introduce button-buddy and the io.github.SHRIVES93.ButtonBuddy application ID while preserving 8bitdo-linux. |
 
 ## Rolling back
 

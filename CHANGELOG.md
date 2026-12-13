@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## 0.13.0 — Command compatibility
+
+Introduce button-buddy and the io.github.SHRIVES93.ButtonBuddy application ID while preserving 8bitdo-linux.
+
 ## 0.12.0 — Modular desktop
 
 Share Python package staging, split the desktop panels and separate Steam selection from the session listener.
