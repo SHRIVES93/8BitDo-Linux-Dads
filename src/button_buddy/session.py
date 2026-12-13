@@ -47,8 +47,17 @@ def active_desktop():
     return False
 
 
-def resume(automatic=False):
-    settings = config.load()
+def resume(automatic=False, *, settings=None):
+    """Run saved actions, or a complete reviewed snapshot for an explicit test."""
+    if settings is None:
+        settings = config.load()
+    else:
+        if not isinstance(settings, dict):
+            raise ValueError("A complete settings snapshot is required for this resume test.")
+        settings = settings.copy()
+        if set(settings) != set(config.FIELDS) or not all(isinstance(value, str) for value in settings.values()):
+            raise ValueError("A complete settings snapshot is required for this resume test.")
+        config.validate(settings)
     if automatic:
         time.sleep(int(settings["RESUME_DELAY"]))
         update_environment()

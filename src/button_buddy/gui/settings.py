@@ -135,8 +135,8 @@ class ResumePage:
         except (OSError, ValueError) as exc:
             messagebox.showerror("Settings", str(exc), parent=self.root)
             return
-        self.run("Testing saved resume actions", lambda: command("resume"),
-                 lambda _: self.notice("Saved resume actions requested. Preferences are unchanged."))
+        self.run("Testing reviewed resume actions", lambda: session.resume(settings=values),
+                 lambda _: self.notice("Reviewed resume actions requested. Saved preferences are unchanged."))
 
     def set_settings(self, values, revision):
         self.loaded_settings, self.settings_revision = values, revision

@@ -1,4 +1,6 @@
 """Resume controls keep live service actions separate from unsaved preferences."""
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
@@ -64,11 +66,38 @@ class ResumeCallbacks(unittest.TestCase):
         with patch.object(self.settings.config, "load", return_value=saved), \
                 patch.object(self.settings.config, "save") as save, \
                 patch.object(self.settings.messagebox, "askyesno", return_value=False) as confirm, \
-                patch.object(self.settings, "command") as command:
+                patch.object(self.settings.session, "resume") as resume:
             self.view.test_resume_actions()
-            command.assert_not_called()
+            resume.assert_not_called()
             self.assertEqual(confirm.call_args.kwargs["default"], "no")
             confirm.return_value = True
             self.view.test_resume_actions()
-            command.assert_called_once_with("resume")
+            resume.assert_called_once_with(settings=saved)
             save.assert_not_called()
+
+    def test_second_writer_during_confirmation_cannot_change_the_reviewed_actions(self):
+        config = self.settings.config
+        session = self.settings.session
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(config, "CONFIG", Path(directory) / "prefs/resume-display/config"):
+            config.save({"OPEN_STEAM_BIG_PICTURE": "0", "WAKE_DISPLAY": "0",
+                         "REFRESH_DISPLAY_DPMS": "1", "REFRESH_DISPLAY_MODE": "0"}, track=False)
+            reviewed = config.load()
+
+            def confirm(*args, **kwargs):
+                # Another desktop changes its saved action while this prompt is open.
+                config.save({"REFRESH_DISPLAY_DPMS": "0", "REFRESH_DISPLAY_MODE": "1"},
+                            accept_risk=True, track=False)
+                return True
+
+            with patch.object(self.settings.messagebox, "askyesno", side_effect=confirm) as prompt, \
+                    patch.object(session, "refresh") as refresh, patch.object(session, "big_picture") as steam, \
+                    patch.object(self.settings, "command", side_effect=lambda *args: session.resume()) as command:
+                self.view.test_resume_actions()
+            prompt.assert_called_once()
+            self.assertEqual(prompt.call_args.args[0], "Refresh all screens now?")
+            refresh.assert_called_once_with(reviewed)
+            steam.assert_not_called()
+            command.assert_not_called()
+            self.assertEqual(config.load()["REFRESH_DISPLAY_MODE"], "1")
+            self.assertEqual(config.load()["REFRESH_DISPLAY_DPMS"], "0")
