@@ -67,7 +67,7 @@ class SetupTests(unittest.TestCase):
 
     def test_upgrade_review_and_restore_previous_trigger(self):
         self.states[reconnect.UNIT].update(LoadState="loaded", UnitFileState="enabled", ActiveState="active")
-        for old in ("legacy", "connect"):
+        for old in ("legacy",):
             previous = reconnect.unit_text(self.pad["id"], old)
             self.target.write_text(previous)
             plan = setup.check()
@@ -104,7 +104,7 @@ class SetupTests(unittest.TestCase):
         self.assertTrue(setup.apply(setup.check()).ready)
         self.assertEqual(next(self.home.glob("config.before-setup-*")).read_text(), old)
         self.assertEqual(config.load()["OPEN_STEAM_BIG_PICTURE"], "0")
-        self.assertEqual(config.load()["REFRESH_DISPLAY_DPMS"], "0")
+        self.assertEqual(config.load()["REFRESH_DISPLAY_DPMS"], "1")
         self.assertEqual(config.load()["RESUME_DELAY"], "8")
         self.service.assert_not_called()
 
@@ -185,3 +185,30 @@ class SetupTests(unittest.TestCase):
             self.assertEqual(self.real_unit("x"), {})
 
     real_unit = staticmethod(setup._unit)
+
+    def test_repair_preserves_explicit_connect_even_without_guide(self):
+        self.states[reconnect.UNIT].update(LoadState="loaded", UnitFileState="disabled", ActiveState="inactive")
+        previous = reconnect.unit_text(self.pad["id"], "connect")
+        self.target.write_text(previous)
+        self.guide.side_effect = ValueError("No Guide")
+        plan = setup.check()
+        self.assertEqual(plan.trigger, "connect")
+        result = setup.apply(plan)
+        self.assertTrue(result.ready)
+        self.assertIn("automatic TV refresh", result.summary())
+        self.assertEqual(self.target.read_text(), previous)
+        self.guide.assert_not_called()
+        self.assertFalse(setup.check().watcher)
+
+    def test_stale_preferences_require_another_review(self):
+        plan = setup.check()
+        config.save({"RESUME_DELAY": "9"})
+        with self.assertRaisesRegex(RuntimeError, "changed"):
+            setup.apply(plan)
+        self.manager.assert_not_called()
+
+    def test_never_activate_saved_mode_cycle_during_repair(self):
+        config.CONFIG.write_text("REFRESH_DISPLAY_MODE=1\n")
+        self.assertIn("soundbar", setup.check().summary())
+        self.assertTrue(setup.check().blockers)
+        self.service.assert_not_called()

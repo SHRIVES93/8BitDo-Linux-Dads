@@ -109,7 +109,7 @@ class QuickSetup:
         if plan.blockers:
             self.hint.configure(text="Resolve the items above, then check again.", foreground=WARN)
         elif plan.ready:
-            self.hint.configure(text="Connected? Tap Xbox once.", foreground=MINT)
+            self.hint.configure(text="Try reconnecting." if plan.trigger == "connect" else "Connected? Tap Xbox once.", foreground=MINT)
         else:
             self.hint.configure(text="Review the changes above. Linux may ask for your password.",
                                 foreground=CYAN)
@@ -131,6 +131,6 @@ class QuickSetup:
                     self.app.action.set(next(name for name, options in DISPLAY_ACTIONS.items() if options == flags))
                     self.app.display_options()
             self.guide.remember()
-            self.app.notice("Setup verified. Once connected, press and release Xbox by itself.")
+            self.app.notice("Setup verified. " + result.instruction)
 
         self._run("Applying and verifying setup", lambda: quicksetup.apply(plan), done)

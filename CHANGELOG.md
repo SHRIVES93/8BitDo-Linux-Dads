@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## 0.24.0 — Make It Yours
+
+Keep explicit reconnect and display choices when rechecking setup. Reconfirm changed settings and review potentially noisy HDMI mode switches manually.
+
 ## 0.23.0 — Dad Mode
 
 Open Home for automatic setup. Choose Customize for individual controls or Troubleshoot for a local health check. First-time graphical AppImage installs can review missing packages on the desktop.

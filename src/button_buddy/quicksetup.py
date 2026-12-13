@@ -26,6 +26,8 @@ class Plan:
     driver: bool = False
     watcher: bool = False
     previous_trigger: str = ""
+    trigger: str = "xbox"
+    settings: dict = field(default_factory=dict)
     listener: bool = False
     changes: dict = field(default_factory=dict)
     units: dict = field(default_factory=dict)
@@ -37,6 +39,12 @@ class Plan:
     def ready(self):
         return not self.blockers and not self.actions
 
+    @property
+    def instruction(self):
+        if self.trigger == "connect":
+            return "Turn your controller off and back on to test automatic TV refresh."
+        return "Connect the controller, then tap Xbox once to refresh the TV."
+
     def summary(self):
         lines = list(self.checks)
         if self.blockers:
@@ -44,7 +52,7 @@ class Plan:
         elif self.actions:
             lines += ["", "Proposed changes", *self.actions]
         else:
-            lines += ["", "Ready to test. Connect the controller, then tap Xbox once to refresh the TV."]
+            lines += ["", "Ready to test. " + self.instruction]
         return "\n".join(lines)
 
 
@@ -81,6 +89,15 @@ def _controller(plan, port):
                              "Plug in the 8BitDo receiver and turn on the controller. Use Advanced for Bluetooth.")
         return
     plan.port, plan.identity = port, reconnect.device_id(pad["id"])
+    target = reconnect.DIRECTORY / reconnect.UNIT
+    if not target.is_symlink() and target.is_file():
+        content = target.read_text()
+        for trigger in ("legacy", "connect", "xbox"):
+            if content == reconnect.unit_text(plan.identity, trigger):
+                plan.previous_trigger = trigger
+                if trigger == "connect":
+                    plan.trigger = trigger
+                break
     plan.checks.append(f"8BitDo {plan.identity} on {port}  •  USB wake {pad['wakeup']}")
     if any(p["wakeup"] == "disabled" for p in pad["parents"]):
         plan.checks.append("An upstream wake flag is disabled. Review the wake path in USB & receiver.")
@@ -96,7 +113,7 @@ def _controller(plan, port):
         paths = ()
     if not any(port in Path(path).parts for path in paths):
         plan.blockers.append("No physical joystick input on this port. Check controller power, XInput mode and joydev.")
-    else:
+    elif plan.trigger == "xbox":
         try:
             reconnect.check_guide(plan.identity, port)
         except ValueError as exc:
@@ -112,33 +129,29 @@ def _services(plan):
     if not watcher or not listener:
         plan.blockers.append("Sign in to a desktop with a running systemd user manager.")
         return
-    if target.is_file() and not target.is_symlink():
-        content = target.read_text()
-        for trigger in ("legacy", "connect", "xbox"):
-            if content == reconnect.unit_text(plan.identity, trigger):
-                plan.previous_trigger = trigger
-                break
     if (target.is_symlink() or watcher.get("DropInPaths") or
             watcher.get("FragmentPath") not in (None, "", str(target)) or
             (target.exists() and not plan.previous_trigger)):
         plan.blockers.append("A different reconnect service exists. Review it in USB & receiver first.")
     elif target.exists() != (watcher.get("LoadState") == "loaded"):
         plan.blockers.append("Reconnect service changed on disk. Run systemctl --user daemon-reload and check again.")
-    elif plan.previous_trigger != "xbox" or not _running(watcher):
+    elif plan.previous_trigger != plan.trigger or not _running(watcher):
         plan.watcher = True
-        if plan.previous_trigger in ("connect", "legacy"):
-            plan.actions.append("Replace automatic reconnect refresh with the Xbox button.")
-        plan.actions.append("Start the watcher at login. The first Xbox tap after connecting turns all screens "
-                            "off for two seconds, then on. HDMI audio may briefly cut out.")
+        if plan.previous_trigger == "legacy":
+            plan.actions.append("Replace the old watcher with the Xbox button default.")
+        when = "on reconnect" if plan.trigger == "connect" else "on the first standalone Xbox tap"
+        plan.actions.append(f"Start TV refresh at login. All screens turn off for two seconds {when}. "
+                            "HDMI audio may briefly cut out.")
     else:
-        plan.checks.append("Xbox button refresh is running and enabled at login.")
+        name = "Automatic reconnect" if plan.trigger == "connect" else "Xbox button"
+        plan.checks.append(f"{name} refresh is running and enabled at login.")
 
-    settings = config.load()
+    settings = plan.settings = config.load()
     if config.CONFIG.is_symlink():
         plan.blockers.append("Settings use a symbolic link. Review your settings in Advanced.")
     if any(settings[k] == "1" for k in DISPLAY_KEYS):
-        plan.changes.update({key: "0" for key in DISPLAY_KEYS if settings[key] == "1"})
-        plan.actions.append("Turn off the separate resume display action to prevent a second refresh.")
+        plan.checks.append("Keeping your separate display action on resume. For only one refresh, "
+                           "choose Leave screens unchanged under Customize → After resume.")
     hook = session.STEAM_HOOK
     if hook.is_file() and os.access(hook, os.X_OK):
         plan.checks.append("Keeping the existing Steam sleep hook.")
@@ -159,6 +172,10 @@ def _services(plan):
         elif listener.get("DropInPaths"):
             plan.blockers.append("Review the customized resume service in Advanced.")
         elif not _running(listener):
+            if settings["REFRESH_DISPLAY_MODE"] == "1":
+                plan.blockers.append("Review the saved HDMI mode change in After resume before enabling "
+                                     "the listener in Service. " + config.WARNING)
+                return
             plan.listener = True
             plan.actions.append("Enable Big Picture after resume at login." +
                                 (" Steam may start if closed." if settings["START_STEAM"] == "1"
@@ -179,6 +196,8 @@ def check(port=""):
     plan = Plan()
     if os.geteuid() == 0:
         plan.blockers.append("Run Quick setup as your regular desktop user.")
+    plan.checks.append(f"{doctor._distribution()}  •  {doctor._desktop()}  •  "
+                       + ("Wayland" if os.getenv("WAYLAND_DISPLAY") else "Check desktop session"))
     deps = dependencies.check(FEATURES)
     if deps["ready"]:
         plan.checks.append("Required tools installed.")
@@ -267,7 +286,7 @@ def _configure(plan):
             session.service("enable")
         if plan.watcher:
             touched.append(reconnect.UNIT)
-            reconnect.control(Namespace(action="enable", apply=True, id=plan.identity))
+            reconnect.control(Namespace(action="enable", apply=True, id=plan.identity, trigger=plan.trigger))
         verified = check(plan.port)
         if not verified.ready or verified.identity != plan.identity:
             raise RuntimeError("Post-install checks failed.\n" + verified.summary())
@@ -315,6 +334,7 @@ def apply(reviewed):
             _load_driver(reviewed)
         current = check(reviewed.port)
         if (current.blockers or current.identity != reviewed.identity or current.packages or current.driver
+                or current.settings != reviewed.settings or current.trigger != reviewed.trigger
                 or current.changes != reviewed.changes or current.listener != reviewed.listener
                 or current.watcher != reviewed.watcher or current.units != reviewed.units
                 or current.previous_trigger != reviewed.previous_trigger
