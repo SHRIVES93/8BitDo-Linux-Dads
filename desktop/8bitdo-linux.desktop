@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=8BitDo Linux
+Comment=Connect controllers and manage Steam and display actions after resume
+Exec=8bitdo-linux gui
+Icon=8bitdo-linux
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=controller;gamepad;Steam;Bluetooth;resume;
+StartupNotify=false

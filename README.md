@@ -34,6 +34,12 @@ Use `8bitdo-linux wake PORT --parents` to preview the wake path. Replace `PORT` 
 
 For a blank TV after resume, try `8bitdo-linux display wake` on Plasma Wayland. The [display guide](docs/display.md) covers Steam Input shortcuts and optional mode recovery.
 
+## Desktop app
+
+Open **8BitDo Linux** in your application menu or run `8bitdo-linux gui`. The desktop app uses Python Tk. For source installs, install `tk` on CachyOS, `python3-tk` on Ubuntu or `python3-tkinter` on Fedora and rerun the installer if the shortcut is missing.
+
+Use **USB & receiver** to inspect drivers and preview wake settings. **Bluetooth** scans and pairs your selected address. **After resume** configures Steam and KDE actions. **Service** shows the listener status, enables or disables it and runs the saved actions on demand. Changes requiring administrator privileges stay in the terminal so you can review their scope before applying them.
+
 ## Configure
 
 ```sh

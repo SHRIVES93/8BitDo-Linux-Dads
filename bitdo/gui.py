@@ -1,0 +1,377 @@
+"""Desktop frontend. Long-running commands use one worker, never the Tk thread."""
+from concurrent.futures import ThreadPoolExecutor
+import json
+import shlex
+import subprocess
+import sys
+import tkinter as tk
+from tkinter import messagebox, ttk
+from tkinter.scrolledtext import ScrolledText
+
+from . import ROOT, VERSION, config, display
+
+TOOL = ROOT / "bin/8bitdo-linux"
+BG = "#101619"
+PANEL = "#192328"
+INK = "#edf6f6"
+MUTED = "#adc0c4"
+MINT = "#49efb7"
+CYAN = "#53ddef"
+WARN = "#ffbc6c"
+
+
+def command(*args, as_json=False):
+    result = subprocess.run([sys.executable, str(TOOL), *args], text=True,
+                            errors="replace", capture_output=True, timeout=135,
+                            stdin=subprocess.DEVNULL)
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or result.stdout.strip() or "Command failed")
+    if as_json:
+        return json.loads(result.stdout)
+    return (result.stdout + result.stderr).strip()
+
+
+def checkbox(parent, label, variable):
+    return ttk.Checkbutton(parent, text=label, variable=variable, onvalue="1", offvalue="0")
+
+
+def row(parent):
+    box = ttk.Frame(parent)
+    box.pack(fill="x", pady=5)
+    return box
+
+
+def button(parent, label, action, primary=False):
+    item = ttk.Button(parent, text=label, command=action,
+                      style="Primary.TButton" if primary else "TButton")
+    item.pack(side="left", padx=(0, 8))
+    return item
+
+
+def message(parent, text, color=MUTED):
+    ttk.Label(parent, text=text, foreground=color, wraplength=690,
+              justify="left").pack(anchor="w", pady=(5, 8))
+
+
+def table(parent, columns, height):
+    tree = ttk.Treeview(parent, show="headings", selectmode="browse",
+                        columns=[k for k, _, _ in columns], height=height)
+    for key, label, width in columns:
+        tree.heading(key, text=label)
+        tree.column(key, width=width, minwidth=54)
+    scroll = ttk.Scrollbar(parent, command=tree.yview)
+    tree.configure(yscrollcommand=scroll.set)
+    scroll.pack(side="right", fill="y")
+    tree.pack(fill="both", expand=True)
+    return tree
+
+
+class App:
+    def __init__(self, root, worker):
+        self.root, self.worker = root, worker
+        self.busy = False
+        root.title("8BitDo Linux")
+        root.configure(bg=BG)
+        root.minsize(725, 554)
+        root.geometry("800x620")
+        style = ttk.Style(root)
+        style.theme_use("clam")
+        style.configure(".", background=BG, foreground=INK, fieldbackground=PANEL,
+                        bordercolor=BG, darkcolor=BG, lightcolor=BG, font=("sans", 11))
+        style.configure("TButton", background="#27383f", padding=(12, 8))
+        style.map("TButton", background=[("active", "#40545e")])
+        style.configure("Primary.TButton", background=MINT, foreground="#052a25")
+        style.map("Primary.TButton", background=[("active", "#8bfad4")])
+        style.configure("TNotebook.Tab", padding=(17, 9), foreground=MUTED)
+        style.map("TNotebook.Tab", background=[("selected", PANEL)], foreground=[("selected", CYAN)])
+        style.configure("Treeview", background=PANEL, rowheight=31)
+        style.configure("Treeview.Heading", background="#253239", foreground=MUTED, padding=5)
+        style.map("Treeview", background=[("selected", "#0f6468")])
+        style.map("TCheckbutton", background=[("active", BG)])
+        for widget in ("TEntry", "TCombobox", "TSpinbox"):
+            style.configure(widget, padding=5, insertcolor=INK, arrowcolor=INK, background=PANEL)
+            style.map(widget, fieldbackground=[("readonly", PANEL)], foreground=[("readonly", INK)])
+        body = ttk.Frame(root, padding=(20, 10))
+        body.pack(fill="both", expand=True)
+        header = row(body)
+        image_path = ROOT / "assets/8bitdo-linux-icon.png"
+        self.icon = tk.PhotoImage(file=str(image_path))
+        root.iconphoto(True, self.icon)
+        self.small = self.icon.subsample(8)
+        ttk.Label(header, image=self.small).pack(side="left")
+        ttk.Label(header, text="8BitDo Linux", font=("sans", 20, "bold")).pack(side="left", padx=12)
+        ttk.Label(header, text=f"v{VERSION}   PREVIEW", foreground=MINT).pack(side="right")
+        self.status = ttk.Label(body, foreground=MINT, wraplength=680, padding=(0, 8))
+        self.status.pack(side="bottom", fill="x")
+        self.tabs = ttk.Notebook(body)
+        self.tabs.pack(expand=True, fill="both")
+        self.usb_page()
+        self.bluetooth_page()
+        self.options_page()
+        self.service_page()
+        self.scan_usb()
+
+    def page(self, title):
+        pane = ttk.Frame(self.tabs, padding=(12, 10))
+        self.tabs.add(pane, text=title)
+        return pane
+
+    def notice(self, text):
+        self.status.configure(text=text, foreground=MINT)
+
+    def run(self, label, work, done):
+        if self.busy:
+            self.root.bell()
+            return
+        self.busy = True
+        self.notice(label + "…")
+        self.root.configure(cursor="watch")
+        future = self.worker.submit(work)
+
+        def finish():
+            if not future.done():
+                self.root.after(100, finish)
+                return
+            self.busy = False
+            self.root.configure(cursor="")
+            self.notice("Ready")
+            try:
+                done(future.result())
+            except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as exc:
+                self.status.configure(text="Action failed", foreground=WARN)
+                messagebox.showerror("8BitDo Linux", str(exc), parent=self.root)
+
+        self.root.after(100, finish)
+
+    def usb_page(self):
+        pane = self.page("USB & receiver")
+        bar = row(pane)
+        button(bar, "Refresh devices", self.scan_usb, True)
+        button(bar, "Preview wake path", self.preview)
+        button(bar, "Copy command", self.copy_plan)
+        message(pane, "Connect a USB data cable or receiver. Select a device to see Linux input nodes and upstream hubs.")
+        self.usb = table(row(pane), [("port", "Port", 80), ("name", "Device", 235),
+                         ("id", "USB ID", 110), ("driver", "Driver", 110), ("wake", "Wake", 105)], 4)
+        self.usb.bind("<<TreeviewSelect>>", self.show_usb)
+        self.report = ScrolledText(pane, height=6, bg=PANEL, fg=INK, relief="flat",
+                                   padx=10, pady=8, font=("monospace", 10), wrap="word")
+        self.report.pack(fill="both", expand=True, pady=5)
+        self.usb_data = {}
+        self.report_text("Looking for controllers…")
+
+    def report_text(self, text):
+        self.report.configure(state="normal")
+        self.report.delete("1.0", "end")
+        self.report.insert("end", text)
+        self.report.configure(state="disabled")
+
+    def scan_usb(self):
+        def update(devices):
+            self.usb.delete(*self.usb.get_children())
+            self.usb_data = {d["port"]: d for d in devices}
+            for port, d in self.usb_data.items():
+                self.usb.insert("", "end", iid=port, values=(port, d["name"] or "USB device", d["id"],
+                                ", ".join(d["drivers"]) or "Unbound", d["wakeup"]))
+            if devices:
+                self.usb.selection_set(devices[0]["port"])
+            else:
+                self.report_text("No matching USB devices found. Check the cable and controller mode, "
+                                 "or open Bluetooth for wireless pairing.")
+            self.notice(f"USB devices found: {len(devices)}")
+        self.run("Reading USB devices", lambda: command("devices", "--json", as_json=True), update)
+
+    def selected(self, tree):
+        if tree.selection():
+            return tree.selection()[0]
+        self.notice("Select a device first.")
+        return None
+
+    def show_usb(self, _event):
+        port = self.selected(self.usb)
+        if port not in self.usb_data:
+            return
+        item = self.usb_data[port]
+        lines = ["Gamepad inputs: " + (", ".join(item["gamepads"]) or "None identified"),
+                 "All inputs: " + (", ".join(item["inputs"]) or "None")]
+        for hub in item["parents"]:
+            lines.append(f"{hub['kind'].title()} {hub['port']}   {hub['wakeup']}")
+        if item["xpad_candidate"]:
+            lines.append("Preview driver setup in a terminal: " + shlex.join([str(TOOL), "driver", port]))
+        self.report_text("\n".join(lines))
+
+    def preview(self):
+        port = self.selected(self.usb)
+        if port:
+            self.run("Inspecting wake policy", lambda: command("wake", port, "--parents"), self.report_text)
+
+    def copy_plan(self):
+        port = self.selected(self.usb)
+        if port:
+            self.root.clipboard_clear()
+            self.root.clipboard_append(shlex.join([str(TOOL), "wake", port, "--parents"]))
+            self.notice("Preview command copied. Review it in a terminal before adding --apply.")
+
+    def bluetooth_page(self):
+        pane = self.page("Bluetooth")
+        bar = row(pane)
+        button(bar, "Scan for 10 seconds", lambda: self.scan_bt("scan"), True)
+        button(bar, "Known devices", lambda: self.scan_bt("list"))
+        message(pane, "Enable Bluetooth and put the controller in pairing mode. Check the address before connecting. "
+                "Results can include cached devices and other nearby hardware.")
+        self.bt = table(row(pane), [("name", "Device", 205), ("address", "Address", 175),
+                        ("paired", "Paired", 84), ("connected", "Connected", 113), ("trusted", "Trusted", 85)], 6)
+        self.trust = tk.StringVar(value="0")
+        checkbox(row(pane), "Trust this device for future connections", self.trust).pack(side="left")
+        bar = row(pane)
+        button(bar, "Pair & connect", lambda: self.connect("pair"), True)
+        button(bar, "Reconnect", lambda: self.connect("connect"))
+
+    def scan_bt(self, action):
+        def populate(devices):
+            self.bt.delete(*self.bt.get_children())
+            for d in devices:
+                states = ["Yes" if d[k] else "No" for k in ("paired", "connected", "trusted")]
+                self.bt.insert("", "end", iid=d["address"], values=(d["name"], d["address"], *states))
+            self.notice(f"Bluetooth devices found: {len(devices)}")
+        self.run("Finding Bluetooth devices", lambda: command("bluetooth", action, "--json", as_json=True), populate)
+
+    def connect(self, action):
+        address = self.selected(self.bt)
+        if not address:
+            return
+        args = ["bluetooth", action, address]
+        if self.trust.get() == "1":
+            args.append("--trust")
+        self.trust.set("0")
+
+        def finished(result):
+            messagebox.showinfo("Bluetooth", result.splitlines()[-1], parent=self.root)
+            self.scan_bt("list")
+
+        self.run(f"Connecting to {address}. Check for a Bluetooth pairing prompt", lambda: command(*args), finished)
+
+    def options_page(self):
+        pane = self.page("After resume")
+        self.values = {k: tk.StringVar(value=v) for k, v in config.load().items()}
+        v = self.values
+        bar = row(pane)
+        ttk.Label(bar, text="Delay in seconds").pack(side="left")
+        ttk.Spinbox(bar, from_=0, to=60, width=4, textvariable=v["RESUME_DELAY"]).pack(side="left", padx=12)
+        ttk.Label(bar, text="Steam client").pack(side="left")
+        ttk.Combobox(bar, textvariable=v["STEAM_CLIENT"], values=("auto", "native", "flatpak"),
+                     state="readonly", width=10).pack(side="left", padx=12)
+        for key, label in [
+            ("OPEN_STEAM_BIG_PICTURE", "Open Steam Big Picture"),
+            ("START_STEAM", "Allow starting Steam when closed"),
+            ("WAKE_DISPLAY", "Request screen power on (Plasma Wayland)"),
+            ("REFRESH_DISPLAY_MODE", "Temporarily switch display modes (KDE Plasma)"),
+        ]:
+            checkbox(pane, label, v[key]).pack(anchor="w", pady=3)
+        message(pane, config.WARNING, WARN)
+        bar = row(pane)
+        self.screens = {}
+        self.output = ttk.Combobox(bar, textvariable=v["KSCREEN_OUTPUT"], width=14)
+        self.output.pack(side="left")
+        self.output.bind("<<ComboboxSelected>>", self.fill_modes)
+        self.temp = ttk.Combobox(bar, textvariable=v["KSCREEN_TEMP_MODE"], width=21)
+        self.temp.pack(side="left", padx=8)
+        button(bar, "Find displays", self.get_screens)
+        guard = row(pane)
+        ttk.Label(guard, text="Only cycle from (optional)").pack(side="left")
+        ttk.Entry(guard, textvariable=v["KSCREEN_RETURN_MODE"], width=21).pack(side="left", padx=8)
+        message(pane, "Choose an output and a temporary mode. The current mode will be restored automatically.")
+        button(row(pane), "Save settings", self.save, True)
+
+    def get_screens(self):
+        def update(screens):
+            if not screens:
+                raise ValueError("No active outputs found.")
+            self.screens = screens
+            self.output.configure(values=list(screens))
+            if self.output.get() not in screens:
+                self.output.set(next(iter(screens)))
+            self.fill_modes()
+        self.run("Reading KScreen", display.snapshot, update)
+
+    def fill_modes(self, _event=None):
+        if self.output.get() not in self.screens:
+            return
+        current, modes = self.screens[self.output.get()]
+        choices = [timing for timing in modes.values() if timing != modes[current]]
+        self.temp.configure(values=choices)
+        if self.temp.get() not in choices and choices:
+            self.temp.set(choices[0])
+        self.notice("Current mode: " + modes[current])
+
+    def save(self):
+        changes = {k: v.get() for k, v in self.values.items()}
+        cycle = changes["REFRESH_DISPLAY_MODE"] == "1"
+        if cycle and not messagebox.askyesno("Enable HDMI mode changes?", config.WARNING,
+                                            default="no", parent=self.root):
+            return
+
+        def write():
+            if cycle:
+                config.validate(changes)
+                display.cycle(changes["KSCREEN_OUTPUT"], changes["KSCREEN_TEMP_MODE"],
+                              expected=changes["KSCREEN_RETURN_MODE"])
+            config.save(changes, accept_risk=cycle)
+
+        self.run("Saving settings", write, lambda _: self.notice("Saved. Changes take effect on the next resume."))
+
+    def service_page(self):
+        pane = self.page("Service")
+        bar = row(pane)
+        button(bar, "Status", lambda: self.service_action("status"), True)
+        button(bar, "Enable at login", lambda: self.service_action("enable"))
+        button(bar, "Disable", lambda: self.service_action("disable"))
+        button(bar, "Run saved actions", lambda: self.service_action("resume"))
+        message(pane, "Enabling starts the listener now and at login. Only the features you use need their optional tools.")
+        self.logs = ScrolledText(pane, height=10, bg=PANEL, fg=INK, relief="flat", padx=10,
+                                 pady=10, font=("monospace", 10), wrap="word")
+        self.logs.pack(fill="both", expand=True)
+        self.logs.configure(state="disabled")
+        self.tabs.bind("<<NotebookTabChanged>>", self.tab_changed)
+
+    def tab_changed(self, _event):
+        if not self.busy and self.tabs.index("current") == 3:
+            self.service_action("status")
+
+    def service_action(self, action):
+        if action == "resume":
+            try:
+                if config.load()["REFRESH_DISPLAY_MODE"] == "1" and not messagebox.askyesno(
+                        "Run display cycle now?", config.WARNING, default="no", parent=self.root):
+                    return
+            except (OSError, ValueError) as exc:
+                messagebox.showerror("Settings", str(exc), parent=self.root)
+                return
+
+        def work():
+            result = command(action)
+            if action in ("enable", "disable"):
+                return command("status")
+            return result or "No resume actions enabled."
+
+        def show(text):
+            self.logs.configure(state="normal")
+            self.logs.delete("1.0", "end")
+            self.logs.insert("end", text)
+            self.logs.configure(state="disabled")
+
+        self.run("Working on " + action, work, show)
+
+
+def launch(_args):
+    try:
+        root = tk.Tk()
+        with ThreadPoolExecutor(max_workers=1) as worker:
+            try:
+                App(root, worker)
+            except (ValueError, OSError) as exc:
+                messagebox.showerror("8BitDo Linux", str(exc), parent=root)
+                return 1
+            root.mainloop()
+    except tk.TclError as exc:
+        raise RuntimeError(f"Cannot open the desktop app. Check Tk and your display session. {exc}") from exc
+    return 0

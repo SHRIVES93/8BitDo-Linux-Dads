@@ -3,11 +3,15 @@ import argparse
 import subprocess
 import sys
 
-from . import VERSION, config, session
-from . import display
-from . import wake
-from . import bluetooth
-from . import usb
+from . import VERSION, bluetooth, config, display, session, usb, wake
+
+
+def desktop(args):
+    try:
+        from .gui import launch
+    except ImportError as exc:
+        raise RuntimeError("Install Python Tk support (tk, python3-tk or python3-tkinter) for the GUI.") from exc
+    return launch(args)
 
 
 def parser():
@@ -27,6 +31,7 @@ def parser():
     bluetooth.register(commands)
     wake.register(commands)
     display.register(commands)
+    commands.add_parser("gui", help="open desktop settings").set_defaults(handler=desktop)
     return app
 
 

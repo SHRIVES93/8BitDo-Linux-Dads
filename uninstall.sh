@@ -10,6 +10,10 @@ base="$HOME/.local"
 app="$base/lib/8bitdo-linux"
 cmd="$base/bin/8bitdo-linux"
 unit="$conf/systemd/user/resume-display.service"
+desktop="${XDG_DATA_HOME:-$base/share}/applications/8bitdo-linux.desktop"
+if [[ -f "$desktop" ]] && grep -Fq '/bin/8bitdo-linux' "$desktop"; then
+  rm -f -- "$desktop"
+fi
 if [[ -f "$unit" ]] && grep -Eq '8bitdo-linux|/resume-display-agent' "$unit"; then
   systemctl --user disable --now resume-display.service
   rm -f -- "$unit"
