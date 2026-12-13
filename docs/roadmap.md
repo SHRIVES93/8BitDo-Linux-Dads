@@ -27,6 +27,14 @@ The milestones below are planned in order within each section. Timing depends on
 
 These are test candidates. A shared USB ID or a successful reconnect alone cannot establish support for an entire product family.
 
+## Nintendo Switch Online controllers
+
+Bring the [Nintendo Switch Online classic controllers](https://www.nintendo.com/us/online/nintendo-switch-online/classic-games/) to Linux game night. Start with **SNES and Nintendo 64**, then test **NES, SEGA Genesis and GameCube**. Each model is a candidate until tested.
+
+1. Guide Bluetooth pairing and identify the physical controller. Check reconnect after a power cycle and after PC resume, including what Steam sees.
+2. Test each layout in Big Picture and a game. Check the N64 stick and C buttons, for example. Offer a Home tap where available or a user-chosen shortcut that leaves game controls intact. Keep the keyboard fallback.
+3. Publish results per model for pairing, reconnect, Steam input, display recovery and wake from suspend. Mark any unavailable action explicitly. Leave existing 8BitDo profiles alone.
+
 ## HDMI-CEC for TV power and input selection
 
 HDMI Consumer Electronics Control (CEC) lets compatible devices send commands over HDMI. Button Buddy would send them from an **awake Linux PC**. A working HDMI picture alone doesn’t tell us whether Linux can send CEC commands.
@@ -36,6 +44,30 @@ HDMI Consumer Electronics Control (CEC) lets compatible devices send commands ov
 3. **Make it automatic by choice.** Let players enable either action for the first controller tap, reconnect or resume. Combine overlapping events so the TV switches once. Leave other inputs alone by default and never send a TV standby command on disconnect.
 
 Before enabling automation, test two cycles with the TV off, already on and showing another input. Verify that a missing adapter or unresponsive TV can’t block Steam, that later Guide presses leave the TV alone and that soundbar audio returns without a pop. Keep the [existing two-second refresh](display.md#refresh-all-screens-for-two-seconds) available independently.
+
+## HDMI Slap
+
+You paused for snacks. Apple TV claimed the screen. Your game is still running. **Hold Xbox and tap X** to ask for the gaming PC’s input back, even if you already used the first Xbox tap.
+
+- **Opt in once.** Keep the [Steam Input shortcut](display.md#map-a-controller-shortcut) and its current two-second refresh as the default. Offer HDMI Slap when a CEC adapter can transmit. Make the refresh independently selectable so a successful input switch can skip the blackout.
+- **Send once per press.** Steam Input delivers the shortcut to the awake Linux desktop. Button Buddy broadcasts one CEC **Active Source** message with the PC’s HDMI physical address. Ignore key repeats. Leave Apple TV powered on and let the next deliberate input change stand.
+- **Test the handoff.** Switch to Apple TV mid-game, press the shortcut and verify the TV returns to the PC with sound. Switch away again and check that the TV stays there until another press. If CEC is unavailable or the TV ignores the request, keep manual input selection and picture refresh available.
+
+## One PC and two rooms
+
+**The setup that started it all.** One CachyOS desktop in the basement runs Steam and renders the game on an RTX 4090. A very long HDMI cable carries the picture to the 4K family room TV. The 8BitDo controller sends input back to the same PC through its 2.4 GHz USB receiver. The TV is a second-room display for that PC. No streaming client is needed.
+
+**Planned guide.** Draw the two rooms and label the HDMI run, USB receiver, soundbar and competing TV inputs. Confirm cable length and type, receiver placement and audio routing before labeling the diagram. Test CEC across the full run separately from video.
+
+Include a couch-side checklist for three look-alike problems. Is the [PC still asleep](power/README.md)? Is the TV showing another source? Or is the right input selected with [no picture](display.md)? Show where the [original controller shortcut and Big Picture hook](session-notes.md#what-worked) fit.
+
+## A printable Wake-on-LAN button
+
+**Press Start before you pick up the controller.** The [Home Assistant phone button](wake-on-lan.md) is available today. The next step is a physical remote you can leave on the coffee table.
+
+- **Prototype** a USB-powered ESP32 with a momentary arcade button. Try [ESPHome Wake-on-LAN](https://esphome.io/components/button/wake_on_lan/) to send a magic packet over local Wi-Fi to the PC’s wired Ethernet adapter. Also document how a button can trigger the existing Home Assistant action instead.
+- **Make it printable.** Publish an enclosure and button cap as STL files, editable design files, a parts list, wiring diagram, sample configuration and assembly instructions. Keep network credentials and the actual PC address out of shared files.
+- **Prove it works.** Check Ethernet and firmware wake settings. Test two wakes from suspend, a held button and a press while already awake. Send one packet per press. An indicator should distinguish a packet sent from a confirmed wake. Test startup from shutdown separately on compatible systems.
 
 ## Help test from your couch
 
