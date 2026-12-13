@@ -39,10 +39,11 @@ Each preview tag is a separately installable source checkpoint. Use the newest p
 | 0.26.0 | Have You Tried Turning It Off? | Recommend repairs using local checks. |
 | 0.27.0 | Extended Family | Check field observations and create private drafts. |
 | 0.28.0 | Saved Game | [Restore settings at desktop login](customization/settings.md#repair-settings-at-login) without replaying Steam or display actions. |
+| 0.29.0 | Player’s Guide | [Open offline, screen-specific help](user-guide.md#find-a-screen) with F1 and jump to the relevant controls. |
 
 ## Path to 1.0 — Bedtime Is Game Time
 
-Repeat physical testing with **0.28.0**, including the first standalone Xbox tap, subsequent Steam Guide behavior and the optional automatic trigger. Keep fixes and their regression tests separate. Run the [field checklist](hardware-notes.md#field-reports) using the packaged build, then record each result with the exact hardware and software versions. The original scripts provide useful context but do not establish results for this build.
+Repeat physical testing with **0.29.0**, including the first standalone Xbox tap, subsequent Steam Guide behavior and the optional automatic trigger. Keep fixes and their regression tests separate. Run the [field checklist](hardware-notes.md#field-reports) using the packaged build, then record each result with the exact hardware and software versions. The original scripts provide useful context but do not establish results for this build.
 
 | Milestone | Evidence needed | Current status |
 | --- | --- | --- |

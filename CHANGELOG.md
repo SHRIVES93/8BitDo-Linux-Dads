@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## 0.29.0 — Player’s Guide
+
+Choose **User guide** or press **F1** in the desktop app for offline help with the current screen. Browse all eight topics and open the controls you need without leaving the app.
+
 ## 0.28.0 — Saved Game
 
 Automatic setup can now restore preferences, enabled services and the managed Plasma shortcut at desktop login. Existing users can choose **Customize → Service → Save for login**. Repair backs up changed preferences, respects explicit opt-outs and leaves HDMI mode switches for review.

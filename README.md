@@ -10,7 +10,7 @@ The kids are asleep. The dishes are done. You’ve got 45 minutes before you fal
 
 Button Buddy ’95 helps your Linux gaming PC feel more like a console. Set up your 8BitDo controller once, bring the TV picture back with a tap and have Steam Big Picture waiting when your PC resumes.
 
-**[Download the preview](https://github.com/SHRIVES93/8BitDo-Linux-Dads/releases) · [Automatic setup](docs/quick-setup.md) · [Customize](docs/customization/README.md) · [Get help](docs/troubleshooting/README.md)**
+**[Download the preview](https://github.com/SHRIVES93/8BitDo-Linux-Dads/releases) · [Automatic setup](docs/quick-setup.md) · [Illustrated user guide](docs/user-guide.md) · [Customize](docs/customization/README.md) · [Get help](docs/troubleshooting/README.md)**
 
 ## Download a preview
 
@@ -21,6 +21,8 @@ The easiest setup uses **KDE Plasma on Wayland, a 2.4 GHz 8BitDo receiver and a 
 3. On **Home**, review the changes and choose **Set everything up for me**. It checks your controller, desktop, display tools and Steam. Approve any missing packages when Linux asks.
 
 Setup verifies your login services and saves a [repair copy](docs/customization/settings.md#repair-settings-at-login). At desktop login Button Buddy checks for changes after updates, even with your controller off. Already set up? Choose **Customize → Service → Save for login** once after upgrading.
+
+Need a hand? Choose **User guide** or press **F1** anywhere in the desktop app. Help works offline. Press **Esc** to return to your setup.
 
 Steam is optional. Leave it running for Big Picture on resume unless you enable starting it when closed.
 
