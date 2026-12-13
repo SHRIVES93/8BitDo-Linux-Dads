@@ -1,0 +1,145 @@
+"""Per-user Steam activation and logind event handling."""
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+
+from . import config
+
+UNIT = "resume-display.service"
+URI = "steam://open/bigpicture"
+FLATPAK_ID = "com.valvesoftware.Steam"
+RESUMED = re.compile(r"/org/freedesktop/login1:\s+org\.freedesktop\.login1\.Manager\.PrepareForSleep\s+\(false,?\)")
+MONITOR = ["gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1",
+           "--object-path", "/org/freedesktop/login1"]
+
+
+def capture(*argv):
+    result = subprocess.run(argv, capture_output=True, text=True, timeout=8)
+    return result.stdout.strip() if not result.returncode else ""
+
+
+def update_environment():
+    # The user manager may have started before graphical login.
+    allowed = {"DISPLAY", "WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE",
+               "XAUTHORITY", "QT_QPA_PLATFORM"}
+    for line in capture("systemctl", "--user", "show-environment").splitlines():
+        name, sep, raw = line.partition("=")
+        if sep and name in allowed:
+            words = shlex.split(raw)
+            if len(words) == 1:
+                os.environ[name] = words[0]
+
+
+def running_steam():
+    for path in Path("/proc").glob("[0-9]*/comm"):
+        try:
+            if path.stat().st_uid == os.getuid() and path.read_bytes().strip() == b"steam":
+                if (path.parent / "root/.flatpak-info").exists():
+                    return "flatpak"
+                return "native"
+        except OSError:
+            continue
+    return None
+
+
+def steam_command(settings):
+    active = running_steam()
+    preference = settings["STEAM_CLIENT"]
+    if active is None and settings["START_STEAM"] != "1":
+        print("Steam is closed. Set START_STEAM=1 to allow launching it.", flush=True)
+        return None
+    if active and preference not in ("auto", active):
+        raise RuntimeError(f"Steam is running as {active}. Check STEAM_CLIENT.")
+    choice = active or preference
+    if choice in ("native", "auto") and shutil.which("steam"):
+        return [shutil.which("steam"), URI]
+    if choice in ("flatpak", "auto") and shutil.which("flatpak"):
+        if capture("flatpak", "info", "--show-ref", FLATPAK_ID):
+            return [shutil.which("flatpak"), "run", FLATPAK_ID, URI]
+    raise RuntimeError(f"No {choice} Steam launcher found. Check STEAM_CLIENT.")
+
+
+def big_picture(settings):
+    command = steam_command(settings)
+    if command:
+        # A separate unit keeps the client alive when the listener is stopped.
+        subprocess.run(["systemd-run", "--user", "--quiet", "--collect",
+                        "--property=Type=exec", "--", *command], timeout=15, check=True)
+        print("Requested Steam Big Picture.", flush=True)
+
+
+def refresh(settings):
+    if settings["REFRESH_DISPLAY_MODE"] == "1":
+        print(config.WARNING, flush=True)
+        output = "output." + settings["KSCREEN_OUTPUT"] + ".mode."
+        try:
+            subprocess.run(["kscreen-doctor", output + settings["KSCREEN_TEMP_MODE"]],
+                           timeout=8, check=True)
+            time.sleep(2)
+        finally:
+            subprocess.run(["kscreen-doctor", output + settings["KSCREEN_RETURN_MODE"]],
+                           timeout=8, check=True)
+
+
+def resume(automatic=False):
+    settings = config.load()
+    if automatic:
+        time.sleep(int(settings["RESUME_DELAY"]))
+        update_environment()
+        if not (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY")):
+            print("No graphical session. Skipped resume.", flush=True)
+            return 0
+    failures = []
+    try:
+        refresh(settings)
+    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        failures.append(f"Display: {exc}")
+    if settings["OPEN_STEAM_BIG_PICTURE"] == "1":
+        try:
+            big_picture(settings)
+        except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
+            failures.append(f"Steam: {exc}")
+    if failures:
+        raise RuntimeError("\n".join(failures))
+    return 0
+
+
+def listen():
+    print("Listening for system resume.", flush=True)
+    with subprocess.Popen(MONITOR, env=dict(os.environ, LC_ALL="C"),
+                          stdout=subprocess.PIPE, text=True, errors="replace") as monitor:
+        try:
+            for line in monitor.stdout:
+                if RESUMED.fullmatch(line.strip()):
+                    try:
+                        resume(automatic=True)
+                    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
+                        print(f"Resume action failed: {exc}", file=sys.stderr, flush=True)
+        finally:
+            if monitor.poll() is None:
+                monitor.terminate()
+    raise RuntimeError("Lost logind subscription. Check the system bus and systemd-logind.")
+
+
+def service(action):
+    if action == "enable":
+        config.load()
+        if not shutil.which("gdbus"):
+            raise RuntimeError("Install GLib's gdbus tool first.")
+        for args in (["daemon-reload"], ["enable", UNIT], ["restart", UNIT]):
+            subprocess.run(["systemctl", "--user", *args], check=True, timeout=60)
+    elif action == "disable":
+        subprocess.run(["systemctl", "--user", "disable", "--now", UNIT], check=True, timeout=60)
+    elif action == "status":
+        print(capture("systemctl", "--user", "show", UNIT, "--property=LoadState,ActiveState,UnitFileState,SubState")
+              or "User service manager unavailable")
+        print(f"Settings: {config.CONFIG}")
+        for program in ("gdbus", "systemd-run", "steam", "flatpak", "kscreen-doctor", "bluetoothctl", "busctl"):
+            print(f"{program}: {shutil.which(program) or 'missing'}")
+        config.load()
+    return 0

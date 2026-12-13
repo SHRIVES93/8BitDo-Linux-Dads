@@ -3,6 +3,9 @@ RESUME_DELAY=5
 
 # Open the running Steam client in Big Picture after resume (1=yes, 0=no).
 OPEN_STEAM_BIG_PICTURE=1
+STEAM_CLIENT=auto
+# Start Steam when closed (0=no, 1=yes).
+START_STEAM=0
 
 # Optional KDE-only resolution cycle. This may cause HDMI audio transients.
 # Leave disabled unless you have tested it safely with your own equipment.

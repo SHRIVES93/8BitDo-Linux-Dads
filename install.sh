@@ -1,37 +1,37 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-BIN_DIR="$HOME/.local/bin"
-UNIT_DIR="$CONFIG_HOME/systemd/user"
-APP_CONFIG_DIR="$CONFIG_HOME/resume-display"
-
-if [[ "$(uname -s)" != Linux ]]; then
-  printf 'This installer supports Linux only.\n' >&2
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+if [[ $(uname -s) != Linux || $EUID == 0 ]]; then
+  echo "Install from a Linux desktop terminal as your regular user." >&2
   exit 1
 fi
-
-for required in systemctl dbus-monitor install sed; do
-  if ! command -v "$required" >/dev/null 2>&1; then
-    printf 'Missing required command: %s\n' "$required" >&2
-    exit 1
-  fi
+for program in python3 systemctl systemd-run gdbus install sed; do
+  command -v "$program" >/dev/null || { echo "Missing $program" >&2; exit 1; }
 done
+systemctl --user show-environment >/dev/null
+# Validate existing settings before touching a running installation.
+./bin/8bitdo-linux config >/dev/null
 
-mkdir -p "$BIN_DIR" "$UNIT_DIR" "$APP_CONFIG_DIR"
-install -m 0755 "$ROOT_DIR/bin/resume-display-agent" "$BIN_DIR/resume-display-agent"
-sed "s|@BIN@|$BIN_DIR/resume-display-agent|g" \
-  "$ROOT_DIR/systemd/user/resume-display.service.in" \
-  > "$UNIT_DIR/resume-display.service"
-
-if [[ ! -e "$APP_CONFIG_DIR/config" ]]; then
-  install -m 0644 "$ROOT_DIR/config/resume-display.conf.example" "$APP_CONFIG_DIR/config"
+base="$HOME/.local"
+app="$base/lib/8bitdo-linux"
+cmd="$base/bin/8bitdo-linux"
+conf="${XDG_CONFIG_HOME:-$HOME/.config}"
+unit="$conf/systemd/user/resume-display.service"
+settings="$conf/resume-display/config"
+if [[ -e "$cmd" || -L "$cmd" ]] && [[ $(readlink "$cmd" || true) != "$app/bin/8bitdo-linux" ]]; then
+  echo "A different program already exists at $cmd." >&2
+  exit 1
 fi
-
-systemctl --user daemon-reload
-systemctl --user enable --now resume-display.service
-
-printf 'Installed and enabled resume-display.service for %s.\n' "$USER"
-printf 'Config: %s/config\n' "$APP_CONFIG_DIR"
-printf 'Logs:   journalctl --user -u resume-display.service -f\n'
+mkdir -p "$base/bin" "$app/bin" "$app/config" "$app/bitdo" "$conf/systemd/user" "$conf/resume-display"
+install -m 755 bin/8bitdo-linux "$app/bin/"
+install -m 644 bitdo/*.py "$app/bitdo/"
+install -m 644 VERSION LICENSE "$app/"
+install -m 644 config/resume-display.conf.example "$app/config/"
+if [[ ! -e "$settings" ]]; then
+  install -m 600 config/resume-display.conf.example "$settings"
+fi
+ln -sfn "$app/bin/8bitdo-linux" "$cmd"
+sed 's|@BIN@|%h/.local/bin/8bitdo-linux|' systemd/user/resume-display.service.in > "$unit"
+"$cmd" enable
+printf 'Installed 8BitDo Linux. Run %s status\nSettings: %s\n' "$cmd" "$settings"

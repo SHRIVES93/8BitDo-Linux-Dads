@@ -1,12 +1,12 @@
 [Unit]
-Description=Run configured desktop actions after system resume
-After=default.target
+Description=8BitDo Linux resume actions
 
 [Service]
 Type=simple
-ExecStart=@BIN@
+ExecStart="@BIN@" listen
 Restart=on-failure
-RestartSec=3
+RestartSec=10
+TimeoutStopSec=45
 
 [Install]
 WantedBy=default.target

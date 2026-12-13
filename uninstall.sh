@@ -1,13 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-UNIT_FILE="$CONFIG_HOME/systemd/user/resume-display.service"
-AGENT_FILE="$HOME/.local/bin/resume-display-agent"
-
-systemctl --user disable --now resume-display.service 2>/dev/null || true
-rm -f "$UNIT_FILE" "$AGENT_FILE"
-systemctl --user daemon-reload
-systemctl --user reset-failed resume-display.service 2>/dev/null || true
-
-printf 'Removed the user service and agent. Config was kept at %s/resume-display/config.\n' "$CONFIG_HOME"
+if [[ $(uname -s) != Linux || $EUID == 0 ]]; then
+  echo "Run as the Linux desktop user who ran install.sh." >&2
+  exit 1
+fi
+conf="${XDG_CONFIG_HOME:-$HOME/.config}"
+base="$HOME/.local"
+app="$base/lib/8bitdo-linux"
+cmd="$base/bin/8bitdo-linux"
+unit="$conf/systemd/user/resume-display.service"
+if [[ -f "$unit" ]] && grep -Eq '8bitdo-linux|/resume-display-agent' "$unit"; then
+  systemctl --user disable --now resume-display.service
+  rm -f -- "$unit"
+  systemctl --user daemon-reload
+fi
+if [[ $(readlink "$cmd" || true) == "$app/bin/8bitdo-linux" ]]; then
+  rm -f -- "$cmd"
+fi
+if [[ -f "$app/bin/8bitdo-linux" && -f "$app/VERSION" ]]; then
+  rm -rf -- "$app"
+fi
+if [[ -f "$base/bin/resume-display-agent" ]] && grep -Fq 'resume-display/config' "$base/bin/resume-display-agent"; then
+  rm -f -- "$base/bin/resume-display-agent"
+fi
+printf 'Kept settings in %s/resume-display/config.\n' "$conf"
