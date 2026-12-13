@@ -3,6 +3,7 @@ from tkinter import ttk
 from tkinter.scrolledtext import ScrolledText
 
 from .commands import command
+from .quick_setup import QuickSetup
 
 from .. import config
 from .components import CYAN, INK, MINT, MUTED, PANEL, button, row
@@ -33,6 +34,8 @@ class SetupGuide:
         self.app = app
         self.marker = config.CONFIG.with_name("setup-seen")
         self.pane = app.page("Setup")
+        self.walkthrough = ttk.Frame(self.pane)
+        self.quick = QuickSetup(self)
         self.cards = []
         self.links = {}
         self.steps = []
@@ -40,7 +43,7 @@ class SetupGuide:
         style.configure("Filled.TFrame", background=MINT)
         style.configure("Empty.TFrame", background=PANEL)
 
-        bar = row(self.pane)
+        bar = row(self.walkthrough)
         self.icon = app.icon.subsample(5)
         ttk.Label(bar, image=self.icon).pack(side="left", padx=(0, 16))
         heading = ttk.Frame(bar)
@@ -51,9 +54,10 @@ class SetupGuide:
         self.title.pack(anchor="w", pady=(3, 0))
         self.progress = row(heading)
 
-        navigation = ttk.Frame(self.pane)
+        navigation = ttk.Frame(self.walkthrough)
         navigation.pack(side="bottom", fill="x", pady=(10, 0))
         self.skip = button(navigation, "Skip setup", self.close)
+        button(navigation, "Quick setup", self.automatic)
         self.next = ttk.Button(navigation, style="Primary.TButton", command=self.advance)
         self.next.pack(side="right")
         self.back = ttk.Button(navigation, text="Back", command=lambda: self.show(self.index - 1))
@@ -89,14 +93,24 @@ class SetupGuide:
                   ("After resume", self.open_page("After resume")),
                   ("Service", self.open_page("Service")))
         self.show(0)
+        self.quick.pane.pack(fill="both", expand=True)
         if first_run(config.CONFIG, config.EXAMPLE, self.marker):
             app.tabs.select(self.pane)
+
+    def manual(self):
+        self.quick.pane.pack_forget()
+        self.walkthrough.pack(fill="both", expand=True)
+
+    def automatic(self):
+        self.walkthrough.pack_forget()
+        self.quick.pane.pack(fill="both", expand=True)
+        self.quick.check()
 
     def card(self, title, text, hint, *actions):
         segment = ttk.Frame(self.progress, height=4)
         segment.pack(side="left", expand=True, fill="x", padx=(0, 5))
         self.steps.append(segment)
-        panel = ttk.Frame(self.pane)
+        panel = ttk.Frame(self.walkthrough)
         for body, color in ((text, INK), (hint, MUTED)):
             label = ttk.Label(panel, text=body, foreground=color, justify="left", wraplength=640)
             label.pack(fill="x", pady=(0, 10))
@@ -148,6 +162,9 @@ class SetupGuide:
     def close(self):
         self.app.tabs.select(self.app.pages["USB & receiver"])
         self.show(0)
+        self.remember()
+
+    def remember(self):
         try:
             dismiss(self.marker)
         except OSError:

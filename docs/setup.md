@@ -1,6 +1,16 @@
 # First run with Button Buddy ’95
 
-Open **Setup** to follow the guide. It opens automatically when your settings are missing or still match the installer defaults. If you already have a working controller and TV shortcut, choose **Skip setup**.
+**Setup** opens on first launch when your settings are missing or match the installer defaults. Return to this tab any time to check a new receiver.
+
+## Quick setup
+
+On KDE Plasma Wayland, plug in the USB receiver, turn on the controller and let it connect. Select a receiver if you have more than one. The initial check is read-only. Choose **Check again** after connecting a device or resolving a blocker.
+
+Review the listed changes, then click **Apply setup** once. Linux may ask you to authenticate. The app verifies the result before inviting you to test. Leave the computer awake and reconnect the controller. All screens should switch off for two seconds and come back on. See [what changes and how to undo it](quick-setup.md).
+
+## Advanced
+
+Choose **Advanced · Step by step** to walk through the individual controls or **Skip setup** to keep your current setup. The **Quick setup** button returns to the automatic checks.
 
 Each step opens the relevant controls. Choose **Setup** again to pick up where you left off in the same session.
 

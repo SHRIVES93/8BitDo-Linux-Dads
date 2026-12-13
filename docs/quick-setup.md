@@ -2,6 +2,10 @@
 
 Use Quick setup in a local KDE Plasma Wayland session after installing Button Buddy. Plug in your 2.4 GHz receiver and turn the controller on. Leave it connected while setup runs. Bluetooth pairing and manual Xbox + X bindings are in the [step-by-step guide](setup.md).
 
+## From the desktop
+
+Open **Setup** and review the checks. Select a receiver if needed. Choose **Apply setup** to authorize the listed changes in one click. Use **Check again** after fixing a blocker. Choose **Advanced · Step by step** to control each part yourself.
+
 ## From a terminal
 
 Run `button-buddy setup` to preview the changes without installing packages, starting services or flashing any screens. If several receivers are connected, use `button-buddy devices` and add the same `--port 1-11.2` to both commands, substituting your own port.

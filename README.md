@@ -29,7 +29,9 @@ If you play Steam games on a Linux PC connected to your TV, you’ve probably ha
 
 ## How to get back into a game
 
-**First time?** [Install Button Buddy ’95](#download-a-preview), [connect your controller](#set-up-your-controller) and [set up Xbox + X](#set-up-xbox--x). Leave Steam running when you put the PC to sleep.
+**First time?** [Install Button Buddy ’95](#download-a-preview), plug in the receiver and turn on the controller. On Plasma Wayland, open **Setup → Quick setup** and review the automatic checks. Choose **Apply setup** to [refresh the TV on reconnect](docs/quick-setup.md). Leave Steam running for Big Picture.
+
+Prefer to configure things yourself? Choose **Advanced · Step by step** for Bluetooth, [Xbox + X](#set-up-xbox--x) and manual settings. Here’s how to use the optional shortcut.
 
 <table>
   <tr>
@@ -122,9 +124,9 @@ See [setup, troubleshooting and removal](docs/display.md#map-a-controller-shortc
 
 ## Desktop app
 
-Open **Button Buddy ’95** in your application menu or run `button-buddy gui`. The [Setup guide](docs/setup.md) walks you through pairing, the TV shortcut and Big Picture. You can skip it or reopen it anytime. Select **Setup → Check compatibility** or run [`button-buddy doctor`](docs/diagnostics.md) to check the current desktop, Steam, receiver and sleep hook. Choose **Dependencies → Install missing packages** to repair a setup. You can also run `8bitdo-linux deps --apply` in a terminal. After a minimal home install, run `./install.sh --features gui` in the checkout to add the desktop launcher.
+Open **Button Buddy ’95** in your application menu or run `button-buddy gui`. The [Setup guide](docs/setup.md) walks you through pairing, the TV shortcut and Big Picture. You can skip it or reopen it anytime. Select **Setup → Advanced → Check compatibility** or run [`button-buddy doctor`](docs/diagnostics.md) to check the current desktop, Steam, receiver and sleep hook. Choose **Dependencies → Install missing packages** to repair a setup. You can also run `8bitdo-linux deps --apply` in a terminal. After a minimal home install, run `./install.sh --features gui` in the checkout to add the desktop launcher.
 
-Use **USB & receiver** to inspect drivers and preview wake settings. **Bluetooth** scans and pairs your selected address. **After resume** configures Steam and KDE actions. **Shortcut** guides you through controller setup for a blank TV. **Service** shows the listener status, enables or disables it and runs the saved actions on demand. Driver and USB wake changes still require a separate terminal command so you can review their scope before applying them.
+Use **USB & receiver** to inspect drivers and preview wake settings. **Bluetooth** scans and pairs your selected address. **After resume** configures Steam and KDE actions. **Shortcut** guides you through controller setup for a blank TV. **Service** shows the listener status, enables or disables it and runs the saved actions on demand. Quick setup can load xpad for a matching unbound interface. Changing USB wake policy requires a separate terminal command.
 
 ## Configure
 

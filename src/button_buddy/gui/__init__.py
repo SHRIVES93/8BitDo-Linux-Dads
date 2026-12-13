@@ -69,7 +69,10 @@ class App(DevicePages, ResumePage):
         self.shortcut_wizard = ShortcutWizard(self)
         self.setup = DependencyPanel(self, body)
         self.guide = SetupGuide(self)
-        self.scan_usb()
+        if self.tabs.select() == str(self.guide.pane) and self.worker is not None:
+            self.guide.quick.check()
+        else:
+            self.scan_usb()
 
     def toggle_dependencies(self, feature=None):
         if self.busy:
@@ -143,10 +146,14 @@ class App(DevicePages, ResumePage):
         if self.busy:
             return
         active = self.tabs.index("current")
-        if active == 3:
+        if active == 0 and not self.usb_data and self.worker is not None:
+            self.scan_usb()
+        elif active == 3:
             self.service_action("status")
         elif active == 4 and self.shortcut_wizard.step == 0:
             self.shortcut_wizard.check()
+        elif active == 5 and self.guide.quick.pane.winfo_manager() and self.worker is not None:
+            self.guide.quick.check()
 
     def service_action(self, action):
         if action == "resume":

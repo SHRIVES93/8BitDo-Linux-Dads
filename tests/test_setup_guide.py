@@ -60,6 +60,31 @@ class SetupGuideTests(unittest.TestCase):
         self.guide = self.app.guide
         self.root.update()
 
+    def test_quick_setup_first_and_switch_to_manual(self):
+        quick = self.guide.quick
+        self.assertTrue(quick.pane.winfo_ismapped())
+        self.assertTrue(quick.submit.instate(["disabled"]))
+        quick.advanced.invoke()
+        self.root.update()
+        self.assertTrue(self.guide.walkthrough.winfo_ismapped())
+        self.assertFalse(self.settings.exists())
+
+    def test_review_apply_and_recheck(self):
+        from src.button_buddy import quicksetup
+        quick = self.guide.quick
+        self.app.run = lambda label, work, done: done(work())
+        plan = quicksetup.Plan(port="1-9", choices=(("1-9", "2dc8:2031"),), actions=["Install KScreen"])
+        with patch.object(quicksetup, "check", return_value=plan), \
+                patch.object(quicksetup, "apply", return_value=quicksetup.Plan()) as apply:
+            quick.retry.invoke()
+            apply.assert_not_called()
+            self.assertIn("Install KScreen", quick.report.get("1.0", "end"))
+            quick.submit.invoke()
+            apply.assert_called_once_with(plan)
+            self.assertTrue(quick.submit.instate(["disabled"]))
+            self.assertTrue(self.guide.marker.is_file())
+            self.assertFalse(self.settings.exists())
+
     def test_compatibility_is_an_explicit_read_only_check(self):
         from src.button_buddy.gui import guide
         self.app.run = lambda label, work, done: done(work())
