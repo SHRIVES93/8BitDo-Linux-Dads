@@ -1,0 +1,28 @@
+# Check a Linux desktop before changing settings
+
+Run the check as your desktop user in the same graphical session where you use Steam.
+
+```sh
+button-buddy doctor
+```
+
+The command reads local settings, USB sysfs, tool availability and systemd unit properties. When Flatpak is installed, it looks up the local Steam app. It never opens Steam, changes displays, starts services, installs software, scans for nearby devices or writes configuration.
+
+| Result | What to check next |
+| --- | --- |
+| USB present without gamepad input | Power on the controller and wait for it to connect. Check the receiver mode, then run `button-buddy devices` locally. |
+| Wake policy enabled | Test a real suspend and resume separately. A receiver can reconnect while the PC stays asleep. |
+| Desktop other than Plasma Wayland | You can still use USB, Bluetooth and Steam. The TV shortcut wizard needs Plasma 6 Wayland. |
+| BlueZ inactive | For Bluetooth pairing, check the system Bluetooth service and enable the radio in desktop settings. |
+| Listener inactive | The manual TV shortcut can still work. Enable the listener only if you want automatic resume actions. |
+| Existing Steam sleep hook | Check whether it already opens Big Picture. [Avoid duplicate launches](display.md#keep-an-existing-big-picture-hook) before enabling another listener. |
+
+## Share a report
+
+```sh
+button-buddy doctor --json
+```
+
+Both formats use the same local checks. The JSON report includes a schema number, app version, known Linux distribution and session labels, tool and service states, USB vendor/product IDs, input and wake flags, and suggested actions. A successful report exits with zero even when some features are unavailable. An empty USB list means no matching device was found. A null USB result means the check could not run.
+
+No raw command output, usernames, paths, Bluetooth addresses, serial numbers, USB product names or journal entries are included. Review the report before posting it. Add your controller model, firmware, connection mode and observed behavior separately. The report cannot confirm a successful hardware wake or TV recovery.
