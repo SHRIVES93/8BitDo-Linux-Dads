@@ -23,6 +23,10 @@ Use the matching filenames when the plugin version changes. Its version is indep
 
 ## Check Decky from the desktop
 
+![Button Buddy ’95 source-preview card: open Dependencies, review the loader and plugin, then follow guides and check again. Decky stays optional; service and file checks do not confirm Steam loaded the plugin.](../assets/releases/unreleased/decky-prerequisites.png)
+
+[Read the infographic's plain-text caption](../assets/releases/unreleased/decky-prerequisites.md).
+
 The unreleased source preview adds a local, read-only check under **Dependencies → Optional: Steam Big Picture / Decky**. It runs when you open the Dependencies page or check prerequisites. **Check Decky again** refreshes only the optional report. **Troubleshoot** and `button-buddy doctor` include the same information.
 
 | Result | What it means and what to do |
