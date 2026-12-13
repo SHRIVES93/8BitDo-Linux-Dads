@@ -62,6 +62,7 @@ Hold **Xbox** and tap the **blue X**. This brings an already open Big Picture se
 | Refresh the TV automatically on connection | [Controller triggers](docs/reconnect.md) |
 | Pair a different controller or check a driver | [Controllers](docs/controllers/README.md) |
 | Change Steam, delay or display preferences | [Settings](docs/customization/settings.md) |
+| Use Button Buddy inside Steam Big Picture | [Optional Decky plugin preview](docs/decky.md) |
 | Fix a problem or restore an install | [Troubleshooting](docs/troubleshooting/README.md) |
 
 ## Roadmap

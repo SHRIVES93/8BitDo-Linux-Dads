@@ -9,6 +9,27 @@ from unittest.mock import patch
 
 @unittest.skipUnless(sys.platform == "linux" and os.environ.get("DISPLAY"), "needs an X display")
 class DisplaySettingsTests(unittest.TestCase):
+    def test_desktop_save_rejects_stale_companion_settings(self):
+        from src.button_buddy import config, gui
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(config, "CONFIG", Path(tmp) / "config"):
+            root = gui.tk.Tk()
+            self.addCleanup(root.destroy)
+            app = gui.App(root, None)
+            app.run = lambda label, work, done: done(work())
+            config.save({"RESUME_DELAY": "17"})
+            app.values["START_STEAM"].set("1")
+            with self.assertRaises(config.SettingsConflict):
+                app.save()
+            self.assertEqual(config.load()["RESUME_DELAY"], "17")
+            with patch.object(gui.messagebox, "askyesno", return_value=True):
+                app.reload_settings()
+            self.assertEqual(app.values["RESUME_DELAY"].get(), "17")
+            app.values["START_STEAM"].set("1")
+            app.save()
+            self.assertEqual(config.load()["START_STEAM"], "1")
+            self.assertEqual(config.load()["RESUME_DELAY"], "17")
+
     def test_login_actions_require_confirmation_and_reload_the_form(self):
         from src.button_buddy import config, gui
 

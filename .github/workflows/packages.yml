@@ -10,9 +10,18 @@ permissions:
   contents: read
 
 jobs:
+  decky:
+    uses: ./.github/workflows/decky.yml
+
   source:
+    needs: decky
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
+      - name: Require the Decky build to pass
+        env:
+          DECKY_RESULT: ${{ needs.decky.result }}
+        run: test "$DECKY_RESULT" = success
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
@@ -95,7 +104,7 @@ jobs:
           path: dist
       - name: Generate SHA-256 manifest
         working-directory: dist
-        run: sha256sum -- *.tar.gz *.deb *.rpm *.pkg.tar.zst > SHA256SUMS
+        run: sha256sum -- *.tar.gz *.deb *.rpm *.pkg.tar.zst *.zip > SHA256SUMS
       - uses: actions/upload-artifact@v6
         with:
           name: linux-release

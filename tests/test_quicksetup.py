@@ -2,7 +2,9 @@
 from contextlib import ExitStack
 import os
 from pathlib import Path
+import select
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -201,6 +203,44 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(config.CONFIG.read_text(), old)
         self.manager.assert_any_call("disable", session.UNIT)
         self.manager.assert_any_call("stop", session.UNIT)
+
+    def test_rollback_finishes_before_a_companion_save_can_write(self):
+        config.CONFIG.write_text("WAKE_DISPLAY=1\n")
+        session.STEAM_HOOK.touch(mode=0o700)  # Setup must change the Steam preference.
+        self.manager.side_effect = None  # Force rollback after configuration.
+        processes = []
+        replace = os.replace
+        script = """
+from pathlib import Path
+import sys
+from src.button_buddy import config
+config.CONFIG = Path(sys.argv[1])
+print('ready', flush=True)
+config.save({'RESUME_DELAY': '29'})
+print('saved', flush=True)
+"""
+
+        def during_rollback(source, destination):
+            if Path(source).name.startswith("config.before-setup-"):
+                process = subprocess.Popen([sys.executable, "-c", script, str(config.CONFIG)],
+                                           cwd=config.ROOT, text=True,
+                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                processes.append(process)
+                self.addCleanup(lambda: process.kill() if process.poll() is None else None)
+                self.assertEqual(process.stdout.readline().strip(), "ready")
+                self.assertFalse(select.select([process.stdout], [], [], 0.1)[0],
+                                 "A companion wrote settings before setup rollback completed")
+            return replace(source, destination)
+
+        with patch.object(setup.os, "replace", side_effect=during_rollback):
+            with self.assertRaisesRegex(RuntimeError, "Post-install"):
+                setup.apply(setup.check())
+        self.assertEqual(len(processes), 1)
+        stdout, stderr = processes[0].communicate(timeout=5)
+        self.assertEqual(processes[0].returncode, 0, stderr)
+        self.assertEqual(stdout.strip(), "saved")
+        self.assertEqual(config.load()["WAKE_DISPLAY"], "1")
+        self.assertEqual(config.load()["RESUME_DELAY"], "29")
 
     def test_nonzero_systemctl_with_missing_unit_is_distinct_from_no_manager(self):
         self.unit.side_effect = None

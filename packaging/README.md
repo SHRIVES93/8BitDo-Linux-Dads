@@ -46,3 +46,21 @@ The Arch job emits `8bitdo-linux-X.Y.Z-aur.tar.gz`. On Arch, `bash packaging/bui
 ## Distribution repositories
 
 These builds produce downloadable packages. An AUR listing, a Debian or Ubuntu archive submission, and a Fedora COPR project each require a maintainer to publish through that channel. For openSUSE, use the Fedora spec as a starting point for a native [Open Build Service](https://openbuildservice.org/) project. Check the target’s Tk, GLib and KDE dependency names, RPM macros and service policy there before advertising openSUSE support.
+
+## Build the Decky plugin
+
+The optional plugin uses Node.js 24, npm and Python 3.9 or newer to build. From the repository root:
+
+```sh
+bash packaging/decky/build.sh
+python3 -B -m unittest discover -s packaging/decky -p 'test_*.py' -v
+python3 -B packaging/decky/package.py --verify dist/button-buddy-decky-0.1.0.zip
+```
+
+The build installs the exact JavaScript dependencies in `plugins/decky/package-lock.json`, runs frontend tests and the TypeScript build, then creates `dist/button-buddy-decky-0.1.0.zip` with a neighboring SHA-256 file. Its version comes from the plugin's `package.json`. Packaging uses the current working tree, so prepare releases from a clean reviewed commit. The host application is installed separately; this ZIP requires its version 1 command interface. For the initial unreleased preview, use both artifacts from the same revision.
+
+The archive contains one `ButtonBuddy/` directory with `plugin.json`, `package.json`, `main.py`, `LICENSE`, `dist/index.js` and `bridge.py` when present. The explicit file list excludes source maps, tests, caches, credentials and `node_modules`. Fixed entry ordering, timestamps and permissions make repeated packaging of the same built bytes reproducible. The verifier checks the layout, metadata, ZIP integrity and checksum.
+
+The reusable Decky workflow tests and builds the ZIP and uploads **decky-plugin**. The Linux packages workflow calls it before the required **source** job. That job runs even when the dependency fails and explicitly rejects any Decky result other than success, so a skipped dependency cannot silently satisfy the existing branch gate. The final **linux-release** artifact includes the plugin ZIP and its checksum. Existing native and portable build checks continue to run.
+
+The ZIP is suitable for manual installation through Decky. Plugin Store submission is a separate review process; see [Decky's template and distribution guidance](https://github.com/SteamDeckHomebrew/decky-plugin-template#distribution). Follow the [preview guide](../docs/decky.md) for installation and hardware validation.

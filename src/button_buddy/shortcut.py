@@ -153,9 +153,10 @@ def inspect(key=DEFAULT_KEY):
 
 def install(key=DEFAULT_KEY):
     from . import startup
-    result = _install(key)
-    startup.remember(key=key)
-    return result
+    with config.transaction():
+        result = _install(key)
+        startup.remember(key=key)
+        return result
 
 
 def _install(key):
@@ -228,9 +229,10 @@ def _register(key, *, created):
 
 def remove():
     from . import startup
-    result = _remove()
-    startup.remember(key=None)
-    return result
+    with config.transaction():
+        result = _remove()
+        startup.remember(key=None)
+        return result
 
 
 def _remove():

@@ -361,16 +361,19 @@ def apply(reviewed):
                 raise RuntimeError("Required packages still missing. Check Dependencies.")
         if reviewed.driver:
             _load_driver(reviewed)
-        current = check(reviewed.port)
-        if (current.blockers or current.identity != reviewed.identity or current.packages or current.driver
-                or current.protect != reviewed.protect or current.settings != reviewed.settings
-                or current.trigger != reviewed.trigger
-                or current.changes != reviewed.changes or current.listener != reviewed.listener
-                or current.watcher != reviewed.watcher or current.units != reviewed.units
-                or current.previous_trigger != reviewed.previous_trigger
-                or not set(current.actions).issubset(reviewed.actions)):
-            raise RuntimeError("Checks changed. Review again.\n" + current.summary())
-        return _configure(current)
+        # Revalidate, configure and (if needed) roll back as one transaction.
+        # Package installation and driver approval above do not hold this lock.
+        with config.transaction():
+            current = check(reviewed.port)
+            if (current.blockers or current.identity != reviewed.identity or current.packages or current.driver
+                    or current.protect != reviewed.protect or current.settings != reviewed.settings
+                    or current.trigger != reviewed.trigger
+                    or current.changes != reviewed.changes or current.listener != reviewed.listener
+                    or current.watcher != reviewed.watcher or current.units != reviewed.units
+                    or current.previous_trigger != reviewed.previous_trigger
+                    or not set(current.actions).issubset(reviewed.actions)):
+                raise RuntimeError("Checks changed. Review again.\n" + current.summary())
+            return _configure(current)
 
 
 def _handle(args):

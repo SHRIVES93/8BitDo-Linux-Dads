@@ -1,0 +1,261 @@
+"""Versioned, local JSON interface for optional user-session companions."""
+from contextlib import redirect_stdout
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+from . import ROOT, VERSION, config, display, doctor, reconnect, session, startup
+
+API_VERSION = 1
+MAX_REQUEST = 16384
+EDITABLE_SETTINGS = {"OPEN_STEAM_BIG_PICTURE", "START_STEAM", "RESUME_DELAY"}
+ACTIONS = {"status", "settings", "refresh_display", "listener", "receiver", "startup", "open_desktop"}
+
+
+class RequestError(ValueError):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+def _keys(parameters, required, optional=()):
+    if not set(required) <= set(parameters) or set(parameters) - set(required) - set(optional):
+        raise RequestError("invalid_request", "Unexpected or missing action parameters.")
+
+
+def _boolean(parameters, name):
+    if type(parameters.get(name)) is not bool:
+        raise RequestError("invalid_request", f"{name} must be true or false.")
+    return parameters[name]
+
+
+def _confirm(parameters):
+    if parameters.get("confirm") is not True:
+        raise RequestError("confirmation_required", "Confirm this action before continuing.")
+
+
+def _graphical():
+    """Fail closed when the user's shared environment may target another login."""
+    if not (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY")):
+        return False
+    desktops = []
+    for line in session.capture("loginctl", "list-sessions", "--no-legend", "--no-pager").splitlines():
+        fields = line.split()
+        if len(fields) < 2 or fields[1] != str(os.getuid()):
+            continue
+        raw = session.capture("loginctl", "show-session", fields[0],
+                              "--property=Active,Remote,Type,Desktop,Display")
+        properties = dict(item.split("=", 1) for item in raw.splitlines() if "=" in item)
+        if properties.get("Remote") == "no" and properties.get("Type") in ("x11", "wayland"):
+            desktops.append(properties)
+    if len(desktops) != 1 or desktops[0].get("Active") != "yes":
+        return False
+    active = desktops[0]
+    kind = "wayland" if os.getenv("WAYLAND_DISPLAY") else "x11"
+    if active["Type"] != kind:
+        return False
+    reported = active.get("Desktop", "").lower()
+    expected = doctor._desktop().lower()
+    if expected == "plasma":
+        matches = reported in ("kde", "plasma", "plasmawayland", "plasmax11", "plasma-wayland", "plasma-x11")
+    else:
+        matches = expected != "other" and reported == expected
+    if not matches:
+        return False
+    if kind == "x11" and active.get("Display"):
+        return active["Display"].removesuffix(".0") == os.getenv("DISPLAY", "").removesuffix(".0")
+    return True
+
+
+def _require_graphical():
+    if not _graphical():
+        raise RequestError("session_unavailable", "Use one active local desktop session. Sign back in if the desktop environment has changed.")
+
+
+def _display_available():
+    return (doctor._desktop() == "Plasma" and bool(os.getenv("WAYLAND_DISPLAY"))
+            and bool(shutil.which("kscreen-doctor")))
+
+
+def _desktop_available():
+    # A dedicated gamescope session needs a deliberate Switch to Desktop first.
+    return (doctor._desktop() != "other" and bool(shutil.which("systemd-run"))
+            and importlib.util.find_spec("tkinter") is not None)
+
+
+def _service_state(name):
+    state = session.unit_state(name)
+    return {"active": state.get("ActiveState") == "active",
+            "enabled": state.get("UnitFileState") == "enabled"}
+
+
+def status():
+    values, revision = config.snapshot()
+    report = doctor.report()
+    warnings = []
+    receiver = None
+    managed = True
+    try:
+        receiver = startup._receiver()
+    except (OSError, ValueError) as exc:
+        managed = False
+        warnings.append(str(exc))
+    repair = {"enabled": False, "saved": False, "error": None}
+    try:
+        repair["enabled"] = startup.enabled()
+        if repair["enabled"]:
+            startup._read()
+            repair["saved"] = True
+    except (OSError, ValueError) as exc:
+        repair["error"] = str(exc)
+        warnings.append(str(exc))
+    graphical = _graphical()
+    return {
+        "version": VERSION, "settings": values, "revision": revision,
+        "diagnostics": report,
+        "services": {"listener": _service_state(session.UNIT),
+                     "receiver": _service_state(reconnect.UNIT)},
+        "receiver": {"id": receiver[0] if receiver else None,
+                     "trigger": receiver[1] if receiver else None},
+        "startup": repair,
+        "capabilities": {"refresh_display": graphical and _display_available(),
+                         "open_desktop": graphical and _desktop_available(),
+                         "receiver": graphical and _display_available() and managed},
+        "warnings": warnings,
+    }
+
+
+def _command(*arguments):
+    """Reuse installed CLI behavior and capture output before forming JSON."""
+    result = subprocess.run([sys.executable, str(ROOT / "bin/8bitdo-linux"), *arguments],
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                            errors="replace", timeout=110)
+    if result.returncode:
+        detail = (result.stderr.strip() or result.stdout.strip())[-2000:]
+        raise RuntimeError(detail or "Button Buddy could not complete the action.")
+
+
+def _open_desktop():
+    if not _desktop_available():
+        raise RequestError("desktop_unavailable", "Switch to Desktop Mode and open Button Buddy from the application menu. Check that its desktop dependencies are installed.")
+    command = ["systemd-run", "--user", "--quiet", "--collect", "--property=Type=exec"]
+    for key in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP",
+                "XDG_SESSION_TYPE", "XDG_CONFIG_HOME", "XDG_DATA_HOME"):
+        if os.environ.get(key):
+            command.append(f"--setenv={key}={os.environ[key]}")
+    command.extend(["--", sys.executable, str(ROOT / "bin/8bitdo-linux"), "gui"])
+    result = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True,
+                            text=True, errors="replace", timeout=15)
+    if result.returncode:
+        raise RuntimeError("Could not request the desktop app. Open it from your desktop application menu.")
+    return {"message": "Desktop app launch requested. Exit Big Picture to see its window."}
+
+
+def dispatch(request):
+    if not isinstance(request, dict) or set(request) != {"api_version", "action", "parameters"}:
+        raise RequestError("invalid_request", "Provide api_version, action and parameters.")
+    if type(request["api_version"]) is not int or request["api_version"] != API_VERSION:
+        raise RequestError("unsupported_api", "Update Button Buddy and its companion to compatible versions.")
+    action, parameters = request["action"], request["parameters"]
+    if not isinstance(action, str) or action not in ACTIONS or not isinstance(parameters, dict):
+        raise RequestError("invalid_request", "Unknown action or invalid parameters.")
+    if os.geteuid() == 0 or os.getuid() != os.geteuid():
+        raise RequestError("wrong_user", "Run Button Buddy as your normal desktop user, without sudo.")
+
+    if action == "status":
+        _keys(parameters, ())
+        return status()
+    if action == "settings":
+        _keys(parameters, ("changes", "revision"))
+        changes, revision = parameters["changes"], parameters["revision"]
+        if (not isinstance(changes, dict) or not changes or set(changes) - EDITABLE_SETTINGS
+                or not all(isinstance(value, str) for value in changes.values())
+                or not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{64}", revision)):
+            raise RequestError("invalid_request", "Choose supported settings and reload their current values.")
+        config.save(changes, expected_revision=revision)
+        values, revision = config.snapshot()
+        return {"message": "Settings saved.", "settings": values, "revision": revision}
+
+    _require_graphical()
+    if action == "refresh_display":
+        _keys(parameters, ("confirm",))
+        _confirm(parameters)
+        if not _display_available():
+            raise RequestError("display_unavailable", "TV refresh needs Plasma Wayland and kscreen-doctor.")
+        # The existing display code restores power in finally and defers stop signals.
+        display.dpms_refresh(apply=True)
+        return {"message": "Requested display power on after the refresh."}
+    if action == "listener":
+        _keys(parameters, ("enabled",))
+        enabled = _boolean(parameters, "enabled")
+        _command("enable" if enabled else "disable")
+        return {"message": "Resume listener enabled." if enabled else "Resume listener disabled."}
+    if action == "receiver":
+        _keys(parameters, ("enabled",), ("id", "trigger"))
+        enabled = _boolean(parameters, "enabled")
+        # Reject custom units rather than rewriting a managed-looking prefix.
+        startup._receiver()
+        if enabled:
+            _keys(parameters, ("enabled", "id", "trigger"))
+            if (not isinstance(parameters["id"], str)
+                    or parameters["trigger"] not in ("xbox", "connect")):
+                raise RequestError("invalid_request", "Select a receiver and a supported trigger.")
+            receiver = reconnect.device_id(parameters["id"])
+            if not _display_available():
+                raise RequestError("display_unavailable", "Controller TV refresh needs Plasma Wayland and kscreen-doctor.")
+            _command("reconnect", "enable", "--id", receiver, "--trigger", parameters["trigger"], "--apply")
+        else:
+            _keys(parameters, ("enabled",))
+            _command("reconnect", "disable", "--apply")
+        return {"message": "Controller monitoring enabled." if enabled else "Controller monitoring disabled."}
+    if action == "startup":
+        _keys(parameters, ("operation", "confirm"))
+        _confirm(parameters)
+        operation = parameters["operation"]
+        if operation not in ("enable", "disable", "restore"):
+            raise RequestError("invalid_request", "Choose a supported saved-setup action.")
+        _command("startup", operation)
+        return {"message": {"enable": "Saved the current setup for login.",
+                            "disable": "Login repair disabled.",
+                            "restore": "Saved setup restored."}[operation]}
+    _keys(parameters, ())
+    return _open_desktop()
+
+
+def respond(request):
+    envelope = {"api_version": API_VERSION}
+    try:
+        # Existing human-readable progress belongs on stderr, never in the JSON stream.
+        with redirect_stdout(sys.stderr):
+            result = dispatch(request)
+        return {**envelope, "ok": True, "result": result}
+    except RequestError as exc:
+        code, message = exc.code, str(exc)
+    except config.SettingsConflict as exc:
+        code, message = "settings_conflict", str(exc)
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+        code, message = "action_failed", str(exc)
+    return {**envelope, "ok": False, "error": {"code": code, "message": message[:2000]}}
+
+
+def main(_args=None):
+    try:
+        raw = sys.stdin.read(MAX_REQUEST + 1)
+        if len(raw.encode("utf-8")) > MAX_REQUEST:
+            raise ValueError("Request too large.")
+        request = json.loads(raw)
+    except (ValueError, UnicodeError, RecursionError):
+        reply = {"api_version": API_VERSION, "ok": False,
+                 "error": {"code": "invalid_request", "message": "Provide one JSON request of at most 16 KiB."}}
+    else:
+        reply = respond(request)
+    print(json.dumps(reply, ensure_ascii=True))
+    return 0 if reply["ok"] else 1
+
+
+def register(commands):
+    commands.add_parser("api", help="serve one local JSON companion request on stdin").set_defaults(handler=main)

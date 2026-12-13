@@ -314,11 +314,7 @@ class App(DevicePages, ResumePage):
 
         def show(text):
             if action == "startup restore":
-                for key, value in config.load().items():
-                    self.values[key].set(value)
-                flags = tuple(self.values[k].get() for k in DISPLAY_KEYS)
-                self.action.set(next(name for name, options in DISPLAY_ACTIONS.items() if options == flags))
-                self.display_options()
+                self.set_settings(*config.snapshot())
             self.logs.configure(state="normal")
             self.logs.delete("1.0", "end")
             self.logs.insert("end", text)

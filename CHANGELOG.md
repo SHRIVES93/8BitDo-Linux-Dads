@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## Unreleased — Big Picture companion
+
+An optional Decky plugin exposes common Button Buddy controls inside Steam Big Picture while retaining the full desktop application. Both interfaces use the installed core and shared settings; loading or removing the plugin does not own the background services. The preview includes a versioned local command interface, controller-friendly status and settings, confirmed TV recovery, login repair and desktop launching. A reproducible plugin ZIP and checksum are tested before the existing source build gate. Physical controller and Steam session validation is still required; see the [Decky guide](docs/decky.md).
+
 ## 0.29.0 — Player’s Guide
 
 Choose **User guide** or press **F1** in the desktop app for offline help with the current screen. Browse all eight topics and open the controls you need without leaving the app.
