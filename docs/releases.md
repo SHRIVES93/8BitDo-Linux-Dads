@@ -4,6 +4,8 @@
 
 # Button Buddy ’95 release plan
 
+See the [project roadmap](roadmap.md) for planned 2.4 GHz controller and HDMI-CEC support. The milestones below track releases and stability checks.
+
 Each preview tag is a separately installable source checkpoint. Use the newest preview for packaged builds. Use the previous tag to go back one step. Until physical compatibility is documented, these are preview releases. GitHub builds and reports from real hardware are separate sources of evidence.
 
 | Version | User outcome | Implementation and acceptance criteria |
