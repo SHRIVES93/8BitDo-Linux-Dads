@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## 0.17.0 — Home upgrade recovery
+
+Stage home updates, back up settings and recover the previous installation if activation fails.
+
 ## 0.16.0 — Portable setup
 
 Offer an x86-64 AppImage installer and a separate Wayland Flatpak checklist for use with the host utility.

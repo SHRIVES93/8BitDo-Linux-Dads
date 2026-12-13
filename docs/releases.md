@@ -25,6 +25,7 @@ Each version is a separately installable Git tag. Use the previous tag to go bac
 | 0.14.0 | Guided setup | Walk through dependencies, controller connection, TV recovery and Steam with a skippable Setup tab. |
 | 0.15.0 | Compatibility checks | Check desktop support, receiver input and duplicate Steam hooks in Setup or with button-buddy doctor. |
 | 0.16.0 | Portable setup | Offer an x86-64 AppImage installer and a separate Wayland Flatpak checklist for use with the host utility. |
+| 0.17.0 | Home upgrade recovery | Stage home updates, back up settings and recover the previous installation if activation fails. |
 
 ## Rolling back
 
