@@ -18,6 +18,8 @@ c++ -std=c++20 -fPIC -I/usr/include/KF6/KGlobalAccel -o "$scratch/host" \
 #include <KGlobalAccelD/kglobalacceld.h>
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
+    // Like a compositor, keep the service alive after KIO releases its last job.
+    app.setQuitLockEnabled(false);
     app.setQuitOnLastWindowClosed(false);
     KGlobalAccelD daemon;
     return daemon.init() ? app.exec() : 1;
@@ -43,17 +45,21 @@ stop_service() {
 shortcut() {
     WAYLAND_DISPLAY=wayland-test XDG_SESSION_TYPE=wayland ./bin/8bitdo-linux shortcut "$@"
 }
+check_binding() {
+    shortcut status | tee "$HOME/status.txt"
+    grep -Fq "Plasma has registered $key" "$HOME/status.txt"
+}
 expect_available() {
     # Ask Plasma independently of the CLI. The Qt code is Ctrl+Alt+Shift+R.
     busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel \
         globalShortcutAvailable '(ai)s' 4 "$((0x0E000052))" 0 0 0 '' | grep -Fx "b $1"
 }
 start_service
-trap 'stop_service' EXIT
+trap 'if kill -0 "$pid" 2>/dev/null; then stop_service; else echo "Shortcut service exited early"; wait "$pid"; fi' EXIT
 key=Ctrl+Alt+Shift+R
 expect_available true
 shortcut install --key "$key" --apply
-shortcut status | grep -F "$key"
+check_binding
 expect_available false
 
 # KGlobalAccelD batches writes. Wait for the binding to reach disk.
@@ -65,7 +71,7 @@ grep '^_launch=' "$XDG_CONFIG_HOME/kglobalshortcutsrc"
 stop_service
 start_service
 expect_available false
-shortcut status | grep -F "$key"
+check_binding
 component=$(busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel \
     getComponent s io.github.SHRIVES93.RefreshTV.desktop | cut -d '"' -f2)
 busctl --user call org.kde.kglobalaccel "$component" org.kde.kglobalaccel.Component \
@@ -75,7 +81,7 @@ for i in {1..100}; do
     sleep 0.1
 done
 diff -u <(printf '%s\n' '--dpms off' '--dpms on') "$HOME/display.log"
-shortcut status | grep -F "$key"
+check_binding
 shortcut remove --apply
 expect_available true
 sleep 1
