@@ -10,7 +10,7 @@
     <p>The guide needs the separate Button Buddy host helper for hardware checks, Plasma shortcuts and resume actions. It has no direct access to your controllers or system services.</p>
   </description>
   <launchable type="desktop-id">io.github.SHRIVES93.ButtonBuddy.Guide.desktop</launchable>
-  <developer id="io.github.SHRIVES93"><name>8BitDo Linux Dads</name></developer>
+  <developer id="io.github.shrives93"><name>8BitDo Linux Dads</name></developer>
   <url type="homepage">https://github.com/SHRIVES93/8BitDo-Linux-Dads</url>
   <url type="bugtracker">https://github.com/SHRIVES93/8BitDo-Linux-Dads/issues</url>
   <content_rating type="oars-1.1"/>
