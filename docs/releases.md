@@ -20,6 +20,7 @@ Each version is a separately installable Git tag. Use the previous tag to go bac
 | 0.10.0 | Find Button Buddy ’95 in the applications menu | Introduce the 8BitDo Linux Dads mascot and new app name. Preserve package IDs, service names, settings and TV shortcuts from 0.9.0. |
 | 0.11.0 | [Install missing dependencies](dependencies.md) in one pass | Check desktop, Bluetooth, USB and Plasma tools before the home install. Fetch missing packages through pacman, APT or DNF and verify the results. Offer repairs in the app and CLI, an offline path and optional Steam installation. |
 | 0.11.1 | Installer safeguards | Reject conflicting feature flags before downloading packages and complete the history index. |
+| 0.12.0 | Modular desktop | Share Python package staging, split the desktop panels and separate Steam selection from the session listener. |
 
 ## Rolling back
 
