@@ -1,0 +1,161 @@
+"""Simulate USB hardware and systemd while exercising real settings and unit files."""
+from contextlib import ExitStack
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from src.button_buddy import cli, config, dependencies, display, quicksetup as setup, reconnect, session, usb
+
+
+class SetupTests(unittest.TestCase):
+    def setUp(self):
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        self.home = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        stack.enter_context(patch.dict(os.environ, XDG_RUNTIME_DIR=str(self.home),
+                                      WAYLAND_DISPLAY="wayland-0", XDG_CURRENT_DESKTOP="KDE"))
+        def mock(obj, key, *args, **kwargs):
+            return stack.enter_context(patch.object(obj, key, *args, **kwargs))
+        mock(os, "geteuid", return_value=1000)
+        mock(config, "CONFIG", self.home / "config")
+        mock(reconnect, "DIRECTORY", self.home)
+        mock(session, "STEAM_HOOK", self.home / "steam-bigpicture")
+        self.tools = mock(setup.shutil, "which", side_effect=lambda name, **kw: "/usr/bin/" + name)
+        mock(setup.doctor, "_query", return_value="")
+        self.deps = mock(dependencies, "check", return_value={"ready": True})
+        self.install = mock(dependencies, "install")
+        self.active = mock(session, "active_desktop", return_value=True)
+        self.output = mock(display, "snapshot", return_value={"HDMI-A-1": {}})
+        self.refresh = mock(display, "dpms_refresh")
+        self.pad = dict(port="1-11.2", id="2dc8:2031", wakeup="unsupported", parents=[],
+                        gamepads=["event13"], drivers=["xpad"], xpad_candidate=False)
+        self.devices = mock(usb, "discover", return_value=[self.pad])
+        self.inputs = mock(reconnect, "identities", return_value={"/devices/pci/usb1/1-11/1-11.2/input/input92"})
+        self.target = self.home / reconnect.UNIT
+        self.states = {session.UNIT: dict(LoadState="loaded", UnitFileState="disabled", ActiveState="inactive"),
+                       reconnect.UNIT: dict(LoadState="not-found")}
+        self.unit = mock(setup, "_unit", side_effect=lambda name: self.states[name].copy())
+        self.manager = mock(reconnect, "manager", side_effect=self.manage)
+        self.service = mock(session, "service", side_effect=lambda action: self.manage("restart", session.UNIT))
+
+    def manage(self, action, *args):
+        if action == "restart":
+            self.states[args[0]].update(LoadState="loaded", UnitFileState="enabled", ActiveState="active")
+        elif action == "disable":
+            self.states[args[-1]].update(UnitFileState="disabled")
+
+    def test_preview_then_apply_twice(self):
+        args = cli.parser().parse_args(["setup"])
+        self.assertFalse(args.apply)
+        self.assertEqual(args.handler(args), 0)
+        self.assertEqual(list(self.home.iterdir()), [])
+        self.manager.assert_not_called()
+        plan = setup.check()
+        self.assertTrue(plan.watcher and plan.listener)
+        self.assertTrue(setup.apply(plan).ready)
+        self.assertEqual(self.target.read_text(), reconnect.unit_text("2dc8:2031"))
+        self.manager.reset_mock()
+        self.assertTrue(setup.apply(setup.check()).ready)
+        self.manager.assert_not_called()
+        self.service.assert_called_once_with("enable")
+        self.install.assert_not_called()
+        self.refresh.assert_not_called()
+
+    def test_multiple_pads_and_no_auto_selection_of_steam(self):
+        self.devices.return_value += [dict(self.pad, port="1-9"), dict(self.pad, id="28de:1304", port="1-3")]
+        self.assertTrue(setup.check().blockers)
+        self.assertFalse(setup.check("1-11.2").blockers)
+        self.assertTrue(setup.check("1-9").blockers)
+        self.assertTrue(setup.check("1-3").blockers)
+
+    def test_hook_and_settings_backup(self):
+        session.STEAM_HOOK.touch(mode=0o700)
+        old = "# my preferences\nRESUME_DELAY=8\nREFRESH_DISPLAY_DPMS=1\n"
+        config.CONFIG.write_text(old)
+        self.assertTrue(setup.apply(setup.check()).ready)
+        self.assertEqual(next(self.home.glob("config.before-setup-*")).read_text(), old)
+        self.assertEqual(config.load()["OPEN_STEAM_BIG_PICTURE"], "0")
+        self.assertEqual(config.load()["REFRESH_DISPLAY_DPMS"], "0")
+        self.assertEqual(config.load()["RESUME_DELAY"], "8")
+        self.service.assert_not_called()
+
+    def test_missing_steam_and_user_opt_out(self):
+        self.tools.side_effect = lambda name, **kw: None if name == "steam" else name
+        self.assertFalse(setup.check().listener)
+        self.tools.side_effect = None
+        config.save({"OPEN_STEAM_BIG_PICTURE": "0"})
+        self.assertFalse(setup.check().listener)
+
+    def test_changed_device_and_foreign_unit_block_changes(self):
+        plan = setup.check()
+        self.pad["id"] = "2dc8:3109"
+        with self.assertRaisesRegex(RuntimeError, "changed"):
+            setup.apply(plan)
+        self.target.write_text("personal service")
+        with self.assertRaisesRegex(ValueError, "different reconnect"):
+            setup.apply(setup.check())
+        self.assertEqual(self.target.read_text(), "personal service")
+        self.service.assert_not_called()
+
+    def test_environment_and_input_block_before_install(self):
+        self.deps.return_value = dict(ready=False, can_install=True, packages=("kscreen",))
+        self.inputs.return_value = set()
+        self.active.return_value = False
+        with self.assertRaisesRegex(ValueError, "Wayland"):
+            setup.apply(setup.check())
+        self.install.assert_not_called()
+        self.manager.assert_not_called()
+
+    def test_recheck_after_packages(self):
+        self.deps.return_value = dict(ready=False, can_install=True, packages=("kscreen",))
+        def install(*args):
+            self.deps.return_value = {"ready": True}
+            return self.deps.return_value
+        self.install.side_effect = install
+        self.assertTrue(setup.apply(setup.check()).ready)
+        self.install.assert_called_once_with(setup.FEATURES, ("kscreen",))
+
+    def test_stale_packages_or_unverified_install_stop_before_services(self):
+        self.deps.return_value = dict(ready=False, can_install=True, packages=("kscreen",))
+        plan = setup.check()
+        self.deps.return_value["packages"] = ("other",)
+        with self.assertRaisesRegex(RuntimeError, "changed"):
+            setup.apply(plan)
+        self.install.assert_not_called()
+        self.install.return_value = {"ready": False}
+        with self.assertRaisesRegex(RuntimeError, "still missing"):
+            setup.apply(setup.check())
+        self.manager.assert_not_called()
+
+    def test_load_xpad_only_for_an_unbound_interface(self):
+        self.pad.update(xpad_candidate=True, gamepads=[], drivers=[])
+        def bind(*args, **kwargs):
+            self.pad.update(xpad_candidate=False, gamepads=["event13"], drivers=["xpad"])
+        with patch.object(subprocess, "run", side_effect=bind) as run:
+            self.assertTrue(setup.apply(setup.check()).ready)
+            run.assert_called_once_with(["/usr/bin/pkexec", "/usr/bin/modprobe", "xpad"],
+                                        check=True, stdin=subprocess.DEVNULL)
+
+    def test_failed_verification_restores_prior_configuration_and_services(self):
+        old = "WAKE_DISPLAY=1\n"
+        config.CONFIG.write_text(old)
+        self.manager.side_effect = None  # New unit never reaches active.
+        with self.assertRaisesRegex(RuntimeError, "Post-install"):
+            setup.apply(setup.check())
+        self.assertFalse(self.target.exists())
+        self.assertEqual(config.CONFIG.read_text(), old)
+        self.manager.assert_any_call("disable", session.UNIT)
+        self.manager.assert_any_call("stop", session.UNIT)
+
+    def test_nonzero_systemctl_with_missing_unit_is_distinct_from_no_manager(self):
+        self.unit.side_effect = None
+        with patch.object(subprocess, "run") as run:
+            run.return_value = subprocess.CompletedProcess([], 4, stdout="LoadState=not-found\n")
+            self.assertEqual(self.real_unit("x"), {"LoadState": "not-found"})
+            run.return_value = subprocess.CompletedProcess([], 1, stdout="")
+            self.assertEqual(self.real_unit("x"), {})
+
+    real_unit = staticmethod(setup._unit)

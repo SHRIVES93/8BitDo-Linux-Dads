@@ -1,0 +1,25 @@
+# Quick setup for a USB receiver
+
+Use Quick setup in a local KDE Plasma Wayland session after installing Button Buddy. Plug in your 2.4 GHz receiver and turn the controller on. Leave it connected while setup runs. Bluetooth pairing and manual Xbox + X bindings are in the [step-by-step guide](setup.md).
+
+## From a terminal
+
+Run `button-buddy setup` to preview the changes without installing packages, starting services or flashing any screens. If several receivers are connected, use `button-buddy devices` and add the same `--port 1-11.2` to both commands, substituting your own port.
+
+Run `button-buddy setup --apply` as your desktop user to approve the current plan. The desktop may prompt for administrator authentication. When graphical authorization is unavailable, follow the printed dependency command in your terminal, then repeat the check.
+
+## What changes
+
+- Quick setup checks the desktop, active displays, required tools, physical joystick input and login services. A blocker stops setup before it changes anything.
+- On supported systems it requests missing GUI, USB and KScreen packages from your configured distribution repositories. For an unbound Xbox interface it can load the system xpad module. Loading xpad can affect other compatible controllers.
+- It enables [reconnect refresh](reconnect.md) for the selected USB vendor and product ID. All controllers with this ID can trigger the same action. Each reconnect turns **all screens** off for two seconds and back on. HDMI audio can briefly cut out. Setup never switches resolution or tests the display by flashing it.
+- It turns off any separate display action on resume. It keeps the executable Steam hook at `/usr/lib/systemd/system-sleep/steam-bigpicture` and disables the helper's duplicate Steam request. Otherwise, if the selected Steam client is installed and Big Picture is enabled in settings, it starts the resume listener at login. It respects your choice about starting Steam when closed. Check any other custom hooks yourself.
+- Steam is optional. To install it separately, see [dependency options](dependencies.md). Setup leaves Steam Input bindings, system wake policy, firmware, USB hubs and Bluetooth pairings alone.
+
+## Verify or undo
+
+Leave the computer awake. Turn the controller off and on. The TV should refresh once if the receiver removes and recreates its gamepad input. If it stays blank, use [Xbox + X](display.md#map-a-controller-shortcut). Check [USB wake and BIOS settings](wake.md) separately before testing suspend.
+
+Run the check again to verify the services. Repeating setup skips working components. To stop the watcher, use **USB & receiver → Stop reconnect refresh**. To stop the separate resume listener, use **Service → Disable**.
+
+When updating existing settings, setup saves a private `config.before-setup-*` copy beside the [configuration file](../README.md#configure). Review it to restore prior options in **After resume**. If activation or verification fails, setup attempts to restore settings and service states and reports recovery failures. Installed packages and loaded drivers remain available. Check the plan again before retrying.
