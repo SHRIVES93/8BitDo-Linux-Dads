@@ -17,6 +17,28 @@ Built by **8BitDo Linux Dads**, an independent community project. We have no aff
 
 **Preview software.** The resume helper listens for logind's wake event in your desktop session. It can ask Steam to open Big Picture after Linux wakes. The controller, receiver, USB path and firmware determine whether pressing a button can wake the computer. See the [hardware notes](docs/hardware-notes.md) and [release plan](docs/releases.md).
 
+## Who is this for?
+
+If you play Steam games on a Linux PC connected to your TV, you’ve probably had this happen. You settle into the couch, the PC wakes up, and the TV still says **No signal**. Button Buddy ’95 lets you bring the picture back with your controller and get straight into Steam Big Picture without reaching for a keyboard.
+
+## How to get back into a game
+
+**First time?** [Install Button Buddy ’95](#download-a-preview), [connect your controller](#set-up-your-controller) and [set up Xbox + X](#set-up-xbox--x). Leave Steam running when you put the PC to sleep.
+
+1. **Turn on your 8BitDo controller.** Leave the USB receiver plugged into the PC.
+2. **Wait for the controller to connect to the receiver.** Give it time to reconnect before pressing the shortcut.
+3. **Hold the Xbox (Guide) button and press X.** The shortcut turns all screens off for two seconds, then turns them back on so the TV can pick up the signal again.
+
+**PC still asleep?** Wake it with the power button or a wake-enabled keyboard, then repeat step 3. Steam Input can only run the shortcut once Linux is awake.
+
+## What we tested
+
+- **Controller and receiver** — 8BitDo Ultimate 3 with an 8BitDo USB receiver (`2dc8:3109`)
+- **Graphics and display** — NVIDIA GeForce RTX 4090 connected to a 4K TV over HDMI
+- **Desktop** — CachyOS running KDE Plasma on Wayland with Steam open
+
+In our [USB wake tests](docs/hardware-notes.md#usb-wake-observations), the Steam Controller USB Puck woke the PC after we enabled wake on its USB hub. The 8BitDo receiver couldn’t wake that same PC from suspend.
+
 ## Download a preview
 
 Upgrading from 8BitDo Linux? Look for **Button Buddy ’95** in the applications menu. The package and command are still `8bitdo-linux`. Existing settings and TV shortcuts keep working.
