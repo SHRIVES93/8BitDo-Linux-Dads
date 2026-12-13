@@ -45,7 +45,7 @@ To change it, select your physical controller under **Customize → USB & receiv
 
 1. Under **Customize → After resume**, select your Steam client. Start with **auto** and a five-second delay.
 2. Check **Open Steam Big Picture**. Leave Steam running or check **Allow starting Steam when closed**. If a [sleep hook already opens Big Picture](display.md#keep-an-existing-big-picture-hook), let that hook handle Steam and clear the app’s Big Picture checkbox.
-3. Choose **Leave screens unchanged** if the controller handles the refresh. Select **Save settings**. Switching resolution can cause loud HDMI audio noise and saving a mode switch tests it immediately.
+3. Choose **Leave screens unchanged** if the controller handles the refresh. Select **Save settings**. Saving a mode change validates the selected output and timings. Switching resolution can cause loud HDMI audio noise.
 4. Choose **Check status**, then turn on **Run actions after resume** if Button Buddy should handle resume. **Test resume actions** performs the saved actions immediately, including any enabled display changes.
 
 ## Login repair
