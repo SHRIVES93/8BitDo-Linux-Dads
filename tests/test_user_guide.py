@@ -59,7 +59,6 @@ class UserGuideTests(unittest.TestCase):
         with patch.object(app, "run") as run, patch.object(app, "service_action") as service, \
                 patch.object(app.shortcut_wizard, "check"), patch.object(app.setup, "check"):
             self.assertEqual(set(TOPICS), {"Home", "Troubleshoot", "Dependencies", *app.pages})
-            app.guide.manual()
             for topic in ("Dependencies", "Home", *app.pages, "Dependencies", "Troubleshoot"):
                 app.guide_btn.invoke()
                 guide = app.user_guide
@@ -75,7 +74,7 @@ class UserGuideTests(unittest.TestCase):
                 self.assertFalse(guide.window.winfo_exists())
                 self.assertEqual(app.setup.pane.winfo_ismapped(), topic == "Dependencies")
                 if topic == "Home":
-                    self.assertTrue(app.guide.quick.pane.winfo_ismapped())
+                    self.assertTrue(app.quick.pane.winfo_ismapped())
                 app.show_guide()
                 self.assertEqual(app.user_guide.topic, topic)
             self.assertTrue(all(call.args == ("status",) for call in service.call_args_list))

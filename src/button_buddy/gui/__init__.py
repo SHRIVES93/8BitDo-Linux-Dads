@@ -10,8 +10,8 @@ from .commands import command
 from .components import BG, CYAN, INK, MINT, MUTED, PANEL, WARN, button, message, row
 from .dependency_panel import DependencyPanel
 from .devices import DevicePages
-from .guide import SetupGuide
 from .mascot import portraits
+from .quick_setup import QuickSetup
 from .settings import DISPLAY_ACTIONS, DISPLAY_KEYS, REFRESH_NOTICE, ResumePage
 from .shortcut_wizard import ShortcutWizard
 from .user_guide import UserGuide
@@ -84,7 +84,8 @@ class App(DevicePages, ResumePage):
         self.service_page()
         self.shortcut_wizard = ShortcutWizard(self)
         self.setup = DependencyPanel(self, body)
-        self.guide = SetupGuide(self)
+        self.quick = QuickSetup(self)
+        self.quick.pane.pack(fill="both", expand=True)
         self.help_page()
         self.hub.bind("<<NotebookTabChanged>>", self.section_changed)
 
@@ -103,8 +104,8 @@ class App(DevicePages, ResumePage):
         if self.busy or self.worker is None:
             return
         active = self.hub.select()
-        if active == str(self.home) and self.guide.quick.pane.winfo_manager():
-            self.guide.quick.check()
+        if active == str(self.home):
+            self.quick.check()
         elif active == str(self.customize):
             self.tab_changed(None)
         elif active == str(self.help):
@@ -145,8 +146,6 @@ class App(DevicePages, ResumePage):
         if self.busy:
             return
         if target == "Home":
-            self.guide.walkthrough.pack_forget()
-            self.guide.quick.pane.pack(fill="both", expand=True)
             self.hub.select(self.home)
         elif target in ("bluetooth", "display"):
             self.toggle_dependencies(target)

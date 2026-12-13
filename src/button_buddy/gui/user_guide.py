@@ -15,7 +15,7 @@ TOPICS = {
         ("2   Review the plan",
          "Select your receiver on Home. Read the proposed changes, then choose Set everything up "
          "for me. Approve any required packages. If setup stops, fix the item shown and choose "
-         "Check again. Prefer manual control? Choose Advanced · Step by step."),
+         "Check again. Use Customize for individual settings or Bluetooth pairing."),
         ("3   Test while Linux is awake",
          "After connection, tap Xbox alone once. All screens go dark for two seconds. HDMI audio "
          "may briefly drop out. Later taps work normally until you reconnect. Steam may open Guide."),

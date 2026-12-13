@@ -1,4 +1,4 @@
-"""One reviewed action for the receiver setup, alongside the manual guide."""
+"""Home setup: review changes once, then keep manual controls in Customize."""
 from tkinter import ttk
 from tkinter.scrolledtext import ScrolledText
 
@@ -9,21 +9,20 @@ from .settings import DISPLAY_ACTIONS, DISPLAY_KEYS
 
 
 class QuickSetup:
-    def __init__(self, guide):
-        self.guide, self.app = guide, guide.app
+    def __init__(self, app):
+        self.app = app
         self.plan = None
         self.ports = []
-        self.pane = ttk.Frame(guide.pane)
+        self.pane = ttk.Frame(app.home)
         header = row(self.pane)
         self.portrait = ttk.Label(header, image=self.app.poses["setup"])
         self.portrait.pack(side="left", padx=(0, 12))
         self.welcome = ttk.Label(header, text="Hey, champ. Let’s get you gaming.",
                                  font=("sans", 15, "bold"), foreground="#fff1d6")
         self.welcome.pack(side="left")
-        self.advanced = ttk.Button(header, text="Advanced · Step by step", command=guide.manual)
-        self.advanced.pack(side="right")
         message(self.pane, "Automatic setup   /   Plug in your USB receiver and turn on the controller. "
                 "We’ll check your desktop before changing anything.")
+        message(self.pane, "For Bluetooth pairing or individual settings, open Customize. Press F1 for help.")
         devices = row(self.pane)
         ttk.Label(devices, text="Receiver", foreground=CYAN).pack(side="left", padx=(0, 10))
         self.choice = ttk.Combobox(devices, width=28, state="readonly")
@@ -36,7 +35,7 @@ class QuickSetup:
         self.submit.state(["disabled"])
         self.hint = ttk.Label(actions, text="Checking your desktop…", wraplength=285, foreground=MINT)
         self.hint.pack(side="left")
-        self.skip = ttk.Button(actions, text="Customize", command=guide.close)
+        self.skip = ttk.Button(actions, text="Customize", command=lambda: app.open_settings("USB & receiver"))
         self.skip.pack(side="right")
         self.play_bar = ttk.Frame(self.pane)
         self.play = button(self.play_bar, "Launch Steam Big Picture", self.launch, True)
@@ -64,7 +63,6 @@ class QuickSetup:
         self.submit.state(["disabled"])
         self.choice.state(["disabled"])
         self.skip.state(["disabled"])
-        self.advanced.state(["disabled"])
         self.hint.configure(text=label + "…", foreground=CYAN)
 
         def wrapped():
@@ -76,7 +74,6 @@ class QuickSetup:
         def finished(result):
             self.choice.state(["!disabled", "readonly"])
             self.skip.state(["!disabled"])
-            self.advanced.state(["!disabled"])
             if isinstance(result, str):
                 self.portrait.configure(image=self.app.poses["inspect"])
                 self._text(result)
@@ -149,7 +146,6 @@ class QuickSetup:
             flags = tuple(self.app.values[key].get() for key in DISPLAY_KEYS)
             self.app.action.set(next(name for name, options in DISPLAY_ACTIONS.items() if options == flags))
             self.app.display_options()
-            self.guide.remember()
             self.app.notice("Setup verified. " + result.instruction)
 
         self._run("Applying and verifying setup", lambda: quicksetup.apply(plan), done)
