@@ -9,6 +9,7 @@ import sys
 import time
 
 from . import config
+from .display import refresh
 
 UNIT = "resume-display.service"
 URI = "steam://open/bigpicture"
@@ -71,19 +72,6 @@ def big_picture(settings):
         subprocess.run(["systemd-run", "--user", "--quiet", "--collect",
                         "--property=Type=exec", "--", *command], timeout=15, check=True)
         print("Requested Steam Big Picture.", flush=True)
-
-
-def refresh(settings):
-    if settings["REFRESH_DISPLAY_MODE"] == "1":
-        print(config.WARNING, flush=True)
-        output = "output." + settings["KSCREEN_OUTPUT"] + ".mode."
-        try:
-            subprocess.run(["kscreen-doctor", output + settings["KSCREEN_TEMP_MODE"]],
-                           timeout=8, check=True)
-            time.sleep(2)
-        finally:
-            subprocess.run(["kscreen-doctor", output + settings["KSCREEN_RETURN_MODE"]],
-                           timeout=8, check=True)
 
 
 def resume(automatic=False):

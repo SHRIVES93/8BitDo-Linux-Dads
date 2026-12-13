@@ -17,10 +17,11 @@ FIELDS = {
     "OPEN_STEAM_BIG_PICTURE": "[01]",
     "STEAM_CLIENT": "auto|native|flatpak",
     "START_STEAM": "[01]",
+    "WAKE_DISPLAY": "[01]",
     "REFRESH_DISPLAY_MODE": "[01]",
     "KSCREEN_OUTPUT": r"[A-Za-z0-9_-]{1,80}",
     "KSCREEN_TEMP_MODE": MODE,
-    "KSCREEN_RETURN_MODE": MODE,
+    "KSCREEN_RETURN_MODE": f"(?:{MODE})?",
 }
 
 

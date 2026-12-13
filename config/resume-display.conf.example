@@ -7,9 +7,14 @@ STEAM_CLIENT=auto
 # Start Steam when closed (0=no, 1=yes).
 START_STEAM=0
 
+# KDE Wayland: ask all displays to wake without changing resolution.
+WAKE_DISPLAY=0
+
 # Optional KDE-only resolution cycle. This may cause HDMI audio transients.
 # Leave disabled unless you have tested it safely with your own equipment.
 REFRESH_DISPLAY_MODE=0
 KSCREEN_OUTPUT=HDMI-A-1
 KSCREEN_TEMP_MODE=1920x1080@60
-KSCREEN_RETURN_MODE=3840x2160@60
+# Leave blank to restore the captured mode. To require a specific starting
+# mode, set a guard like 3840x2160@60.
+KSCREEN_RETURN_MODE=

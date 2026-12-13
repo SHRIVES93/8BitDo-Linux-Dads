@@ -4,6 +4,7 @@ import subprocess
 import sys
 
 from . import VERSION, config, session
+from . import display
 from . import wake
 from . import bluetooth
 from . import usb
@@ -25,6 +26,7 @@ def parser():
     usb.register(commands)
     bluetooth.register(commands)
     wake.register(commands)
+    display.register(commands)
     return app
 
 

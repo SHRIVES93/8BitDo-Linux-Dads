@@ -32,6 +32,8 @@ Run `8bitdo-linux bluetooth scan` to find a controller. Follow the [connection g
 
 Use `8bitdo-linux wake PORT --parents` to preview the wake path. Replace `PORT` with a port printed by `devices`. See the [wake guide](docs/wake.md) for optional administrator changes and how to undo any saved rules before uninstalling.
 
+For a blank TV after resume, try `8bitdo-linux display wake` on Plasma Wayland. The [display guide](docs/display.md) covers Steam Input shortcuts and optional mode recovery.
+
 ## Configure
 
 ```sh
