@@ -78,7 +78,7 @@ def _validate(data):
     if (not isinstance(data, dict) or set(data) != {"version", "settings", "listener", "receiver", "key"}
             or type(data["version"]) is not int or data["version"] != 1 or type(data["listener"]) is not bool
             or data["key"] not in (None, *shortcut.KEYS)):
-        raise ValueError("Invalid login profile. Review settings before saving a new profile.")
+        raise ValueError("Invalid login profile. Review Customize → Recovery before saving a new profile.")
     values = data["settings"]
     if (not isinstance(values, dict) or not V1_SETTINGS.issubset(values)
             or not all(isinstance(v, str) for v in values.values())):
@@ -95,7 +95,8 @@ def _validate(data):
 def read_profile():
     """Read validated saved intent without creating or changing preferences."""
     if not _regular(profile()):
-        raise ValueError("Missing login profile. Save the current setup again or disable login repair.")
+        raise ValueError("Missing login profile. Save the current setup again or disable login repair "
+                         "in Customize → Recovery.")
     return _validate(json.loads(profile().read_text()))
 
 
@@ -129,7 +130,8 @@ def track_change(**changes):
                 os.replace(temp, profile())
             except OSError as exc:
                 raise RuntimeError("The change may already be active, but login repair could not save it. "
-                                   "Save the current setup again or disable login repair before signing out.") from exc
+                                   "Save the current setup again or disable login repair in "
+                                   "Customize → Recovery before signing out.") from exc
 
 
 def remember(**changes):
@@ -190,9 +192,9 @@ def _settings(values):
     # values and defaults without silently adding them to the saved intent.
     desired = config.validate({**current, **values})
     if desired["REFRESH_DISPLAY_MODE"] == "1" and current != desired:
-        raise ValueError("Review the saved HDMI mode change in After resume. " + config.WARNING)
+        raise ValueError("Review the saved HDMI mode change in Customize → After resume. " + config.WARNING)
     if desired["OPEN_STEAM_BIG_PICTURE"] == "1" and session.STEAM_HOOK.is_file() and os.access(session.STEAM_HOOK, os.X_OK):
-        raise ValueError("Existing Steam sleep hook detected. Review Big Picture in After resume.")
+        raise ValueError("Existing Steam sleep hook detected. Review Big Picture in Customize → After resume.")
     if current == desired and present:
         return
     if present:
@@ -218,13 +220,13 @@ def _service(name, pad=None):
             raise ValueError("Controller refresh needs Plasma Wayland and kscreen-doctor.")
         current = reconnect.managed_receiver()
         if (fragment and fragment != str(path)) or (current and current[0] != pad[0]):
-            raise ValueError("Different controller watcher. Review USB & receiver.")
+            raise ValueError("Different controller watcher. Review Customize → USB & receiver.")
         if current != pad:
             _write(path, reconnect.unit_text(*pad), create=current is None)
             changed = True
     else:
         if not shutil.which("gdbus"):
-            raise ValueError("Missing gdbus. Check Dependencies.")
+            raise ValueError("Missing gdbus. Open Troubleshoot → System checks.")
         if fragment == str(path) or not fragment:
             if ROOT != Path.home() / ".local/lib/8bitdo-linux":
                 raise ValueError("Missing or overridden package service. Review your installation.")
@@ -243,7 +245,8 @@ def _service(name, pad=None):
         state = _unit(name)
         if (state.get("FragmentPath") != str(path) or state.get("DropInPaths")
                 or state.get("UnitFileState") not in ("disabled", "enabled")):
-            raise ValueError(f"Check the restored {name} in Service.")
+            page = "After resume" if name == session.UNIT else "USB & receiver"
+            raise ValueError(f"Check the restored {name} in Customize → {page}.")
     if state.get("UnitFileState") != "enabled":
         reconnect.manager("enable", name)
         print(f"Enabled {name}.")
@@ -272,7 +275,8 @@ def restore():
             _settings(data["settings"])
             if data["listener"]:
                 if data["settings"]["REFRESH_DISPLAY_MODE"] == "1" and not _running_listener():
-                    raise ValueError("Review the HDMI mode switch manually before repairing the listener.")
+                    raise ValueError("Review the HDMI mode switch in Customize → After resume "
+                                     "before repairing the listener.")
                 _service(session.UNIT)
         except ERRORS as exc:
             failures.append(str(exc))

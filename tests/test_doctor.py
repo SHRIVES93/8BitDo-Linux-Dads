@@ -169,7 +169,7 @@ class RepairTests(unittest.TestCase):
                     watcher="failed", big_picture=True, steam_hook=True, listener="inactive")
         self.assertEqual([v for _, v in repairs(data)], ["display", "USB & receiver", "bluetooth", "After resume"])
         data.update(usb=[dict(id="2dc8:2031", gamepad=True, wake="unavailable")], kscreen=True, steam_hook=False)
-        self.assertEqual([v for _, v in repairs(data)], ["Home", "Service", "USB & receiver"])
+        self.assertEqual([v for _, v in repairs(data)], ["Home", "After resume", "USB & receiver"])
         data.update(watcher="active", listener="active")
         self.assertEqual([v for _, v in repairs(data)], ["USB & receiver"])
         data.update(desktop="GNOME", watcher="failed")

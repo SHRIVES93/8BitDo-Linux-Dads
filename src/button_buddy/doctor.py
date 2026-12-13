@@ -151,7 +151,7 @@ def repairs(data):
     if data["big_picture"] and data["steam_hook"]:
         yield ("Review duplicate Steam requests", "After resume")
     elif data["big_picture"] and data["listener"] != "active":
-        yield ("Inspect resume service", "Service")
+        yield ("Inspect resume service", "After resume")
     if any(pad["wake"] != "enabled" for pad in pads) and any(pad["gamepad"] for pad in pads):
         yield ("Check wake path", "USB & receiver")
 

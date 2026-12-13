@@ -42,8 +42,8 @@ def check_guide(usb_id, port=None):
             try:
                 guide_button.Joystick(path, node).close()
             except (OSError, ValueError) as exc:
-                raise ValueError(f"Xbox button unavailable. {exc} Check joystick access or use "
-                                 "Refresh on reconnect in USB & receiver.") from exc
+                raise ValueError(f"Xbox button unavailable. {exc} Check joystick access or choose "
+                                 "'Controller reconnects' in Customize → USB & receiver.") from exc
             return
     raise ValueError("Turn on the selected controller and let it connect first.")
 

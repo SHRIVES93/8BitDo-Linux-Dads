@@ -79,7 +79,8 @@ def _controller(plan, port):
     pad = next((d for d in pads if d["port"] == port), None)
     if not pad:
         plan.blockers.append("Choose an 8BitDo USB port." if pads else
-                             "Plug in the 8BitDo receiver and turn on the controller. Use Advanced for Bluetooth.")
+                             "Plug in the 8BitDo receiver and turn on the controller. "
+                             "For Bluetooth, open Customize → Bluetooth.")
         return
     plan.port, plan.identity = port, reconnect.device_id(pad["id"])
     watcher = reconnect.inspect_unit()
@@ -98,7 +99,7 @@ def _controller(plan, port):
     else:
         plan.checks.append("Test suspend separately. A USB wake flag alone cannot confirm a hardware wake.")
     if any(p["wakeup"] == "disabled" for p in pad["parents"]):
-        plan.checks.append("An upstream wake flag is disabled. Review the wake path in USB & receiver.")
+        plan.checks.append("An upstream wake flag is disabled. Review the wake path in Customize → USB & receiver.")
     if pad["xpad_candidate"] and not pad["gamepads"]:
         plan.driver = True
         plan.actions.append("Load the system xpad driver. This may bind other Xbox controllers too.")
@@ -130,7 +131,7 @@ def _services(plan):
     if (target.is_symlink() or watcher.get("DropInPaths") or
             watcher.get("FragmentPath") not in (None, "", str(target)) or
             (target.exists() and not plan.previous_trigger)):
-        plan.blockers.append("A different reconnect service exists. Review it in USB & receiver first.")
+        plan.blockers.append("A different reconnect service exists. Review it in Customize → USB & receiver first.")
     elif target.exists() != (watcher.get("LoadState") == "loaded"):
         plan.blockers.append("Reconnect service changed on disk. Run systemctl --user daemon-reload and check again.")
     elif plan.previous_trigger != plan.trigger or not _running(watcher):
@@ -146,7 +147,7 @@ def _services(plan):
 
     settings = plan.settings = config.load()
     if config.CONFIG.is_symlink():
-        plan.blockers.append("Settings use a symbolic link. Review your settings in Advanced.")
+        plan.blockers.append("Settings use a symbolic link. Review the file before using Customize → After resume.")
     if any(settings[k] == "1" for k in DISPLAY_KEYS):
         plan.checks.append("Keeping your separate display action on resume. For only one refresh, "
                            "choose Leave screens unchanged under Customize → After resume.")
@@ -169,13 +170,13 @@ def _services(plan):
         if not (native or flatpak):
             plan.checks.append("Selected Steam client unavailable. Skipping optional Big Picture setup.")
         elif listener.get("LoadState") != "loaded":
-            plan.blockers.append("Install Button Buddy’s resume service or turn off Big Picture in After resume.")
+            plan.blockers.append("Install Button Buddy’s resume service or turn off Big Picture in Customize → After resume.")
         elif listener.get("DropInPaths"):
-            plan.blockers.append("Review the customized resume service in Advanced.")
+            plan.blockers.append("Review the customized resume service in Customize → After resume.")
         elif not _running(listener):
             if settings["REFRESH_DISPLAY_MODE"] == "1":
-                plan.blockers.append("Review the saved HDMI mode change in After resume before enabling "
-                                     "the listener in Service. " + config.WARNING)
+                plan.blockers.append("Review the saved HDMI mode change in Customize → After resume "
+                                     "before enabling automatic resume actions. " + config.WARNING)
                 return
             plan.listener = True
             plan.actions.append("Enable Big Picture after resume at login." +
@@ -190,7 +191,8 @@ def _services(plan):
         if (unit.get("LoadState") != "not-found" and
                 (unit.get("LoadState") != "loaded" or unit.get("UnitFileState") not in ("disabled", "enabled")
                  or unit.get("ActiveState") not in ("active", "inactive", "failed"))):
-            plan.blockers.append(f"Check the custom or transitional state of {name} in Advanced.")
+            page = "After resume" if name == session.UNIT else "USB & receiver"
+            plan.blockers.append(f"Check the custom or transitional state of {name} in Customize → {page}.")
 
 
 def check(port=""):
@@ -234,7 +236,7 @@ def check(port=""):
             try:
                 plan.checks.append(startup.status())
             except ERRORS as exc:
-                plan.checks.append(f"Review login repair in Customize → Service. {exc}")
+                plan.checks.append(f"Review login repair in Customize → Recovery. {exc}")
     if plan.blockers and plan.packages:
         plan.checks.append("Missing packages: " + ", ".join(plan.packages))
     return plan
@@ -246,7 +248,7 @@ def _load_driver(plan):
         raise RuntimeError("The controller changed. Check again.")
     commands = [shutil.which(name, path=SYSTEM_PATH) for name in ("pkexec", "modprobe")]
     if not all(commands):
-        raise RuntimeError("Missing pkexec or modprobe. Check USB tools in Dependencies.")
+        raise RuntimeError("Missing pkexec or modprobe. Check USB tools in Troubleshoot → System checks.")
     subprocess.run([*commands, "xpad"], check=True, stdin=subprocess.DEVNULL)
     for _ in range(15):
         pad = usb.selected(plan.port)
@@ -356,7 +358,7 @@ def apply(reviewed):
             return reviewed
         if reviewed.packages:
             if not dependencies.install(FEATURES, reviewed.packages)["ready"]:
-                raise RuntimeError("Required packages still missing. Check Dependencies.")
+                raise RuntimeError("Required packages still missing. Open Troubleshoot → System checks.")
         if reviewed.driver:
             _load_driver(reviewed)
         # Revalidate, configure and (if needed) roll back as one transaction.
