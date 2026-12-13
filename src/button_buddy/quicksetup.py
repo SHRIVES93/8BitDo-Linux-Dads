@@ -285,41 +285,39 @@ def _configure(plan):
     backup = None
     touched = []
     saved = None
+    updates = {}
+    if plan.watcher:
+        updates["receiver"] = [plan.identity, plan.trigger]
+    if plan.listener:
+        updates["listener"] = True
+    if plan.changes:
+        updates["settings"] = plan.changes
     try:
-        if plan.changes:
-            if config.CONFIG.exists():
-                with tempfile.NamedTemporaryFile(dir=config.CONFIG.parent, prefix="config.before-setup-",
-                                                 delete=False) as copy:
-                    copy.write(config.CONFIG.read_bytes())
-                    backup = Path(copy.name)
-            config.save(plan.changes, track=False)
-            saved = config.CONFIG.read_bytes()
-        if plan.listener:
-            touched.append(session.UNIT)
-            session.service("enable")
-        if plan.watcher:
-            touched.append(reconnect.UNIT)
-            reconnect.control(Namespace(action="enable", apply=True, id=plan.identity, trigger=plan.trigger))
-        verified = check(plan.port)
-        if (verified.protect != plan.protect or verified.blockers or
-                verified.actions != ([PROTECT] if plan.protect else []) or verified.identity != plan.identity):
-            raise RuntimeError("Post-install checks failed.\n" + verified.summary())
-        if plan.protect:
-            startup.enable(verified.units)
-            verified.protect = False
-            verified.actions.remove(PROTECT)
-            verified.checks.append("Login repair enabled.")
-        else:
-            updates = {}
-            if plan.watcher:
-                updates["receiver"] = [plan.identity, plan.trigger]
-            if plan.listener:
-                updates["listener"] = True
+        with startup.track_change(**updates):
             if plan.changes:
-                updates["settings"] = plan.changes
-            if updates:
-                startup.remember(**updates)
-        return verified
+                if config.CONFIG.exists():
+                    with tempfile.NamedTemporaryFile(dir=config.CONFIG.parent, prefix="config.before-setup-",
+                                                     delete=False) as copy:
+                        copy.write(config.CONFIG.read_bytes())
+                        backup = Path(copy.name)
+                config.save(plan.changes, track=False)
+                saved = config.CONFIG.read_bytes()
+            if plan.listener:
+                touched.append(session.UNIT)
+                session.service("enable")
+            if plan.watcher:
+                touched.append(reconnect.UNIT)
+                reconnect.control(Namespace(action="enable", apply=True, id=plan.identity, trigger=plan.trigger))
+            verified = check(plan.port)
+            if (verified.protect != plan.protect or verified.blockers or
+                    verified.actions != ([PROTECT] if plan.protect else []) or verified.identity != plan.identity):
+                raise RuntimeError("Post-install checks failed.\n" + verified.summary())
+            if plan.protect:
+                startup.enable(verified.units)
+                verified.protect = False
+                verified.actions.remove(PROTECT)
+                verified.checks.append("Login repair enabled.")
+            return verified
     except ERRORS + (KeyboardInterrupt,) as exc:
         failures = []
         if saved is not None:

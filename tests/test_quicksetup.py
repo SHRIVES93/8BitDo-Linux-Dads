@@ -75,7 +75,7 @@ class SetupTests(unittest.TestCase):
         self.assertIn(setup.PROTECT, plan.actions)
         self.assertFalse(setup.startup.profile().exists())
         self.assertTrue(setup.apply(plan).ready)
-        data = setup.startup._read()
+        data = setup.startup.read_profile()
         self.assertEqual(data["receiver"], [self.pad["id"], "xbox"])
         self.assertTrue(data["listener"])
         self.assertTrue(setup.startup.enabled())
@@ -92,6 +92,37 @@ class SetupTests(unittest.TestCase):
         self.assertFalse(self.target.exists())
         self.manager.assert_any_call("disable", session.UNIT)
         self.manager.assert_any_call("stop", session.UNIT)
+
+    def test_invalid_saved_profile_blocks_setup_before_live_changes(self):
+        setup.apply(setup.check())
+        setup.startup.profile().write_text('{"invalid": true}\n')
+        self.states[reconnect.UNIT]["ActiveState"] = "inactive"
+        self.manager.reset_mock()
+        self.service.reset_mock()
+        with self.assertRaisesRegex(ValueError, "Invalid login profile"):
+            setup.apply(setup.check())
+        self.manager.assert_not_called()
+        self.service.assert_not_called()
+
+    def test_failed_profile_commit_rolls_back_setup_settings(self):
+        setup.apply(setup.check())
+        before = setup.startup.profile().read_bytes()
+        settings = config.load()
+        present = config.CONFIG.exists()
+        session.STEAM_HOOK.touch(mode=0o700)
+        replace = os.replace
+
+        def commit(source, target):
+            if Path(target) == setup.startup.profile():
+                raise OSError("profile rename failed")
+            return replace(source, target)
+
+        with patch.object(setup.os, "replace", side_effect=commit):
+            with self.assertRaisesRegex(RuntimeError, "login repair could not save"):
+                setup.apply(setup.check())
+        self.assertEqual(config.load(), settings)
+        self.assertEqual(config.CONFIG.exists(), present)
+        self.assertEqual(setup.startup.profile().read_bytes(), before)
 
     def test_upgrade_review_and_restore_previous_trigger(self):
         self.states[reconnect.UNIT].update(LoadState="loaded", UnitFileState="enabled", ActiveState="active")

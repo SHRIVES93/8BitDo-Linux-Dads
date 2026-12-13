@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 
-from . import ROOT, config, display, guide_button, session
+from . import ROOT, display, guide_button, session
 
 INPUTS = Path("/proc/bus/input/devices")
 UNIT = "button-buddy-reconnect.service"
@@ -237,10 +237,8 @@ def _change(args):
     from . import startup
     if args.action not in ("enable", "disable") or not args.apply:
         return control(args)
-    with config.transaction():
-        result = control(args)
-        startup.remember(receiver=[args.id, args.trigger] if args.action == "enable" else None)
-        return result
+    with startup.track_change(receiver=[args.id, args.trigger] if args.action == "enable" else None):
+        return control(args)
 
 
 def run_watch(args):

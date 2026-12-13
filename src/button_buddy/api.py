@@ -110,7 +110,7 @@ def status():
     try:
         repair["enabled"] = startup.enabled()
         if repair["enabled"]:
-            startup._read()
+            startup.read_profile()
             repair["saved"] = True
     except (OSError, ValueError) as exc:
         repair["error"] = str(exc)

@@ -1,4 +1,5 @@
 """Recover the last user-approved setup once per graphical login."""
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -44,7 +45,9 @@ def _lock():
     return config.transaction()
 
 
-def _write(path, text, *, create=False):
+@contextmanager
+def _staged(path, text):
+    """Prepare a private atomic replacement before changing live state."""
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete=False) as out:
         temp = Path(out.name)
@@ -52,12 +55,17 @@ def _write(path, text, *, create=False):
             out.write(text)
             out.flush()
             os.fsync(out.fileno())
-            if create:
-                os.link(temp, path)
-            else:
-                os.replace(temp, path)
+            yield temp
         finally:
             temp.unlink(missing_ok=True)
+
+
+def _write(path, text, *, create=False):
+    with _staged(path, text) as temp:
+        if create:
+            os.link(temp, path)
+        else:
+            os.replace(temp, path)
 
 
 def _validate(data):
@@ -78,9 +86,10 @@ def _validate(data):
     return data
 
 
-def _read():
+def read_profile():
+    """Read validated saved intent without creating or changing preferences."""
     if not _regular(profile()):
-        raise ValueError("Missing login profile. Save settings again under Customize → Service.")
+        raise ValueError("Missing login profile. Save the current setup again or disable login repair.")
     return _validate(json.loads(profile().read_text()))
 
 
@@ -88,16 +97,39 @@ def _save(data):
     _write(profile(), json.dumps(_validate(data), indent=2) + "\n")
 
 
-def remember(**changes):
-    """Update only the setting explicitly changed, never adopt unrelated drift."""
-    if not os.path.lexists(launcher()):
-        return
+@contextmanager
+def track_change(**changes):
+    """Validate and stage explicit saved intent before a serialized live change.
+
+    A failed operation leaves the profile untouched. Preparing its replacement
+    first catches invalid profiles and ordinary write failures before a service,
+    shortcut or preference changes. Never adopt unrelated live-state drift.
+    """
     with _lock():
-        if enabled():
-            data = _read()
-            if "settings" in changes:
-                data["settings"].update(changes.pop("settings"))
-            _save({**data, **changes})
+        if not changes or not enabled():
+            yield
+            return
+        data = read_profile()
+        updated = {**data, **changes}
+        if "settings" in changes:
+            updated["settings"] = {**data["settings"], **changes["settings"]}
+        _validate(updated)
+        if updated == data:
+            yield
+            return
+        with _staged(profile(), json.dumps(updated, indent=2) + "\n") as temp:
+            yield
+            try:
+                os.replace(temp, profile())
+            except OSError as exc:
+                raise RuntimeError("The change may already be active, but login repair could not save it. "
+                                   "Save the current setup again or disable login repair before signing out.") from exc
+
+
+def remember(**changes):
+    """Update saved intent alone; live mutations should use track_change."""
+    with track_change(**changes):
+        pass
 
 
 def _unit(name):
@@ -225,7 +257,7 @@ def restore():
     with _lock():
         if not enabled():
             raise ValueError("Login repair is off.")
-        data = _read()
+        data = read_profile()
         failures = []
         try:
             _settings(data["settings"])
@@ -253,7 +285,7 @@ def restore():
 def status():
     if not enabled():
         return "Login repair is off."
-    data = _read()
+    data = read_profile()
     items = ["resume settings"]
     if data["listener"]:
         items.append("resume listener")

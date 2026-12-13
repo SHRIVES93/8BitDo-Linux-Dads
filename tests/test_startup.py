@@ -99,11 +99,86 @@ class LoginTests(unittest.TestCase):
         startup.restore()
         self.assertEqual(config.load()["RESUME_DELAY"], "20")
         self.assertFalse(self.watcher.exists())
-        self.assertFalse(startup._read()["listener"])
+        self.assertFalse(startup.read_profile()["listener"])
         self.manager.assert_not_called()
         self.assertEqual(self.invoke("startup", "disable"), 0)
         self.assertFalse(startup.launcher().exists())
         self.assertRaises(ValueError, startup.restore)
+
+    def test_invalid_profile_blocks_live_settings_services_and_shortcuts(self):
+        startup.enable()
+        startup.profile().write_text('{"invalid": true}\n')
+        before = config.CONFIG.read_bytes()
+        with patch.object(session, "service") as listener, \
+                patch.object(reconnect, "control") as receiver, \
+                patch.object(shortcut, "_install") as install, patch.object(shortcut, "_remove") as remove:
+            service_args = cli.parser().parse_args(["disable"])
+            receiver_args = cli.parser().parse_args(["reconnect", "disable", "--apply"])
+            operations = [lambda: config.save({"RESUME_DELAY": "20"}),
+                          lambda: service_args.handler(service_args),
+                          lambda: receiver_args.handler(receiver_args), shortcut.install, shortcut.remove]
+            for operation in operations:
+                with self.assertRaisesRegex(ValueError, "Invalid login profile"):
+                    operation()
+            for operation in (listener, receiver, install, remove):
+                operation.assert_not_called()
+        self.assertEqual(config.CONFIG.read_bytes(), before)
+        self.assertEqual(startup.profile().read_text(), '{"invalid": true}\n')
+
+    def test_profile_write_is_prepared_before_changing_a_service(self):
+        startup.enable()
+        before = startup.profile().read_bytes()
+        args = cli.parser().parse_args(["disable"])
+        with patch.object(startup.tempfile, "NamedTemporaryFile", side_effect=OSError("disk full")), \
+                patch.object(session, "service") as service:
+            with self.assertRaisesRegex(OSError, "disk full"):
+                args.handler(args)
+        service.assert_not_called()
+        self.assertEqual(startup.profile().read_bytes(), before)
+
+    def test_failed_live_action_keeps_profile_and_cleans_staged_file(self):
+        startup.enable()
+        before = startup.profile().read_bytes()
+        files = set(config.CONFIG.parent.iterdir())
+        args = cli.parser().parse_args(["disable"])
+        with patch.object(session, "service", side_effect=RuntimeError("service failure")):
+            with self.assertRaisesRegex(RuntimeError, "service failure"):
+                args.handler(args)
+        self.assertEqual(startup.profile().read_bytes(), before)
+        self.assertEqual(set(config.CONFIG.parent.iterdir()), files)
+
+    def test_late_profile_commit_failure_reports_that_live_change_may_be_active(self):
+        startup.enable()
+        before = startup.profile().read_bytes()
+        files = set(config.CONFIG.parent.iterdir())
+        replace = os.replace
+
+        def commit(source, target):
+            if Path(target) == startup.profile():
+                raise OSError("profile rename failed")
+            return replace(source, target)
+
+        with patch.object(startup.os, "replace", side_effect=commit):
+            with self.assertRaisesRegex(RuntimeError, "may already be active.*disable login repair"):
+                config.save({"RESUME_DELAY": "20"})
+        self.assertEqual(config.load()["RESUME_DELAY"], "20")
+        self.assertEqual(startup.profile().read_bytes(), before)
+        self.assertEqual(set(config.CONFIG.parent.iterdir()), files)
+
+    def test_tracking_updates_only_explicit_intent_and_respects_opt_out(self):
+        startup.enable()
+        saved = startup.read_profile()
+        config.CONFIG.write_text(config.CONFIG.read_text() + "RESUME_DELAY=37\n")
+        config.save({"START_STEAM": "1"})
+        current = startup.read_profile()
+        self.assertEqual(current["settings"], {**saved["settings"], "START_STEAM": "1"})
+        self.assertEqual(config.load()["RESUME_DELAY"], "37")
+        self.assertEqual(current["receiver"], saved["receiver"])
+        startup.disable()
+        disabled = startup.profile().read_bytes()
+        config.save({"RESUME_DELAY": "23"})
+        self.assertEqual(startup.profile().read_bytes(), disabled)
+        self.assertFalse(startup.enabled())
 
     def test_saved_guide_trigger_survives_reset(self):
         startup.enable()
@@ -144,7 +219,7 @@ class LoginTests(unittest.TestCase):
         self.desktop.return_value = False
         self.assertRaises(ValueError, startup.restore)
         self.desktop.return_value = True
-        data = startup._read()
+        data = startup.read_profile()
         data["receiver"][0] = "2dc8:2031\nExecStart=invalid"
         startup.profile().write_text(json.dumps(data))
         self.assertRaises(ValueError, startup.restore)

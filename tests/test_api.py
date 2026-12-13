@@ -96,7 +96,7 @@ class ApiTests(unittest.TestCase):
     def test_status_uses_managed_receiver_and_reports_login_profile_conflicts(self):
         with patch.object(reconnect, "managed_receiver", return_value=["2dc8:2031", "connect"]), \
                 patch.object(startup, "enabled", return_value=True), \
-                patch.object(startup, "_read", side_effect=ValueError("Review saved setup.")):
+                patch.object(startup, "read_profile", side_effect=ValueError("Review saved setup.")):
             result, _ = self.invoke(request())
         self.assertTrue(result["ok"])
         self.assertEqual(result["result"]["receiver"], {"id": "2dc8:2031", "trigger": "connect"})
