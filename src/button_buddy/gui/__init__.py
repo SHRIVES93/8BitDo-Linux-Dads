@@ -7,7 +7,7 @@ from tkinter.scrolledtext import ScrolledText
 
 from .. import APP_NAME, PROJECT, ROOT, VERSION, config, doctor
 from .commands import command
-from .components import BG, CYAN, INK, MINT, MUTED, PANEL, WARN, button, message, row
+from .components import BG, CYAN, INK, MINT, MUTED, PANEL, WARN, ScrollablePage, button, message, row
 from .dependency_panel import DependencyPanel
 from .devices import DevicePages
 from .mascot import portraits
@@ -203,10 +203,10 @@ class App(DevicePages, ResumePage):
         self.run("Checking your setup", lambda: doctor.report(include_decky=False), show)
 
     def page(self, title):
-        pane = ttk.Frame(self.tabs, padding=(12, 10))
+        pane = ScrollablePage(self.tabs)
         self.tabs.add(pane, text=title)
         self.pages[title] = pane
-        return pane
+        return pane.content
 
     def notice(self, text):
         self.status.configure(text=text, foreground=MINT)

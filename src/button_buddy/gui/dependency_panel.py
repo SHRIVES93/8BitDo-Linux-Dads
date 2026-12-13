@@ -6,7 +6,7 @@ from tkinter import messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from .. import decky, dependencies
-from .components import INK, PANEL, button, message, row
+from .components import INK, PANEL, ScrollablePage, button, message, row
 
 
 class DependencyPanel:
@@ -14,15 +14,16 @@ class DependencyPanel:
 
     def __init__(self, app, body):
         self.app = app
-        self.pane = ttk.Frame(body, padding=(12, 10))
+        self.pane = ScrollablePage(body)
+        content = self.pane.content
         self.report = None
         self.package_plan_valid = False
         self.decky_report = None
         self.initialized = False
-        ttk.Label(self.pane, text="Set up system tools", font=("sans", 14, "bold")).pack(anchor="w")
-        message(self.pane, "Core tools and the desktop app are always checked. Choose the extra features "
+        ttk.Label(content, text="Set up system tools", font=("sans", 14, "bold")).pack(anchor="w")
+        message(content, "Core tools and the desktop app are always checked. Choose the extra features "
                 "you use. Clearing a selection never removes software.")
-        choices = row(self.pane)
+        choices = row(content)
         self.options = {}
         self.selected = {}
         for name, label in (("bluetooth", "Bluetooth"), ("usb", "USB tools"), ("display", "Plasma display")):
@@ -30,14 +31,14 @@ class DependencyPanel:
             option = ttk.Checkbutton(choices, text=label, variable=self.selected[name], command=self.reset)
             option.pack(side="left", padx=(0, 18))
             self.options[name] = option
-        actions = row(self.pane)
+        actions = row(content)
         self.check_btn = button(actions, "Check again", self.check)
         self.install_btn = button(actions, "Install missing packages", self.install, True)
         self.copy_btn = button(actions, "Copy terminal command", self.copy)
-        self.summary = ScrolledText(self.pane, height=5, bg=PANEL, fg=INK, relief="flat", padx=10,
+        self.summary = ScrolledText(content, height=5, bg=PANEL, fg=INK, relief="flat", padx=10,
                                     pady=10, font=("monospace", 10), wrap="word", state="disabled")
         self.summary.pack(fill="both", expand=True, pady=(8, 0))
-        optional = ttk.Frame(self.pane, padding=(0, 12, 0, 0))
+        optional = ttk.Frame(content, padding=(0, 12, 0, 0))
         optional.pack(fill="both", expand=True)
         ttk.Label(optional, text="Optional: Button Buddy in Steam", font=("sans", 12, "bold")).pack(anchor="w")
         message(optional, "Decky adds Button Buddy to Steam. Desktop setup works without it.")
