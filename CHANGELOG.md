@@ -1,5 +1,9 @@
 # Button Buddy ’95 changes
 
+## 0.26.0 — Have You Tried Turning It Off?
+
+Run local checks, see watcher and listener health separately and open the recommended repair screens. Tests and package changes still need your approval.
+
 ## 0.25.0 — Couch Commander
 
 Launch Steam Big Picture on demand without changing login preferences. See receiver wake advice and optionally try suspend after confirmation.

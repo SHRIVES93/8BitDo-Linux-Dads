@@ -130,3 +130,18 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(result["distribution"], "fedora 45")
         self.assertEqual(result["listener"], "active, disabled at login")
         self.assertIn("Plasma Wayland", " ".join(result["guidance"]))
+
+
+class RepairTests(unittest.TestCase):
+    def test_repairs_prioritize_tools_and_actual_8bitdo_inputs(self):
+        from src.button_buddy.doctor import repairs
+        data = dict(desktop="Plasma", session="wayland", kscreen=False, bluetoothctl=False,
+                    usb=[dict(id="28de:1304", gamepad=True, wake="enabled")],
+                    watcher="failed", big_picture=True, steam_hook=True, listener="inactive")
+        self.assertEqual([v for _, v in repairs(data)], ["display", "USB & receiver", "bluetooth", "After resume"])
+        data.update(usb=[dict(id="2dc8:2031", gamepad=True, wake="unavailable")], kscreen=True, steam_hook=False)
+        self.assertEqual([v for _, v in repairs(data)], ["Home", "Service", "USB & receiver"])
+        data.update(watcher="active", listener="active")
+        self.assertEqual([v for _, v in repairs(data)], ["USB & receiver"])
+        data.update(desktop="GNOME", watcher="failed")
+        self.assertNotIn("Home", [v for _, v in repairs(data)])

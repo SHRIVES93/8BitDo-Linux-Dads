@@ -100,8 +100,8 @@ def _controller(plan, port):
                     plan.trigger = trigger
                 break
     plan.checks.append(f"8BitDo {plan.identity} on {port}  •  USB wake {pad['wakeup']}")
-    if pad["wakeup"] == "unsupported":
-        plan.checks.append("No USB wake switch for this receiver. Wake Linux first with a keyboard or power button.")
+    if pad["wakeup"] in ("unsupported", "unavailable", "unreadable"):
+        plan.checks.append("No readable USB wake switch for this receiver. Wake Linux first with a keyboard or power button.")
     elif pad["wakeup"] == "disabled":
         plan.checks.append("USB wake is off. Preview the wake path under Customize → USB & receiver.")
     else:

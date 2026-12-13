@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from .. import APP_NAME, PROJECT, ROOT, VERSION, config
+from .. import APP_NAME, PROJECT, ROOT, VERSION, config, doctor
 from .commands import command
 from .components import BG, CYAN, INK, MINT, MUTED, PANEL, WARN, button, message, row
 from .dependency_panel import DependencyPanel
@@ -109,18 +109,44 @@ class App(DevicePages, ResumePage):
         button(bar, "Check again", self.diagnose, True)
         button(bar, "Check tools", self.toggle_dependencies)
         button(bar, "Test TV refresh", self.test_refresh)
+        self.fixes = row(self.help)
         self.health = ScrolledText(self.help, bg=PANEL, fg=INK, height=9, relief="flat",
                                    padx=12, pady=10, wrap="word", state="disabled")
         self.health.pack(fill="both", expand=True)
 
+    def repair(self, target):
+        if self.busy:
+            return
+        if target == "Home":
+            self.guide.walkthrough.pack_forget()
+            self.guide.quick.pane.pack(fill="both", expand=True)
+            self.hub.select(self.home)
+        elif target in ("bluetooth", "display"):
+            self.toggle_dependencies(target)
+        else:
+            self.open_settings(target)
+
     def diagnose(self):
-        def show(text):
+        if self.busy:
+            return
+        for child in self.fixes.winfo_children():
+            child.destroy()
+
+        def show(data):
+            for label, target in list(doctor.repairs(data))[:2]:
+                button(self.fixes, label, lambda name=target: self.repair(name))
+            details = [
+                f"{data['distribution']}   /   {data['desktop']}   /   {data['session']}",
+                f"TV refresh   {data['watcher']}     •     Resume listener   {data['listener']}",
+                *[f"{pad['id']}   ·   {'gamepad ready' if pad['gamepad'] else 'no input'}"
+                  f"   ·   wake {pad['wake']}" for pad in data["usb"] or ()],
+                "", *(data["guidance"] or ["Checks passed. Try the controller with the PC awake."])]
             self.health.configure(state="normal")
             self.health.delete("1.0", "end")
-            self.health.insert("end", text)
+            self.health.insert("end", "\n".join(details))
             self.health.configure(state="disabled")
             self.notice("Local checks complete. No settings changed.")
-        self.run("Checking your setup", lambda: command("doctor"), show)
+        self.run("Checking your setup", doctor.report, show)
 
     def toggle_dependencies(self, feature=None):
         if self.busy:
