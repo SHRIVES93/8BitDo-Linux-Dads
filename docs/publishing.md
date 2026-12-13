@@ -9,9 +9,9 @@ Use the [release plan](releases.md) for feature boundaries, rollback and field r
 ## Publish a preview
 
 1. Make a focused commit with a three-part version in `VERSION`. Update the user guides and file a compatibility note for any newly observed hardware.
-2. Push the branch and inspect [Linux packages](https://github.com/SHRIVES93/8BitDo-Linux-Dads/actions/workflows/packages.yml). The workflow has read-only repository access. It builds the committed source once and uses that archive for all packages.
+2. Open a pull request against main and review the commit checks, the portable builds and [Linux packages](https://github.com/SHRIVES93/8BitDo-Linux-Dads/actions/workflows/packages.yml). The workflow has read-only repository access. It builds the committed source once and uses that archive for all packages.
 3. Download the `linux-release` artifact for that commit and compare the SHA-256 manifest with its contents. Check package contents, dependencies and the executable file modes. Use a real desktop to record the [field validation](releases.md#field-validation) results separately.
-4. Tag the build commit as `vX.Y.Z` and publish the archive, packages, source RPM, AUR metadata and `SHA256SUMS` in a GitHub prerelease. Record unresolved issues, supported installation formats and hardware evidence. A checksum detects corruption. It does not replace a maintainer signature.
+4. After the pull request merges, confirm the tested commit is on main. Download the two portable artifacts from the same revision and check each SHA-256 sidecar. Tag the build commit as `vX.Y.Z` and publish the archive, packages, source RPM, AUR metadata and `SHA256SUMS` in a GitHub prerelease. Record unresolved issues, supported installation formats and hardware evidence. Include the AppImage and the Flatpak guide with their individual checksum files. Compare all published asset digests to the files you tested. A checksum detects corruption. It does not replace a maintainer signature.
 
 Never replace the source archive underneath a published PKGBUILD. Ship an updated version if any bytes change.
 
