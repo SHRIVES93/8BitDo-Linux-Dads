@@ -57,7 +57,9 @@ On KDE Plasma Wayland, try `8bitdo-linux display wake` first. If the TV stays bl
 8bitdo-linux display refresh --apply   # run once
 ```
 
-For automatic refresh, choose **After resume → Plasma display action → Refresh all screens** and save. The [display guide](docs/display.md) covers controller shortcuts, settings and recovery. All display actions are off by default.
+**From the controller**, [map Xbox + X in Steam Input](docs/display.md#map-a-controller-shortcut) to the KDE keyboard shortcut that runs the refresh. On the reference PC, the user holds the Xbox (Guide) button and presses X once the PC is awake. The shortcut works independently of the resume service.
+
+**For automatic refresh**, choose **After resume → Plasma display action → Refresh all screens** and save. All automatic display actions are off by default.
 
 ## Desktop app
 

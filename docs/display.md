@@ -142,14 +142,34 @@ never disables a screen or forces it to a fixed return resolution.
 
 ## Map a controller shortcut
 
-Create a KDE custom command shortcut for `8bitdo-linux display refresh --apply`
-to repeat the two-second TV refresh, or `8bitdo-linux display wake` to request
-power on only. Use the
-absolute executable path printed by `command -v 8bitdo-linux` if Plasma cannot
-find the command. Assign an unused key combination such as Ctrl+Alt+Shift+Y.
-In Steam Input's Desktop Layout,
-assign that same key combination to a controller button. If the Guide button
-opens Steam, use a different button or a Guide button chord.
+On the CachyOS reference PC, **hold Xbox (Guide) and press X** while the PC
+is awake. Steam Input sends a keyboard shortcut to Plasma, which runs
+`~/.local/bin/refresh-tv.sh`. The script turns all screens off for two seconds
+and back on. The separate Big Picture hook runs automatically after resume.
+
+To set up the same controls with the packaged helper, leave automatic display
+actions off. You can use this shortcut without enabling the resume service.
+
+1. In **KDE System Settings → Keyboard → Shortcuts**, add a command shortcut for
+   `8bitdo-linux display refresh --apply`. If Plasma cannot find the command,
+   replace `8bitdo-linux` with the full path from `command -v 8bitdo-linux`.
+   If you already have a working shortcut for the script, keep it and skip
+   creating another one.
+2. Choose an unused keyboard combination such as **Ctrl+Alt+Shift+R**.
+   Test it from the keyboard first. All screens should go dark briefly and
+   come back on.
+3. Connect the controller. In **Steam → Settings → Controller**, open
+   **Guide Button Chord Layout**. Check the current binding for **X** before
+   replacing it. Assign **X** to send the same keyboard combination, with
+   the modifiers held together. This layout supplies the Guide button, so
+   you can keep your regular X binding.
+4. With Steam running, hold **Xbox** and tap **X**. If the keyboard test
+   worked but the controller does nothing, check the controller's
+   [Steam Input layout](https://wiki.archlinux.org/title/Steam_Input_Configurator)
+   and confirm that the two shortcuts match.
+
+This shortcut needs a running desktop session. If the PC is still suspended,
+start with [USB wake](wake.md).
 
 ## Turn off automatic display actions
 
