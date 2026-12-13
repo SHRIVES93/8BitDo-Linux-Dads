@@ -15,3 +15,8 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           TIP: ${{ github.event.pull_request.head.sha }}
         run: python3 tools/change.py check "$BASE..$TIP"
+      - name: Check new release infographics
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          TIP: ${{ github.event.pull_request.head.sha }}
+        run: python3 tools/release_infographics.py check "$BASE..$TIP"

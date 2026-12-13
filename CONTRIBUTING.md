@@ -16,6 +16,29 @@ Before proposing a default display-mode cycle, document its effect on HDMI audio
 
 Use a topic branch and open a pull request against `main`, including for maintainer changes. The [main branch rules](https://github.com/SHRIVES93/8BitDo-Linux-Dads/rules/29402164) require the commit context check, Linux source and native builds, the checksum bundle and both portable builds. Use a merge commit so the reviewed commits and their notes keep their IDs.
 
+## Include an infographic with new features and releases
+
+Every newly available user-facing feature needs a matching infographic, and
+every release announcement needs an overview using the same design. Follow
+the [release infographic guide](docs/development/release-infographics.md) and
+reuse the checked-in master, including when another person or AI assistant
+prepares the update. Keep the mascot, palette and layout consistent; replace
+the headline, scene, instructions and requirements for the actual feature.
+
+Commit the exported PNG, a plain-text Markdown caption, useful alt text and
+the release manifest alongside the release work. Include a card for each
+new feature listed in the manifest. Review the graphics against the tested
+revision, especially controller buttons, release status and hardware claims.
+Internal, preparatory and documentation-only changes without a release need
+no announcement; explain why in the PR. A bug-fix release still gets an
+overview, with an empty new-feature list when appropriate.
+
+Before opening the release PR, run
+`python3 tools/release_infographics.py check origin/main..HEAD` after
+committing the assets. The existing required `check` job enforces the
+manifest and graphics for new version changes. See the guide for what
+automation checks and what reviewers must verify visually.
+
 ## Make one change per commit
 
 Can someone revert this change without losing an unrelated improvement?
