@@ -68,6 +68,7 @@ Planned for the couch crew
 - [HDMI-CEC](docs/roadmap.md#hdmi-cec-for-tv-power-and-input-selection) for optional TV power and input switching once Linux is awake.
 - **[HDMI Slap](docs/roadmap.md#hdmi-slap)** to take the TV back from Apple TV with **Xbox + X**.
 - [Nintendo Switch Online controllers](docs/roadmap.md#nintendo-switch-online-controllers) with model-specific shortcuts.
+- [One PC and two rooms](docs/roadmap.md#one-pc-and-two-rooms), an illustrated guide to our basement gaming setup.
 
 [See the roadmap and help test your setup](docs/roadmap.md) · [Check current compatibility](docs/controllers/README.md#extended-family)
 

@@ -53,6 +53,14 @@ You paused for snacks. Apple TV claimed the screen. Your game is still running. 
 - **Send once per press.** Steam Input delivers the shortcut to the awake Linux desktop. Button Buddy broadcasts one CEC **Active Source** message with the PC’s HDMI physical address. Ignore key repeats. Leave Apple TV powered on and let the next deliberate input change stand.
 - **Test the handoff.** Switch to Apple TV mid-game, press the shortcut and verify the TV returns to the PC with sound. Switch away again and check that the TV stays there until another press. If CEC is unavailable or the TV ignores the request, keep manual input selection and picture refresh available.
 
+## One PC and two rooms
+
+**The setup that started it all.** One CachyOS desktop in the basement runs Steam and renders the game on an RTX 4090. A very long HDMI cable carries the picture to the 4K family room TV. The 8BitDo controller sends input back to the same PC through its 2.4 GHz USB receiver. The TV is a second-room display for that PC. No streaming client is needed.
+
+**Planned guide.** Draw the two rooms and label the HDMI run, USB receiver, soundbar and competing TV inputs. Confirm cable length and type, receiver placement and audio routing before labeling the diagram. Test CEC across the full run separately from video.
+
+Include a couch-side checklist for three look-alike problems. Is the [PC still asleep](power/README.md)? Is the TV showing another source? Or is the right input selected with [no picture](display.md)? Show where the [original controller shortcut and Big Picture hook](session-notes.md#what-worked) fit.
+
 ## Help test from your couch
 
 **Have another 2.4 GHz controller?** Open **Troubleshoot → New test report**, follow the [two-cycle checklist](hardware-notes.md#field-reports) and [share a reviewed report](https://github.com/SHRIVES93/8BitDo-Linux-Dads/issues/new?template=controller-report.md). Include the model printed on the controller, receiver ID, firmware if known and which trigger you tried. Failed tests help too.
