@@ -87,7 +87,7 @@ This project is an early source-repository scaffold, not yet a validated cross-d
 
 ## Support
 
-If this project is useful to you, voluntary donations are welcome through [Venmo](https://account.venmo.com/u/shrives93). Donations are optional and do not affect your rights under the MIT License.
+If this project is useful to you, voluntary donations are welcome through [Venmo](https://account.venmo.com/u/shrives93) or [PayPal](https://paypal.me/SHRIVES93). Donations are optional and do not affect your rights under the MIT License.
 
 ## Project status and publishing
 
