@@ -154,6 +154,15 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(self.target.read_text(), "personal service")
         self.service.assert_not_called()
 
+    def test_locally_edited_generated_watcher_requires_manual_review(self):
+        content = reconnect.unit_text(self.pad["id"]) + "# local changes\n"
+        self.target.write_text(content)
+        with self.assertRaisesRegex(ValueError, "different reconnect"):
+            setup.apply(setup.check())
+        self.assertEqual(self.target.read_text(), content)
+        self.service.assert_not_called()
+        self.manager.assert_not_called()
+
     def test_environment_and_input_block_before_install(self):
         self.deps.return_value = dict(ready=False, can_install=True, packages=("kscreen",))
         self.inputs.return_value = set()

@@ -102,7 +102,7 @@ def status():
     receiver = None
     managed = True
     try:
-        receiver = startup._receiver()
+        receiver = reconnect.managed_receiver()
     except (OSError, ValueError) as exc:
         managed = False
         warnings.append(str(exc))
@@ -200,7 +200,7 @@ def dispatch(request):
         _keys(parameters, ("enabled",), ("id", "trigger"))
         enabled = _boolean(parameters, "enabled")
         # Reject custom units rather than rewriting a managed-looking prefix.
-        startup._receiver()
+        reconnect.managed_receiver()
         if enabled:
             _keys(parameters, ("enabled", "id", "trigger"))
             if (not isinstance(parameters["id"], str)

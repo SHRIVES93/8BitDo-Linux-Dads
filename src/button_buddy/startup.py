@@ -2,7 +2,6 @@
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import tempfile
@@ -108,19 +107,6 @@ def _unit(name):
     return state
 
 
-def _receiver():
-    path = reconnect.DIRECTORY / reconnect.UNIT
-    if not _regular(path):
-        return None
-    content = path.read_text()
-    match = re.search(r" --id (2dc8:[0-9a-f]{4}) ", content)
-    if match:
-        for trigger in ("xbox", "connect", "legacy"):
-            if content == reconnect.unit_text(match[1], trigger):
-                return [match[1], trigger]
-    raise ValueError("Custom controller watcher. Left unchanged.")
-
-
 def enable(units=None):
     """Take an explicit snapshot, including installations with no connected pad."""
     with _lock():
@@ -138,7 +124,7 @@ def enable(units=None):
             key = None
         data = dict(version=1, settings=config.load(),
                     listener=listener.get("UnitFileState") == "enabled" and not listener.get("DropInPaths"),
-                    receiver=_receiver() if watcher.get("UnitFileState") == "enabled" else None,
+                    receiver=reconnect.managed_receiver() if watcher.get("UnitFileState") == "enabled" else None,
                     key=key)
         if not exists:
             _write(launcher(), entry(), create=True)
@@ -189,7 +175,7 @@ def _service(name, pad=None):
     if pad:
         if not os.getenv("WAYLAND_DISPLAY") or not shutil.which("kscreen-doctor"):
             raise ValueError("Controller refresh needs Plasma Wayland and kscreen-doctor.")
-        current = _receiver()
+        current = reconnect.managed_receiver()
         if (fragment and fragment != str(path)) or (current and current[0] != pad[0]):
             raise ValueError("Different controller watcher. Review USB & receiver.")
         if current != pad:

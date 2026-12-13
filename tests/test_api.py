@@ -94,7 +94,7 @@ class ApiTests(unittest.TestCase):
         self.assertFalse(config.CONFIG.parent.exists())
 
     def test_status_uses_managed_receiver_and_reports_login_profile_conflicts(self):
-        with patch.object(startup, "_receiver", return_value=["2dc8:2031", "connect"]), \
+        with patch.object(reconnect, "managed_receiver", return_value=["2dc8:2031", "connect"]), \
                 patch.object(startup, "enabled", return_value=True), \
                 patch.object(startup, "_read", side_effect=ValueError("Review saved setup.")):
             result, _ = self.invoke(request())
@@ -105,7 +105,7 @@ class ApiTests(unittest.TestCase):
         self.run.assert_not_called()
 
     def test_status_keeps_foreign_receiver_units_read_only_and_unavailable(self):
-        with patch.object(startup, "_receiver", side_effect=ValueError("Custom controller watcher.")):
+        with patch.object(reconnect, "managed_receiver", side_effect=ValueError("Custom controller watcher.")):
             result, _ = self.invoke(request())
         self.assertTrue(result["ok"])
         self.assertFalse(result["result"]["capabilities"]["receiver"])
@@ -254,7 +254,7 @@ class ApiTests(unittest.TestCase):
                 self.assertGreater(call.kwargs["timeout"], 0)
 
     def test_custom_receiver_is_never_replaced_even_when_enable_is_requested(self):
-        with patch.object(startup, "_receiver", side_effect=ValueError("Custom controller watcher. Left unchanged.")):
+        with patch.object(reconnect, "managed_receiver", side_effect=ValueError("Custom controller watcher. Left unchanged.")):
             result, _ = self.invoke(request("receiver", enabled=True, id="2dc8:2031", trigger="xbox"))
         self.assertFalse(result["ok"])
         self.assertIn("Custom controller", result["error"]["message"])

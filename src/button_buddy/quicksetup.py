@@ -82,15 +82,11 @@ def _controller(plan, port):
                              "Plug in the 8BitDo receiver and turn on the controller. Use Advanced for Bluetooth.")
         return
     plan.port, plan.identity = port, reconnect.device_id(pad["id"])
-    target = reconnect.DIRECTORY / reconnect.UNIT
-    if not target.is_symlink() and target.is_file():
-        content = target.read_text()
-        for trigger in ("legacy", "connect", "xbox"):
-            if content == reconnect.unit_text(plan.identity, trigger):
-                plan.previous_trigger = trigger
-                if trigger == "connect":
-                    plan.trigger = trigger
-                break
+    watcher = reconnect.inspect_unit()
+    if watcher["state"] == "pristine" and watcher["id"] == plan.identity:
+        plan.previous_trigger = watcher["trigger"]
+        if watcher["trigger"] == "connect":
+            plan.trigger = "connect"
     plan.checks.append(f"8BitDo {plan.identity} on {port}  •  USB wake {pad['wakeup']}")
     model = compatibility.CATALOG.get(plan.identity)
     if model:
@@ -264,18 +260,22 @@ def _load_driver(plan):
 
 def _restore(name, unit, identity, previous_trigger):
     if unit.get("LoadState") == "not-found":
-        target = reconnect.DIRECTORY / name
-        if target.is_symlink() or (target.exists() and target.read_text() != reconnect.unit_text(identity)):
+        if name != reconnect.UNIT:
+            raise RuntimeError("A previously missing service changed. Review it manually.")
+        current = reconnect.inspect_unit()
+        if (current["state"] != "missing" and
+                (current["state"] != "pristine" or current["id"] != identity or current["trigger"] != "xbox")):
             raise RuntimeError("The reconnect service changed elsewhere. Review it manually.")
-        if target.exists():
+        if current["state"] != "missing":
             reconnect.control(Namespace(action="disable", apply=True))
         return
     if name == reconnect.UNIT and previous_trigger in ("legacy", "connect"):
         target = reconnect.DIRECTORY / name
-        previous = reconnect.unit_text(identity, previous_trigger)
-        if target.is_symlink() or target.read_text() not in (previous, reconnect.unit_text(identity)):
+        current = reconnect.inspect_unit()
+        if (current["state"] != "pristine" or current["id"] != identity
+                or current["trigger"] not in (previous_trigger, "xbox")):
             raise RuntimeError("The controller service changed. Review it manually.")
-        target.write_text(previous)
+        target.write_text(reconnect.unit_text(identity, previous_trigger))
         reconnect.manager("daemon-reload")
     reconnect.manager("enable" if unit["UnitFileState"] == "enabled" else "disable", name)
     reconnect.manager("restart" if unit["ActiveState"] == "active" else "stop", name)
