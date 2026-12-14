@@ -15,6 +15,7 @@ from .quick_setup import QuickSetup
 from .settings import DISPLAY_ACTIONS, DISPLAY_KEYS, REFRESH_NOTICE, ResumePage
 from .shortcut_wizard import ShortcutWizard
 from .user_guide import UserGuide
+from .zoom import DesktopZoom
 
 
 class App(DevicePages, ResumePage):
@@ -42,8 +43,8 @@ class App(DevicePages, ResumePage):
         for widget in ("TEntry", "TCombobox", "TSpinbox"):
             style.configure(widget, padding=5, insertcolor=INK, arrowcolor=INK, background=PANEL)
             style.map(widget, fieldbackground=[("readonly", PANEL)], foreground=[("readonly", INK)])
-        body = ttk.Frame(root, padding=(20, 10))
-        body.pack(fill="both", expand=True)
+        self.zoom = DesktopZoom(root, style)
+        body = self.zoom.body
         header = row(body)
         image_path = ROOT / "assets/8bitdo-linux-icon.png"
         self.icon = tk.PhotoImage(file=str(image_path))
@@ -85,6 +86,7 @@ class App(DevicePages, ResumePage):
         self.quick.pane.pack(fill="both", expand=True)
         self.help_page()
         self.hub.bind("<<NotebookTabChanged>>", self.section_changed)
+        self.zoom.install(header)
 
     def show_guide(self, _event=None):
         if self.hub.select() == str(self.customize):
