@@ -52,6 +52,26 @@ class DesktopZoomTests(unittest.TestCase):
                 zoom.collect(widget)
                 widget.configure.assert_called_once_with(**expected)
 
+    def test_viewport_layout_defers_hidden_and_initial_one_pixel_canvases(self):
+        from unittest.mock import Mock
+        from src.button_buddy.gui.components import ScrollablePage
+
+        for visible, width, height in ((False, 900, 600), (True, 1, 600), (True, 900, 1)):
+            with self.subTest(visible=visible, size=(width, height)):
+                viewport = Mock(spec=ScrollablePage)
+                viewport._layout_job = "queued-layout"
+                viewport.canvas = Mock()
+                viewport.content = Mock()
+                viewport.canvas.winfo_viewable.return_value = visible
+                viewport.canvas.winfo_width.return_value = width
+                viewport.canvas.winfo_height.return_value = height
+                ScrollablePage.layout(viewport)
+                viewport.after_cancel.assert_called_once_with("queued-layout")
+                self.assertIsNone(viewport._layout_job)
+                viewport.content.winfo_reqwidth.assert_not_called()
+                viewport.content.winfo_reqheight.assert_not_called()
+                viewport.canvas.itemconfigure.assert_not_called()
+
     def test_zoom_preserves_entry_and_restores_font(self):
         import tkinter as tk
         from tkinter import ttk
@@ -121,7 +141,6 @@ class FullWidgetScalingTests(unittest.TestCase):
         print(f"\n[full Tk scaling] {self._testMethodName}: {phase}", file=sys.stderr, flush=True)
 
     def setUp(self):
-        from collections import defaultdict, deque
         import faulthandler
         import os
         from pathlib import Path
@@ -129,7 +148,6 @@ class FullWidgetScalingTests(unittest.TestCase):
         import tkinter as tk
         from unittest.mock import patch
         from src.button_buddy import config, gui
-        from src.button_buddy.gui.components import ScrollablePage
 
         if not os.environ.get("DISPLAY"):
             self.skipTest("needs an X display")
@@ -138,25 +156,6 @@ class FullWidgetScalingTests(unittest.TestCase):
         faulthandler.dump_traceback_later(30, exit=True)
         self.addCleanup(faulthandler.cancel_dump_traceback_later)
         self.checkpoint("starting setup")
-        calls = defaultdict(int)
-        geometry = defaultdict(lambda: deque(maxlen=8))
-        layout = ScrollablePage.layout
-
-        def trace_layout(viewport, event=None):
-            calls[viewport] += 1
-            geometry[viewport].append((
-                viewport.canvas.winfo_width(), viewport.canvas.winfo_height(),
-                viewport.content.winfo_reqwidth(), viewport.content.winfo_reqheight(),
-                viewport.content.winfo_width(), viewport.content.winfo_height(),
-                viewport.x.winfo_ismapped(), viewport.y.winfo_ismapped()))
-            if calls[viewport] in (1, 100) or calls[viewport] % 1000 == 0:
-                self.checkpoint(f"layout {viewport} calls={calls[viewport]} "
-                                f"recent (canvas, requested, content, bars)={list(geometry[viewport])}")
-            return layout(viewport, event)
-
-        tracing = patch.object(ScrollablePage, "layout", trace_layout)
-        tracing.start()
-        self.addCleanup(tracing.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         settings = patch.object(config, "CONFIG", Path(self.tmp.name) / "config")
@@ -184,6 +183,36 @@ class FullWidgetScalingTests(unittest.TestCase):
         self.checkpoint("initial 100% set")
         self.root.update()
         self.checkpoint("setup complete")
+
+    def test_hidden_recovery_page_defers_layout_and_reopens_at_current_zoom(self):
+        from tkinter import font
+
+        page = self.app.pages["Recovery"]
+        self.app.logs.configure(state="normal")
+        self.app.logs.insert("end", "Keep this recovery log\n")
+        self.app.logs.configure(state="disabled")
+        self.app.values["RESUME_DELAY"].set("23")
+        for percent in (200, 400, 100):
+            with self.subTest(percent=percent):
+                self.app.hub.select(self.app.home)
+                self.root.update()
+                self.assertFalse(page.canvas.winfo_viewable())
+                before = tuple(page.canvas.itemcget(page.window, key) for key in ("width", "height"))
+                self.zoom.set_percent(percent)
+                self.root.update()
+                self.assertEqual(tuple(page.canvas.itemcget(page.window, key) for key in ("width", "height")), before)
+                self.assertIsNone(page._layout_job)
+                self.app.open_settings("Recovery")
+                self.root.update()
+                self.assertTrue(page.canvas.winfo_viewable())
+                self.assertGreater(page.canvas.winfo_width(), 1)
+                self.assertGreater(page.canvas.winfo_height(), 1)
+                self.assertGreaterEqual(page.content.winfo_width(), page.content.winfo_reqwidth())
+                self.assertGreaterEqual(page.content.winfo_height(), page.content.winfo_reqheight())
+                self.assertEqual(font.Font(root=self.root, font=self.app.logs.cget("font")).actual("size"),
+                                 round(10 * percent / 100))
+                self.assertEqual(self.app.logs.get("1.0", "end-1c"), "Keep this recovery log\n")
+                self.assertEqual(self.app.values["RESUME_DELAY"].get(), "23")
 
     def test_every_table_heading_row_and_column_scales_without_losing_selection(self):
         from tkinter import font

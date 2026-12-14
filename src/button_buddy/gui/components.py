@@ -31,6 +31,7 @@ class ScrollablePage(ttk.Frame):
         self.content.bind("<Configure>", lambda _: self.schedule_layout())
         self.bind("<Destroy>", self._destroy, add="+")
         root = self.winfo_toplevel()
+        root.bind("<Map>", self._mapped, add="+")
         root.bind("<FocusIn>", self._focus, add="+")
         for event in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             root.bind(event, self._wheel, add="+")
@@ -45,11 +46,24 @@ class ScrollablePage(ttk.Frame):
         if self._layout_job is None:
             self._layout_job = self.after_idle(self.layout)
 
+    def _mapped(self, event):
+        # Reopening an ancestor tab need not resize its existing canvas.
+        # Resume deferred layout when this page or any ancestor is mapped.
+        mapped = str(event.widget)
+        if self.winfo_exists() and (mapped == str(self) or
+                str(self).startswith(mapped.rstrip(".") + ".")):
+            self.schedule_layout()
+
     def layout(self, _event=None):
         if self._layout_job:
             self.after_cancel(self._layout_job)
             self._layout_job = None
         width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
+        # Hidden notebook pages can have a 1px canvas while their wrapped
+        # labels request alternating widths. Do not feed those requests back
+        # into the canvas window until it has a visible, allocated viewport.
+        if not self.canvas.winfo_viewable() or width <= 1 or height <= 1:
+            return
         needed_width = max(self.minimum[0], self.content.winfo_reqwidth())
         needed_height = max(self.minimum[1], self.content.winfo_reqheight())
         for bar, needed, row, column in ((self.x, width < needed_width, 1, 0),
