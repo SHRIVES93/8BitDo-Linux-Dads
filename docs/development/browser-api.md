@@ -107,6 +107,7 @@ Optional parameters are followed by `?`. Omitted parameter objects are `{}`.
 | `verification_history` | `target` | `{checks,history,latest}`. Checks are `input,trigger,wake,picture,audio`. Each saved record has `id,device,check,answer,date,context,fingerprint`; latest is keyed by check and adds `stale`. |
 | `support_report` | `target` | `{report}` using the existing allowlisted selected-device export. Download this JSON in the browser; no server filename is accepted. |
 | `system_checks` | none | `{report,repairs:[{label,page}]}` from existing diagnostics. |
+| `decky_check` | none | `{report,summary}` from the optional Decky Loader/plugin inspection. Explicit and read-only; does not install Loader, scan during normal readiness checks, or establish Steam UI compatibility. |
 | `power_on` | none | Existing read-only motherboard report plus plain `guidance`. Firmware settings and physical shutdown wake remain untested. |
 | `recovery_status` | none | `{summary}` for saved setup and login repair. |
 

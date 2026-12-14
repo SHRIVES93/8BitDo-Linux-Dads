@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import Mock, patch
 from uuid import uuid4
 
-from src.button_buddy import (api, bluetooth, browser_api as web, config, controller_profiles,
+from src.button_buddy import (api, bluetooth, browser_api as web, config, controller_profiles, decky,
                               dependencies, display, doctor, operations, quicksetup, reconnect,
                               session, shortcut, startup, steam, usb, verification, wake)
 
@@ -121,6 +121,22 @@ class BrowserApiTests(unittest.TestCase):
         self.error(self.read("profiles", operation_id=str(uuid4())), "invalid_request")
         self.play.assert_not_called()
         self.assertFalse(config.CONFIG.parent.exists())
+
+    def test_optional_decky_check_is_explicit_read_only_and_separate_from_readiness(self):
+        report = {"loader": {"state": "missing"}, "plugin": {"state": "unknown"}}
+        probe = self.mock(decky, "report", return_value=report)
+        self.mock(decky, "describe", return_value="Optional Decky Loader is not installed.")
+        self.mock(doctor, "report", return_value={})
+        self.mock(doctor, "repairs", return_value=[])
+        self.result(self.read("system_checks"))
+        probe.assert_not_called()
+        self.assertEqual(self.result(self.read("decky_check")), {
+            "report": report, "summary": "Optional Decky Loader is not installed."})
+        probe.assert_called_once_with()
+        self.error(self.read("decky_check", install=True), "invalid_request")
+        self.error(self.read("decky_check", operation_id=str(uuid4())), "invalid_request")
+        self.assertFalse(config.CONFIG.parent.exists())
+        self.actions.assert_not_called()
 
     def test_normal_user_gate_precedes_storage_and_hardware(self):
         for uid, euid in ((0, 0), (1000, 0), (1001, 1000)):

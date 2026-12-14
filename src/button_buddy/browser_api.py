@@ -17,7 +17,7 @@ import sys
 import time
 from uuid import UUID
 
-from . import (VERSION, api, bluetooth, config, controller_catalog, controller_profiles,
+from . import (VERSION, api, bluetooth, config, controller_catalog, controller_profiles, decky,
                dependencies, display, doctor, operations, power_on, quicksetup,
                reconnect, session, shortcut, startup, steam, usb, verification, wake)
 
@@ -27,7 +27,7 @@ READ_ACTIONS = frozenset({
     "status", "operation_status", "operation_list", "catalog", "profiles", "devices", "bluetooth_devices",
     "settings_get", "display_modes", "display_cycle_preview", "setup_check", "wake_preview",
     "dependencies_check", "shortcut_inspect", "verification_history", "support_report",
-    "system_checks", "power_on", "recovery_status",
+    "system_checks", "decky_check", "power_on", "recovery_status",
 })
 MUTATION_ACTIONS = frozenset({
     "settings", "listener", "receiver", "startup", "refresh_display", "open_desktop",
@@ -694,6 +694,10 @@ def dispatch(request):
         _keys(parameters, ())
         report = doctor.report(include_decky=False)
         return {"report": report, "repairs": [{"label": label, "page": page} for label, page in doctor.repairs(report)]}
+    if action == "decky_check":
+        _keys(parameters, ())
+        report = decky.report()
+        return {"report": report, "summary": decky.describe(report)}
     if action == "power_on":
         _keys(parameters, ())
         result = power_on.report()
