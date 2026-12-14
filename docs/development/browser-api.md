@@ -185,7 +185,11 @@ mode must display `hdmi_warning`; a general Save confirmation is insufficient.
 
 Local labels and reads can operate without a graphical session. Desktop and
 hardware mutations require the same active local session selection as existing
-companions. Privileged wake/package/driver steps retain the OS administrator
+companions. The browser launcher and `open_desktop` may open the interface in a
+single matching local graphical session that remains logged in but is inactive
+on the physical seat, as with KDE Remote Desktop's virtual display. The existing
+Home warning explains the remaining action restrictions. Opening the interface
+never activates or unlocks a session. Privileged wake/package/driver steps retain the OS administrator
 prompt and existing narrow helper commands. The browser never receives passwords.
 The service must keep mutation children alive independently of browser tabs and
 must not kill an in-progress privileged transaction because a page disconnects.

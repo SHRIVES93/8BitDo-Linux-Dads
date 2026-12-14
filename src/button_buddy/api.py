@@ -41,8 +41,8 @@ def _graphical():
     return session.active_desktop()
 
 
-def _require_graphical():
-    problem = session.desktop_problem()
+def _require_graphical(*, require_active=True):
+    problem = session.desktop_problem(require_active=require_active)
     if problem is not None:
         raise RequestError("session_unavailable", problem)
 
@@ -113,7 +113,12 @@ def status():
     except (OSError, ValueError) as exc:
         repair["error"] = str(exc)
         warnings.append(str(exc))
-    graphical = _graphical()
+    session_problem = session.desktop_problem()
+    graphical = session_problem is None
+    if session_problem is not None:
+        warnings.append(session_problem)
+    can_open_desktop = _desktop_available() and (
+        graphical or session.desktop_problem(require_active=False) is None)
     display_available = graphical and _display_available()
     settings_available = health["settings"]["state"] == "available"
     services = {"listener": _service_state(units[session.UNIT]),
@@ -134,7 +139,7 @@ def status():
                      "port": receiver[2] if receiver and len(receiver) == 3 else None},
         "startup": repair,
         "capabilities": {"operations": True, "refresh_display": display_available,
-                         "open_desktop": graphical and _desktop_available(),
+                         "open_desktop": can_open_desktop,
                          "receiver": reasons["receiver"] is None,
                          "settings": settings_available,
                          "listener": graphical and settings_available and services["listener"]["state"] != "unknown",
@@ -196,7 +201,9 @@ def dispatch(request):
         values, revision = config.snapshot()
         return {"message": "Settings saved.", "settings": values, "revision": revision}
 
-    _require_graphical()
+    # Opening the browser does not act on the desktop or controller. KRDP may
+    # intentionally leave its graphical session inactive on the physical seat.
+    _require_graphical(require_active=action != "open_desktop")
     if ((action in {"listener", "receiver"} and parameters.get("enabled") is True)
             or (action == "startup" and parameters.get("operation") == "enable")):
         try:

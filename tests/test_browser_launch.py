@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from src.button_buddy import browser_launch as launch, cli
+from src.button_buddy import api, browser_launch as launch, cli
 
 
 class BrowserLauncherTests(unittest.TestCase):
@@ -190,20 +190,20 @@ class BrowserLauncherTests(unittest.TestCase):
         service.assert_not_called()
         opener.assert_not_called()
 
-    def test_inactive_plasma_with_active_manager_explains_rejection_until_desktop_is_active(self):
+    def test_inactive_plasma_remote_view_can_launch_without_activating_the_local_desktop(self):
         # An anonymized reproduction of the reported CachyOS/Plasma session layout.
         sessions = ("1 1000 player seat0 882 user tty1 no -\n"
                     "2 1000 player - 935 manager - no -\n"
                     "6 958 plasmalogin - 8831 manager-early - no -\n"
                     "c1 958 plasmalogin seat0 8826 greeter tty2 no -")
-        desktop = {"Active": "no", "Remote": "no", "Type": "wayland", "Desktop": "KDE", "Display": ""}
+        desktop = {"Active": "no", "Remote": "no", "Type": "wayland", "Desktop": "KDE", "Display": "", "State": "online"}
         manager = {"Active": "yes", "Remote": "no", "Type": "unspecified", "Desktop": "", "Display": ""}
 
         def capture(*args):
             if args == ("loginctl", "list-sessions", "--no-legend", "--no-pager"):
                 return sessions
             self.assertEqual(args[:2], ("loginctl", "show-session"))
-            self.assertEqual(args[3:], ("--property=Active,Remote,Type,Desktop,Display",))
+            self.assertEqual(args[3:], ("--property=Active,Remote,Type,Desktop,Display,State",))
             self.assertIn(args[2], ("1", "2"))
             values = desktop if args[2] == "1" else manager
             return "\n".join(f"{key}={value}" for key, value in values.items())
@@ -220,13 +220,17 @@ class BrowserLauncherTests(unittest.TestCase):
                 patch.object(launch, "ensure_service", return_value=self.metadata) as service, \
                 patch.object(launch.subprocess, "Popen", return_value=opener) as popen:
             self.assertFalse(launch.session.active_desktop())
-            with self.assertRaisesRegex(RuntimeError, "inactive.*Switch back"):
-                launch.launch()
-            service.assert_not_called()
-            popen.assert_not_called()
+            with self.assertRaisesRegex(api.RequestError, "Remote Desktop"):
+                api._require_graphical()
+            self.assertEqual(launch.launch(), 0)
+            self.assertEqual(desktop["Active"], "no")
+            service.assert_called_once()
+            popen.assert_called_once()
 
-            # Only a real foreground transition admits launch, not the manager being active.
-            desktop["Active"] = "yes"
+            # Foreground access continues to permit both opening and desktop actions.
+            service.reset_mock()
+            popen.reset_mock()
+            desktop.update(Active="yes", State="active")
             self.assertTrue(launch.session.active_desktop())
             self.assertEqual(launch.launch(), 0)
             service.assert_called_once()

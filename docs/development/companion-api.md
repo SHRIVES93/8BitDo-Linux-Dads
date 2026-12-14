@@ -125,10 +125,20 @@ can fail after some work has already completed. An unreadable status is not
 permission to repeat the action. Opening or closing a companion must never
 start a second watcher or stop installed services.
 
-Display, desktop and service actions require one identifiable active local
+Display, hardware and service changes require one identifiable active local
 graphical session whose reported desktop and session type match the supplied
 environment. Ambiguous logins and stale KDE/Gaming Mode environments fail
 closed. Background resume and receiver actions use the same session selector. Settings-only changes remain available without a live display.
+
+Opening the browser UI can also use that single matching session when logind
+reports `Active=no` and `State=online`, as KDE Remote Desktop can do while sharing
+a virtual display. This allowance applies only to the GUI launcher and
+`open_desktop`; it never permits a guarded hardware or desktop action. Status
+advertises browser opening independently and includes the session restriction in
+its warnings. For inactive sessions, missing/unknown state or a logged-out state
+prevents opening. Missing activity, multiple local desktop logins, and mismatched
+environments remain rejected.
+
 Desktop launch reports that the request was accepted, not that a window was
 visually verified. It does not leave Big Picture or switch login sessions.
 
