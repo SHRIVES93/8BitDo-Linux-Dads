@@ -73,7 +73,7 @@ export class CompanionClient {
   }
 
   async setting(key: "OPEN_STEAM_BIG_PICTURE" | "START_STEAM" | "RESUME_DELAY", value: string): Promise<void> {
-    if (!this.state.status) return;
+    if (!this.state.status || this.state.status.capabilities.settings === false) return;
     await this.run("settings", { changes: { [key]: value }, revision: this.state.status.revision });
   }
 }

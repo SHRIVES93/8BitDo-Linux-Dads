@@ -41,6 +41,24 @@ Its manufacturer evidence is separate from action capabilities, current BIOS
 settings and any physical receiver test. A documented motherboard result must
 not enable a shutdown action or mark the receiver as tested.
 
+## Partial health and recovery
+
+API 1 adds `health`, `capability_reasons` and explicit service `state` fields.
+Clients ignore unknown additive fields. `active` only describes a process;
+it never establishes that a display, controller wake or audio trial succeeded.
+`unknown` means the manager could not be queried, `missing` means the unit is
+absent, and `failed` remains distinct from an intentionally inactive service.
+
+If settings cannot be parsed, status still returns diagnostics and services.
+`settings` is empty, `revision` is an empty string, and `health.settings` has
+`state: unavailable`, `reason: settings_unreadable`. `capabilities.settings`
+is false. Never render these as editable defaults or write over the file.
+Clients that predate this recovery extension may reject the incomplete settings
+and ask for an update; they cannot silently save defaults. New clients disable
+preference edits and service enablement, while explicit saved-setup recovery
+and independent diagnostics remain available. Failed optional diagnostics do
+not make existing service observations disappear.
+
 ## Shared state and sessions
 
 Carry the revision returned by `status` with every settings patch. A

@@ -18,12 +18,13 @@ export interface Status {
     guidance: string[];
   };
   services: {
-    listener: { enabled: boolean; active: boolean };
-    receiver: { enabled: boolean; active: boolean };
+    listener: { enabled: boolean; active: boolean; state?: string };
+    receiver: { enabled: boolean; active: boolean; state?: string };
   };
   receiver: { id: string | null; trigger: "xbox" | "connect" | "legacy" | null };
   startup: { enabled: boolean; saved: boolean; error: string | null };
-  capabilities: { refresh_display: boolean; open_desktop: boolean; receiver: boolean };
+  capabilities: { refresh_display: boolean; open_desktop: boolean; receiver: boolean; settings?: boolean; listener?: boolean; startup?: boolean };
+  health?: { settings: { state: "available" | "unavailable"; reason: string | null } };
   warnings: string[];
 }
 
@@ -57,11 +58,17 @@ export function unpack(response: unknown): Record<string, unknown> {
 
 export function parseStatus(value: Record<string, unknown>): Status {
   const { settings, diagnostics, services, receiver, startup, capabilities } = value;
+  const unavailable = object(value.health) && object(value.health.settings)
+    && value.health.settings.state === "unavailable" && value.health.settings.reason === "settings_unreadable"
+    && object(capabilities) && capabilities.settings === false;
+  const validSettings = object(settings) && (unavailable
+    ? Object.keys(settings).length === 0 && value.revision === ""
+    : ["0", "1"].includes(String(settings.OPEN_STEAM_BIG_PICTURE))
+      && ["0", "1"].includes(String(settings.START_STEAM))
+      && typeof settings.RESUME_DELAY === "string" && /^(?:[0-9]|[1-5][0-9]|60)$/.test(settings.RESUME_DELAY));
   if (typeof value.version !== "string" || typeof value.revision !== "string"
       || !object(settings) || !Object.values(settings).every((item) => typeof item === "string")
-      || !["0", "1"].includes(String(settings.OPEN_STEAM_BIG_PICTURE))
-      || !["0", "1"].includes(String(settings.START_STEAM))
-      || typeof settings.RESUME_DELAY !== "string" || !/^(?:[0-9]|[1-5][0-9]|60)$/.test(settings.RESUME_DELAY)
+      || !validSettings
       || !object(diagnostics) || !strings(diagnostics.guidance)
       || ![diagnostics.distribution, diagnostics.desktop, diagnostics.session].every((item) => typeof item === "string")
       || !object(services) || !object(receiver) || !object(startup) || !object(capabilities)

@@ -84,7 +84,8 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(state["version"], VERSION)
         self.assertRegex(state["revision"], r"^[0-9a-f]{64}$")
         self.assertEqual(state["settings"], config.load())
-        self.assertEqual(state["services"]["listener"], {"active": True, "enabled": True})
+        self.assertTrue(state["services"]["listener"]["active"])
+        self.assertEqual(state["services"]["listener"]["state"], "active")
         self.assertEqual(state["receiver"], {"id": None, "trigger": None})
         self.assertEqual(state["startup"], {"enabled": False, "saved": False, "error": None})
         self.assertEqual(diagnostic, "")
@@ -92,6 +93,46 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.unit.call_count, 2)
         self.assert_no_actions()
         self.assertFalse(config.CONFIG.parent.exists())
+
+    def test_unreadable_settings_preserve_status_and_file_without_defaulting(self):
+        config.CONFIG.parent.mkdir(parents=True)
+        original = "RESUME_DELAY=broken\n"
+        config.CONFIG.write_text(original)
+        result, _ = self.invoke(request())
+        self.assertTrue(result["ok"])
+        state = result["result"]
+        self.assertEqual(state["settings"], {})
+        self.assertEqual(state["revision"], "")
+        self.assertFalse(state["capabilities"]["settings"])
+        self.assertFalse(state["capabilities"]["receiver"])
+        self.assertEqual(state["health"]["settings"]["reason"], "settings_unreadable")
+        self.assertEqual(config.CONFIG.read_text(), original)
+        self.assertEqual(state["diagnostics"]["distribution"], "cachyos")
+        self.assertFalse(startup.profile().exists())
+        self.run.assert_not_called()
+
+    def test_unavailable_manager_does_not_hide_settings_or_look_stopped(self):
+        self.unit.side_effect = OSError("bus unavailable")
+        result, _ = self.invoke(request())
+        self.assertTrue(result["ok"])
+        state = result["result"]
+        self.assertEqual(state["services"]["receiver"]["state"], "unknown")
+        self.assertFalse(state["services"]["receiver"]["enablement_known"])
+        self.assertFalse(state["capabilities"]["listener"])
+        self.assertEqual(state["settings"], config.load())
+        self.assert_no_actions()
+
+    def test_failed_optional_diagnostics_do_not_hide_service_health(self):
+        self.report.side_effect = OSError("optional probe failed")
+        self.units[reconnect.UNIT] = {"LoadState": "not-found"}
+        self.units[session.UNIT] = {"ActiveState": "failed", "UnitFileState": "enabled"}
+        result, _ = self.invoke(request())
+        state = result["result"]
+        self.assertTrue(result["ok"])
+        self.assertEqual(state["services"]["receiver"]["state"], "missing")
+        self.assertEqual(state["services"]["listener"]["state"], "failed")
+        self.assertEqual(state["health"]["diagnostics"]["reason"], "diagnostics_unavailable")
+        self.assert_no_actions()
 
     def test_status_uses_managed_receiver_and_reports_login_profile_conflicts(self):
         with patch.object(reconnect, "managed_receiver", return_value=["2dc8:2031", "connect"]), \
@@ -215,15 +256,15 @@ class ApiTests(unittest.TestCase):
                 self.assertEqual(result["error"]["code"], "session_unavailable")
         result, _ = self.invoke(request())
         self.assertTrue(result["ok"])
-        self.assertEqual(result["result"]["capabilities"],
-                         {"refresh_display": False, "open_desktop": False, "receiver": False})
+        self.assertTrue(all(result["result"]["capabilities"][key] is False
+                            for key in ("refresh_display", "open_desktop", "receiver")))
         self.assert_no_actions()
 
     def test_missing_display_or_desktop_dependencies_disable_capabilities_and_actions(self):
         self.display_available.return_value = self.desktop_available.return_value = False
         result, _ = self.invoke(request())
-        self.assertEqual(result["result"]["capabilities"],
-                         {"refresh_display": False, "open_desktop": False, "receiver": False})
+        self.assertTrue(all(result["result"]["capabilities"][key] is False
+                            for key in ("refresh_display", "open_desktop", "receiver")))
         for payload, code in ((request("refresh_display", confirm=True), "display_unavailable"),
                               (request("receiver", enabled=True, id="2dc8:2031", trigger="xbox"), "display_unavailable"),
                               (request("open_desktop"), "desktop_unavailable")):

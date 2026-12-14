@@ -165,3 +165,19 @@ test("invalid status fields fail closed before controls render", () => {
   ]) assert.throws(() => parseStatus({ ...status(), ...patch }), CompanionError);
   assert.throws(() => unpack(failure("confirmation_required", "Confirm screen refresh first.")), /Confirm screen refresh/);
 });
+
+
+test("partial health remains readable without editable default settings", async () => {
+  const partial = { ...status(), settings: {}, revision: "",
+    health: { settings: { state: "unavailable", reason: "settings_unreadable" } },
+    capabilities: { ...status().capabilities, settings: false } };
+  assert.deepEqual(parseStatus(partial).settings, {});
+  const calls: string[] = [];
+  const client = new CompanionClient(async action => { calls.push(action); return success(partial); });
+  await client.refresh();
+  await client.setting("START_STEAM", "1");
+  assert.deepEqual(calls, ["status"]);
+  assert.equal(client.state.error, null);
+  assert.throws(() => parseStatus({ ...partial, health: undefined }), CompanionError);
+  assert.throws(() => parseStatus({ ...partial, settings: status().settings }), CompanionError);
+});

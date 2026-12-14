@@ -88,17 +88,44 @@ def _desktop_available():
 
 
 def _service_state(state):
-    return {"active": state.get("ActiveState") == "active",
-            "enabled": state.get("UnitFileState") == "enabled"}
+    state = state or {}
+    if state.get("LoadState") == "not-found":
+        current = "missing"
+    else:
+        current = state.get("ActiveState", "unknown")
+        if current not in {"active", "inactive", "failed", "activating", "deactivating", "reloading"}:
+            current = "unknown"
+    return {"active": current == "active", "enabled": state.get("UnitFileState") == "enabled",
+            "state": current, "reason": {"missing": "unit_missing", "unknown": "manager_unavailable",
+                                           "failed": "unit_failed"}.get(current),
+            "enablement_known": state.get("UnitFileState") in {
+                "enabled", "disabled", "static", "indirect", "masked", "enabled-runtime", "linked", "linked-runtime"}}
 
 
 def status():
-    values, revision = config.snapshot()
-    units = {name: session.unit_state(name) for name in (session.UNIT, reconnect.UNIT)}
-    # The already-running Decky client does not need a filesystem/service check
-    # for its own loader on every status request.
-    report = doctor.report(include_decky=False, user_units=units)
-    warnings = []
+    # A broken component must not hide the recovery view. Empty settings are
+    # deliberately NOT defaults: clients cannot save or apply an unreadable file.
+    warnings, health = [], {}
+    try:
+        values, revision = config.snapshot()
+        health["settings"] = {"state": "available", "reason": None}
+    except (OSError, ValueError) as exc:
+        values, revision = {}, ""
+        health["settings"] = {"state": "unavailable", "reason": "settings_unreadable"}
+        warnings.append("Settings could not be read. Your file was preserved; repair it before applying preferences.")
+    units = {}
+    for name in (session.UNIT, reconnect.UNIT):
+        try:
+            units[name] = session.unit_state(name)
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+            units[name] = {}
+    try:
+        report = doctor.report(include_decky=False, user_units=units)
+        health["diagnostics"] = {"state": "available", "reason": None}
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+        report = {"schema": 1, "version": VERSION, "distribution": "unknown", "desktop": "unknown",
+                  "session": "unknown", "usb": None, "guidance": ["Diagnostics are temporarily unavailable."]}
+        health["diagnostics"] = {"state": "unavailable", "reason": "diagnostics_unavailable"}
     receiver = None
     managed = True
     try:
@@ -116,17 +143,31 @@ def status():
         repair["error"] = str(exc)
         warnings.append(str(exc))
     graphical = _graphical()
+    display_available = graphical and _display_available()
+    settings_available = health["settings"]["state"] == "available"
+    services = {"listener": _service_state(units[session.UNIT]),
+                "receiver": _service_state(units[reconnect.UNIT])}
+    reasons = {
+        "settings": None if settings_available else "settings_unreadable",
+        "refresh_display": None if display_available else "display_unavailable" if graphical else "session_unavailable",
+        "receiver": ("settings_unreadable" if not settings_available else "unmanaged_unit" if not managed
+                     else "manager_unavailable" if services["receiver"]["state"] == "unknown"
+                     else None if display_available else "display_unavailable" if graphical else "session_unavailable"),
+    }
     return {
         "version": VERSION, "settings": values, "revision": revision,
-        "diagnostics": report,
-        "services": {"listener": _service_state(units[session.UNIT]),
-                     "receiver": _service_state(units[reconnect.UNIT])},
+        "diagnostics": report, "health": health,
+        "services": services,
         "receiver": {"id": receiver[0] if receiver else None,
                      "trigger": receiver[1] if receiver else None},
         "startup": repair,
-        "capabilities": {"refresh_display": graphical and _display_available(),
+        "capabilities": {"refresh_display": display_available,
                          "open_desktop": graphical and _desktop_available(),
-                         "receiver": graphical and _display_available() and managed},
+                         "receiver": reasons["receiver"] is None,
+                         "settings": settings_available,
+                         "listener": graphical and settings_available and services["listener"]["state"] != "unknown",
+                         "startup": graphical and settings_available and repair["error"] is None},
+        "capability_reasons": reasons,
         "warnings": warnings,
     }
 
@@ -183,6 +224,12 @@ def dispatch(request):
         return {"message": "Settings saved.", "settings": values, "revision": revision}
 
     _require_graphical()
+    if ((action in {"listener", "receiver"} and parameters.get("enabled") is True)
+            or (action == "startup" and parameters.get("operation") == "enable")):
+        try:
+            config.load()
+        except (OSError, ValueError):
+            raise RequestError("settings_unreadable", "Repair your preserved settings before enabling saved actions.")
     if action == "refresh_display":
         _keys(parameters, ("confirm",))
         _confirm(parameters)

@@ -37,8 +37,9 @@ function Content() {
 
   const status = state.status;
   const disabled = state.busy || !!state.error;
+  const settingsDisabled = disabled || status?.capabilities.settings === false;
   const receivers = status ? receiverOptions(status) : [];
-  const delayOptions = status ? [...new Set([0, 1, 2, 3, 5, 10, 15, 30, 60, Number(status.settings.RESUME_DELAY)])]
+  const delayOptions = status && status.capabilities.settings !== false ? [...new Set([0, 1, 2, 3, 5, 10, 15, 30, 60, Number(status.settings.RESUME_DELAY)])]
     .sort((a, b) => a - b).map((seconds) => ({ data: String(seconds), label: `${seconds} seconds` })) : [];
   const changeReceiver = (enabled: boolean) => void client.run("receiver",
     enabled ? { enabled, id: receiver, trigger } : { enabled });
@@ -69,8 +70,8 @@ function Content() {
         The desktop application works independently of Decky.
       </div></PanelSectionRow>}
       {status && <PanelSectionRow><div style={textStyle}>
-        Controller refresh: {status.services.receiver.active ? "Running" : "Stopped"}<br />
-        Resume actions: {status.services.listener.active ? "Running" : "Stopped"}<br />
+        Controller refresh: {status.services.receiver.state ?? (status.services.receiver.active ? "Running" : "Stopped")}<br />
+        Resume actions: {status.services.listener.state ?? (status.services.listener.active ? "Running" : "Stopped")}<br />
         Login repair: {status.startup.enabled ? "On" : "Off"}
       </div></PanelSectionRow>}
     </PanelSection>
@@ -113,19 +114,19 @@ function Content() {
       <PanelSection title="After resume">
         <PanelSectionRow><ToggleField label="Run actions after resume" checked={status.services.listener.enabled}
           description="Uses the existing login service, even when Steam is closed."
-          disabled={disabled} onChange={(enabled) => void client.run("listener", { enabled })} /></PanelSectionRow>
+          disabled={disabled || status.capabilities.listener === false} onChange={(enabled) => void client.run("listener", { enabled })} /></PanelSectionRow>
         <PanelSectionRow><ToggleField label="Open Steam Big Picture" checked={status.settings.OPEN_STEAM_BIG_PICTURE === "1"}
-          disabled={disabled} onChange={(enabled) => void client.setting("OPEN_STEAM_BIG_PICTURE", enabled ? "1" : "0")} /></PanelSectionRow>
+          disabled={settingsDisabled} onChange={(enabled) => void client.setting("OPEN_STEAM_BIG_PICTURE", enabled ? "1" : "0")} /></PanelSectionRow>
         <PanelSectionRow><ToggleField label="Start Steam if closed" checked={status.settings.START_STEAM === "1"}
-          disabled={disabled} onChange={(enabled) => void client.setting("START_STEAM", enabled ? "1" : "0")} /></PanelSectionRow>
+          disabled={settingsDisabled} onChange={(enabled) => void client.setting("START_STEAM", enabled ? "1" : "0")} /></PanelSectionRow>
         <PanelSectionRow><DropdownItem label="Wait after resume" layout="below" selectedOption={status.settings.RESUME_DELAY}
-          rgOptions={delayOptions} disabled={disabled}
+          rgOptions={delayOptions} disabled={settingsDisabled}
           onChange={(option) => void client.setting("RESUME_DELAY", String(option.data))} /></PanelSectionRow>
       </PanelSection>
 
       <PanelSection title="Saved setup">
         {status.startup.error && <PanelSectionRow><div role="alert" style={textStyle}>{status.startup.error}</div></PanelSectionRow>}
-        <PanelSectionRow><ButtonItem layout="below" disabled={disabled} onClick={() => startup("enable")}>
+        <PanelSectionRow><ButtonItem layout="below" disabled={settingsDisabled || status.capabilities.startup === false} onClick={() => startup("enable")}>
           Save for login
         </ButtonItem></PanelSectionRow>
         <PanelSectionRow><ButtonItem layout="below" disabled={disabled || !status.startup.enabled || !status.startup.saved}
