@@ -107,10 +107,10 @@ preference edits and service enablement, while explicit saved-setup recovery
 and independent diagnostics remain available. Failed optional diagnostics do
 not make existing service observations disappear.
 
-Decky's **Stop resume actions** button remains available when the listener is
-observed running or known enabled, including when unreadable settings prevent
-enablement. It sends only the explicit disable action. Unknown service state
-does not become permission to start or stop a guessed service.
+When the normal listener toggle is unavailable, Decky shows **Stop resume
+actions** if the listener is observed running or known enabled. This recovery
+button sends only the explicit disable action. Unknown service state does not
+become permission to start or stop a guessed service.
 
 ## Shared state and sessions
 

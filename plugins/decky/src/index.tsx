@@ -117,9 +117,11 @@ function Content() {
         <PanelSectionRow><ToggleField label="Run actions after resume" checked={status.services.listener.enabled}
           description="Uses the existing login service, even when Steam is closed."
           disabled={disabled || status.capabilities.listener === false} onChange={(enabled) => void client.run("listener", { enabled })} /></PanelSectionRow>
-        <PanelSectionRow><ButtonItem layout="below" disabled={disabled || !client.canStopListener}
-          description="Stop the resume listener and turn off its start at login."
-          onClick={() => void client.stopListener()}>Stop resume actions</ButtonItem></PanelSectionRow>
+        {status.capabilities.listener === false && client.canStopListener && <PanelSectionRow>
+          <ButtonItem layout="below" disabled={disabled}
+            description="Stop the resume listener and turn off its start at login."
+            onClick={() => void client.stopListener()}>Stop resume actions</ButtonItem>
+        </PanelSectionRow>}
         <PanelSectionRow><ToggleField label="Open Steam Big Picture" checked={status.settings.OPEN_STEAM_BIG_PICTURE === "1"}
           disabled={settingsDisabled} onChange={(enabled) => void client.setting("OPEN_STEAM_BIG_PICTURE", enabled ? "1" : "0")} /></PanelSectionRow>
         <PanelSectionRow><ToggleField label="Start Steam if closed" checked={status.settings.START_STEAM === "1"}
