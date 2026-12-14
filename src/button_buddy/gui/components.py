@@ -118,17 +118,17 @@ class ScrollablePage(ttk.Frame):
         # this does not force focus back into view after manual scrolling.
         if not self._contains(event.widget):
             return
-        # Follow late header/navigation requests before pack clips later
-        # controls. Nested canvases own their content's requested size; feeding
-        # their descendants back into the outer allocation can loop while text
-        # wraps. Start at the parent so a nested viewport frame's own resize
-        # can still update the outer page.
-        if isinstance(self.master, (tk.Tk, tk.Toplevel)):
-            ancestor = getattr(event.widget, "master", None)
-            while ancestor is not None and not isinstance(ancestor, ScrollablePage):
-                ancestor = getattr(ancestor, "master", None)
-            if ancestor is self:
-                self.schedule_layout()
+        # Keep each canvas responsible for its own content. The outer page
+        # follows late header/navigation requests; inner pages also need room
+        # when wrapped text propagates a taller request after their layout.
+        # Start at the parent so a nested viewport frame's own resize can
+        # still update its owner, without feeding its descendants outward.
+        ancestor = getattr(event.widget, "master", None)
+        while ancestor is not None and not isinstance(ancestor, ScrollablePage):
+            ancestor = getattr(ancestor, "master", None)
+        if ancestor is self and (isinstance(self.master, (tk.Tk, tk.Toplevel)) or
+                                 self.content.winfo_reqheight() > self.content.winfo_height()):
+            self.schedule_layout()
         try:
             focused = self.focus_get()
         except (KeyError, tk.TclError):
