@@ -46,10 +46,12 @@ class GuideTests(unittest.TestCase):
         self.ioctl.return_value = bytes(1024)
         with self.assertRaises(ValueError):
             gb.Joystick(self.path, "js7")
-        self.resolve.return_value = Path("/sys/devices/virtual/input/input93")
-        with self.assertRaises(OSError):
-            gb.Joystick(self.path, "js7")
-        self.assertEqual(self.close.call_count, 2)
+        for reused in ("/sys/devices/virtual/input/input93",
+                       "/sys/devices/pci/usb1/1-11/1-11.3/input/input93"):
+            self.resolve.return_value = Path(reused)
+            with self.assertRaises(OSError):
+                gb.Joystick(self.path, "js7")
+        self.assertEqual(self.close.call_count, 3)
         with self.assertRaises(ValueError):
             gb.Joystick(self.path, "event13")
 
@@ -89,5 +91,13 @@ class GuideTests(unittest.TestCase):
         args = cli.parser().parse_args(["reconnect", "watch", "--id", "2dc8:2031", "--trigger", "xbox"])
         with patch.object(rc, "watch_guide") as watch:
             args.handler(args)
-            watch.assert_called_once_with("2dc8:2031", False)
+            watch.assert_called_once_with("2dc8:2031", False, None)
         self.assertIn("--trigger xbox --apply", rc.unit_text("2dc8:2031", "xbox"))
+
+    def test_exact_port_reaches_both_runtime_watchers(self):
+        for trigger, handler in (("xbox", "watch_guide"), ("connect", "watch")):
+            args = cli.parser().parse_args(["reconnect", "watch", "--id", "2dc8:2031",
+                                            "--port", "1-11.2", "--trigger", trigger])
+            with patch.object(rc, handler) as watch:
+                args.handler(args)
+                watch.assert_called_once_with("2dc8:2031", False, "1-11.2")

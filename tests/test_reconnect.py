@@ -9,18 +9,105 @@ import subprocess
 from src.button_buddy import cli, reconnect as rc
 
 
-def block(identity, vendor="2dc8", product="2031", virtual=False):
-    where = "/devices/virtual/input/" if virtual else "/devices/pci/usb1/1-11/1-11.2/input/"
+def block(identity, vendor="2dc8", product="2031", virtual=False, port="1-11.2", node="js0"):
+    where = "/devices/virtual/input/" if virtual else f"/devices/pci/usb1/1-11/{port}/input/"
     return (f"I: Bus=0003 Vendor={vendor} Product={product} Version=0200\n"
-            f"S: Sysfs={where}{identity}\nH: Handlers=event13 js0\n")
+            f"S: Sysfs={where}{identity}\nH: Handlers=event13 {node}\n")
 
 
 class ReconnectTests(unittest.TestCase):
+    def test_exact_connection_ignores_identical_receiver_and_ancestor_hub(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(rc, "INPUTS", Path(tmp) / "inputs"), \
+                patch.object(rc, "_attached_ports", return_value={"1-11.2", "1-11.3"}):
+            rc.INPUTS.write_text(block("input96") + "\n" + block("input97", port="1-11.3", node="js1"))
+            self.assertEqual(rc.joysticks("2dc8:2031", "1-11.2"),
+                             {"/devices/pci/usb1/1-11/1-11.2/input/input96": "js0"})
+            self.assertEqual(rc.identities("2dc8:2031", "1-11"), set())
+            with self.assertRaises(rc.AmbiguousReceiver):
+                rc.identities("2dc8:2031")
+            # Replacing the selected connection with another USB ID cannot
+            # make the same-ID receiver on the other port become its target.
+            rc.INPUTS.write_text(block("input98", product="3109") + "\n"
+                                 + block("input97", port="1-11.3", node="js0"))
+            self.assertEqual(rc.joysticks("2dc8:2031", "1-11.2"), {})
+
+    def test_legacy_watcher_pauses_even_when_second_receiver_has_no_gamepad(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(rc, "INPUTS", Path(tmp) / "inputs"), \
+                patch.object(rc.usb, "USB", Path(tmp) / "usb"):
+            rc.INPUTS.write_text(block("input96"))
+            for port in ("1-11.2", "1-11.3"):
+                path = rc.usb.USB / port
+                path.mkdir(parents=True)
+                (path / "idVendor").write_text("2dc8\n")
+                (path / "idProduct").write_text("2031\n")
+            with self.assertRaises(rc.AmbiguousReceiver):
+                rc.joysticks("2dc8:2031")
+            self.assertTrue(rc.joysticks("2dc8:2031", "1-11.2"))
+
+    def test_guide_check_opens_only_the_selected_physical_joystick(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(rc, "INPUTS", Path(tmp) / "inputs"), \
+                patch.object(rc.guide_button, "Joystick") as joystick:
+            rc.INPUTS.write_text(block("input97", port="1-11.3", node="js0") + "\n"
+                                 + block("input96", node="js1"))
+            rc.check_guide("2dc8:2031", "1-11.2")
+            joystick.assert_called_once_with("/devices/pci/usb1/1-11/1-11.2/input/input96", "js1")
+            joystick.return_value.close.assert_called_once()
+
+    def test_enable_resolves_unique_port_and_refuses_missing_or_ambiguous_target(self):
+        pad = dict(id="2dc8:2031", port="1-11.2")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(rc, "DIRECTORY", Path(tmp)), \
+                patch.object(rc.usb, "discover", return_value=[pad]) as discover:
+            self.assertEqual(rc.resolve_port(pad["id"]), pad["port"])
+            discover.return_value = [pad, dict(pad, port="1-11.3")]
+            with self.assertRaisesRegex(ValueError, "Exactly one"):
+                rc.resolve_port(pad["id"])
+            self.assertEqual(rc.resolve_port(pad["id"], pad["port"]), pad["port"])
+            discover.return_value = [dict(pad, id="2dc8:3109")]
+            with self.assertRaisesRegex(ValueError, "different device"):
+                rc.resolve_port(pad["id"], pad["port"])
+            discover.return_value = []
+            with self.assertRaisesRegex(ValueError, "disconnected"):
+                rc.resolve_port(pad["id"], pad["port"])
+
+    def test_existing_scope_stays_dormant_without_adopting_another_receiver(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(rc, "DIRECTORY", Path(tmp)), \
+                patch.object(rc.usb, "discover", return_value=[dict(id="2dc8:2031", port="1-11.3")]):
+            unit = Path(tmp) / rc.UNIT
+            unit.write_text(rc.unit_text("2dc8:2031", "xbox", "1-11.2"))
+            self.assertEqual(rc.resolve_port("2dc8:2031"), "1-11.2")
+            self.assertEqual(rc.resolve_port("2dc8:2031", "1-11.2"), "1-11.2")
+            self.assertEqual(rc.managed_receiver(), ["2dc8:2031", "xbox", "1-11.2"])
+
+    def test_revalidation_refuses_replacement_before_unit_changes(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(rc, "DIRECTORY", Path(tmp)), \
+                patch.dict(rc.os.environ, WAYLAND_DISPLAY="wayland-0"), \
+                patch.object(rc.shutil, "which", return_value="/usr/bin/kscreen-doctor"), \
+                patch.object(rc, "check_guide") as guide, patch.object(rc, "manager") as manager, \
+                patch.object(rc.usb, "discover", side_effect=[
+                    [dict(id="2dc8:2031", port="1-11.2")], [dict(id="2dc8:3109", port="1-11.2")]]):
+            args = cli.parser().parse_args(["reconnect", "enable", "--id", "2dc8:2031",
+                                            "--port", "1-11.2", "--apply"])
+            with self.assertRaisesRegex(ValueError, "different device"):
+                args.handler(args)
+            self.assertFalse((Path(tmp) / rc.UNIT).exists())
+            guide.assert_not_called()
+            manager.assert_not_called()
+
+    def test_resolving_legacy_ambiguity_does_not_trigger_a_reconnect(self):
+        with patch.object(rc, "identities", side_effect=[set(), {"other"}, rc.AmbiguousReceiver("choose port"),
+                                                         {"other"}, {"other"}]), \
+                patch.object(rc.time, "sleep", side_effect=[None] * 4 + [KeyboardInterrupt]), \
+                patch.object(rc.time, "monotonic", side_effect=[1, 20]), \
+                patch.object(rc.display, "dpms_refresh") as refresh:
+            with self.assertRaises(KeyboardInterrupt):
+                rc.watch("2dc8:2031", True)
+            refresh.assert_not_called()
+
     def test_tracks_the_physical_input_instance(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "devices"
             path.write_text(block("input96") + "\n" + block("input97", "28de", "11ff", True))
-            with patch.object(rc, "INPUTS", path):
+            with patch.object(rc, "INPUTS", path), patch.object(rc, "_attached_ports", return_value=set()):
                 self.assertEqual(rc.identities("2dc8:2031"), {"/devices/pci/usb1/1-11/1-11.2/input/input96"})
                 path.write_text("")
                 self.assertEqual(rc.identities("2dc8:2031"), set())
@@ -96,7 +183,7 @@ class ReconnectTests(unittest.TestCase):
     def test_inspector_distinguishes_generated_legacy_modified_and_foreign_units(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(rc, "DIRECTORY", Path(tmp)):
             unit = Path(tmp) / rc.UNIT
-            self.assertEqual(rc.inspect_unit(), {"state": "missing", "id": None, "trigger": None})
+            self.assertEqual(rc.inspect_unit(), {"state": "missing", "id": None, "trigger": None, "port": None})
             self.assertIsNone(rc.managed_receiver())
             self.assertFalse(unit.exists())
             for trigger in ("legacy", "connect", "xbox"):
@@ -104,15 +191,20 @@ class ReconnectTests(unittest.TestCase):
                     text = rc.unit_text("2dc8:2031", trigger)
                     unit.write_text(text)
                     self.assertEqual(rc.inspect_unit(), {"state": "pristine", "id": "2dc8:2031",
-                                                         "trigger": trigger})
+                                                         "trigger": trigger, "port": None})
                     self.assertEqual(rc.managed_receiver(), ["2dc8:2031", trigger])
                     self.assertEqual(unit.read_text(), text)
+            for trigger in ("legacy", "connect", "xbox"):
+                unit.write_text(rc.unit_text("2dc8:2031", trigger, "1-11.2"))
+                self.assertEqual(rc.inspect_unit(), {"state": "pristine", "id": "2dc8:2031",
+                                                     "trigger": trigger, "port": "1-11.2"})
+                self.assertEqual(rc.managed_receiver(), ["2dc8:2031", trigger, "1-11.2"])
             for text, state in ((rc.unit_text("2dc8:2031") + "# local edit\n", "modified"),
                                 (rc.MARKER + "ExecStart=personal-command\n", "modified"),
                                 ("personal service", "foreign")):
                 with self.subTest(state=state, text=text):
                     unit.write_text(text)
-                    self.assertEqual(rc.inspect_unit(), {"state": state, "id": None, "trigger": None})
+                    self.assertEqual(rc.inspect_unit(), {"state": state, "id": None, "trigger": None, "port": None})
                     self.assertRaisesRegex(ValueError, "review.*manually", rc.managed_receiver)
                     self.assertEqual(unit.read_text(), text)
 
@@ -150,6 +242,7 @@ class ReconnectTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(rc, "DIRECTORY", Path(tmp)), \
                 patch.dict(rc.os.environ, WAYLAND_DISPLAY="wayland-0"), \
                 patch.object(rc.shutil, "which", return_value="/usr/bin/kscreen-doctor"), \
+                patch.object(rc.usb, "discover", return_value=[dict(port="1-11.2", id="2dc8:2031")]), \
                 patch.object(rc, "check_guide"), patch.object(rc, "manager", side_effect=[None, None, None, subprocess.CalledProcessError(1, "restart"), None]), \
                 patch.object(rc.subprocess, "run"):
             args = cli.parser().parse_args(["reconnect", "enable", "--id", "2dc8:2031", "--apply"])
@@ -162,6 +255,10 @@ class ReconnectTests(unittest.TestCase):
         for value in ("28de:11ff", "2dc8:2031 --apply", "2dc8:xx"):
             with self.assertRaises(ValueError):
                 rc.device_id(value)
+        self.assertEqual(rc.device_port("1-11.2"), "1-11.2")
+        for port in (None, "", "usb1", "1-11.2/input", "1-11.2 --apply", "1-11.2\n"):
+            with self.assertRaises(ValueError):
+                rc.device_port(port)
         self.assertEqual(rc.quote('/tmp/dad $% "games"'), '"/tmp/dad $$%% \\"games\\""')
         with self.assertRaises(ValueError):
             rc.quote("/tmp/a\nb")
@@ -177,7 +274,7 @@ class ReconnectTests(unittest.TestCase):
         app.busy = False
         app.usb = object()
         app.root = object()
-        app.controller_unit = {"state": "missing", "id": None, "trigger": None}
+        app.controller_unit = {"state": "missing", "id": None, "trigger": None, "port": None}
         app.refresh_trigger = Mock()
         app.refresh_trigger.get.return_value = "First Xbox tap after connection"
         app.selected = Mock(return_value="1-11.2")
@@ -191,11 +288,11 @@ class ReconnectTests(unittest.TestCase):
             app.enable_reconnect()
             with patch.object(devices, "command") as command:
                 app.run.call_args.args[1]()
-                command.assert_called_once_with("reconnect", "enable", "--id", "2dc8:2031", "--trigger", "xbox", "--apply")
+                command.assert_called_once_with("reconnect", "enable", "--id", "2dc8:2031", "--port", "1-11.2", "--trigger", "xbox", "--apply")
                 app.refresh_trigger.get.return_value = "Controller reconnects"
                 app.enable_reconnect()
                 app.run.call_args.args[1]()
-                command.assert_called_with("reconnect", "enable", "--id", "2dc8:2031", "--trigger", "connect", "--apply")
+                command.assert_called_with("reconnect", "enable", "--id", "2dc8:2031", "--port", "1-11.2", "--trigger", "connect", "--apply")
         app.run.reset_mock()
         app.usb_data["1-11.2"]["id"] = "28de:1304"
         app.enable_reconnect()

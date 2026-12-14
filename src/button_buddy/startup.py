@@ -76,7 +76,8 @@ def _write(path, text, *, create=False):
 
 def _validate(data):
     if (not isinstance(data, dict) or set(data) != {"version", "settings", "listener", "receiver", "key"}
-            or type(data["version"]) is not int or data["version"] != 1 or type(data["listener"]) is not bool
+            or type(data["version"]) is not int or data["version"] not in (1, 2)
+            or type(data["listener"]) is not bool
             or data["key"] not in (None, *shortcut.KEYS)):
         raise ValueError("Invalid login profile. Review Customize → Recovery before saving a new profile.")
     values = data["settings"]
@@ -86,9 +87,12 @@ def _validate(data):
     config.validate(values)
     pad = data["receiver"]
     if pad is not None:
-        if (not isinstance(pad, list) or len(pad) != 2 or not isinstance(pad[0], str)
+        if (not isinstance(pad, list) or len(pad) != (2 if data["version"] == 1 else 3)
+                or not isinstance(pad[0], str)
                 or reconnect.device_id(pad[0]) != pad[0] or pad[1] not in ("connect", "xbox", "legacy")):
             raise ValueError("Invalid saved controller.")
+        if data["version"] == 2:
+            reconnect.device_port(pad[2])
     return data
 
 
@@ -118,6 +122,8 @@ def track_change(**changes):
             return
         data = read_profile()
         updated = {**data, **changes}
+        if isinstance(changes.get("receiver"), list) and len(changes["receiver"]) == 3:
+            updated["version"] = 2
         if "settings" in changes:
             updated["settings"] = {**data["settings"], **changes["settings"]}
         _validate(updated)
@@ -162,9 +168,10 @@ def enable(units=None):
         except ValueError:
             # An unrelated or modified shortcut must never block setup.
             key = None
-        data = dict(version=1, settings=config.load(),
+        receiver = reconnect.managed_receiver() if watcher.get("UnitFileState") == "enabled" else None
+        data = dict(version=2 if receiver and len(receiver) == 3 else 1, settings=config.load(),
                     listener=listener.get("UnitFileState") == "enabled" and not listener.get("DropInPaths"),
-                    receiver=reconnect.managed_receiver() if watcher.get("UnitFileState") == "enabled" else None,
+                    receiver=receiver,
                     key=key)
         if not exists:
             _write(launcher(), entry(), create=True)
@@ -219,7 +226,8 @@ def _service(name, pad=None):
         if not os.getenv("WAYLAND_DISPLAY") or not shutil.which("kscreen-doctor"):
             raise ValueError("Controller refresh needs Plasma Wayland and kscreen-doctor.")
         current = reconnect.managed_receiver()
-        if (fragment and fragment != str(path)) or (current and current[0] != pad[0]):
+        if ((fragment and fragment != str(path)) or (current and current[0] != pad[0])
+                or (current and len(current) == 3 and current[2:] != pad[2:])):
             raise ValueError("Different controller watcher. Review Customize → USB & receiver.")
         if current != pad:
             _write(path, reconnect.unit_text(*pad), create=current is None)
