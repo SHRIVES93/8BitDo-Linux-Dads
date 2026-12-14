@@ -9,14 +9,12 @@ import json
 import os
 from pathlib import Path
 import shutil
-import struct
 import tarfile
 import tempfile
 import threading
 import unittest
 from unittest.mock import patch
 import zipfile
-import zlib
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,13 +47,6 @@ def zipped(files):
     return output.getvalue()
 
 
-def png():
-    def chunk(name, data):
-        return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 256, 256, 8, 2, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(b"\0" * (256 * 3 + 1) * 256)) + chunk(b"IEND", b""))
-
-
 def fixtures(source_sha=HEAD, plugin_api=1):
     plugin = {"LICENSE": b"MIT copyright fixture\n",
               "main.py": f"API_VERSION = {plugin_api}\n".encode(),
@@ -64,20 +55,7 @@ def fixtures(source_sha=HEAD, plugin_api=1):
               "dist/index.js": b"export default {};\n"}
     files = {"VERSION": b"0.30.0\n", "src/button_buddy/api.py": b"API_VERSION = 1\n"}
     files.update({"plugins/decky/" + name: data for name, data in plugin.items() if name != "dist/index.js"})
-    directory = "assets/releases/v0.30.0/"
-    cards = [{"kind": "release", "image": "release.png", "copy": "release.md",
-              "alt": "A penguin presents the preview."},
-             {"kind": "feature", "feature": "decky", "image": "decky.png", "copy": "decky.md",
-              "alt": "A penguin opens the plugin."}]
-    files[directory + "manifest.json"] = json.dumps({"schema_version": 1,
-        "template": "button-buddy-release-v1", "version": "0.30.0", "new_features": ["decky"],
-        "cards": cards}).encode()
-    for card in cards:
-        files[directory + card["image"]] = png()
-        files[directory + card["copy"]] = (
-            "Available in preview. Install matching host and plugin before testing.\n\n"
-            f"[Guide](https://github.com/{channels.REPOSITORY}/blob/v0.30.0/docs/decky.md)\n\n"
-            "## Image alt text\n\nA penguin presents the preview.\n").encode()
+    # Ordinary previews and nightlies have no announcement graphics.
     source = io.BytesIO()
     with tarfile.open(fileobj=source, mode="w:gz", format=tarfile.PAX_FORMAT,
                       pax_headers={"comment": source_sha}) as archive:
@@ -251,10 +229,9 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual({item["name"] for item in release["assets"]},
                          {SOURCE, PLUGIN, APPIMAGE, PLUGIN + ".sha256", APPIMAGE + ".sha256",
                           "SHA256SUMS", "channel.json"})
-        self.assertIn(f"/{TAG}/assets/releases/v0.30.0/release.png", release["body"])
-        self.assertIn(f"/{TAG}/assets/releases/v0.30.0/decky.png", release["body"])
-        self.assertIn(f"/blob/{TAG}/docs/decky.md", release["body"])
-        self.assertNotIn("## Image alt text", release["body"])
+        self.assertIn("Automated nightly snapshot", release["body"])
+        self.assertIn("do not establish physical hardware compatibility", release["body"])
+        self.assertNotIn("assets/releases/", release["body"])
         self.assertEqual(channels.ref_commit(github, "tags/nightly-latest"), HEAD)
         self.assertEqual(github.mutations[-1][1], "git/refs/tags/nightly-latest")
         self.assertLess(next(i for i, item in enumerate(github.mutations)
@@ -409,11 +386,6 @@ class PublicationTests(unittest.TestCase):
         with self.assertRaisesRegex(channels.InvalidChannel, "digest mismatch"):
             self.execute(github)
         self.assertEqual(github.mutations, [])
-
-    def test_truncated_or_corrupted_artwork_fails_validation(self):
-        for data in (png()[:24], png()[:-5], png()[:-1] + b"x"):
-            with self.assertRaises(channels.InvalidChannel):
-                channels.valid_png(data)
 
     def test_stable_missing_native_asset_and_corrupted_asset_fail_closed(self):
         for defect in ("missing", "corrupt"):

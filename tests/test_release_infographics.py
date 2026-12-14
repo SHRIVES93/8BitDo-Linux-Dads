@@ -1,4 +1,4 @@
-"""A release cannot rely on missing, untracked or placeholder announcement assets."""
+"""Optional release manifests must reference valid committed announcement assets."""
 import json
 from pathlib import Path
 import re
@@ -89,39 +89,38 @@ class ReleaseInfographicTests(unittest.TestCase):
     def test_policy_introduction_does_not_require_historical_backfill(self):
         self.write("README.md", "Contributor documentation only.\n")
         self.commit("Document the policy without a software release")
-        self.assertIn("0 new versions", self.run_check().stdout)
+        self.assertIn("0 manifests", self.run_check().stdout)
 
-    def test_new_version_requires_a_manifest(self):
+    def test_new_version_without_artwork_passes(self):
         self.write("VERSION", "0.30.0\n")
         self.commit("Introduce a new release")
-        self.run_check("v0.30.0/manifest.json")
+        self.assertIn("0 manifests", self.run_check().stdout)
 
     def test_version_whitespace_change_does_not_require_backfill(self):
         self.write("VERSION", "0.29.0\n\n")
         self.commit("Change whitespace without introducing a version")
-        self.assertIn("0 new versions", self.run_check().stdout)
+        self.assertIn("0 manifests", self.run_check().stdout)
 
     def test_complete_feature_release_passes(self):
         self.release()
         self.write("VERSION", "0.30.0\n")
         self.commit("Ship help with its release and feature cards")
-        self.assertIn("1 new versions covered", self.run_check().stdout)
+        self.assertIn("1 manifests", self.run_check().stdout)
 
-    def test_fix_only_release_needs_one_overview_and_no_feature_cards(self):
-        self.release("0.29.1", ())
+    def test_fix_only_release_without_artwork_passes(self):
         self.write("VERSION", "0.29.1\n")
-        self.commit("Publish a fix with a release overview")
-        self.run_check()
+        self.commit("Publish a fix without a release overview")
+        self.assertIn("0 manifests", self.run_check().stdout)
 
-    def test_every_intermediate_new_version_needs_coverage_at_tip(self):
+    def test_intermediate_versions_do_not_require_artwork(self):
         self.write("VERSION", "0.30.0\n")
         self.commit("First release in the proposal")
         self.release("0.31.0", ())
         self.write("VERSION", "0.31.0\n")
         self.commit("Second release in the proposal")
-        self.run_check("v0.30.0/manifest.json")
+        self.assertIn("1 manifests", self.run_check().stdout)
 
-    def test_version_introduced_only_by_merge_resolution_needs_coverage(self):
+    def test_version_introduced_only_by_merge_resolution_without_artwork_passes(self):
         trunk = self.git("branch", "--show-current")
         self.git("checkout", "-qb", "topic")
         self.write("topic.md", "Feature branch documentation.\n")
@@ -134,7 +133,7 @@ class ReleaseInfographicTests(unittest.TestCase):
         self.write("VERSION", "0.30.0\n")
         tip = self.commit("Introduce the version while completing the merge")
         self.assertEqual(len(self.git("show", "-s", "--format=%P", tip).split()), 2)
-        self.run_check("v0.30.0/manifest.json", main + ".." + tip)
+        self.assertIn("0 manifests", self.run_check(revision_range=main + ".." + tip).stdout)
 
     def test_stale_docs_branch_does_not_backfill_main_newer_version(self):
         trunk = self.git("branch", "--show-current")
@@ -145,7 +144,7 @@ class ReleaseInfographicTests(unittest.TestCase):
         self.write("VERSION", "0.30.0\n")
         main = self.commit("Main publishes a version outside this proposal")
         result = self.run_check(revision_range=main + ".." + tip)
-        self.assertIn("0 new versions", result.stdout)
+        self.assertIn("0 manifests", result.stdout)
 
     def test_merging_main_existing_release_does_not_require_backfill(self):
         trunk = self.git("branch", "--show-current")
@@ -158,7 +157,7 @@ class ReleaseInfographicTests(unittest.TestCase):
         self.git("checkout", "-q", "topic")
         self.git("merge", "--no-ff", "-m", "Import the existing main release", main)
         result = self.run_check(revision_range=main + "..HEAD")
-        self.assertIn("0 new versions", result.stdout)
+        self.assertIn("0 manifests", result.stdout)
 
     def test_existing_manifests_are_validated_without_a_version_change(self):
         manifest = self.release()
@@ -167,12 +166,23 @@ class ReleaseInfographicTests(unittest.TestCase):
         self.commit("Add a manifest without changing the software version")
         self.run_check("template must be 'button-buddy-release-v1'")
 
-    def test_missing_feature_card_fails(self):
-        manifest = self.release()
-        manifest["cards"].pop()
+    def test_consolidated_overview_covers_multiple_features(self):
+        manifest = self.release(features=("offline-help", "guided-wake"))
+        manifest["cards"] = manifest["cards"][:1]
         self.save_manifest("0.30.0", manifest)
-        self.commit("Omit the declared feature card")
-        self.run_check("exactly one feature card")
+        self.commit("Use one overview for several validated features")
+        self.run_check()
+
+    def test_duplicate_feature_cards_with_distinct_paths_fail(self):
+        manifest = self.release()
+        card = dict(manifest["cards"][1], image="duplicate.png", copy="duplicate.md")
+        self.write("assets/releases/v0.30.0/duplicate.png", png(120))
+        self.write("assets/releases/v0.30.0/duplicate.md",
+                   "This second card illustrates the same feature and action again.")
+        manifest["cards"].append(card)
+        self.save_manifest("0.30.0", manifest)
+        self.commit("Duplicate a declared feature using distinct files")
+        self.run_check("at most one feature card")
 
     def test_undeclared_feature_card_fails(self):
         manifest = self.release()
@@ -213,11 +223,11 @@ class ReleaseInfographicTests(unittest.TestCase):
         self.commit("Use a symlink instead of an exported card")
         self.run_check("ordinary file")
 
-    def test_untracked_assets_do_not_satisfy_gate(self):
-        self.write("VERSION", "0.30.0\n")
-        self.commit("Announce the release before committing assets")
+    def test_committed_manifest_cannot_reference_untracked_assets(self):
         self.release()
-        self.run_check("v0.30.0/manifest.json")
+        self.git("add", "assets/releases/v0.30.0/manifest.json")
+        self.git("commit", "-qm", "Commit the manifest without its referenced assets")
+        self.run_check("release.png: add and commit")
 
     def test_untracked_replacement_cannot_repair_committed_placeholder(self):
         self.release()
