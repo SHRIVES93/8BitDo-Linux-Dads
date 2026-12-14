@@ -439,8 +439,11 @@ class SessionGuardTests(unittest.TestCase):
         if argv == ("loginctl", "list-sessions", "--no-legend", "--no-pager"):
             return "\n".join(f"{name} {uid} player seat0 tty2" for name, (uid, _) in self.sessions.items())
         self.assertEqual(argv[:2], ("loginctl", "show-session"))
-        self.assertEqual(argv[3], "--property=Active,Remote,Type,Desktop,Display,State")
-        return "\n".join(f"{key}={value}" for key, value in self.sessions[argv[2]][1].items())
+        self.assertTrue(all(option.startswith("--property=") for option in argv[3:]))
+        # loginctl treats each selection as one literal name, unlike systemctl.
+        selected = {option.removeprefix("--property=") for option in argv[3:]}
+        return "\n".join(f"{key}={value}" for key, value in self.sessions[argv[2]][1].items()
+                         if key in selected or (not selected and value != ""))
 
     def test_one_active_matching_plasma_login_is_accepted(self):
         for desktop in ("kde", "plasma", "plasmawayland", "plasma-wayland", "Plasma"):

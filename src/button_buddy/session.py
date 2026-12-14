@@ -43,8 +43,11 @@ def desktop_problem(*, require_active=True):
         fields = line.split()
         if len(fields) < 2 or fields[1] != str(os.getuid()):
             continue
+        # loginctl requires one property name per option; a comma-separated
+        # list (accepted by systemctl) silently selects no session properties.
         raw = capture("loginctl", "show-session", fields[0],
-                              "--property=Active,Remote,Type,Desktop,Display,State")
+                      "--property=Active", "--property=Remote", "--property=Type",
+                      "--property=Desktop", "--property=Display", "--property=State")
         properties = dict(item.split("=", 1) for item in raw.splitlines() if "=" in item)
         if properties.get("Remote") == "no" and properties.get("Type") in ("x11", "wayland"):
             desktops.append(properties)
