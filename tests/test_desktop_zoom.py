@@ -72,6 +72,33 @@ class DesktopZoomTests(unittest.TestCase):
                 viewport.content.winfo_reqheight.assert_not_called()
                 viewport.canvas.itemconfigure.assert_not_called()
 
+    def test_reveal_uses_canvas_bounds_and_scrollregion_extent(self):
+        import tkinter as tk
+        from unittest.mock import Mock
+        from src.button_buddy.gui.components import ScrollablePage
+
+        viewport = object.__new__(ScrollablePage)
+        viewport.tk = tk.Tcl().tk
+        viewport._focus_job = None
+        viewport.master = None
+        viewport.canvas = canvas = Mock()
+        canvas.winfo_viewable.return_value = True
+        canvas.cget.return_value = "0 0 1000 500"
+        canvas.winfo_rootx.return_value = 10
+        canvas.winfo_rooty.return_value = 20
+        canvas.winfo_width.return_value = canvas.winfo_height.return_value = 100
+        canvas.canvasx.return_value = canvas.canvasy.return_value = 0
+        canvas.xview.side_effect = ((0, .1), (.188, .288))
+        canvas.yview.side_effect = ((0, .2), (.756, .956))
+        target = Mock()
+        target.winfo_exists.return_value = target.winfo_viewable.return_value = True
+        target.winfo_rootx.return_value = 250
+        target.winfo_rooty.return_value = 450
+        target.winfo_width.return_value = target.winfo_height.return_value = 40
+        viewport.reveal(target, corrections=0)
+        canvas.xview_moveto.assert_called_once_with(.188)
+        canvas.yview_moveto.assert_called_once_with(.756)
+
     def test_zoom_preserves_entry_and_restores_font(self):
         import tkinter as tk
         from tkinter import ttk
@@ -183,6 +210,22 @@ class FullWidgetScalingTests(unittest.TestCase):
         self.checkpoint("initial 100% set")
         self.root.update()
         self.checkpoint("setup complete")
+
+    def test_first_mapped_viewports_fill_their_available_allocation(self):
+        self.root.geometry("1200x800")
+        self.root.update()
+        self.assertGreaterEqual(self.zoom.body.winfo_width(), self.zoom.canvas.winfo_width())
+        self.assertGreaterEqual(self.zoom.body.winfo_height(), self.zoom.canvas.winfo_height())
+        for name, page in self.app.pages.items():
+            with self.subTest(page=name):
+                self.app.open_settings(name)
+                self.root.update()
+                self.assertTrue(page.canvas.winfo_viewable())
+                self.assertGreater(page.canvas.winfo_width(), 900)
+                self.assertGreaterEqual(page.content.winfo_width(), page.canvas.winfo_width())
+                self.assertGreaterEqual(page.content.winfo_height(), page.canvas.winfo_height())
+                region = tuple(map(float, self.root.tk.splitlist(page.canvas.cget("scrollregion"))))
+                self.assertEqual(region[2:], (page.content.winfo_width(), page.content.winfo_height()))
 
     def test_hidden_recovery_page_defers_layout_and_reopens_at_current_zoom(self):
         from tkinter import font
@@ -358,6 +401,8 @@ class FullWidgetScalingTests(unittest.TestCase):
         self.app.show_guide()
         guide = self.app.user_guide
         self.root.update()
+        guide.jump.focus_force()
+        self.root.update()
         for percent in (200, 400, 100):
             with self.subTest(percent=percent):
                 self.zoom.set_percent(percent)
@@ -369,8 +414,7 @@ class FullWidgetScalingTests(unittest.TestCase):
                 self.assertEqual(font.Font(root=self.root, font=guide.text.tag_cget("step", "font")).actual("size"),
                                  round(11 * percent / 100))
                 self.assertEqual(int(guide.text.tag_cget("step", "spacing1")), round(10 * percent / 100))
-                guide.jump.focus_force()
-                self.root.update()
+                self.assertIs(self.root.focus_get(), guide.jump)
                 for axis, size in (("x", "width"), ("y", "height")):
                     start = getattr(guide.jump, "winfo_root" + axis)() - getattr(guide.viewport.canvas, "winfo_root" + axis)()
                     self.assertGreaterEqual(start, 0)
@@ -471,19 +515,20 @@ class FullWidgetScalingTests(unittest.TestCase):
                 try:
                     if percent == 100:
                         self.zoom.set_percent(200)
-                        self.root.update_idletasks()
+                        self.root.update()
                         self.assertEqual(int(self.root.tk.call(dialog + ".msg", "cget", "-wraplength")),
                                          min(self.zoom.scaled(self.zoom.dialog_wrap),
                                              self.root.winfo_screenwidth() - self.zoom.scaled(32)))
                         self.zoom.set_percent(100)
-                        self.root.update_idletasks()
+                        self.root.update()
                     rendered = font.Font(root=self.root, font=self.root.tk.call(dialog + ".msg", "cget", "-font"))
                     readings.append((rendered.actual("size"), self.root.tk.call("winfo", "reqheight", dialog + ".no")))
                     for axis, size in (("x", "width"), ("y", "height")):
                         start = int(self.root.tk.call("winfo", "root" + axis, dialog + ".no"))
                         end = start + int(self.root.tk.call("winfo", size, dialog + ".no"))
-                        self.assertGreaterEqual(start, 0)
-                        self.assertLessEqual(end, getattr(self.root, "winfo_screen" + size)())
+                        self.assertGreaterEqual(start, 0, f"{percent}% dialog {axis} start")
+                        self.assertLessEqual(end, getattr(self.root, "winfo_screen" + size)(),
+                                             f"{percent}% dialog {axis} end")
                 except Exception as exc:
                     errors.append(exc)
                 finally:

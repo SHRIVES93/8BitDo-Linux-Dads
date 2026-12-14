@@ -18,6 +18,7 @@ class ScrollablePage(ttk.Frame):
         super().__init__(parent)
         self.minimum = minimum
         self._layout_job = self._focus_job = None
+        self._layout_shape = None
         self.canvas = tk.Canvas(self, bg=BG, highlightthickness=0, width=1, height=1)
         self.x = ttk.Scrollbar(self, orient="horizontal", command=self.canvas.xview)
         self.y = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
@@ -28,6 +29,7 @@ class ScrollablePage(ttk.Frame):
         self.content = ttk.Frame(self.canvas, padding=padding)
         self.window = self.canvas.create_window((0, 0), window=self.content, anchor="nw")
         self.canvas.bind("<Configure>", self.layout)
+        self.canvas.bind("<Map>", lambda _: self.schedule_layout())
         self.content.bind("<Configure>", lambda _: self.schedule_layout())
         self.bind("<Destroy>", self._destroy, add="+")
         root = self.winfo_toplevel()
@@ -75,6 +77,17 @@ class ScrollablePage(ttk.Frame):
         size = max(width, needed_width), max(height, needed_height)
         self.canvas.itemconfigure(self.window, width=size[0], height=size[1])
         self.canvas.configure(scrollregion=(0, 0, *size))
+        shape = width, height, *size
+        if shape != self._layout_shape:
+            self._layout_shape = shape
+            # Zoom can move a button that already has focus, without emitting
+            # another FocusIn. Reveal it after the new allocation settles.
+            try:
+                focused = self.focus_get()
+            except (KeyError, tk.TclError):
+                focused = None  # A Tcl-created dialog may own the focus.
+            if focused is not None and self._contains(focused):
+                self._schedule_reveal(focused)
 
     def _contains(self, widget):
         return str(widget) == str(self.content) or str(widget).startswith(str(self.content) + ".")
@@ -88,26 +101,39 @@ class ScrollablePage(ttk.Frame):
             self.after_cancel(self._focus_job)
         self._focus_job = self.after_idle(lambda: self.reveal(widget))
 
-    def reveal(self, widget):
+    def reveal(self, widget, corrections=2):
         if self._focus_job:
             self.after_cancel(self._focus_job)
             self._focus_job = None
-        if not widget.winfo_exists() or not widget.winfo_ismapped():
+        if not widget.winfo_exists() or not widget.winfo_viewable() or not self.canvas.winfo_viewable():
             return
-        for axis in ("x", "y"):
-            start = getattr(widget, "winfo_root" + axis)() - getattr(self.content, "winfo_root" + axis)()
+        region = tuple(map(float, self.tk.splitlist(self.canvas.cget("scrollregion"))))
+        if len(region) != 4:
+            return
+        moved = False
+        for index, axis in enumerate(("x", "y")):
+            start = getattr(widget, "winfo_root" + axis)() - getattr(self.canvas, "winfo_root" + axis)()
             length = "width" if axis == "x" else "height"
-            end = start + getattr(widget, "winfo_" + length)()
-            visible = getattr(self.canvas, "canvas" + axis)(0)
+            size = getattr(widget, "winfo_" + length)()
             viewport = getattr(self.canvas, "winfo_" + length)()
-            if start < visible or end - start > viewport:
-                offset = start - 8
-            elif end > visible + viewport:
-                offset = end - viewport + 8
+            if size > viewport - 16:
+                change = start
+            elif start < 8:
+                change = start - 8
+            elif start + size > viewport - 8:
+                change = start + size - viewport + 8
             else:
                 continue
-            getattr(self.canvas, axis + "view_moveto")(
-                max(0, offset) / max(1, getattr(self.content, "winfo_" + length)()))
+            visible = getattr(self.canvas, "canvas" + axis)(0)
+            extent = max(1, region[index + 2] - region[index])
+            before = getattr(self.canvas, axis + "view")()
+            getattr(self.canvas, axis + "view_moveto")((visible + change - region[index]) / extent)
+            moved |= before != getattr(self.canvas, axis + "view")()
+        # Canvas origins change before child window positions catch up. Bound
+        # follow-up passes so nested viewports use settled screen coordinates.
+        if moved and corrections:
+            self._focus_job = self.after_idle(lambda: self.reveal(widget, corrections - 1))
+            return
         # An inner viewport can move the focused widget after the outer one
         # handled FocusIn. Reveal it there again after the geometry settles.
         ancestor = self.master
