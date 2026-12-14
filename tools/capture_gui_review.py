@@ -147,6 +147,8 @@ def capture(output):
                 root.update()
 
             def take(name):
+                if len(captures) >= 250:
+                    raise RuntimeError("GUI review exceeded its 250-image safety limit.")
                 checkpoint(f"capturing {app.zoom.percent}% {name}")
                 root.title(f"GUI review · simulated devices · {app.zoom.percent}% · {name}")
                 root.update()
@@ -156,6 +158,49 @@ def capture(output):
                 ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).save(output / filename)
                 captures.append({"file": filename, "zoom_percent": app.zoom.percent, "view": name})
                 checkpoint("saved " + filename)
+
+            def control(parent, text):
+                children = [parent]
+                while children:
+                    widget = children.pop()
+                    if isinstance(widget, ttk.Button) and widget.cget("text") == text:
+                        return widget
+                    children.extend(widget.winfo_children())
+                raise RuntimeError(f"Review control not found: {text}")
+
+            def viewports(widget):
+                parent = widget.master
+                while parent is not None:
+                    if isinstance(parent, gui.ScrollablePage):
+                        yield parent
+                    parent = getattr(parent, "master", None)
+
+            def focused(name, widget):
+                # Focus/reveal only: never invoke the selected setup action.
+                checkpoint(f"revealing {name} at {app.zoom.percent}%")
+                widget.focus_force()
+                root.update()
+                viewport = next(viewports(widget), None)
+                if viewport is not None:
+                    viewport.reveal(widget)
+                    root.update()
+                take(name)
+                captures[-1]["focused_widget"] = {"widget": str(widget),
+                    "bounds": [widget.winfo_rootx(), widget.winfo_rooty(),
+                               widget.winfo_width(), widget.winfo_height()]}
+
+            def table_views(name, tree):
+                tree.xview_moveto(0)
+                focused(name + "-table", tree)
+                # A whole table can be wider than the outer viewport at 400%.
+                # Show both ends of its real headings without resizing it.
+                tree.xview_moveto(1)
+                for viewport in viewports(tree):
+                    viewport.canvas.xview_moveto(1)
+                root.update()
+                if tree.xview()[0] or any(page.canvas.xview()[0] for page in viewports(tree)):
+                    take(name + "-table-right")
+                tree.xview_moveto(0)
 
             def bottom(name, page):
                 if page.canvas.yview()[1] < 1 or app.zoom.canvas.yview()[1] < 1:
@@ -215,12 +260,15 @@ def capture(output):
                 app.quick.select_device()
                 reset_view(app.quick.content)
                 take("home-choose-adapter")
+                table_views("home-choose-adapter", app.quick.device_table)
                 app.quick.device_table.selection_set("1-11.2")
                 app.quick.select_device()
                 app.quick.go(1, check=False)
                 reset_view(app.quick.content)
                 take("home-disabled-wake")
                 bottom("home-disabled-wake", app.quick.content)
+                focused("home-disabled-wake-guidance", app.quick.wake.details)
+                focused("home-disabled-wake-action", app.quick.next)
 
                 for title, page in app.pages.items():
                     checkpoint(f"opening Customize / {title} at {percent}%")
@@ -229,6 +277,21 @@ def capture(output):
                     name = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
                     take("customize-" + name)
                     bottom("customize-" + name, page)
+                    if title == "USB & receiver":
+                        table_views("customize-" + name, app.usb)
+                        focused("customize-usb-wake-action", app.wake_controls.toggle)
+                    elif title == "Bluetooth":
+                        table_views("customize-" + name, app.bt)
+                        focused("customize-bluetooth-action", control(page, "Reconnect"))
+                    elif title == "After resume":
+                        focused("customize-after-resume-options", app.action)
+                        focused("customize-after-resume-save", control(page, "Save settings"))
+                    elif title == "Recovery":
+                        focused("customize-recovery-save", control(page, "Save setup for login"))
+                        focused("customize-recovery-status", control(page, "Check status"))
+                    elif title == "Shortcut":
+                        focused("customize-shortcut-options", app.shortcut_wizard.key)
+                        focused("customize-shortcut-action", app.shortcut_wizard.existing)
 
                 app.hub.select(app.home)
                 app.quick.go(2, check=False)
@@ -248,19 +311,26 @@ def capture(output):
                 reset_view(app.quick.content)
                 take("home-inline-shortcut")
                 bottom("home-inline-shortcut", app.quick.content)
+                focused("home-inline-shortcut-options", app.quick.shortcut_setup.key)
+                focused("home-inline-shortcut-action", app.quick.shortcut_setup.existing)
                 app.quick.shortcut_pane.pack_forget()
                 app.quick.go(3, check=False)
                 reset_view(app.quick.content)
                 take("home-test-finish")
+                focused("home-test-suspend-action", control(app.quick.test_page, "Try suspend"))
+                focused("home-test-finish-action", app.quick.next)
 
                 app.hub.select(app.help)
                 app.help_tabs.select(app.overview)
                 reset_view()
                 take("troubleshoot-overview")
+                focused("troubleshoot-repair-actions", control(app.fixes, "Review automatic setup"))
                 app.help_tabs.select(app.setup.pane)
                 reset_view(app.setup.pane)
                 take("system-checks")
                 bottom("system-checks", app.setup.pane)
+                focused("system-check-actions", app.setup.check_btn)
+                focused("system-checks-decky-actions", app.setup.plugin_guide_btn)
                 app.show_guide()
                 app.user_guide.show("Home")
                 root.update()
