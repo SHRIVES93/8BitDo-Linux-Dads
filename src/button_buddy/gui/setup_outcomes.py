@@ -17,7 +17,7 @@ CHECKS = (
      "Keep the PC awake for this check. Test screen refresh is a separate diagnostic: "
      "it briefly blanks every screen and can interrupt HDMI audio, but cannot confirm the controller trigger.",
      "If Test screen refresh works but the controller trigger does not, reconnect the controller and try the "
-     "configured trigger again. An optional Xbox + X shortcut also needs its Steam Input mapping."),
+     "configured trigger again. An optional Xbox/Guide/Home + X shortcut also needs its Steam Input mapping."),
     ("wake", "Controller wake", "Did this controller wake the PC from suspend?",
      "Save your work, then choose Try suspend and approve its confirmation. Turn on the selected controller, "
      "let it reconnect and use its wake control if it has one. Keep a keyboard or power button available. "

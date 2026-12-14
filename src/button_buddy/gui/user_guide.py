@@ -24,6 +24,9 @@ TOPICS = {
          "Continue lets you set a name, a color in Button Buddy and a preferred player. Save & connect "
          "stores a private local label without changing hardware or Steam. Colors do not change LEDs. "
          "Home shows your saved cards when you return; Edit changes a label and Add a controller creates another."),
+        ("Find the Xbox/Guide/Home button",
+         "Xbox/Guide/Home means the controller's system button. Use the Xbox, Guide or Home button "
+         "on your model; these are alternative labels for one button."),
         ("1   Connect",
          "Plug in your receivers and turn on your controllers. Refresh devices lists detected USB "
          "controllers, receivers and Bluetooth adapters, plus connected Bluetooth controllers. "
@@ -45,7 +48,7 @@ TOPICS = {
          "after reading what Button Buddy will change. It installs supported missing tools, loads "
          "the system driver if needed and configures its services, then verifies the result. Approve "
          "the desktop administrator prompt if requested. Check again after fixing a blocker. "
-         "Optional Xbox + X shortcut opens here too. You can skip this step and keep existing TV settings."),
+         "Optional Xbox/Guide/Home + X shortcut opens here too. You can skip this step and keep existing TV settings."),
         ("4   Test & finish",
          "Follow each question and choose Yes, it worked, No, it didn't or Not tested. Next check "
          "moves through Steam input, the controller TV trigger while awake, controller wake, picture "
@@ -90,11 +93,11 @@ TOPICS = {
          "on matching hardware. Hubs needed by another saved controller remain enabled. This is "
          "different from deliberately saving wake Off. Administrator approval uses the desktop prompt."),
         ("Refresh TV when",
-         "Choose First Xbox tap after connection or Controller reconnects, then Apply trigger. "
+         "Choose First Xbox/Guide/Home tap after connection or Controller reconnects, then Apply trigger. "
          "The selector shows recognized saved settings; choosing a value alone changes nothing. "
          "The TV watcher requires an 8BitDo USB gamepad and covers pads sharing that USB ID."),
-        ("First Xbox tap after connection  •  Default",
-         "Press and release Xbox by itself after connecting. One successful tap refreshes all "
+        ("First Xbox/Guide/Home tap after connection  •  Default",
+         "Press and release Xbox/Guide/Home by itself after connecting. One successful tap refreshes all "
          "screens per connection. HDMI audio may pause for a moment."),
         ("Controller reconnects",
          "This replaces the tap. It needs a receiver whose gamepad input disappears and returns "
@@ -146,12 +149,12 @@ TOPICS = {
         ("1   Choose keys on Plasma 6 Wayland",
          "Check shortcut, then Create shortcut or Use existing shortcut. Test the keys while "
          "the PC is awake. All screens briefly go dark and HDMI audio can pause."),
-        ("2   Map Xbox + X in Steam",
+        ("2   Map Xbox/Guide/Home + X in Steam",
          "Use Open Steam settings. Under Controller → Guide Button Chord Layout → Edit Layout "
          "→ Buttons, check X for an existing action. Assign Ctrl to X. Add Alt, Shift and the "
          "letter shown in the wizard as sub commands. Leave Cycle Commands off. Save in Steam."),
         ("3   Try it",
-         "With Steam running, hold Xbox and tap X. You can repeat this refresh without "
+         "With Steam running, hold Xbox/Guide/Home and tap X. You can repeat this refresh without "
          "reconnecting. If only the keyboard works, check the chord layout. Removing the "
          "Plasma shortcut leaves the Steam mapping in place."),
     )),
@@ -162,7 +165,7 @@ TOPICS = {
         ("PC awake, TV blank",
          "Check the TV input. Choose Check again and review TV refresh. Test TV refresh "
          "briefly blanks every display and can interrupt HDMI audio. If it works, check the "
-         "receiver trigger and reconnect before your next Xbox tap."),
+         "receiver trigger and reconnect before your next Xbox/Guide/Home tap."),
         ("Picture back, Steam missing",
          "Check After resume, its status and the selected Steam client. "
          "Use System checks for missing software. New test report saves a private draft for "

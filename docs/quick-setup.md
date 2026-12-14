@@ -21,7 +21,7 @@ listed separately from other Ultimate and Pro controllers.
 | --- | --- |
 | **Connect** | Reads connected USB controllers, receivers and USB Bluetooth adapters, plus connected Bluetooth controllers from BlueZ. Choose its connection card, then **Use this device** to link the label and continue. **Show device details** reveals the technical table and all-USB option. No hardware settings change in this step. |
 | **USB wake** | One action enables wake for the chosen adapter and its capable external USB hubs, saves it for restart, and checks the observed result before continuing. The included hubs are explained before applying. |
-| **TV & Steam** | Keeps the original device selected, determines its supported setup and applies the reviewed dependency, driver, TV trigger, resume service and login repair actions. The optional Xbox + X shortcut opens within the same step. |
+| **TV & Steam** | Keeps the original device selected, determines its supported setup and applies the reviewed dependency, driver, TV trigger, resume service and login repair actions. The optional Xbox/Guide/Home + X shortcut opens within the same step. |
 | **Test & finish** | Runs requested Steam, display and suspend tests, then asks what you observed. Each question accepts **Yes, it worked**, **No, it didn't** or **Not tested**, with next steps for failures. |
 
 **Continue**, **Back** and **Finish setup** navigate the guide. They do not
@@ -104,10 +104,10 @@ individual settings, diagnostics and recovery.
   requests missing GUI, USB and KScreen packages from the distribution's
   configured repositories. For an unbound Xbox interface it can load the
   system xpad module, which may bind other compatible controllers too.
-- For a new setup, it checks the physical 8BitDo joystick's Xbox/Guide button
-  and enables [Xbox button refresh](reconnect.md) for the selected USB ID. Each
+- For a new setup, it checks the physical 8BitDo joystick's Xbox/Guide/Home button
+  and enables [Xbox/Guide/Home button refresh](reconnect.md) for the selected USB ID. Each
   matching controller gets one successful refresh per connection. Wait for
-  connection, then tap Xbox alone to turn **all screens** off for two seconds
+  connection, then tap Xbox/Guide/Home alone to turn **all screens** off for two seconds
   and back on. HDMI audio can briefly pause. Setup does not change resolution
   or flash the display as an implicit test.
 - It preserves explicit reconnect and resume display choices. If you want
@@ -149,9 +149,9 @@ provide the same explicit per-device choice as the graphical guide.
 ## Verify or undo
 
 With Linux awake, connect the controller and test the selected trigger.
-For the default, press and release Xbox alone. The TV should refresh once;
+For the default, press and release Xbox/Guide/Home alone. The TV should refresh once;
 the next connection arms another tap. Steam may also open Guide. The
-optional Xbox + X mapping provides a repeatable manual refresh after setup.
+optional Xbox/Guide/Home + X mapping provides a repeatable manual refresh after setup.
 
 Run the TV check again to inspect its services. Repeating setup skips working
 components. **USB & receiver → Turn off controller refresh** stops its watcher.

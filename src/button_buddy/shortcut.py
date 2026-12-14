@@ -258,7 +258,7 @@ def prepare(key=DEFAULT_KEY):
     """Prepare the desktop binding, then hand off the remaining assignment to Steam."""
     result = install(key)
     ready = f"Desktop shortcut {result['key']} is ready."
-    mapping = (f"Assign Xbox + X to {result['key']} in Steam's Guide Button Chord Layout "
+    mapping = (f"Assign Xbox/Guide/Home + X to {result['key']} in Steam's Guide Button Chord Layout "
                "and save the layout. The controller mapping still needs to be tested.")
     try:
         open_steam()

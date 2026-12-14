@@ -14,6 +14,8 @@ Start with the model printed on the controller. A USB receiver can identify itse
 
 ## Set the hardware mode
 
+The **Xbox/Guide/Home** label in Button Buddy’s refresh instructions means your controller’s system button. Power-on and pairing controls are listed separately below; use the controls named for your model.
+
 These switch positions come from the manufacturer’s manuals. The Rare manual documents PC connections for Windows and Bluetooth for Android and Apple devices. Its Linux behavior still needs field reports.
 
 | Controller | USB cable | 2.4 GHz | Bluetooth |

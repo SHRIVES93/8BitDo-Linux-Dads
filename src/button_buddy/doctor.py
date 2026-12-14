@@ -90,7 +90,7 @@ def report(*, include_decky=True, user_units=None):
     elif not data["kscreen"]:
         tips.append("For TV refresh, run button-buddy deps --features display --apply.")
     elif os.getenv("KDE_SESSION_VERSION") != "6" or not shutil.which("busctl"):
-        tips.append("For Xbox + X, check that Plasma 6 and busctl are available.")
+        tips.append("For Xbox/Guide/Home + X, check that Plasma 6 and busctl are available.")
 
     data["bluez"] = _unit("bluetooth.service")
     data["bluetoothctl"] = bool(shutil.which("bluetoothctl"))

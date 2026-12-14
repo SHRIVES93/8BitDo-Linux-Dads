@@ -144,12 +144,12 @@ never disables a screen or forces it to a fixed return resolution.
 
 ## Map a controller shortcut
 
-![The penguin sees “No signal”, holds Xbox and taps the blue X, then cheers as Steam Big Picture returns to the TV.](../assets/8bitdo-linux-xbox-x-comic.png)
+![The penguin sees “No signal”, holds Xbox/Guide/Home and taps X, then cheers as Steam Big Picture returns to the TV.](../assets/8bitdo-linux-xbox-x-comic.png)
 
 This optional fallback repeats the refresh while the PC is awake, even after
-the first standalone Xbox tap has been used. Steam Input sends a keyboard
-shortcut to Plasma. The [user guide](user-guide.md#repeat-the-refresh-with-xbox--x)
-owns the normal Xbox + X setup; the details below cover existing scripts,
+the first standalone Xbox/Guide/Home tap has been used. Steam Input sends a keyboard
+shortcut to Plasma. The [user guide](user-guide.md#repeat-the-refresh-with-xboxguidehome--x)
+owns the normal Xbox/Guide/Home + X setup; the details below cover existing scripts,
 conflicts and removal.
 
 ### 1. Set up the keyboard shortcut
@@ -180,14 +180,14 @@ seconds. HDMI audio may briefly drop out.
 Connect your controller and select **Open Steam settings**. This can start
 native or Flatpak Steam. The wizard leaves your Steam files alone.
 
-Follow the [Steam mapping in the user guide](user-guide.md#repeat-the-refresh-with-xbox--x).
+Follow the [Steam mapping in the user guide](user-guide.md#repeat-the-refresh-with-xboxguidehome--x).
 Keep a record of any existing X action so you can restore it, or choose an
-unused button. The Guide button is implicit in Steam's chord layout.
+unused button. The Xbox/Guide/Home button is implicit in Steam's chord layout.
 
 ### 3. Check keyboard and controller separately
 
 Keep the computer awake. Test the keyboard combination, wait for the picture
-to return, then hold **Xbox** and tap **X** in Steam. The wizard's **Test
+to return, then hold **Xbox/Guide/Home** and tap **X** in Steam. The wizard's **Test
 display only** button runs the display command after confirmation, bypassing
 both mappings. You can close the app after setup.
 
@@ -195,7 +195,7 @@ both mappings. You can close the app after setup.
 | --- | --- |
 | The display test fails | Check the Plasma Wayland session and `kscreen-doctor`. See [recovery](#recovery-and-troubleshooting). |
 | The display test works but the keyboard does nothing | Run `button-buddy shortcut status`. Check **Refresh TV** under Plasma's **Shortcuts** and confirm the keys match. |
-| The keyboard works but Xbox + X does nothing | Check the connected controller's [Guide Button Chord Layout](https://wiki.archlinux.org/title/Steam_Input_Configurator) and confirm all four keys are sent together. |
+| The keyboard works but Xbox/Guide/Home + X does nothing | Check the connected controller's [Guide Button Chord Layout](https://wiki.archlinux.org/title/Steam_Input_Configurator) and confirm all four keys are sent together. |
 | The PC is asleep | See [USB wake](wake.md). The shortcut requires a running desktop session. |
 
 ### Manage the shortcut from a terminal
@@ -229,7 +229,7 @@ button-buddy shortcut remove --apply
 Only the helper's matching launcher and binding are removed. For a new
 letter, remove the old shortcut first and repeat setup. If the launcher or
 binding has been edited outside the wizard, review it in Plasma's
-**Shortcuts**. Restore your previous Guide button binding in Steam if desired.
+**Shortcuts**. Restore your previous Xbox/Guide/Home button binding in Steam if desired.
 An existing personal script, keyboard shortcut or sleep hook stays intact.
 
 ## Turn off automatic display actions

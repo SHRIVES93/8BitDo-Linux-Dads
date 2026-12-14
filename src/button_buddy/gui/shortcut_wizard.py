@@ -7,7 +7,7 @@ from .settings import REFRESH_NOTICE
 
 
 class ShortcutWizard:
-    """Connect a Plasma command to Steam's Guide button without editing Steam files."""
+    """Connect a Plasma command to Xbox/Guide/Home without editing Steam files."""
 
     def __init__(self, app, parent=None):
         self.app = app
@@ -21,7 +21,7 @@ class ShortcutWizard:
             self.pages.append(ttk.Frame(pane))
 
         keyboard, steam, test = self.pages
-        message(keyboard, "Refresh the TV on demand with Xbox + X. Choose a keyboard shortcut for Plasma "
+        message(keyboard, "Refresh the TV on demand with Xbox/Guide/Home + X. Choose a keyboard shortcut for Plasma "
                 "Wayland or keep the one that already runs your TV script.")
         bar = row(keyboard)
         self.key = ttk.Combobox(bar, state="readonly", values=shortcut.KEYS, width=22)
@@ -57,7 +57,7 @@ class ShortcutWizard:
                 "seconds and then back on. HDMI audio may briefly drop out.", WARN)
         self.keyboard_test = ttk.Label(test, wraplength=660, justify="left")
         self.keyboard_test.pack(anchor="w", pady=6)
-        message(test, "2. With Steam running, hold Xbox (Guide) and tap X. Check that the picture "
+        message(test, "2. With Steam running, hold Xbox/Guide/Home and tap X. Check that the picture "
                 "returns again. If only the keyboard works, check the Guide button layout in Steam.", INK)
         message(test, "If both checks pass, you can close this window. The manual shortcut works "
                 "without the resume service.")
@@ -74,7 +74,7 @@ class ShortcutWizard:
             page.pack_forget()
         if index == 1:
             key = self.key.get()
-            self.chord.configure(text=f"Xbox + X    →    {key}")
+            self.chord.configure(text=f"Xbox/Guide/Home + X    →    {key}")
             self.commands.configure(text=(
                 f"Assign Ctrl to X. Use the gear → Add Sub Command for Alt, Shift and {key[-1]} "
                 "one at a time. Leave Cycle Commands off so the keys fire together. Save in Steam."

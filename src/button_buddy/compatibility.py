@@ -12,7 +12,7 @@ class Observation(NamedTuple):
 # Source and limitations in docs/hardware-notes.md. No wake decisions use this data.
 CATALOG = {
     "2dc8:2031": Observation("8BitDo XInput gamepad", "CachyOS, Plasma, 2.4 GHz, v0.19.0",
-                             "Unverified", "Automatic reconnect worked. Xbox-only watcher unverified."),
+                             "Unverified", "Automatic reconnect worked. Xbox/Guide/Home tap watcher unverified."),
     "2dc8:3109": Observation("8BitDo Pro 3 Receiver", "CachyOS, Plasma, Genesys hub",
                              "No wake reported on this hub", "Unverified"),
     "28de:1304": Observation("Steam Controller Puck", "CachyOS, Plasma, Terminus hub",

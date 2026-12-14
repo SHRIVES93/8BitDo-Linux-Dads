@@ -9,7 +9,7 @@ from .commands import command
 from .components import INK, PANEL, button, checkbox, message, row, table
 from .usb_wake import WakeControls
 
-TRIGGERS = {"First Xbox tap after connection": "xbox", "Controller reconnects": "connect"}
+TRIGGERS = {"First Xbox/Guide/Home tap after connection": "xbox", "Controller reconnects": "connect"}
 
 
 class DevicePages:
@@ -70,9 +70,9 @@ class DevicePages:
         if not device["id"].startswith("2dc8:"):
             self.notice("Choose an 8BitDo device.")
             return
-        prompt = ("Refresh the TV on the first standalone Xbox tap after connecting? "
+        prompt = ("Refresh the TV on the first standalone Xbox/Guide/Home tap after connecting? "
                   "Steam can also respond to this tap. " if trigger == "xbox" else
-                  "Refresh the TV automatically when the gamepad input reappears, without pressing Xbox? ")
+                  "Refresh the TV automatically when the gamepad input reappears, without pressing Xbox/Guide/Home? ")
         if not messagebox.askyesno("Choose TV refresh trigger?",
                 prompt + f"This selects USB port {port}, replaces the current watcher and starts at login. "
                 "All screens turn off for two seconds. HDMI audio may briefly cut out. "
@@ -181,7 +181,7 @@ class DevicePages:
         lines = ["Gamepad inputs: " + (", ".join(item["gamepads"]) or "None identified"),
                  "All inputs: " + (", ".join(item["inputs"]) or "None")]
         if trigger:
-            lines.append("Saved TV trigger: " + {"xbox": "first Xbox tap", "connect": "controller reconnects",
+            lines.append("Saved TV trigger: " + {"xbox": "first Xbox/Guide/Home tap", "connect": "controller reconnects",
                                                 "legacy": "older reconnect trigger; choose and apply to update"}[trigger])
             lines.append(f"Saved receiver connection: USB port {port}." if unit.get("port") else
                          "Older watcher has no saved USB port. Apply a trigger to keep it on this receiver.")

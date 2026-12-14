@@ -4,7 +4,7 @@ The **[illustrated user guide](user-guide.md#first-setup)** is the main setup wa
 
 ## Individual controls
 
-Use **Customize** to change one part of an existing setup. The [screen map](user-guide.md#find-a-screen) points to controller triggers, Bluetooth, resume actions, login repair and the optional Xbox + X shortcut. Use **Troubleshoot → System checks** for missing tools and the optional Decky check.
+Use **Customize** to change one part of an existing setup. The [screen map](user-guide.md#find-a-screen) points to controller triggers, Bluetooth, resume actions, login repair and the optional Xbox/Guide/Home + X shortcut. Use **Troubleshoot → System checks** for missing tools and the optional Decky check.
 
 **F1** opens offline help for the current screen. Returning to Home reads the current setup; moving between steps does not apply changes.
 

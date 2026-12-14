@@ -28,7 +28,7 @@ Follow the [installation and removal guide](getting-started/install.md) for the 
 - [ ] Save the current settings shown by `button-buddy config`, enabled-service state and existing personal TV shortcut/Steam Input choices before changing the installation.
 - [ ] Install the exact candidate as the regular desktop user and sign out and back in. Record dependency prompts, application launch, service health and any errors.
 - [ ] Test the upgrade from the previously used released version using that installation method. Check that settings and deliberate trigger/display choices survive, and that enabled services use the new application.
-- [ ] Check the configured controller trigger. Test the first standalone Xbox tap and subsequent Steam Guide behavior, and test the optional automatic reconnect trigger separately with only the intended trigger active. Record each result; a successful reconnect does not establish hardware wake.
+- [ ] Check the configured controller trigger. Test the first standalone Xbox/Guide/Home tap and subsequent Steam Guide behavior, and test the optional automatic reconnect trigger separately with only the intended trigger active. Record each result; a successful reconnect does not establish hardware wake.
 - [ ] Confirm that one event causes one configured action and that stopping the listener leaves Steam running. If another Steam sleep hook exists, keep one owner for the Big Picture request.
 - [ ] Follow the [recovery instructions](home-recovery.md) for a home install and the [rollback guidance](releases.md#rolling-back) for a downgrade. Record the recovery path actually exercised; do not deliberately interrupt power to manufacture a failure.
 
@@ -46,7 +46,7 @@ Use the [two-trial field checklist](hardware-notes.md#repeat-the-trial-twice). S
 | PC resume and journal evidence; controller attempt or fallback wake | Not recorded | Not recorded |
 | Steam receives controller input after resume | Not recorded | Not recorded |
 | Big Picture request count and owner; one when the action is enabled | Not recorded | Not recorded |
-| Xbox + X/manual two-second DPMS refresh and every connected screen returning | Not recorded | Not recorded |
+| Xbox/Guide/Home + X/manual two-second DPMS refresh and every connected screen returning | Not recorded | Not recorded |
 | TV picture recovery | Not recorded | Not recorded |
 | Audio recovery, assessed separately | Not recorded | Not recorded |
 

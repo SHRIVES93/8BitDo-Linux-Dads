@@ -51,7 +51,7 @@ class Plan:
     def instruction(self):
         if self.trigger == "connect":
             return "Turn your controller off and back on to test automatic TV refresh."
-        return "Connect the controller, then tap Xbox once to refresh the TV."
+        return "Connect the controller, then tap Xbox/Guide/Home once to refresh the TV."
 
     def summary(self):
         lines = list(self.checks)
@@ -141,7 +141,7 @@ def _controller(plan, port):
         except ValueError as exc:
             plan.blockers.append(str(exc))
         else:
-            plan.checks.append(f"Xbox button detected. TV refresh follows this receiver on USB port {port}.")
+            plan.checks.append(f"Xbox/Guide/Home button detected. TV refresh follows this receiver on USB port {port}.")
 
 
 def _services(plan):
@@ -173,12 +173,12 @@ def _services(plan):
         if plan.previous_trigger and not plan.previous_port:
             plan.actions.append(f"Limit the existing watcher to the receiver on USB port {plan.port}.")
         if plan.previous_trigger == "legacy":
-            plan.actions.append("Replace the old watcher with the Xbox button default.")
-        when = "on reconnect" if plan.trigger == "connect" else "on the first standalone Xbox tap"
+            plan.actions.append("Replace the old watcher with the Xbox/Guide/Home button default.")
+        when = "on reconnect" if plan.trigger == "connect" else "on the first standalone Xbox/Guide/Home tap"
         plan.actions.append(f"Start TV refresh at login. All screens turn off for two seconds {when}. "
                             "HDMI audio may briefly cut out.")
     elif not watcher_blocked:
-        name = "Automatic reconnect" if plan.trigger == "connect" else "Xbox button"
+        name = "Automatic reconnect" if plan.trigger == "connect" else "Xbox/Guide/Home button"
         plan.checks.append(f"{name} refresh is running and enabled at login.")
 
     settings = plan.settings = config.load()
@@ -463,7 +463,7 @@ def _handle(args):
 
 
 def register(commands):
-    cmd = commands.add_parser("setup", help="configure Xbox button TV refresh after a USB gamepad connects")
+    cmd = commands.add_parser("setup", help="configure Xbox/Guide/Home button TV refresh after a USB gamepad connects")
     cmd.add_argument("--port", default="", help="select one 8BitDo port from devices")
     mode = cmd.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="preview only (default)")

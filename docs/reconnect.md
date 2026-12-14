@@ -1,12 +1,16 @@
-# Refresh the TV with the Xbox button
+<a id="refresh-the-tv-with-the-xbox-button"></a>
 
-**Wait for the dongle to connect, then tap Xbox (Guide) once.** Connection by itself leaves the TV alone. On Plasma Wayland the first standalone tap switches all screens off for two seconds and back on. HDMI audio may briefly cut out. Linux must already be awake. [Hardware wake](wake.md) and [Wake-on-LAN](wake-on-lan.md) are separate.
+# Refresh the TV with the Xbox/Guide/Home button
+
+**Wait for the dongle to connect, then tap Xbox/Guide/Home once.** Connection by itself leaves the TV alone. On Plasma Wayland the first standalone tap switches all screens off for two seconds and back on. HDMI audio may briefly cut out. Linux must already be awake. [Hardware wake](wake.md) and [Wake-on-LAN](wake-on-lan.md) are separate.
+
+**Xbox/Guide/Home** is the system button labeled Xbox, Guide, or Home on your controller.
 
 ## Turn it on
 
-Open **Home → Set everything up for me**. To change only the trigger, select the gamepad under **Customize → USB & receiver**, set **Refresh TV when** to **First Xbox tap after connection**, then choose **Apply trigger**. Either method runs one watcher at login, bound to the selected receiver's USB ID and physical USB port. A second receiver with the same USB ID on another port cannot trigger it.
+Open **Home → Set everything up for me**. To change only the trigger, select the gamepad under **Customize → USB & receiver**, set **Refresh TV when** to **First Xbox/Guide/Home tap after connection**, then choose **Apply trigger**. Either method runs one watcher at login, bound to the selected receiver's USB ID and physical USB port. A second receiver with the same USB ID on another port cannot trigger it.
 
-On upgrade, an already running watcher keeps its old behavior until restarted. Run automatic setup again with the controller connected to review and save its exact USB port. Setup keeps an explicit reconnect trigger. A v0.19 or v0.20 service without a trigger uses the Xbox default the next time it starts. You can change it under **Customize → USB & receiver**.
+On upgrade, an already running watcher keeps its old behavior until restarted. Run automatic setup again with the controller connected to review and save its exact USB port. Setup keeps an explicit reconnect trigger. A v0.19 or v0.20 service without a trigger uses the Xbox/Guide/Home default the next time it starts. You can change it under **Customize → USB & receiver**.
 
 Older services without `--port` still work when there is only one matching receiver. With several matching receivers attached, they pause and ask you to select a port. Unplugging the extra receiver does not count as an automatic reconnect event. Save the selected port to avoid this ambiguity, including when another receiver has no active controller input.
 
@@ -24,11 +28,13 @@ The saved identity describes a USB connection, not a hardware serial number. Mov
 
 ## Test without changing the display
 
-To try a standalone Xbox (Guide) tap, run `button-buddy reconnect watch --id 2dc8:2031 --port 1-11.2 --trigger xbox` with your own USB ID and port. Connect the controller to the dongle, then press and release Xbox once. The preview prints a detection message without changing your screens. Stop it with Ctrl+C. To save this trigger at login, run `button-buddy reconnect enable --id 2dc8:2031 --port 1-11.2 --trigger xbox --apply`.
+The command-line option remains `--trigger xbox` for this button on every supported controller.
+
+To try a standalone Xbox/Guide/Home tap, run `button-buddy reconnect watch --id 2dc8:2031 --port 1-11.2 --trigger xbox` with your own USB ID and port. Connect the controller to the dongle, then press and release Xbox/Guide/Home once. The preview prints a detection message without changing your screens. Stop it with Ctrl+C. To save this trigger at login, run `button-buddy reconnect enable --id 2dc8:2031 --port 1-11.2 --trigger xbox --apply`.
 
 Button Buddy reads the selected physical joystick's button map and ignores startup state and button combinations. Each controller gets one successful refresh per connection. The watcher releases the joystick afterward. Starting the watcher with the controller already connected also arms the first tap. Steam can still see the button and may open its overlay. The helper never changes Steam bindings or requests exclusive access.
 
-If the preview reports a missing button or unreadable joystick, check XInput mode and local desktop access to the controller. If Steam is running, compare the preview with Steam closed. Use automatic reconnect refresh or the manual shortcut when the Guide button is unavailable.
+If the preview reports a missing button or unreadable joystick, check XInput mode and local desktop access to the controller. If Steam is running, compare the preview with Steam closed. Use automatic reconnect refresh or the manual shortcut when the Xbox/Guide/Home button is unavailable.
 
 ## Automatic reconnect instead
 

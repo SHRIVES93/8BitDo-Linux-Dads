@@ -65,30 +65,34 @@ promotion still requires the [exact-build acceptance checks](docs/releases.md).
 
 ## How to get back into a game
 
+**Xbox/Guide/Home** means your controller’s system button: use the one labeled Xbox, Guide, or Home on your model. The illustrations show an Xbox-marked example.
+
 <table>
   <tr>
-    <td colspan="3"><img src="assets/8bitdo-linux-xbox-steps.png" alt="Turn on the controller, wait for the USB receiver to connect, then tap only the center Xbox button highlighted in green."></td>
+    <td colspan="3"><img src="assets/8bitdo-linux-xbox-steps.png" alt="Turn on the controller, wait for the USB receiver to connect, then tap only the center Xbox/Guide/Home button highlighted in green."></td>
   </tr>
   <tr>
     <td width="33%" valign="top"><strong>1. Power on</strong><br>Turn on your controller.</td>
     <td width="34%" valign="top"><strong>2. Connect</strong><br>Wait for the USB dongle to connect.</td>
-    <td width="33%" valign="top"><strong>3. Tap Xbox</strong><br>Tap the center button alone.</td>
+    <td width="33%" valign="top"><strong>3. Tap Xbox/Guide/Home</strong><br>Tap the center button alone.</td>
   </tr>
 </table>
 
-All screens go dark for two seconds, then come back on. HDMI audio may pause briefly. Button Buddy refreshes once per connection, so later Xbox presses won’t interrupt your game. Steam can also open Guide on that first tap.
+All screens go dark for two seconds, then come back on. HDMI audio may pause briefly. Button Buddy refreshes once per connection, so later Xbox/Guide/Home presses won’t interrupt your game. Steam can also open Guide on that first tap.
 
 ## Before you put the PC to sleep
 
-Try the Xbox tap with Linux awake first. Waking a sleeping PC also depends on your firmware, USB port and receiver. [Check USB wake or set up a Home Assistant wake button](docs/power/README.md).
+Try the Xbox/Guide/Home tap with Linux awake first. Waking a sleeping PC also depends on your firmware, USB port and receiver. [Check USB wake or set up a Home Assistant wake button](docs/power/README.md).
 
-## Set up Xbox + X
+<a id="set-up-xbox--x"></a>
+
+## Set up Xbox/Guide/Home + X
 
 TV says **No signal** again? This optional [Steam Input shortcut](docs/display.md#map-a-controller-shortcut) lets you repeat the refresh without reconnecting.
 
-![Our frustrated penguin holds Xbox and taps the blue X. He cheers when the TV shows his Steam Big Picture library again.](assets/8bitdo-linux-xbox-x-comic.png)
+![Our frustrated penguin holds Xbox/Guide/Home and taps X. He cheers when the TV shows his Steam Big Picture library again.](assets/8bitdo-linux-xbox-x-comic.png)
 
-Hold **Xbox** and tap the **blue X**. This brings an already open Big Picture session back into view. [See the button diagram](assets/8bitdo-linux-steps.png).
+Hold **Xbox/Guide/Home** and tap **X**. This brings an already open Big Picture session back into view. [See the button diagram](assets/8bitdo-linux-steps.png).
 
 ## Configure
 

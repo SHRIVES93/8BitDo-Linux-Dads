@@ -709,7 +709,8 @@ export function Wizard() {
             }
           >
             Review what this PC needs for the chosen controller. Changes happen only after you
-            choose Apply.
+            choose Apply. Xbox/Guide/Home means the central system button; use the name shown on
+            your controller.
           </Heading>
           {checking ? (
             <Loader label="Checking this connection and your desktop…" />
