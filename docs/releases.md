@@ -12,7 +12,7 @@ The [configuration guide](configurations.md) distinguishes candidate setups, aut
 
 ## Current feature preview — 0.32.0
 
-Host 0.32.0 provides a [single-device setup wizard](user-guide.md#first-setup),
+Host 0.32.0 provides a [single-device setup wizard](https://github.com/SHRIVES93/button-buddy-95/blob/v0.32.0/docs/user-guide.md#first-setup),
 with the unchanged optional Decky plugin 0.1.0 and API 1. The
 [v0.32.0 release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.32.0)
 records publication status and the fixed packaged build. Home keeps the chosen
@@ -33,8 +33,8 @@ and files. This preview does not submit or validate the Decky or Armada stores.
 
 ## Earlier maintenance preview — 0.31.1
 
-Host 0.31.1 improves the [guided adapter and USB wake flow](user-guide.md#first-setup)
-and [desktop scaling](user-guide.md#reading-from-the-couch), with the unchanged
+Host 0.31.1 improves the [guided adapter and USB wake flow](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.1/docs/user-guide.md#first-setup)
+and [desktop scaling](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.1/docs/user-guide.md#reading-from-the-couch), with the unchanged
 optional Decky plugin 0.1.0 and API 1. Use the fixed
 [v0.31.1 release](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.31.1)
 when testing these fixes. In Home, choose the adapter and use the guided action
