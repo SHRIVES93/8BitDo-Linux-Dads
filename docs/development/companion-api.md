@@ -21,6 +21,7 @@ parse progress messages or retry mutations automatically after a timeout.
 
 | Action | Parameters | Result or effect |
 | --- | --- | --- |
+| `operation_status` | `id` | Read the durable result of an operation, or its running/unknown state; never repeat it. |
 | `status` | `{}` | Application version, settings/revision, diagnostics, managed receiver, service state, login-repair status, warnings and available capabilities. |
 | `settings` | `changes`, `revision` | Save a patch to `OPEN_STEAM_BIG_PICTURE`, `START_STEAM`, or `RESUME_DELAY`. Values are strings in the existing config format. |
 | `refresh_display` | `confirm: true` | Run the existing two-second display power refresh with restoration safeguards. |
@@ -47,6 +48,25 @@ within API 1; clients should tolerate absent or additional diagnostic fields.
 Its manufacturer evidence is separate from action capabilities, current BIOS
 settings and any physical receiver test. A documented motherboard result must
 not enable a shutdown action or mark the receiver as tested.
+
+## Durable operation receipts
+
+When `capabilities.operations` is true, a client can add a canonical UUID
+`operation_id` to a mutation's parameters. Persist that ID **before** sending
+and retain it if the connection closes. Reusing the ID with the same reviewed
+request returns its stored result; reusing it with changed parameters fails.
+`operation_status` takes `id` and returns `running`, `completed` (including the
+original API envelope), `outcome_unknown`, or `not_found`. A completed error is
+still a stored result, not permission to replay. Decky retains pending IDs in
+browser storage when available and queries on reopening instead of resubmitting.
+
+A running receipt commits before the action begins. Process interruption or an
+unrecorded final result becomes unknown, never an automatic retry. This does not
+promise exactly-once external effects or make a child process survive a stopped
+host. The browser service should own its action worker and call this same core
+boundary; the receipt remains useful when that worker is interrupted. See
+[storage and recovery limits](operation-records.md). Older clients can continue
+without operation IDs and retain their existing no-automatic-retry behavior.
 
 ## Shared status contract
 

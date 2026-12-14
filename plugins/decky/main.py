@@ -22,7 +22,7 @@ REAP_GRACE = 2
 MAX_REQUEST = 16 * 1024
 MAX_OUTPUT = 128 * 1024
 ACTIONS = frozenset({"status", "settings", "refresh_display", "listener",
-                     "receiver", "startup", "open_desktop"})
+                     "receiver", "startup", "open_desktop", "operation_status"})
 SESSION_KEYS = frozenset({"DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY",
                           "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE",
                           "KDE_SESSION_VERSION", "XDG_CONFIG_HOME",

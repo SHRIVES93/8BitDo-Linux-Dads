@@ -148,6 +148,33 @@ class ApiTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.run.assert_not_called()
 
+    def test_operation_receipt_survives_a_second_request_without_repeating_the_action(self):
+        operation_id = "c348a9de-5a33-4763-a662-8a02c4b1cedc"
+        payload = request("listener", enabled=False, operation_id=operation_id)
+        first, _ = self.invoke(payload)
+        second, _ = self.invoke(payload)
+        self.assertTrue(first["ok"])
+        self.assertEqual(first, second)
+        self.run.assert_called_once()
+        receipt, _ = self.invoke(request("operation_status", id=operation_id))
+        self.assertEqual(receipt["result"]["state"], "completed")
+        self.assertTrue(receipt["result"]["result"]["ok"])
+        conflict, _ = self.invoke(request("listener", enabled=True, operation_id=operation_id))
+        self.assertEqual(conflict["error"]["code"], "operation_conflict")
+        self.run.assert_called_once()
+
+    def test_operation_ids_cannot_bypass_user_or_request_validation(self):
+        operation_id = "c348a9de-5a33-4763-a662-8a02c4b1cedc"
+        result, _ = self.invoke(request("status", operation_id=operation_id))
+        self.assertFalse(result["ok"])
+        result, _ = self.invoke({**request("listener", enabled=False, operation_id=operation_id), "action": []})
+        self.assertFalse(result["ok"])
+        self.euid.return_value = 0
+        result, _ = self.invoke(request("listener", enabled=False, operation_id=operation_id))
+        self.assertEqual(result["error"]["code"], "wrong_user")
+        self.assertFalse((config.CONFIG.parent / "operations").exists())
+        self.assert_no_actions()
+
     def test_status_uses_managed_receiver_and_reports_login_profile_conflicts(self):
         with patch.object(reconnect, "managed_receiver", return_value=["2dc8:2031", "connect"]), \
                 patch.object(startup, "enabled", return_value=True), \

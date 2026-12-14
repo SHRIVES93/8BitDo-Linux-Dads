@@ -201,3 +201,29 @@ test("shared API 1 legacy and recovery fixtures stay readable", () => {
     assert.doesNotThrow(() => parseStatus(value), name);
   }
 });
+
+
+test("a reopened panel queries an interrupted operation without replay", async () => {
+  const values = new Map<string, string>();
+  const store = { getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+    removeItem: (key: string) => { values.delete(key); } };
+  const live = { ...status(), capabilities: { ...status().capabilities, operations: true } };
+  const calls: string[] = [];
+  const transport = async (action: string) => {
+    calls.push(action);
+    if (action === "status") return success(live);
+    if (action === "operation_status") return success({ state: "outcome_unknown" });
+    throw new Error("connection lost after request");
+  };
+  const first = new CompanionClient(transport, store);
+  await first.refresh();
+  await first.run("refresh_display", { confirm: true });
+  assert.equal(values.size, 1);
+  const reopened = new CompanionClient(transport, store);
+  await reopened.refresh();
+  assert.equal(calls.filter(action => action === "refresh_display").length, 1);
+  assert.equal(calls.filter(action => action === "operation_status").length, 1);
+  assert.match(reopened.state.error ?? "", /not repeated/);
+  assert.equal(values.size, 0);
+});

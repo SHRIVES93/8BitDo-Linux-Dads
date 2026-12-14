@@ -13,12 +13,50 @@ function messageFor(error: unknown): string {
     : "Could not reach Button Buddy. Check the desktop installation, then refresh status.";
 }
 
+export type OperationStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+const OPERATION_KEY = "button-buddy.pending-operation.v1";
+function browserStore(): OperationStore | null {
+  try { return typeof localStorage === "undefined" ? null : localStorage; } catch { return null; }
+}
+
 /** One in-flight request per panel. A failed write is never retried. */
 export class CompanionClient {
   state: State = { status: null, busy: false, error: null, message: null };
   private readonly listeners = new Set<(state: State) => void>();
 
-  constructor(private readonly transport: Transport) {}
+  private pendingOperation: string | null = null;
+  constructor(private readonly transport: Transport, private readonly operationStore = browserStore()) {
+    try { this.pendingOperation = operationStore?.getItem(OPERATION_KEY) ?? null; } catch { /* Storage is optional. */ }
+  }
+
+  private rememberOperation(id: string | null): void {
+    this.pendingOperation = id;
+    try {
+      if (id) this.operationStore?.setItem(OPERATION_KEY, id);
+      else this.operationStore?.removeItem(OPERATION_KEY);
+    } catch { /* The live panel still retains its operation ID. */ }
+  }
+
+  private async recoverOperation(status: Status): Promise<void> {
+    if (!this.pendingOperation) return;
+    if (!status.capabilities.operations) {
+      this.update({ error: "Update Button Buddy to check the previous request before starting another action." });
+      return;
+    }
+    const receipt = unpack(await this.transport("operation_status", { id: this.pendingOperation }));
+    if (receipt.state === "running") {
+      this.update({ error: "The previous operation is still running. Refresh status to check again." });
+      return;
+    }
+    this.rememberOperation(null);
+    if (receipt.state === "completed") {
+      const result = unpack(receipt.result);
+      this.update({ message: typeof result.message === "string" ? result.message
+        : "The previous operation finished. Review the current setup and physical result before continuing." });
+    } else {
+      this.update({ error: "The previous operation has no confirmed outcome. Review the current setup, then refresh before deliberately starting another action. It was not repeated." });
+    }
+  }
 
   subscribe(listener: (state: State) => void): () => void {
     this.listeners.add(listener);
@@ -39,7 +77,9 @@ export class CompanionClient {
     if (this.state.busy) return;
     this.update({ busy: true, error: null, message: null });
     try {
-      this.update({ status: await this.read() });
+      const status = await this.read();
+      this.update({ status });
+      await this.recoverOperation(status);
     } catch (error) {
       this.update({ error: messageFor(error) });
     } finally {
@@ -51,6 +91,11 @@ export class CompanionClient {
     if (this.state.busy || this.state.error || !this.state.status) return;
     this.update({ busy: true, error: null, message: null });
     let completed = false;
+    if (this.state.status.capabilities.operations && typeof globalThis.crypto?.randomUUID === "function") {
+      const id = globalThis.crypto.randomUUID();
+      this.rememberOperation(id);
+      parameters = { ...parameters, operation_id: id };
+    }
     try {
       const result = unpack(await this.transport(action, parameters));
       completed = true;
@@ -58,6 +103,7 @@ export class CompanionClient {
         status: await this.read(),
         message: typeof result.message === "string" ? result.message : "Updated.",
       });
+      this.rememberOperation(null);
     } catch (error) {
       // On conflicts or partial failures, show the latest available state without
       // replaying the action. Keep controls disabled until an explicit refresh.

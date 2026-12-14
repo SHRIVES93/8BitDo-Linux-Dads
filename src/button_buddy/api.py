@@ -8,12 +8,12 @@ import shutil
 import subprocess
 import sys
 
-from . import ROOT, VERSION, config, display, doctor, reconnect, session, startup
+from . import ROOT, VERSION, config, display, doctor, operations, reconnect, session, startup
 
 API_VERSION = 1
 MAX_REQUEST = 16384
 EDITABLE_SETTINGS = {"OPEN_STEAM_BIG_PICTURE", "START_STEAM", "RESUME_DELAY"}
-ACTIONS = {"status", "settings", "refresh_display", "listener", "receiver", "startup", "open_desktop"}
+ACTIONS = {"status", "settings", "refresh_display", "listener", "receiver", "startup", "open_desktop", "operation_status"}
 
 
 class RequestError(ValueError):
@@ -133,7 +133,7 @@ def status():
                      "trigger": receiver[1] if receiver else None,
                      "port": receiver[2] if receiver and len(receiver) == 3 else None},
         "startup": repair,
-        "capabilities": {"refresh_display": display_available,
+        "capabilities": {"operations": True, "refresh_display": display_available,
                          "open_desktop": graphical and _desktop_available(),
                          "receiver": reasons["receiver"] is None,
                          "settings": settings_available,
@@ -184,6 +184,10 @@ def dispatch(request):
     if action == "status":
         _keys(parameters, ())
         return status()
+    if action == "operation_status":
+        _keys(parameters, ("id",))
+        record = operations.query(parameters["id"])
+        return record or {"operation_id": parameters["id"], "state": "not_found"}
     if action == "settings":
         _keys(parameters, ("changes", "revision"))
         changes, revision = parameters["changes"], parameters["revision"]
@@ -252,7 +256,7 @@ def dispatch(request):
     return _open_desktop()
 
 
-def respond(request):
+def _respond(request):
     envelope = {"api_version": API_VERSION}
     try:
         # Existing human-readable progress belongs on stderr, never in the JSON stream.
@@ -261,11 +265,36 @@ def respond(request):
         return {**envelope, "ok": True, "result": result}
     except RequestError as exc:
         code, message = exc.code, str(exc)
+    except operations.OperationError as exc:
+        code, message = exc.code, str(exc)
     except config.SettingsConflict as exc:
         code, message = "settings_conflict", str(exc)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         code, message = "action_failed", str(exc)
     return {**envelope, "ok": False, "error": {"code": code, "message": message[:2000]}}
+
+
+def respond(request):
+    parameters = request.get("parameters") if isinstance(request, dict) else None
+    if not isinstance(parameters, dict) or "operation_id" not in parameters:
+        return _respond(request)
+    operation_id = parameters["operation_id"]
+    if os.geteuid() == 0 or os.getuid() != os.geteuid():
+        return {"api_version": API_VERSION, "ok": False,
+                "error": {"code": "wrong_user", "message": "Run Button Buddy as your normal desktop user, without sudo."}}
+    if not isinstance(request.get("action"), str) or request["action"] not in ACTIONS - {"status", "operation_status"}:
+        return {"api_version": API_VERSION, "ok": False,
+                "error": {"code": "invalid_request", "message": "Operation IDs are only supported for mutations."}}
+    clean = {**request, "parameters": {key: value for key, value in parameters.items() if key != "operation_id"}}
+    try:
+        record = operations.execute(operation_id, clean, lambda: _respond(clean))
+    except operations.OperationError as exc:
+        return {"api_version": API_VERSION, "ok": False, "error": {"code": exc.code, "message": str(exc)}}
+    metadata = {"id": record["operation_id"], "state": record["state"]}
+    if record["state"] == "completed":
+        return {**record["result"], "operation": metadata}
+    error = record.get("error", {"code": "operation_running", "message": "This operation is still running. Query its status instead of repeating it."})
+    return {"api_version": API_VERSION, "ok": False, "error": error, "operation": metadata}
 
 
 def main(_args=None):
