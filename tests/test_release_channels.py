@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import tarfile
 import tempfile
 import threading
@@ -116,6 +117,7 @@ class FakeGitHub:
                         "limitations": "Fixture only. Wake failed; all other outcomes remain untested."}],
         }
         self.acceptance_reads = []
+        self.attestations, self.attestation_checks = {}, []
 
     def reset_artifacts(self):
         self.artifacts = {}
@@ -231,6 +233,16 @@ class FakeGitHub:
             self.add_asset(release, path.name, path.read_bytes())
         if self.bad_upload_digest:
             release["assets"][0]["digest"] = "sha256:" + "0" * 64
+
+    def attest_fixture(self):
+        for name, data in {**self.linux, **self.portable}.items():
+            workflow = "portable.yml" if name.endswith(".AppImage") else "packages.yml"
+            self.attestations[name] = (checksum(data), HEAD, workflow)
+
+    def verify_attestation(self, path, sha, workflow):
+        self.attestation_checks.append((path.name, sha, workflow))
+        channels.require(self.attestations.get(path.name) == (channels.digest(path), sha, workflow),
+                         "Missing or invalid exact-build attestation: " + path.name)
 
 
 class PublicationTests(unittest.TestCase):
@@ -400,8 +412,51 @@ class PublicationTests(unittest.TestCase):
         github = FakeGitHub()
         github.add_release("v0.30.0", {**github.linux, **github.portable})
         github.artifacts[20][0]["expired"] = True
-        with self.assertRaisesRegex(channels.InvalidChannel, "expired"):
+        with self.assertRaisesRegex(channels.InvalidChannel, "attestation"):
             self.execute(github, "stable")
+        self.assertEqual(github.mutations, [])
+
+    def test_expired_ci_can_use_every_exact_build_attestation(self):
+        github = FakeGitHub()
+        github.add_release("v0.30.0", {**github.linux, **github.portable})
+        github.artifacts[10][0]["expired"] = True
+        github.artifacts[20] = []
+        github.attest_fixture()
+        result = self.execute(github, "stable", dry_run=True)
+        self.assertEqual(result["build_evidence"]["method"], "verified-attestations")
+        expected = set(github.acceptance_record["assets"])
+        self.assertEqual({name for name, _, _ in github.attestation_checks}, expected)
+        self.assertIn((APPIMAGE, HEAD, "portable.yml"), github.attestation_checks)
+        self.assertIn((SOURCE, HEAD, "packages.yml"), github.attestation_checks)
+        self.assertEqual(github.mutations, [])
+
+    def test_untrusted_attestation_never_replaces_expired_ci(self):
+        for defect in ("missing", "wrong_commit", "wrong_workflow", "wrong_bytes"):
+            with self.subTest(defect=defect):
+                github = FakeGitHub()
+                github.add_release("v0.30.0", {**github.linux, **github.portable})
+                github.artifacts[20][0]["expired"] = True
+                github.attest_fixture()
+                digest, sha, workflow = github.attestations[APPIMAGE]
+                if defect == "missing":
+                    del github.attestations[APPIMAGE]
+                else:
+                    github.attestations[APPIMAGE] = (
+                        "0" * 64 if defect == "wrong_bytes" else digest,
+                        OLD if defect == "wrong_commit" else sha,
+                        "unreviewed.yml" if defect == "wrong_workflow" else workflow)
+                with self.assertRaisesRegex(channels.InvalidChannel, "attestation"):
+                    self.execute(github, "stable")
+                self.assertEqual(github.mutations, [])
+
+    def test_ci_integrity_failure_never_falls_back_to_attestations(self):
+        github = FakeGitHub()
+        github.add_release("v0.30.0", {**github.linux, **github.portable})
+        github.attest_fixture()
+        github.artifacts[10][0]["digest"] = "sha256:" + "0" * 64
+        with self.assertRaisesRegex(channels.InvalidChannel, "digest mismatch"):
+            self.execute(github, "stable")
+        self.assertEqual(github.attestation_checks, [])
         self.assertEqual(github.mutations, [])
 
     def test_missing_digest_is_a_clear_validation_error(self):
@@ -492,6 +547,31 @@ class PublicationTests(unittest.TestCase):
         with patch.dict(os.environ, {"GITHUB_REPOSITORY": "someone/else"}):
             with self.assertRaisesRegex(channels.InvalidChannel, "GITHUB_REPOSITORY"):
                 channels.GitHub()
+
+
+class AttestationCommandTests(unittest.TestCase):
+    def test_cli_enforces_signed_identity_and_source_not_only_repo(self):
+        with patch.dict(os.environ, {"GITHUB_REPOSITORY": channels.REPOSITORY}):
+            github = channels.GitHub()
+        with patch.object(channels.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as run:
+            github.verify_attestation(Path("candidate.AppImage"), HEAD, "portable.yml")
+        argv = run.call_args.args[0]
+        for flag, value in (("--repo", channels.REPOSITORY),
+                            ("--signer-workflow", channels.REPOSITORY + "/.github/workflows/portable.yml"),
+                            ("--source-digest", HEAD), ("--signer-digest", HEAD),
+                            ("--source-ref", "refs/heads/main"),
+                            ("--predicate-type", "https://slsa.dev/provenance/v1")):
+            self.assertEqual(argv[argv.index(flag) + 1], value)
+        self.assertIn("--deny-self-hosted-runners", argv)
+        self.assertEqual(run.call_args.kwargs["timeout"], 90)
+
+    def test_cli_failure_is_not_optional(self):
+        with patch.dict(os.environ, {"GITHUB_REPOSITORY": channels.REPOSITORY}):
+            github = channels.GitHub()
+        failure = subprocess.CompletedProcess([], 1, stderr="unknown command attestation")
+        with patch.object(channels.subprocess, "run", return_value=failure):
+            with self.assertRaisesRegex(channels.InvalidChannel, "Missing or invalid exact-build attestation"):
+                github.verify_attestation(Path("candidate.AppImage"), HEAD, "portable.yml")
 
 
 @unittest.skipUnless(shutil.which("gh"), "GitHub CLI is needed for local HTTP transport tests")

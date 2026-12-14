@@ -38,6 +38,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       actions: read
+      attestations: read
       contents: write
     steps:
       - uses: actions/checkout@v6

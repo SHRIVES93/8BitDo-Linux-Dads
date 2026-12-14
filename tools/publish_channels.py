@@ -44,6 +44,10 @@ class InvalidChannel(RuntimeError):
     pass
 
 
+class ArtifactUnavailable(InvalidChannel):
+    """Retention removed CI bytes; verification errors never use this fallback."""
+
+
 def require(condition, message):
     if not condition:
         raise InvalidChannel(message)
@@ -214,6 +218,18 @@ class GitHub:
                                 check=False)
         require(result.returncode == 0, "Release upload failed; the channel pointer was not moved")
 
+    def verify_attestation(self, path, sha, workflow):
+        # The CLI checks the signature, subject digest and certificate identity.
+        # Signed workflow/source identities are enforced, not an unsigned manifest.
+        result = subprocess.run([
+            "gh", "attestation", "verify", str(path), "--hostname", "github.com",
+            "--repo", REPOSITORY, "--signer-workflow", REPOSITORY + "/.github/workflows/" + workflow,
+            "--source-digest", sha, "--signer-digest", sha, "--source-ref", "refs/heads/main",
+            "--deny-self-hosted-runners", "--predicate-type", "https://slsa.dev/provenance/v1",
+        ], capture_output=True, text=True, check=False, timeout=90)
+        require(result.returncode == 0,
+                f"Missing or invalid exact-build attestation for {path.name}: {command_error(result)}")
+
 
 def resolve_object(github, item):
     for _ in range(5):
@@ -317,8 +333,9 @@ def flat_extract(archive, directory):
 def artifact(github, run_id, name, directory):
     candidates = [item for item in github.pages(f"actions/runs/{run_id}/artifacts", "artifacts")
                   if item.get("name") == name]
-    require(len(candidates) == 1 and not candidates[0].get("expired"),
-            f"Missing, duplicate, or expired {name} artifact")
+    require(len(candidates) <= 1, f"Duplicate {name} artifact")
+    if not candidates or candidates[0].get("expired"):
+        raise ArtifactUnavailable(f"Missing or expired {name} artifact")
     item = candidates[0]
     require(0 < item.get("size_in_bytes", 0) <= MAX_ARCHIVE, "Artifact size is invalid")
     archive = directory.parent / (name + ".zip")
@@ -556,15 +573,25 @@ def stable(github, directory, tag, dry_run=False):
     metadata = inspect(directory / "published", sha, tag, native=True)
     require(tag == "v" + metadata["host_version"], "Stable tag and host version differ")
     combined = directory / "build"
-    artifact(github, runs["packages"], "linux-release", combined)
-    artifact(github, runs["appimage"], "setup-appimage", combined)
-    inspect(combined, sha, tag, native=True)
-    for path in combined.iterdir():
-        if path.name == "SHA256SUMS" or path.name.endswith(".sha256"):
-            continue
-        published = directory / "published" / path.name
-        require(published.is_file() and digest(published) == digest(path),
-                "Stable release payload differs from its exact-commit CI build: " + path.name)
+    try:
+        artifact(github, runs["packages"], "linux-release", combined)
+        artifact(github, runs["appimage"], "setup-appimage", combined)
+    except ArtifactUnavailable:
+        # Retention is not a reason to rebuild or trust self-published checksums.
+        # Older unsigned releases still fail closed if their CI bytes are gone.
+        for name in payloads(directory / "published"):
+            workflow = "portable.yml" if name.endswith(".AppImage") else "packages.yml"
+            github.verify_attestation(directory / "published" / name, sha, workflow)
+        metadata["build_evidence"] = {"method": "verified-attestations", "build_runs": runs}
+    else:
+        inspect(combined, sha, tag, native=True)
+        for path in combined.iterdir():
+            if path.name == "SHA256SUMS" or path.name.endswith(".sha256"):
+                continue
+            published = directory / "published" / path.name
+            require(published.is_file() and digest(published) == digest(path),
+                    "Stable release payload differs from its exact-commit CI build: " + path.name)
+        metadata["build_evidence"] = {"method": "retained-ci-artifacts", "build_runs": runs}
     metadata["acceptance"] = acceptance(github, tag, sha, directory / "published")
     check_pointer(github, "stable", sha)
     if not dry_run:
