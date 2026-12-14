@@ -91,6 +91,13 @@ def main():
         home, runtime = work / "home", work / "runtime"
         home.mkdir(mode=0o700)
         runtime.mkdir(mode=0o700)
+        # systemctl/systemd-run use XDG_RUNTIME_DIR/systemd/private directly.
+        # Expose only the existing manager socket through the private fixture
+        # runtime; all Button Buddy metadata still stays in the isolated tree.
+        manager_socket = Path(manager_runtime) / "systemd/private"
+        require(manager_socket.is_socket(), "The real systemd user manager socket is unavailable.")
+        (runtime / "systemd").mkdir(mode=0o700)
+        (runtime / "systemd/private").symlink_to(manager_socket)
         os.environ.clear()
         os.environ.update({"HOME": str(home), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
                            "XDG_RUNTIME_DIR": str(runtime), "XDG_CONFIG_HOME": str(home / "config"),
@@ -98,7 +105,7 @@ def main():
                            "DBUS_SESSION_BUS_ADDRESS": manager_env["DBUS_SESSION_BUS_ADDRESS"],
                            "LANG": "C.UTF-8"})
         sys.path.insert(0, str(app / "src"))
-        from button_buddy import browser_launch, config
+        from button_buddy import browser_launch, config, operations
 
         browser_launch.UNIT = unit
         env = browser_launch.desktop_environment()
@@ -125,6 +132,11 @@ def main():
                 require(status == 202 and result.get("ok") is True, "The private settings operation was not accepted.")
                 wait_for(lambda: (browser_launch.health(metadata) or {}).get("active", 0) > 0,
                          "The operation did not enter the actual service worker.")
+                # Queue state becomes running before the worker checks its
+                # build. Wait for the child's durable receipt too, so changing
+                # VERSION exercises an in-progress callback, not admission.
+                wait_for(lambda: (operations.query(operation_id) or {}).get("state") == "running",
+                         "The child did not enter durable operation execution.")
                 try:
                     browser_launch.stop()
                 except RuntimeError as exc:
@@ -157,6 +169,16 @@ def main():
             status, reply = api(replacement, credentials, "operation_status", {"id": operation_id})
             require(status == 200 and reply.get("result", {}).get("state") == "completed",
                     "The durable operation receipt did not survive the service restart.")
+            status, reply = api(replacement, credentials, "operation_list", {})
+            require(status == 200 and any(item.get("operation_id") == operation_id
+                                         for item in reply.get("result", {}).get("operations", [])),
+                    "The restarted service could not discover the accepted operation.")
+            status, reply = api(replacement, credentials, "operation_ack", {"id": operation_id, "confirm": True})
+            require(status == 200 and reply.get("result", {}).get("acknowledged") is True,
+                    "The completed operation could not be acknowledged.")
+            status, reply = api(replacement, credentials, "operation_status", {"id": operation_id})
+            require(status == 200 and reply.get("result", {}).get("state") == "completed",
+                    "Acknowledgement removed the durable operation receipt.")
             browser_launch.stop()
             require(not browser_launch._unit_running(env), "Graceful shutdown left the user unit running.")
             require(browser_launch.read_metadata() is None, "Graceful shutdown left live runtime credentials behind.")
@@ -172,7 +194,7 @@ def main():
             subprocess.run(["systemctl", "--user", "reset-failed", unit], env=manager_env,
                            check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
     print("Installed user service, offline assets, authenticated HTTP, client disconnect, busy preservation,")
-    print("idle build restart, durable receipt recovery and graceful shutdown passed.")
+    print("idle build restart, receipt discovery/acknowledgement and graceful shutdown passed.")
     print("No browser window, graphical session authorization, reboot/resume or controller hardware was tested.")
 
 

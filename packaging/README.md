@@ -79,10 +79,13 @@ These are CI host setup commands, not application installation requirements.
 
 The test stages the actual installed app into a private directory, starts it in
 a uniquely named transient unit with isolated home/config/state/runtime paths,
-and uses real loopback HTTP with the bundled Waitress server. It verifies unit
+and uses real loopback HTTP with the bundled Waitress server. Its private runtime
+links only the actual user's systemd control socket so manager commands reach the
+real manager without sharing Button Buddy's runtime metadata. It verifies unit
 PID ownership, authenticated health, bundled page delivery, survival after an
 HTTP client disconnects, reuse, busy-operation preservation, an idle build
-restart, durable result recovery across that restart and graceful shutdown.
+restart, durable result discovery and acknowledgement across that restart, and
+graceful shutdown. Acknowledgement must retain the saved result.
 The controlled operation changes only RESUME_DELAY in the temporary settings;
 a real settings lock holds it long enough to test busy behavior. Cleanup can
 stop only the uniquely named fixture unit. No production test hook, fake action
