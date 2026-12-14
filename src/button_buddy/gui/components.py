@@ -11,6 +11,18 @@ CYAN = "#53ddef"
 WARN = "#ffbc6c"
 
 
+def scrollbar_layout(available, needed, thickness):
+    """Solve both scrollbars together from the full allocation, not each other."""
+    horizontal = vertical = False
+    # Starting with neither bar, adding one can require the other. With two
+    # axes the decisions settle in at most three passes for fixed content.
+    for _ in range(3):
+        width = max(1, available[0] - (thickness[1] if vertical else 0))
+        height = max(1, available[1] - (thickness[0] if horizontal else 0))
+        horizontal, vertical = needed[0] > width, needed[1] > height
+    return (width, height), horizontal, vertical
+
+
 class ScrollablePage(ttk.Frame):
     """Keep controls reachable in both directions, including keyboard focus."""
 
@@ -35,6 +47,7 @@ class ScrollablePage(ttk.Frame):
         root = self.winfo_toplevel()
         root.bind("<Map>", self._mapped, add="+")
         root.bind("<FocusIn>", self._focus, add="+")
+        root.bind("<Configure>", self._configured, add="+")
         for event in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             root.bind(event, self._wheel, add="+")
 
@@ -60,16 +73,18 @@ class ScrollablePage(ttk.Frame):
         if self._layout_job:
             self.after_cancel(self._layout_job)
             self._layout_job = None
-        width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
+        actual_width, actual_height = self.canvas.winfo_width(), self.canvas.winfo_height()
         # Hidden notebook pages can have a 1px canvas while their wrapped
         # labels request alternating widths. Do not feed those requests back
         # into the canvas window until it has a visible, allocated viewport.
-        if not self.canvas.winfo_viewable() or width <= 1 or height <= 1:
+        if not self.canvas.winfo_viewable() or actual_width <= 1 or actual_height <= 1:
             return
         needed_width = max(self.minimum[0], self.content.winfo_reqwidth())
         needed_height = max(self.minimum[1], self.content.winfo_reqheight())
-        for bar, needed, row, column in ((self.x, width < needed_width, 1, 0),
-                                         (self.y, height < needed_height, 0, 1)):
+        (width, height), horizontal, vertical = scrollbar_layout(
+            (self.winfo_width(), self.winfo_height()), (needed_width, needed_height),
+            (self.x.winfo_reqheight(), self.y.winfo_reqwidth()))
+        for bar, needed, row, column in ((self.x, horizontal, 1, 0), (self.y, vertical, 0, 1)):
             if needed:
                 bar.grid(row=row, column=column, sticky="nsew")
             else:
@@ -77,7 +92,8 @@ class ScrollablePage(ttk.Frame):
         size = max(width, needed_width), max(height, needed_height)
         self.canvas.itemconfigure(self.window, width=size[0], height=size[1])
         self.canvas.configure(scrollregion=(0, 0, *size))
-        shape = width, height, *size
+        shape = (width, height, *size, actual_width, actual_height,
+                 self.content.winfo_width(), self.content.winfo_height())
         if shape != self._layout_shape:
             self._layout_shape = shape
             # Zoom can move a button that already has focus, without emitting
@@ -95,6 +111,19 @@ class ScrollablePage(ttk.Frame):
     def _focus(self, event):
         if self._contains(event.widget):
             self._schedule_reveal(event.widget)
+
+    def _configured(self, event):
+        # Pack/grid can move a focused child after its container is allocated.
+        # Scrolling moves the container, not this child's local geometry, so
+        # this does not force focus back into view after manual scrolling.
+        if not self._contains(event.widget):
+            return
+        try:
+            focused = self.focus_get()
+        except (KeyError, tk.TclError):
+            return
+        if focused is event.widget:
+            self._schedule_reveal(focused)
 
     def _schedule_reveal(self, widget):
         if self._focus_job:

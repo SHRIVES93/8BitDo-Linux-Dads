@@ -13,43 +13,12 @@ class LayoutTests(unittest.TestCase):
         print(f"\n[layout] {self._testMethodName}: {phase}", file=sys.stderr, flush=True)
 
     def setUp(self):
-        from collections import defaultdict, deque
         import faulthandler
         from src.button_buddy import config, gui
-        from src.button_buddy.gui.components import ScrollablePage
 
         faulthandler.dump_traceback_later(30, exit=True)
         self.addCleanup(faulthandler.cancel_dump_traceback_later)
         self.checkpoint("starting setup")
-        calls = defaultdict(int)
-        recent = defaultdict(lambda: deque(maxlen=8))
-        layout, reveal = ScrollablePage.layout, ScrollablePage.reveal
-
-        def trace_layout(viewport, event=None):
-            key = "layout", viewport
-            calls[key] += 1
-            recent[key].append((viewport.canvas.winfo_width(), viewport.canvas.winfo_height(),
-                viewport.content.winfo_reqwidth(), viewport.content.winfo_reqheight(),
-                viewport.content.winfo_width(), viewport.content.winfo_height(),
-                viewport.canvas.winfo_viewable(), viewport.x.winfo_ismapped(), viewport.y.winfo_ismapped()))
-            if calls[key] in (100, 1000) or calls[key] % 10000 == 0:
-                self.checkpoint(f"layout {viewport} calls={calls[key]} "
-                                f"recent(canvas,requested,content,visible,bars)={list(recent[key])}")
-            return layout(viewport, event)
-
-        def trace_reveal(viewport, widget, corrections=2):
-            key = "reveal", viewport
-            calls[key] += 1
-            recent[key].append((str(widget), corrections, viewport.canvas.xview(), viewport.canvas.yview()))
-            if calls[key] in (100, 1000) or calls[key] % 10000 == 0:
-                self.checkpoint(f"reveal {viewport} calls={calls[key]} "
-                                f"recent(widget,corrections,xview,yview)={list(recent[key])}")
-            return reveal(viewport, widget, corrections)
-
-        for method, traced in (("layout", trace_layout), ("reveal", trace_reveal)):
-            tracing = patch.object(ScrollablePage, method, traced)
-            tracing.start()
-            self.addCleanup(tracing.stop)
 
         home = tempfile.TemporaryDirectory()
         self.addCleanup(home.cleanup)

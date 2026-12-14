@@ -10,6 +10,18 @@ class DesktopZoomTests(unittest.TestCase):
         self.assertEqual(tv_percent(2160, 8/3), 150)
         self.assertEqual(tv_percent(720, 4/3), 125)
 
+    def test_scrollbars_are_solved_together_from_full_allocation(self):
+        from src.button_buddy.gui.components import scrollbar_layout
+
+        for content, expected in (
+                ((760, 610), ((760, 610), False, False)),
+                ((761, 580), ((760, 595), True, False)),
+                ((740, 611), ((745, 610), False, True)),
+                ((761, 600), ((745, 595), True, True)),
+                ((750, 611), ((745, 595), True, True))):
+            with self.subTest(content=content):
+                self.assertEqual(scrollbar_layout((760, 610), content, (15, 15)), expected)
+
     @staticmethod
     def registration_fixture(widget_class, options):
         import tkinter as tk
@@ -528,7 +540,9 @@ class FullWidgetScalingTests(unittest.TestCase):
                                          min(self.zoom.scaled(self.zoom.dialog_wrap),
                                              self.root.winfo_screenwidth() - self.zoom.scaled(32)))
                         self.zoom.set_percent(100)
-                        self.root.update()
+                    # Tk may enter the modal wait before its message/button
+                    # frames have processed their final Map/Configure events.
+                    self.root.update()
                     rendered = font.Font(root=self.root, font=self.root.tk.call(dialog + ".msg", "cget", "-font"))
                     readings.append((rendered.actual("size"), self.root.tk.call("winfo", "reqheight", dialog + ".no")))
                     geometry = {path: tuple(self.root.tk.call("winfo", key, path)
