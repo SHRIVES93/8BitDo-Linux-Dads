@@ -23,6 +23,7 @@ ERRORS = (OSError, ValueError, RuntimeError, subprocess.SubprocessError)
 class Plan:
     port: str = ""
     identity: str = ""
+    expected_id: str = ""
     choices: tuple = ()
     packages: tuple = ()
     driver: bool = False
@@ -69,11 +70,26 @@ def _running(unit):
 
 def _controller(plan, port):
     try:
-        pads = [d for d in usb.discover() if d["id"].startswith("2dc8:")]
+        devices = usb.discover(all_devices=bool(plan.expected_id))
+        pads = [d for d in devices if d["id"].startswith("2dc8:")]
     except ERRORS:
         plan.blockers.append("USB information unavailable. Run on the Linux desktop.")
         return
     plan.choices = tuple((d["port"], d["id"]) for d in pads)
+    if plan.expected_id:
+        if not port:
+            plan.blockers.append("Choose your controller's adapter in Devices before setting up its TV controls.")
+            return
+        selected = next((d for d in devices if d["port"] == port), None)
+        if not selected:
+            plan.blockers.append("The selected adapter is no longer connected. Reconnect it, then check again.")
+            return
+        if selected["id"] != plan.expected_id:
+            plan.blockers.append("A different device is now on the selected USB port. Return to Devices and choose your adapter again.")
+            return
+        if not selected["id"].startswith("2dc8:"):
+            plan.blockers.append("TV refresh setup is available for 8BitDo USB receivers. Continue to testing for this adapter.")
+            return
     if not port and len(pads) == 1:
         port = pads[0]["port"]
     pad = next((d for d in pads if d["port"] == port), None)
@@ -196,8 +212,11 @@ def _services(plan):
             plan.blockers.append(f"Check the custom or transitional state of {name} in Customize → {page}.")
 
 
-def check(port=""):
-    plan = Plan()
+def check(port="", *, expected_id=""):
+    """Build a read-only plan; guided callers pin the original port and USB ID."""
+    if not isinstance(expected_id, str) or (expected_id and not usb.USB_ID.fullmatch(expected_id)):
+        raise ValueError("The selected device identity is invalid. Return to Devices and choose the adapter again.")
+    plan = Plan(port=port, expected_id=expected_id)
     if os.geteuid() == 0:
         plan.blockers.append("Run Quick setup as your regular desktop user.")
     plan.checks.append(f"{doctor._distribution()}  •  {doctor._desktop()}  •  "
@@ -311,7 +330,7 @@ def _configure(plan):
             if plan.watcher:
                 touched.append(reconnect.UNIT)
                 reconnect.control(Namespace(action="enable", apply=True, id=plan.identity, trigger=plan.trigger))
-            verified = check(plan.port)
+            verified = check(plan.port, expected_id=plan.expected_id)
             if (verified.protect != plan.protect or verified.blockers or
                     verified.actions != ([PROTECT] if plan.protect else []) or verified.identity != plan.identity):
                 raise RuntimeError("Post-install checks failed.\n" + verified.summary())
@@ -353,7 +372,7 @@ def apply(reviewed):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
             raise RuntimeError("Another setup is running.") from exc
-        if check(reviewed.port) != reviewed:
+        if check(reviewed.port, expected_id=reviewed.expected_id) != reviewed:
             raise RuntimeError("The setup plan changed. Check again before applying.")
         if reviewed.ready:
             return reviewed
@@ -365,8 +384,9 @@ def apply(reviewed):
         # Revalidate, configure and (if needed) roll back as one transaction.
         # Package installation and driver approval above do not hold this lock.
         with config.transaction():
-            current = check(reviewed.port)
-            if (current.blockers or current.identity != reviewed.identity or current.packages or current.driver
+            current = check(reviewed.port, expected_id=reviewed.expected_id)
+            if (current.blockers or current.port != reviewed.port or current.identity != reviewed.identity
+                    or current.expected_id != reviewed.expected_id or current.packages or current.driver
                     or current.protect != reviewed.protect or current.settings != reviewed.settings
                     or current.trigger != reviewed.trigger
                     or current.changes != reviewed.changes or current.listener != reviewed.listener

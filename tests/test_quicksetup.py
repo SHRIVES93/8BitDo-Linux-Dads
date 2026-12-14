@@ -156,6 +156,56 @@ class SetupTests(unittest.TestCase):
         self.assertTrue(setup.check("1-9").blockers)
         self.assertTrue(setup.check("1-3").blockers)
 
+    def test_guided_selection_requires_a_port_and_the_original_identity(self):
+        for port, identity, message in (("", self.pad["id"], "Choose your controller"),
+                                        (self.pad["port"], "2dc8:3109", "different device")):
+            with self.subTest(port=port, identity=identity):
+                plan = setup.check(port, expected_id=identity)
+                self.assertTrue(plan.blockers)
+                self.assertIn(message, plan.summary())
+                with self.assertRaises(ValueError):
+                    setup.apply(plan)
+        self.manager.assert_not_called()
+        self.service.assert_not_called()
+        self.install.assert_not_called()
+
+    def test_guided_identity_stays_with_the_verified_result(self):
+        plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+        result = setup.apply(plan)
+        self.assertTrue(result.ready)
+        self.assertEqual((result.port, result.identity, result.expected_id),
+                         (self.pad["port"], self.pad["id"], self.pad["id"]))
+
+    def test_guided_selection_never_falls_back_to_another_receiver(self):
+        plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+        self.devices.return_value = [dict(self.pad, port="1-9")]
+        missing = setup.check(self.pad["port"], expected_id=self.pad["id"])
+        self.assertIn("no longer connected", missing.summary())
+        self.assertFalse(missing.identity)
+        with self.assertRaisesRegex(RuntimeError, "changed"):
+            setup.apply(plan)
+        self.manager.assert_not_called()
+        self.service.assert_not_called()
+        self.install.assert_not_called()
+
+    def test_guided_bluetooth_adapter_does_not_select_an_8bitdo_receiver(self):
+        adapter = dict(self.pad, port="1-4", id="0bda:8771", kind="bluetooth", gamepads=[])
+        self.devices.return_value = [self.pad, adapter]
+        plan = setup.check(adapter["port"], expected_id=adapter["id"])
+        self.assertTrue(plan.blockers)
+        self.assertIn("Continue to testing for this adapter", plan.summary())
+        self.assertEqual(plan.port, adapter["port"])
+        self.assertFalse(plan.identity)
+        with self.assertRaises(ValueError):
+            setup.apply(plan)
+        self.manager.assert_not_called()
+
+    def test_invalid_guided_identity_is_rejected_before_discovery(self):
+        with self.assertRaisesRegex(ValueError, "identity is invalid"):
+            setup.check(self.pad["port"], expected_id="2dc8:2031 --apply")
+        self.devices.assert_not_called()
+        self.install.assert_not_called()
+
     def test_hook_and_settings_backup(self):
         session.STEAM_HOOK.touch(mode=0o700)
         old = "# my preferences\nRESUME_DELAY=8\nREFRESH_DISPLAY_DPMS=1\n"
@@ -211,6 +261,23 @@ class SetupTests(unittest.TestCase):
         self.install.side_effect = install
         self.assertTrue(setup.apply(setup.check()).ready)
         self.install.assert_called_once_with(setup.FEATURES, ("kscreen",))
+
+    def test_guided_identity_is_checked_again_after_package_approval(self):
+        self.deps.return_value = dict(ready=False, can_install=True, packages=("kscreen",))
+        plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+
+        def install(*_args):
+            self.deps.return_value = {"ready": True}
+            self.pad["id"] = "2dc8:3109"
+            return self.deps.return_value
+
+        self.install.side_effect = install
+        with self.assertRaisesRegex(RuntimeError, "different device"):
+            setup.apply(plan)
+        self.install.assert_called_once_with(setup.FEATURES, ("kscreen",))
+        self.service.assert_not_called()
+        self.manager.assert_not_called()
+        self.assertFalse(self.target.exists())
 
     def test_stale_packages_or_unverified_install_stop_before_services(self):
         self.deps.return_value = dict(ready=False, can_install=True, packages=("kscreen",))
