@@ -13,10 +13,34 @@ jobs:
   decky:
     uses: ./.github/workflows/decky.yml
 
+  python:
+    name: python (${{ matrix.version }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['3.9', '3.15']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install desktop test libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libtk8.6 xvfb xauth
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.version }}
+      - name: Check declared floor and current stable Python
+        run: |
+          python -c 'import sys, tkinter; print(sys.version); print(tkinter.TkVersion)'
+          xvfb-run -a python -B -m unittest discover -s tests -v
+          python -B -m unittest discover -s packaging/decky -p 'test_*.py' -v
+
   source:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - name: Install desktop test and capture dependencies
@@ -31,7 +55,7 @@ jobs:
         run: xvfb-run -a -s '-screen 0 1920x1080x24' /usr/bin/python3 -B tools/capture_gui_review.py "$RUNNER_TEMP/gui-review"
       - name: Keep GUI evidence separate from release files
         if: ${{ always() }}
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: gui-review
           path: ${{ runner.temp }}/gui-review/
@@ -41,7 +65,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: xvfb-run -a /usr/bin/python3 -B -m unittest discover -s tests -v
       - run: bash packaging/build.sh source
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: source
           path: dist/*.tar.gz
@@ -54,34 +78,47 @@ jobs:
       fail-fast: false
       matrix:
         target: [deb, rpm, arch]
+    env:
+      BUTTON_BUDDY_EXPECTED_COMMIT: ${{ github.sha }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: source
           path: dist
+      - name: Fetch digest-pinned previous native package
+        env:
+          NATIVE_TARGET: ${{ matrix.target }}
+        run: python3 tests/fetch_native_baseline.py "$NATIVE_TARGET" "$RUNNER_TEMP/native-baseline"
       - name: Build Debian and Ubuntu package
         if: matrix.target == 'deb'
         run: |
-          for image in debian:13-slim ubuntu:24.04; do
-            docker run --rm -v "$PWD:/build:ro" -w /build -e BUTTON_BUDDY_TEST_CONTAINER=1 \
-              -e DEBIAN_FRONTEND=noninteractive "$image" bash tests/dependencies-smoke.sh
-          done
           bash packaging/build.sh deb
+          for image in debian:13-slim ubuntu:24.04; do
+            docker run --rm -v "$PWD:/build:ro" -v "$RUNNER_TEMP/native-baseline:/baseline:ro" \
+              -w /build -e BUTTON_BUDDY_TEST_CONTAINER=1 -e BUTTON_BUDDY_EXPECTED_COMMIT \
+              -e DEBIAN_FRONTEND=noninteractive "$image" bash -ec '
+                bash tests/dependencies-smoke.sh
+                bash tests/native-package-smoke.sh deb /build/dist/*.deb /baseline/*.deb
+              '
+          done
       - name: Build Fedora packages
         if: matrix.target == 'rpm'
         run: |
-          docker run --rm -e BUTTON_BUDDY_TEST_CONTAINER=1 -v "$PWD:/build" -w /build fedora:latest bash -ec '
+          docker run --rm -e BUTTON_BUDDY_TEST_CONTAINER=1 -e BUTTON_BUDDY_EXPECTED_COMMIT \
+            -v "$PWD:/build" -v "$RUNNER_TEMP/native-baseline:/baseline:ro" -w /build fedora:latest bash -ec '
             bash tests/dependencies-smoke.sh
             dnf install -y rpm-build make python3 tar gzip
             bash packaging/build.sh rpm
+            bash tests/native-package-smoke.sh rpm /build/dist/*.noarch.rpm /baseline/*.noarch.rpm
           '
       - name: Build Arch package and AUR recipe as an unprivileged user
         if: matrix.target == 'arch'
         run: |
-          docker run --rm -e BUTTON_BUDDY_TEST_CONTAINER=1 -v "$PWD:/build" -w /build archlinux:base-devel bash -ec '
+          docker run --rm -e BUTTON_BUDDY_TEST_CONTAINER=1 -e BUTTON_BUDDY_EXPECTED_COMMIT \
+            -v "$PWD:/build" -v "$RUNNER_TEMP/native-baseline:/baseline:ro" -w /build archlinux:base-devel bash -ec '
             pacman -Syu --noconfirm --needed dbus kglobalacceld xorg-server-xvfb xorg-xauth
             bash tests/dependencies-smoke.sh
             useradd --create-home builder
@@ -91,8 +128,9 @@ jobs:
             chown -R builder:builder /home/builder
             runuser -u builder -- bash /home/builder/packaging/build.sh arch
             cp /home/builder/dist/*.pkg.tar.zst /home/builder/dist/*-aur.tar.gz dist/
+            bash tests/native-package-smoke.sh arch /build/dist/*.pkg.tar.zst /baseline/*.pkg.tar.zst
           '
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: ${{ matrix.target }}
           path: |
@@ -103,7 +141,7 @@ jobs:
           if-no-files-found: error
 
   bundle:
-    needs: [package, decky]
+    needs: [package, decky, python]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
@@ -111,8 +149,9 @@ jobs:
         env:
           NATIVE_RESULT: ${{ needs.package.result }}
           DECKY_RESULT: ${{ needs.decky.result }}
-        run: test "$NATIVE_RESULT" = success && test "$DECKY_RESULT" = success
-      - uses: actions/download-artifact@v7
+          PYTHON_RESULT: ${{ needs.python.result }}
+        run: test "$NATIVE_RESULT" = success && test "$DECKY_RESULT" = success && test "$PYTHON_RESULT" = success
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           pattern: '{source,deb,rpm,arch,decky-plugin}'
           merge-multiple: true
@@ -120,8 +159,27 @@ jobs:
       - name: Generate SHA-256 manifest
         working-directory: dist
         run: sha256sum -- *.tar.gz *.deb *.rpm *.pkg.tar.zst *.zip > SHA256SUMS
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: linux-release
           path: dist/
           if-no-files-found: error
+
+  attest:
+    needs: bundle
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'SHRIVES93/button-buddy-95'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      # Download tested bytes; never execute application code with a signing token.
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: linux-release
+          path: dist
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: dist/*
+          create-storage-record: false

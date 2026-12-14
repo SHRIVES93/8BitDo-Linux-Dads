@@ -6,6 +6,7 @@ their programs are executed in this process, which has a publishing token.
 """
 import argparse
 import ast
+import base64
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -18,6 +19,7 @@ import subprocess
 import tarfile
 import tempfile
 import zipfile
+from urllib.parse import urlsplit
 
 
 REPOSITORY = "SHRIVES93/button-buddy-95"
@@ -28,6 +30,9 @@ SHA = re.compile(r"[0-9a-f]{40}")
 DIGEST = re.compile(r"sha256:([0-9a-f]{64})")
 MAX_FILE = 256 * 1024 * 1024
 MAX_ARCHIVE = 1024 * 1024 * 1024
+MAX_ACCEPTANCE = 256 * 1024
+OUTCOMES = ("installation", "upgrade", "removal", "controller_connection", "controller_wake",
+            "controller_input", "big_picture", "tv_refresh", "picture", "audio", "decky")
 JOBS = {
     "packages.yml": {"source", "decky / decky", "package (deb)",
                      "package (rpm)", "package (arch)", "bundle"},
@@ -37,6 +42,10 @@ JOBS = {
 
 class InvalidChannel(RuntimeError):
     pass
+
+
+class ArtifactUnavailable(InvalidChannel):
+    """Retention removed CI bytes; verification errors never use this fallback."""
 
 
 def require(condition, message):
@@ -50,6 +59,93 @@ def digest(path):
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             result.update(chunk)
     return result.hexdigest()
+
+
+def payloads(directory):
+    return {path.name: digest(path) for path in sorted(directory.iterdir())
+            if path.is_file() and path.name != "SHA256SUMS" and not path.name.endswith(".sha256")}
+
+
+def acceptance_draft(tag, sha, directory):
+    """Describe candidate bytes without inventing a review or hardware result."""
+    return {"schema_version": 1, "release_tag": tag, "source_commit": sha,
+            "decision": "pending", "reviewed_by": None, "reviewed_at": None,
+            "review_url": None, "assets": payloads(directory), "scopes": []}
+
+
+def unique_json(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, "Duplicate acceptance field: " + key)
+        result[key] = value
+    return result
+
+
+def evidence_url(value):
+    require(isinstance(value, str) and len(value) <= 2048, "Missing evidence URL")
+    parsed = urlsplit(value)
+    require(parsed.scheme == "https" and parsed.hostname and not parsed.username
+            and not parsed.password, "Evidence must have an HTTPS URL without credentials")
+
+
+def acceptance(github, tag, sha, directory):
+    """Read a later, reviewed record from protected main, not from the candidate."""
+    record_commit = ref_commit(github, "heads/main")
+    path = "docs/acceptance/" + tag + ".json"
+    item = github.api(f"contents/{path}?ref={record_commit}", missing=True)
+    require(item is not None, "Stable requires a reviewed acceptance record: " + path)
+    require(item.get("type") == "file" and item.get("encoding") == "base64"
+            and isinstance(item.get("size"), int) and 0 < item["size"] <= MAX_ACCEPTANCE,
+            "Invalid acceptance record file")
+    raw = base64.b64decode("".join(item["content"].split()), validate=True)
+    require(len(raw) == item["size"], "Acceptance record size mismatch")
+    record = json.loads(raw, object_pairs_hook=unique_json)
+    expected = set(acceptance_draft(tag, sha, directory))
+    require(isinstance(record, dict) and set(record) == expected
+            and record.get("schema_version") == 1, "Unsupported acceptance record structure")
+    require(record["release_tag"] == tag and record["source_commit"] == sha,
+            "Acceptance must identify the exact release tag and source commit")
+    require(record["assets"] == payloads(directory), "Acceptance artifact digests differ from the release")
+    require(record["decision"] == "accepted", "Hardware acceptance is still pending")
+    require(isinstance(record["reviewed_by"], str) and record["reviewed_by"].strip()
+            and len(record["reviewed_by"]) <= 200, "Acceptance needs an identified reviewer")
+    require(isinstance(record["reviewed_at"], str), "Acceptance needs a review timestamp")
+    reviewed = datetime.fromisoformat(record["reviewed_at"].replace("Z", "+00:00"))
+    require(reviewed.tzinfo is not None, "Review timestamp needs an explicit timezone")
+    evidence_url(record["review_url"])
+    scopes = record["scopes"]
+    require(isinstance(scopes, list) and 1 <= len(scopes) <= 30, "Acceptance needs explicit tested scopes")
+    accepted_any = False
+    for scope in scopes:
+        require(isinstance(scope, dict) and set(scope) == {
+            "environment", "tested_artifacts", "report_url", "accepted_features", "outcomes", "limitations"},
+            "Invalid acceptance scope")
+        require(isinstance(scope["environment"], str) and scope["environment"].strip()
+                and len(scope["environment"]) <= 2000, "Acceptance needs the actual environment")
+        evidence_url(scope["report_url"])
+        tested = scope["tested_artifacts"]
+        require(isinstance(tested, list) and tested and all(isinstance(name, str) for name in tested)
+                and len(set(tested)) == len(tested) and set(tested) <= set(record["assets"]),
+                "Tested artifacts must identify actual candidate downloads")
+        outcomes = scope["outcomes"]
+        require(isinstance(outcomes, dict) and set(outcomes) == set(OUTCOMES)
+                and all(value in ("pass", "fail", "uncertain", "untested") for value in outcomes.values()),
+                "Record every outcome separately, including failed and untested cases")
+        features = scope["accepted_features"]
+        require(isinstance(features, list) and all(isinstance(feature, str) for feature in features)
+                and len(set(features)) == len(features) and set(features) <= set(OUTCOMES),
+                "Invalid accepted features")
+        require(all(outcomes[feature] == "pass" for feature in features),
+                "Failed, uncertain or untested features cannot be accepted")
+        require(not features or outcomes["installation"] == "pass",
+                "An accepted scope needs a successful installation")
+        require(isinstance(scope["limitations"], str) and scope["limitations"].strip()
+                and len(scope["limitations"]) <= 12000, "Record limitations and untested configurations")
+        accepted_any = accepted_any or bool(features)
+    require(accepted_any, "Acceptance must identify at least one supported feature and environment")
+    return {"record_commit": record_commit,
+            "record_url": f"https://github.com/{REPOSITORY}/blob/{record_commit}/{path}",
+            "review_url": record["review_url"], "scopes": scopes}
 
 
 def file_name(value):
@@ -121,6 +217,18 @@ class GitHub:
                                  "--repo", REPOSITORY], capture_output=True, text=True,
                                 check=False)
         require(result.returncode == 0, "Release upload failed; the channel pointer was not moved")
+
+    def verify_attestation(self, path, sha, workflow):
+        # The CLI checks the signature, subject digest and certificate identity.
+        # Signed workflow/source identities are enforced, not an unsigned manifest.
+        result = subprocess.run([
+            "gh", "attestation", "verify", str(path), "--hostname", "github.com",
+            "--repo", REPOSITORY, "--signer-workflow", REPOSITORY + "/.github/workflows/" + workflow,
+            "--source-digest", sha, "--signer-digest", sha, "--source-ref", "refs/heads/main",
+            "--deny-self-hosted-runners", "--predicate-type", "https://slsa.dev/provenance/v1",
+        ], capture_output=True, text=True, check=False, timeout=90)
+        require(result.returncode == 0,
+                f"Missing or invalid exact-build attestation for {path.name}: {command_error(result)}")
 
 
 def resolve_object(github, item):
@@ -225,8 +333,9 @@ def flat_extract(archive, directory):
 def artifact(github, run_id, name, directory):
     candidates = [item for item in github.pages(f"actions/runs/{run_id}/artifacts", "artifacts")
                   if item.get("name") == name]
-    require(len(candidates) == 1 and not candidates[0].get("expired"),
-            f"Missing, duplicate, or expired {name} artifact")
+    require(len(candidates) <= 1, f"Duplicate {name} artifact")
+    if not candidates or candidates[0].get("expired"):
+        raise ArtifactUnavailable(f"Missing or expired {name} artifact")
     item = candidates[0]
     require(0 < item.get("size_in_bytes", 0) <= MAX_ARCHIVE, "Artifact size is invalid")
     archive = directory.parent / (name + ".zip")
@@ -277,9 +386,14 @@ def source_contents(path, sha):
                 continue
             require(item.name.startswith(prefix) and ".." not in PurePosixPath(item.name).parts,
                     "Unsafe source archive path")
+            if item.name == prefix + "BUILD_COMMIT":
+                require(item.isfile(), "BUILD_COMMIT must be a regular source file")
             if item.isfile():
                 require(item.size <= MAX_FILE, "Source archive member is too large")
                 contents[item.name[len(prefix):]] = archive.extractfile(item).read()
+        if "BUILD_COMMIT" in contents:
+            require(contents["BUILD_COMMIT"] == (sha + "\n").encode(),
+                    "Installed build identity differs from the source archive commit")
         return contents
 
 
@@ -464,15 +578,26 @@ def stable(github, directory, tag, dry_run=False):
     metadata = inspect(directory / "published", sha, tag, native=True)
     require(tag == "v" + metadata["host_version"], "Stable tag and host version differ")
     combined = directory / "build"
-    artifact(github, runs["packages"], "linux-release", combined)
-    artifact(github, runs["appimage"], "setup-appimage", combined)
-    inspect(combined, sha, tag, native=True)
-    for path in combined.iterdir():
-        if path.name == "SHA256SUMS" or path.name.endswith(".sha256"):
-            continue
-        published = directory / "published" / path.name
-        require(published.is_file() and digest(published) == digest(path),
-                "Stable release payload differs from its exact-commit CI build: " + path.name)
+    try:
+        artifact(github, runs["packages"], "linux-release", combined)
+        artifact(github, runs["appimage"], "setup-appimage", combined)
+    except ArtifactUnavailable:
+        # Retention is not a reason to rebuild or trust self-published checksums.
+        # Older unsigned releases still fail closed if their CI bytes are gone.
+        for name in payloads(directory / "published"):
+            workflow = "portable.yml" if name.endswith(".AppImage") else "packages.yml"
+            github.verify_attestation(directory / "published" / name, sha, workflow)
+        metadata["build_evidence"] = {"method": "verified-attestations", "build_runs": runs}
+    else:
+        inspect(combined, sha, tag, native=True)
+        for path in combined.iterdir():
+            if path.name == "SHA256SUMS" or path.name.endswith(".sha256"):
+                continue
+            published = directory / "published" / path.name
+            require(published.is_file() and digest(published) == digest(path),
+                    "Stable release payload differs from its exact-commit CI build: " + path.name)
+        metadata["build_evidence"] = {"method": "retained-ci-artifacts", "build_runs": runs}
+    metadata["acceptance"] = acceptance(github, tag, sha, directory / "published")
     check_pointer(github, "stable", sha)
     if not dry_run:
         github.api(f"releases/{release['id']}", "PATCH", {"make_latest": "true"})
@@ -483,17 +608,27 @@ def stable(github, directory, tag, dry_run=False):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("channel", choices=("nightly", "stable"))
+    parser.add_argument("channel", choices=("nightly", "stable", "acceptance"))
     parser.add_argument("--tag", help="Existing published non-prerelease vX.Y.Z for stable")
     parser.add_argument("--dry-run", action="store_true", help="Verify candidates without any GitHub writes")
     args = parser.parse_args(argv)
     try:
-        require(args.channel == "stable" or args.tag is None, "Nightly tags are selected automatically")
+        require(args.channel != "nightly" or args.tag is None, "Nightly tags are selected automatically")
         github = GitHub()
         with tempfile.TemporaryDirectory(prefix="button-buddy-channels-") as temporary:
             directory = Path(temporary)
-            result = (nightly(github, directory, args.dry_run) if args.channel == "nightly"
-                      else stable(github, directory, args.tag, args.dry_run))
+            if args.channel == "acceptance":
+                require(isinstance(args.tag, str) and re.fullmatch("v" + VERSION, args.tag),
+                        "Select an existing vX.Y.Z candidate")
+                release = github.api("releases/tags/" + args.tag)
+                require(release.get("draft") is False, "Test an already published candidate")
+                sha = ref_commit(github, "tags/" + args.tag)
+                release_assets(github, release, directory / "published")
+                inspect(directory / "published", sha, args.tag, native=True)
+                result = acceptance_draft(args.tag, sha, directory / "published")
+            else:
+                result = (nightly(github, directory, args.dry_run) if args.channel == "nightly"
+                          else stable(github, directory, args.tag, args.dry_run))
         print(json.dumps(result, indent=2))
     except (InvalidChannel, OSError, ValueError, KeyError, SyntaxError, tarfile.TarError,
             zipfile.BadZipFile, subprocess.SubprocessError) as exc:

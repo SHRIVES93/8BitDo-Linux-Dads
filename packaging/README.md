@@ -6,6 +6,12 @@
 
 Build the source archive once from the commit you plan to release. The script reads the three-part version from `VERSION` and exports committed files from Git. Uncommitted edits stay outside the archive.
 
+The builder adds a deterministic `BUILD_COMMIT` file containing that exact
+40-character source SHA. It matches the source tar's Git PAX identity and is
+installed beside `VERSION` in native packages. The Setup AppImage carries the
+same marker in its payload. Do not commit or edit this generated file; archives
+and installations that predate it have an unknown installed source identity.
+
 ```sh
 bash packaging/build.sh source
 ```
@@ -21,6 +27,24 @@ Copy `dist/8bitdo-linux-X.Y.Z.tar.gz` to the same path on each builder. Use the 
 Use a clean `dist/` per version to keep release checksums scoped to a single build. The desktop packages declare Python, Tk, GLib, systemd, BlueZ and USB utilities as dependencies. Leave Plasma and Steam optional. For a command-line home install use `./install.sh --minimal`. See [dependency setup](../docs/dependencies.md).
 
 The package workflow runs `tests/dependencies-smoke.sh` in disposable Arch, Debian, Ubuntu and Fedora containers. It retrieves packages from configured repositories, checks the CLI and desktop report, then installs and reinstalls as a regular user with a simulated systemd user manager. Keep this test inside the disposable containers. It requires root to install packages and create a temporary user.
+
+The same jobs also run `tests/native-package-smoke.sh` with the actual built
+native artifact and a digest-pinned previous v0.30.1 preview package. This
+separate test uses apt/dpkg, dnf/rpm or pacman to install the previous package,
+upgrade to the candidate, reinstall and remove it. It launches the installed CLI
+from a clean user environment, checks package ownership and the exact installed
+source SHA, and checks that user settings and a personal script survive. The
+baseline downloader verifies the size and SHA-256 recorded in
+`tests/native-baseline.json` before exposing a package to the container; an
+unavailable or changed baseline fails the gate. Review and pin a newer real
+baseline when the supported upgrade path changes, without using a moving tag.
+
+This native test neither starts a real user systemd manager nor fakes one. It
+does not test enabled-listener activation, login, reboot, suspend, display/audio
+recovery, package downgrade or hardware. Those still need the booted desktop
+and physical acceptance checks. Debian/Ubuntu images use version tags, while
+Fedora and Arch continue to track their existing moving images; this is useful
+compatibility coverage, not a frozen long-term OS support matrix.
 
 ## Activate after installing
 
@@ -61,6 +85,6 @@ The build installs the exact JavaScript dependencies in `plugins/decky/package-l
 
 The archive contains one `ButtonBuddy/` directory with `plugin.json`, `package.json`, `main.py`, `LICENSE`, `dist/index.js` and `bridge.py` when present. The explicit file list excludes source maps, tests, caches, credentials and `node_modules`. Fixed entry ordering, timestamps and permissions make repeated packaging of the same built bytes reproducible. The verifier checks the layout, metadata, ZIP integrity and checksum.
 
-The reusable Decky workflow tests and builds the ZIP and uploads **decky-plugin**. The Linux packages workflow runs it alongside the host **source** tests so each can report failures independently. The required **bundle** job waits for both the native packages and Decky, runs even when a dependency fails or is skipped, and explicitly requires both results to be successful. The final **linux-release** artifact includes the plugin ZIP and its checksum. The other required build checks continue to run.
+The reusable Decky workflow tests and builds the ZIP and uploads **decky-plugin**. The Linux packages workflow runs it alongside the host **source** tests so each can report failures independently. An explicit Python 3.9/3.15 matrix also runs the host and Decky packaging tests. The required **bundle** job waits for the native packages, Decky and both Python versions, runs even when a dependency fails or is skipped, and explicitly requires every result to be successful. The final **linux-release** artifact includes the plugin ZIP and its checksum. The other required build checks continue to run.
 
 The ZIP is suitable for manual installation through Decky. Plugin Store submission is a separate review process; see [Decky's template and distribution guidance](https://github.com/SteamDeckHomebrew/decky-plugin-template#distribution). Follow the [preview guide](../docs/decky.md) for installation and hardware validation.

@@ -35,8 +35,11 @@ class ApiTests(unittest.TestCase):
         mock(config, "CONFIG", self.home / "config space/resume-display/config")
         mock(reconnect, "DIRECTORY", self.home / "config space/systemd/user")
         mock(session, "STEAM_HOOK", self.home / "unrelated-hook")
-        self.euid = mock(api.os, "geteuid", return_value=1000)
-        self.uid = mock(api.os, "getuid", return_value=1000)
+        # The receipt integration uses real private files. Match their actual
+        # non-root owner instead of assuming every developer/runner is UID 1000.
+        user_id = os.geteuid() or 1000
+        self.euid = mock(api.os, "geteuid", return_value=user_id)
+        self.uid = mock(api.os, "getuid", return_value=user_id)
         self.graphical = mock(api, "_graphical", return_value=True)
         self.display_available = mock(api, "_display_available", return_value=True)
         self.desktop_available = mock(api, "_desktop_available", return_value=True)
@@ -50,6 +53,7 @@ class ApiTests(unittest.TestCase):
             session.UNIT: {"ActiveState": "active", "UnitFileState": "enabled"},
             reconnect.UNIT: {"ActiveState": "inactive", "UnitFileState": "disabled"},
         }
+        self.resolve_port = mock(reconnect, "resolve_port", return_value="1-2")
         self.unit = mock(session, "unit_state", side_effect=lambda name: self.units[name].copy())
         self.refresh = mock(api.display, "dpms_refresh")
         self.run = mock(api.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "", ""))
@@ -81,11 +85,14 @@ class ApiTests(unittest.TestCase):
         result, diagnostic = self.invoke(request(), through_cli=True)
         self.assertTrue(result["ok"])
         state = result["result"]
+        from tools import protocol_contract
+        self.assertTrue(protocol_contract.validate(protocol_contract.schema(), state))
         self.assertEqual(state["version"], VERSION)
         self.assertRegex(state["revision"], r"^[0-9a-f]{64}$")
         self.assertEqual(state["settings"], config.load())
-        self.assertEqual(state["services"]["listener"], {"active": True, "enabled": True})
-        self.assertEqual(state["receiver"], {"id": None, "trigger": None})
+        self.assertTrue(state["services"]["listener"]["active"])
+        self.assertEqual(state["services"]["listener"]["state"], "active")
+        self.assertEqual(state["receiver"], {"id": None, "trigger": None, "port": None})
         self.assertEqual(state["startup"], {"enabled": False, "saved": False, "error": None})
         self.assertEqual(diagnostic, "")
         self.report.assert_called_once_with(include_decky=False, user_units=self.units)
@@ -93,13 +100,107 @@ class ApiTests(unittest.TestCase):
         self.assert_no_actions()
         self.assertFalse(config.CONFIG.parent.exists())
 
+    def test_unreadable_settings_preserve_status_and_file_without_defaulting(self):
+        config.CONFIG.parent.mkdir(parents=True)
+        original = "RESUME_DELAY=broken\n"
+        config.CONFIG.write_text(original)
+        result, _ = self.invoke(request())
+        self.assertTrue(result["ok"])
+        state = result["result"]
+        self.assertEqual(state["settings"], {})
+        self.assertEqual(state["revision"], "")
+        self.assertFalse(state["capabilities"]["settings"])
+        self.assertFalse(state["capabilities"]["receiver"])
+        self.assertEqual(state["health"]["settings"]["reason"], "settings_unreadable")
+        self.assertEqual(config.CONFIG.read_text(), original)
+        self.assertEqual(state["diagnostics"]["distribution"], "cachyos")
+        self.assertFalse(startup.profile().exists())
+        self.run.assert_not_called()
+
+    def test_unreadable_settings_allow_explicit_listener_disable_but_block_enable(self):
+        config.CONFIG.parent.mkdir(parents=True)
+        original = "RESUME_DELAY=broken\n"
+        config.CONFIG.write_text(original)
+        result, _ = self.invoke(request("listener", enabled=False))
+        self.assertTrue(result["ok"])
+        self.run.assert_called_once()
+        self.assertEqual(self.run.call_args.args[0][-1], "disable")
+        self.assertEqual(config.CONFIG.read_text(), original)
+        self.run.reset_mock()
+        result, _ = self.invoke(request("listener", enabled=True))
+        self.assertEqual(result["error"]["code"], "settings_unreadable")
+        self.assertEqual(config.CONFIG.read_text(), original)
+        self.run.assert_not_called()
+
+    def test_unavailable_manager_does_not_hide_settings_or_look_stopped(self):
+        self.unit.side_effect = OSError("bus unavailable")
+        result, _ = self.invoke(request())
+        self.assertTrue(result["ok"])
+        state = result["result"]
+        self.assertEqual(state["services"]["receiver"]["state"], "unknown")
+        self.assertFalse(state["services"]["receiver"]["enablement_known"])
+        self.assertFalse(state["capabilities"]["listener"])
+        self.assertEqual(state["settings"], config.load())
+        self.assert_no_actions()
+
+    def test_failed_optional_diagnostics_do_not_hide_service_health(self):
+        self.report.side_effect = OSError("optional probe failed")
+        self.units[reconnect.UNIT] = {"LoadState": "not-found"}
+        self.units[session.UNIT] = {"ActiveState": "failed", "UnitFileState": "enabled"}
+        result, _ = self.invoke(request())
+        state = result["result"]
+        self.assertTrue(result["ok"])
+        self.assertEqual(state["services"]["receiver"]["state"], "missing")
+        self.assertEqual(state["services"]["listener"]["state"], "failed")
+        self.assertEqual(state["health"]["diagnostics"]["reason"], "diagnostics_unavailable")
+        self.assert_no_actions()
+
+    def test_exact_receiver_port_is_revalidated_before_cli_dispatch(self):
+        result, _ = self.invoke(request("receiver", enabled=True, id="2dc8:2031", trigger="xbox", port="1-2"))
+        self.assertTrue(result["ok"])
+        self.resolve_port.assert_called_once_with("2dc8:2031", "1-2")
+        self.assertIn("--port", self.run.call_args.args[0])
+        self.run.reset_mock()
+        self.resolve_port.side_effect = ValueError("Ambiguous receiver selection.")
+        result, _ = self.invoke(request("receiver", enabled=True, id="2dc8:2031", trigger="xbox"))
+        self.assertFalse(result["ok"])
+        self.run.assert_not_called()
+
+    @unittest.skipIf(os.geteuid() == 0, "Real operation receipts require a regular account")
+    def test_operation_receipt_survives_a_second_request_without_repeating_the_action(self):
+        operation_id = "c348a9de-5a33-4763-a662-8a02c4b1cedc"
+        payload = request("listener", enabled=False, operation_id=operation_id)
+        first, _ = self.invoke(payload)
+        second, _ = self.invoke(payload)
+        self.assertTrue(first["ok"], first)
+        self.assertEqual(first, second)
+        self.run.assert_called_once()
+        receipt, _ = self.invoke(request("operation_status", id=operation_id))
+        self.assertEqual(receipt["result"]["state"], "completed")
+        self.assertTrue(receipt["result"]["result"]["ok"])
+        conflict, _ = self.invoke(request("listener", enabled=True, operation_id=operation_id))
+        self.assertEqual(conflict["error"]["code"], "operation_conflict")
+        self.run.assert_called_once()
+
+    def test_operation_ids_cannot_bypass_user_or_request_validation(self):
+        operation_id = "c348a9de-5a33-4763-a662-8a02c4b1cedc"
+        result, _ = self.invoke(request("status", operation_id=operation_id))
+        self.assertFalse(result["ok"])
+        result, _ = self.invoke({**request("listener", enabled=False, operation_id=operation_id), "action": []})
+        self.assertFalse(result["ok"])
+        self.euid.return_value = 0
+        result, _ = self.invoke(request("listener", enabled=False, operation_id=operation_id))
+        self.assertEqual(result["error"]["code"], "wrong_user")
+        self.assertFalse((config.CONFIG.parent / "operations").exists())
+        self.assert_no_actions()
+
     def test_status_uses_managed_receiver_and_reports_login_profile_conflicts(self):
         with patch.object(reconnect, "managed_receiver", return_value=["2dc8:2031", "connect"]), \
                 patch.object(startup, "enabled", return_value=True), \
                 patch.object(startup, "read_profile", side_effect=ValueError("Review saved setup.")):
             result, _ = self.invoke(request())
         self.assertTrue(result["ok"])
-        self.assertEqual(result["result"]["receiver"], {"id": "2dc8:2031", "trigger": "connect"})
+        self.assertEqual(result["result"]["receiver"], {"id": "2dc8:2031", "trigger": "connect", "port": None})
         self.assertEqual(result["result"]["startup"]["error"], "Review saved setup.")
         self.assertIn("Review saved setup.", result["result"]["warnings"])
         self.run.assert_not_called()
@@ -215,15 +316,15 @@ class ApiTests(unittest.TestCase):
                 self.assertEqual(result["error"]["code"], "session_unavailable")
         result, _ = self.invoke(request())
         self.assertTrue(result["ok"])
-        self.assertEqual(result["result"]["capabilities"],
-                         {"refresh_display": False, "open_desktop": False, "receiver": False})
+        self.assertTrue(all(result["result"]["capabilities"][key] is False
+                            for key in ("refresh_display", "open_desktop", "receiver")))
         self.assert_no_actions()
 
     def test_missing_display_or_desktop_dependencies_disable_capabilities_and_actions(self):
         self.display_available.return_value = self.desktop_available.return_value = False
         result, _ = self.invoke(request())
-        self.assertEqual(result["result"]["capabilities"],
-                         {"refresh_display": False, "open_desktop": False, "receiver": False})
+        self.assertTrue(all(result["result"]["capabilities"][key] is False
+                            for key in ("refresh_display", "open_desktop", "receiver")))
         for payload, code in ((request("refresh_display", confirm=True), "display_unavailable"),
                               (request("receiver", enabled=True, id="2dc8:2031", trigger="xbox"), "display_unavailable"),
                               (request("open_desktop"), "desktop_unavailable")):
@@ -236,7 +337,7 @@ class ApiTests(unittest.TestCase):
         cases = [(request("listener", enabled=True), ["enable"]),
                  (request("listener", enabled=False), ["disable"]),
                  (request("receiver", enabled=True, id="2dc8:2031", trigger="connect"),
-                  ["reconnect", "enable", "--id", "2dc8:2031", "--trigger", "connect", "--apply"]),
+                  ["reconnect", "enable", "--id", "2dc8:2031", "--port", "1-2", "--trigger", "connect", "--apply"]),
                  (request("receiver", enabled=False), ["reconnect", "disable", "--apply"])]
         cases += [(request("startup", operation=operation, confirm=True), ["startup", operation])
                   for operation in ("enable", "disable", "restore")]

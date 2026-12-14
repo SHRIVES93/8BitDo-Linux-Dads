@@ -74,13 +74,14 @@ class DevicePages:
                   "Steam can also respond to this tap. " if trigger == "xbox" else
                   "Refresh the TV automatically when the gamepad input reappears, without pressing Xbox? ")
         if not messagebox.askyesno("Choose TV refresh trigger?",
-                prompt + "This replaces the current watcher and starts at login. "
+                prompt + f"This selects USB port {port}, replaces the current watcher and starts at login. "
                 "All screens turn off for two seconds. HDMI audio may briefly cut out. "
                 "The PC must already be awake.",
                 default="no", parent=self.root):
             return
         self.run("Enabling TV refresh",
-                 lambda: command("reconnect", "enable", "--id", device["id"], "--trigger", trigger, "--apply"),
+                 lambda: command("reconnect", "enable", "--id", device["id"], "--port", port,
+                                 "--trigger", trigger, "--apply"),
                  lambda _: self.scan_usb("Controller refresh updated."))
 
     def disable_reconnect(self):
@@ -172,7 +173,8 @@ class DevicePages:
         item = self.usb_data[port]
         self.wake_controls.show(item)
         unit = self.controller_unit
-        trigger = unit["trigger"] if unit["state"] == "pristine" and unit["id"] == item["id"] else None
+        trigger = (unit["trigger"] if unit["state"] == "pristine" and unit["id"] == item["id"]
+                   and unit.get("port") in (None, port) else None)
         self.refresh_trigger.set(next((name for name, value in TRIGGERS.items() if value == trigger),
                                       "Choose a trigger"))
         self.select_trigger()
@@ -181,6 +183,10 @@ class DevicePages:
         if trigger:
             lines.append("Saved TV trigger: " + {"xbox": "first Xbox tap", "connect": "controller reconnects",
                                                 "legacy": "older reconnect trigger; choose and apply to update"}[trigger])
+            lines.append(f"Saved receiver connection: USB port {port}." if unit.get("port") else
+                         "Older watcher has no saved USB port. Apply a trigger to keep it on this receiver.")
+        elif unit["state"] == "pristine" and unit.get("port"):
+            lines.append(f"The saved TV watcher uses USB port {unit['port']}. Apply a trigger to change its receiver.")
         elif unit["state"] in ("modified", "foreign", "unknown"):
             lines.append("Controller refresh needs manual review. The existing service will not be replaced.")
         lines.append(compatibility.lookup(item["id"]))

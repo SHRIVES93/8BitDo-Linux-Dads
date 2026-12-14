@@ -183,7 +183,7 @@ class RequestTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(answer["error"]["code"], "timeout")
         self.assertEqual(run.await_count, 2)
 
-    async def test_requests_are_serialized_and_lifecycle_never_touches_services(self):
+    async def test_mutations_are_serialized_and_lifecycle_never_touches_services(self):
         in_flight = 0
         peak = 0
 
@@ -199,13 +199,44 @@ class RequestTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(bridge, "user_environment", return_value=self.environment), \
                 patch.object(bridge, "installed_command", return_value="/usr/bin/button-buddy"), \
                 patch.object(bridge, "execute", AsyncMock(side_effect=run)) as execute:
-            await asyncio.gather(plugin.request("status"), plugin.request("status"))
+            await asyncio.gather(plugin.request("listener", {"enabled": False}),
+                                 plugin.request("receiver", {"enabled": False}))
             self.assertEqual(peak, 1)
             execute.reset_mock()
             await plugin._main()
             await plugin._unload()
             await plugin._uninstall()
             execute.assert_not_awaited()
+
+    async def test_status_and_operation_queries_finish_while_a_mutation_is_pending(self):
+        entered, release = asyncio.Event(), asyncio.Event()
+        actions = []
+
+        async def run(argv, environment, data=b"", timeout=135):
+            if argv[-1] != "api":
+                return 0, b"", b""
+            action = json.loads(data)["action"]
+            actions.append(action)
+            if action == "listener":
+                entered.set()
+                await release.wait()
+            return 0, json.dumps(self.success).encode(), b""
+
+        plugin = bridge.Plugin()
+        with patch.object(bridge, "user_environment", return_value=self.environment), \
+                patch.object(bridge, "installed_command", return_value="/usr/bin/button-buddy"), \
+                patch.object(bridge, "execute", AsyncMock(side_effect=run)):
+            mutation = asyncio.create_task(plugin.request("listener", {"enabled": False}))
+            try:
+                await asyncio.wait_for(entered.wait(), timeout=1)
+                answers = await asyncio.wait_for(asyncio.gather(plugin.request("status"),
+                    plugin.request("operation_status", {"id": "c348a9de-5a33-4763-a662-8a02c4b1cedc"})), timeout=1)
+                self.assertEqual(answers, [self.success, self.success])
+                self.assertFalse(mutation.done())
+                self.assertEqual(set(actions), {"listener", "status", "operation_status"})
+            finally:
+                release.set()
+                await mutation
 
 
 class SubprocessTests(unittest.IsolatedAsyncioTestCase):

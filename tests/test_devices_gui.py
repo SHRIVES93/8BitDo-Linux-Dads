@@ -44,7 +44,7 @@ class ReceiverCallbacks(unittest.TestCase):
                 self.view.enable_reconnect()
             self.assertEqual(confirm.call_args.kwargs["default"], "no")
             command.assert_called_once_with("reconnect", "enable", "--id", "2dc8:2031",
-                                            "--trigger", "xbox", "--apply")
+                                            "--port", "1-9", "--trigger", "xbox", "--apply")
             self.view.scan_usb.assert_called_once()
 
     def test_disable_needs_confirmation_but_not_connected_hardware(self):
@@ -58,6 +58,13 @@ class ReceiverCallbacks(unittest.TestCase):
             self.view.disable_reconnect()
             command.assert_called_once_with("reconnect", "disable", "--apply")
             self.view.usb.selection.assert_not_called()
+
+    def test_same_id_on_another_port_is_not_shown_as_the_saved_receiver(self):
+        self.view.controller_unit["port"] = "1-11.2"
+        self.view.show_usb(None)
+        self.assertEqual(self.view.refresh_trigger.get(), "Choose a trigger")
+        self.assertIn("saved TV watcher uses USB port 1-11.2", self.view.report_text.call_args.args[0])
+        self.assertNotIn("Saved TV trigger:", self.view.report_text.call_args.args[0])
 
     def test_foreign_service_cannot_be_enabled_through_selector(self):
         self.view.controller_unit = {"state": "foreign", "id": None, "trigger": None}
@@ -88,7 +95,7 @@ class ReceiverCallbacks(unittest.TestCase):
                 patch.object(self.module.messagebox, "askyesno", return_value=True):
             self.view.enable_reconnect()
         self.assertEqual(command.call_args_list[0].args, (
-            "reconnect", "enable", "--id", "2dc8:2031", "--trigger", "xbox", "--apply"))
+            "reconnect", "enable", "--id", "2dc8:2031", "--port", "1-9", "--trigger", "xbox", "--apply"))
         inspect.assert_called_once()
         self.assertEqual(self.view.controller_unit, observed)
         self.assertEqual(self.view.usb_data, {})

@@ -18,6 +18,7 @@ install:
 	install -m644 desktop/*.metainfo.xml "$(BASE)/share/metainfo/"
 	bash packaging/install-python.sh "$(APP)"
 	install -m644 VERSION "$(APP)/"
+	if test -f BUILD_COMMIT; then install -m644 BUILD_COMMIT "$(APP)/"; fi
 	install -m644 config/resume-display.conf.example "$(APP)/config/"
 	install -Dm644 -t "$(APP)/assets/controllers" assets/controllers/*
 	install -d "$(BASE)/lib/systemd/user" "$(BASE)/share/applications" "$(BASE)/share/pixmaps"
@@ -29,9 +30,10 @@ install:
 	install -m644 LICENSE "$(BASE)/share/licenses/8bitdo-linux/"
 	install -m644 README.md CONTRIBUTING.md CHANGELOG.md LICENSE "$(DOC)/"
 	install -m644 docs/*.md "$(DOC)/docs/"
-	set -e; for section in getting-started controllers customization power troubleshooting development architecture; do \
+	set -e; for section in getting-started controllers customization power troubleshooting development architecture acceptance; do \
 		install -Dm644 -t "$(DOC)/docs/$$section" docs/$$section/*.md; \
 	done
+	install -m644 docs/acceptance/schema.json "$(DOC)/docs/acceptance/"
 	install -Dm644 -t "$(DOC)/assets/guides" assets/guides/*.png
 	install -m644 assets/*.png "$(DOC)/assets/"
 	install -Dm644 assets/mascot/dad.png "$(DOC)/assets/mascot/dad.png"

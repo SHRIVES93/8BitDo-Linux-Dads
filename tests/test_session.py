@@ -55,5 +55,23 @@ class ResumeSnapshotTests(unittest.TestCase):
         steam.assert_not_called()
 
 
+class SharedSessionPolicy(unittest.TestCase):
+    def test_automatic_action_rejects_two_graphical_logins(self):
+        settings = {**config._read(config.EXAMPLE), "RESUME_DELAY": "0"}
+        def capture(*args):
+            if args[1] == "list-sessions":
+                return "1 1000 player seat0 tty2\n2 1000 player seat0 tty3"
+            return "Active=yes\nRemote=no\nType=wayland\nDesktop=plasma"
+        with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-0", "XDG_CURRENT_DESKTOP": "KDE"}), \
+                patch.object(session.os, "getuid", return_value=1000), \
+                patch.object(session, "capture", side_effect=capture), \
+                patch.object(session, "update_environment"), patch.object(session.time, "sleep"), \
+                patch.object(session, "refresh") as refresh, patch.object(session, "big_picture") as steam:
+            self.assertFalse(session.active_desktop())
+            self.assertEqual(session.resume(automatic=True, settings=settings), 0)
+        refresh.assert_not_called()
+        steam.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

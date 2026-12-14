@@ -1,0 +1,41 @@
+{
+  "version": "0.21.0",
+  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "settings": {
+    "OPEN_STEAM_BIG_PICTURE": "1",
+    "START_STEAM": "0",
+    "RESUME_DELAY": "3"
+  },
+  "diagnostics": {
+    "distribution": "cachyos",
+    "desktop": "Plasma",
+    "session": "wayland",
+    "usb": [],
+    "guidance": []
+  },
+  "services": {
+    "listener": {
+      "active": false,
+      "enabled": false
+    },
+    "receiver": {
+      "active": false,
+      "enabled": false
+    }
+  },
+  "receiver": {
+    "id": null,
+    "trigger": null
+  },
+  "startup": {
+    "enabled": false,
+    "saved": false,
+    "error": null
+  },
+  "capabilities": {
+    "refresh_display": false,
+    "open_desktop": false,
+    "receiver": false
+  },
+  "warnings": []
+}

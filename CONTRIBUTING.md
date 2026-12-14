@@ -84,3 +84,25 @@ shortcut and still remove it cleanly.
 Accepted types are feat, fix, docs, test, refactor, perf, build, ci, chore,
 style and revert. The checker skips merge commits. Reviewers still need to
 verify that the change has one purpose and the explanation matches the diff.
+
+## Review dependency updates
+
+External GitHub Actions use full commit revisions with readable version comments.
+Dependabot proposes weekly Actions and Decky npm updates; it does not merge them.
+Check upstream release notes and the actual pinned change, keep the npm lockfile
+in sync, and let the normal package, host and plugin checks run before merging.
+
+Bot proposals follow the same atomic-commit/context-note rules. Before merging,
+recreate the reviewed update as a normal commit with its completed
+`tools/change.py new <slug>` note and a human explanation; rerun checks on that
+commit. There is no bot-account exception to the required context check or an
+automatic-merge path. Avoid broad dependency churn while investigating a failure.
+
+The Linux workflow explicitly tests Python 3.9, the declared compatibility floor,
+and Python 3.15, the current stable language series when this matrix was added.
+Both run the host suite with a virtual display and the Decky packaging tests;
+the existing required bundle fails if either leg fails. Distribution Python and
+desktop integration continue to run in the source/native jobs. At each new
+stable Python series, review and update the upper matrix entry. Testing a legacy
+language floor does not extend that interpreter's upstream security support;
+users should take their interpreter updates from their supported distribution.

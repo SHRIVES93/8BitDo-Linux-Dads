@@ -28,6 +28,11 @@ if [ "$2" = restart ] && [ -f "$HOME/refuse-restart" ]; then
     rm "$HOME/refuse-restart"
     exit 1
 fi
+if [ "$2" = show ] && [ "$4" = --property=LoadState,ActiveState,UnitFileState ]; then
+    echo LoadState=loaded
+    echo ActiveState=active
+    echo UnitFileState=enabled
+fi
 STUB
 chmod +x "$HOME/.local/bin/systemctl"
 if ./install.sh --check --minimal --features gui; then

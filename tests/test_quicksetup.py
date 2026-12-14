@@ -66,7 +66,7 @@ class SetupTests(unittest.TestCase):
         plan = setup.check()
         self.assertTrue(plan.watcher and plan.listener)
         self.assertTrue(setup.apply(plan).ready)
-        self.assertEqual(self.target.read_text(), reconnect.unit_text("2dc8:2031"))
+        self.assertEqual(self.target.read_text(), reconnect.unit_text("2dc8:2031", port=self.pad["port"]))
         self.manager.reset_mock()
         self.assertTrue(setup.apply(setup.check()).ready)
         self.manager.assert_not_called()
@@ -80,7 +80,8 @@ class SetupTests(unittest.TestCase):
         self.assertFalse(setup.startup.profile().exists())
         self.assertTrue(setup.apply(plan).ready)
         data = setup.startup.read_profile()
-        self.assertEqual(data["receiver"], [self.pad["id"], "xbox"])
+        self.assertEqual(data["receiver"], [self.pad["id"], "xbox", self.pad["port"]])
+        self.assertEqual(data["version"], 2)
         self.assertTrue(data["listener"])
         self.assertTrue(setup.startup.enabled())
         setup.startup.disable()
@@ -130,20 +131,20 @@ class SetupTests(unittest.TestCase):
 
     def test_upgrade_review_and_restore_previous_trigger(self):
         self.states[reconnect.UNIT].update(LoadState="loaded", UnitFileState="enabled", ActiveState="active")
-        for old in ("legacy",):
+        for old in ("legacy", "xbox", "connect"):
             previous = reconnect.unit_text(self.pad["id"], old)
             self.target.write_text(previous)
             plan = setup.check()
             self.assertEqual(plan.previous_trigger, old)
             self.assertTrue(plan.watcher)
-            self.assertIn("Xbox button", plan.summary())
+            self.assertIn("Limit the existing watcher", plan.summary())
             self.assertEqual(self.target.read_text(), previous)
             with patch.object(setup, "check", side_effect=[plan, plan, setup.Plan(blockers=["failed"])]):
                 with self.assertRaisesRegex(RuntimeError, "Post-install"):
                     setup.apply(plan)
             self.assertEqual(self.target.read_text(), previous)
             self.assertTrue(setup.apply(setup.check()).ready)
-            self.assertIn("--trigger xbox --apply", self.target.read_text())
+            self.assertIn(f"--port {self.pad['port']} --trigger {plan.trigger} --apply", self.target.read_text())
 
     def test_unavailable_guide_does_not_enable_automatic_fallback(self):
         self.guide.side_effect = ValueError("Xbox button unavailable")
@@ -159,6 +160,24 @@ class SetupTests(unittest.TestCase):
         self.assertFalse(setup.check("1-11.2").blockers)
         self.assertTrue(setup.check("1-9").blockers)
         self.assertTrue(setup.check("1-3").blockers)
+
+    def test_selected_receiver_is_persisted_when_identical_receivers_are_connected(self):
+        self.devices.return_value.append(dict(self.pad, port="1-11.3"))
+        result = setup.apply(setup.check(self.pad["port"], expected_id=self.pad["id"]))
+        self.assertTrue(result.ready)
+        self.assertEqual(reconnect.managed_receiver(), [self.pad["id"], "xbox", self.pad["port"]])
+        self.assertEqual(setup.startup.read_profile()["receiver"], reconnect.managed_receiver())
+        self.inputs.assert_called_with(self.pad["id"], self.pad["port"])
+
+    def test_guided_setup_requires_review_before_retargeting_an_identical_receiver(self):
+        previous = reconnect.unit_text(self.pad["id"], "connect", "1-11.3")
+        self.target.write_text(previous)
+        self.states[reconnect.UNIT].update(LoadState="loaded", UnitFileState="enabled", ActiveState="active")
+        plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+        with self.assertRaisesRegex(ValueError, "different reconnect service"):
+            setup.apply(plan)
+        self.assertEqual(self.target.read_text(), previous)
+        self.manager.assert_not_called()
 
     def test_guided_selection_requires_a_port_and_the_original_identity(self):
         for port, identity, message in (("", self.pad["id"], "Choose your controller"),
@@ -259,7 +278,7 @@ class SetupTests(unittest.TestCase):
         result = setup.apply(plan)
         self.assertTrue(result.ready)
         self.assertFalse(result.reload)
-        self.assertEqual(self.target.read_text(), previous)
+        self.assertEqual(self.target.read_text(), reconnect.unit_text(self.pad["id"], port=self.pad["port"]))
         self.assertEqual(self.manager.call_args_list[0].args, ("daemon-reload",))
         self.assertEqual(result.units[reconnect.UNIT]["FragmentPath"], str(self.target))
 
@@ -393,7 +412,7 @@ class SetupTests(unittest.TestCase):
                 self.manager.side_effect = customize_during_start
                 with self.assertRaisesRegex(RuntimeError, "Recovery incomplete.*service registration changed"):
                     setup.apply(setup.check(self.pad["port"], expected_id=self.pad["id"]))
-                self.assertEqual(self.target.read_text(), previous)
+                self.assertEqual(self.target.read_text(), reconnect.unit_text(self.pad["id"], port=self.pad["port"]))
                 for call in self.manager.call_args_list:
                     self.assertNotIn(call.args, (("disable", reconnect.UNIT), ("stop", reconnect.UNIT)))
                 self.assertEqual(self.states[reconnect.UNIT]["ActiveState"], "active")
@@ -539,7 +558,7 @@ print('saved', flush=True)
         result = setup.apply(plan)
         self.assertTrue(result.ready)
         self.assertIn("automatic TV refresh", result.summary())
-        self.assertEqual(self.target.read_text(), previous)
+        self.assertEqual(self.target.read_text(), reconnect.unit_text(self.pad["id"], "connect", self.pad["port"]))
         self.guide.assert_not_called()
         self.assertFalse(setup.check().watcher)
 

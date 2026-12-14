@@ -33,18 +33,39 @@ def update_environment():
 
 
 def active_desktop():
-    """Only react in an active local graphical session owned by this user."""
-    sessions = capture("loginctl", "list-sessions", "--no-legend", "--no-pager")
-    for line in sessions.splitlines():
+    """Fail closed when the user's shared environment may target another login."""
+    if not (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY")):
+        return False
+    from . import doctor
+
+    desktops = []
+    for line in capture("loginctl", "list-sessions", "--no-legend", "--no-pager").splitlines():
         fields = line.split()
         if len(fields) < 2 or fields[1] != str(os.getuid()):
             continue
-        props = capture("loginctl", "show-session", fields[0],
-                        "--property=Active,Remote,Type")
-        flags = set(props.splitlines())
-        if {"Active=yes", "Remote=no"} <= flags and flags & {"Type=x11", "Type=wayland"}:
-            return True
-    return False
+        raw = capture("loginctl", "show-session", fields[0],
+                              "--property=Active,Remote,Type,Desktop,Display")
+        properties = dict(item.split("=", 1) for item in raw.splitlines() if "=" in item)
+        if properties.get("Remote") == "no" and properties.get("Type") in ("x11", "wayland"):
+            desktops.append(properties)
+    if len(desktops) != 1 or desktops[0].get("Active") != "yes":
+        return False
+    active = desktops[0]
+    kind = "wayland" if os.getenv("WAYLAND_DISPLAY") else "x11"
+    if active["Type"] != kind:
+        return False
+    reported = active.get("Desktop", "").lower()
+    expected = doctor._desktop().lower()
+    if expected == "plasma":
+        matches = reported in ("kde", "plasma", "plasmawayland", "plasmax11", "plasma-wayland", "plasma-x11")
+    else:
+        matches = expected != "other" and reported == expected
+    if not matches:
+        return False
+    if kind == "x11" and active.get("Display"):
+        return active["Display"].removesuffix(".0") == os.getenv("DISPLAY", "").removesuffix(".0")
+    return True
+
 
 
 def resume(automatic=False, *, settings=None):

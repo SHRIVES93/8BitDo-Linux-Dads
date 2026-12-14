@@ -31,6 +31,7 @@ class Plan:
     watcher: bool = False
     reload: bool = False
     previous_trigger: str = ""
+    previous_port: str = ""
     trigger: str = "xbox"
     settings: dict = field(default_factory=dict)
     listener: bool = False
@@ -102,8 +103,10 @@ def _controller(plan, port):
         return
     plan.port, plan.identity = port, reconnect.device_id(pad["id"])
     watcher = reconnect.inspect_unit()
-    if watcher["state"] == "pristine" and watcher["id"] == plan.identity:
+    if (watcher["state"] == "pristine" and watcher["id"] == plan.identity
+            and watcher.get("port") in (None, port)):
         plan.previous_trigger = watcher["trigger"]
+        plan.previous_port = watcher.get("port") or ""
         if watcher["trigger"] == "connect":
             plan.trigger = "connect"
     plan.checks.append(f"8BitDo {plan.identity} on {port}  •  USB wake {pad['wakeup']}")
@@ -127,10 +130,10 @@ def _controller(plan, port):
                                  "polkit tools and authentication agent, reopen Button Buddy, then check again.")
         return
     try:
-        paths = reconnect.identities(plan.identity) if pad["gamepads"] else ()
+        paths = reconnect.identities(plan.identity, port) if pad["gamepads"] else ()
     except OSError:
         paths = ()
-    if not any(port in Path(path).parts for path in paths):
+    if not any(reconnect._physical_port(path) == port for path in paths):
         plan.blockers.append("No physical joystick input on this port. Check controller power, XInput mode and joydev.")
     elif plan.trigger == "xbox":
         try:
@@ -138,7 +141,7 @@ def _controller(plan, port):
         except ValueError as exc:
             plan.blockers.append(str(exc))
         else:
-            plan.checks.append("Xbox button detected. The watcher covers physical gamepads with this USB ID.")
+            plan.checks.append(f"Xbox button detected. TV refresh follows this receiver on USB port {port}.")
 
 
 def _services(plan):
@@ -164,8 +167,11 @@ def _services(plan):
             plan.blockers.append("The controller service and its saved file disagree. Review the service in "
                                  "Customize → USB & receiver before trying this setup again.")
             watcher_blocked = True
-    if not watcher_blocked and (plan.previous_trigger != plan.trigger or not _running(watcher)):
+    if not watcher_blocked and (plan.previous_trigger != plan.trigger or plan.previous_port != plan.port
+                                or not _running(watcher)):
         plan.watcher = True
+        if plan.previous_trigger and not plan.previous_port:
+            plan.actions.append(f"Limit the existing watcher to the receiver on USB port {plan.port}.")
         if plan.previous_trigger == "legacy":
             plan.actions.append("Replace the old watcher with the Xbox button default.")
         when = "on reconnect" if plan.trigger == "connect" else "on the first standalone Xbox tap"
@@ -297,31 +303,32 @@ def _load_driver(plan):
     raise RuntimeError("Could not verify xpad and gamepad input. Check the receiver and try again.")
 
 
-def _restore(name, unit, identity, previous_trigger):
+def _restore(name, unit, identity, previous_trigger, port=None, previous_port=None, trigger="xbox"):
     if name == reconnect.UNIT:
         current_unit = _unit(name)
         target = reconnect.DIRECTORY / name
         if (not current_unit or current_unit.get("DropInPaths")
                 or current_unit.get("FragmentPath") not in (None, "", str(target))):
             raise RuntimeError("The controller service registration changed. Review it manually.")
+        current = reconnect.inspect_unit()
+        previous = (identity, previous_trigger, previous_port or None)
+        intended = (identity, trigger, port)
+        observed = (current["id"], current["trigger"], current.get("port"))
+        if current["state"] != "missing" and (current["state"] != "pristine"
+                                                or observed not in (previous, intended)):
+            raise RuntimeError("The controller service changed elsewhere. Review it manually.")
     if unit.get("LoadState") == "not-found":
         if name != reconnect.UNIT:
             raise RuntimeError("A previously missing service changed. Review it manually.")
-        current = reconnect.inspect_unit()
-        if (current["state"] != "missing" and
-                (current["state"] != "pristine" or current["id"] != identity or current["trigger"] != "xbox")):
-            raise RuntimeError("The reconnect service changed elsewhere. Review it manually.")
         if current["state"] != "missing":
             reconnect.control(Namespace(action="disable", apply=True))
         return
     if name == reconnect.UNIT:
         target = reconnect.DIRECTORY / name
-        current = reconnect.inspect_unit()
-        if (current["state"] != "pristine" or current["id"] != identity
-                or current["trigger"] not in (previous_trigger, "xbox")):
+        if current["state"] != "pristine":
             raise RuntimeError("The controller service changed. Review it manually.")
-        if previous_trigger in ("legacy", "connect"):
-            target.write_text(reconnect.unit_text(identity, previous_trigger))
+        if observed != previous:
+            target.write_text(reconnect.unit_text(identity, previous_trigger, previous_port or None))
             reconnect.manager("daemon-reload")
     reconnect.manager("enable" if unit["UnitFileState"] == "enabled" else "disable", name)
     reconnect.manager("restart" if unit["ActiveState"] == "active" else "stop", name)
@@ -333,7 +340,7 @@ def _configure(plan):
     saved = None
     updates = {}
     if plan.watcher:
-        updates["receiver"] = [plan.identity, plan.trigger]
+        updates["receiver"] = [plan.identity, plan.trigger, plan.port]
     if plan.listener:
         updates["listener"] = True
     if plan.changes:
@@ -353,7 +360,8 @@ def _configure(plan):
                 session.service("enable")
             if plan.watcher:
                 touched.append(reconnect.UNIT)
-                reconnect.control(Namespace(action="enable", apply=True, id=plan.identity, trigger=plan.trigger))
+                reconnect.control(Namespace(action="enable", apply=True, id=plan.identity,
+                                            trigger=plan.trigger, port=plan.port))
             verified = check(plan.port, expected_id=plan.expected_id)
             if (verified.protect != plan.protect or verified.blockers or
                     verified.actions != ([PROTECT] if plan.protect else []) or verified.identity != plan.identity):
@@ -378,7 +386,8 @@ def _configure(plan):
                 failures.append(str(rollback))
         for name in reversed(touched):
             try:
-                _restore(name, plan.units[name], plan.identity, plan.previous_trigger)
+                _restore(name, plan.units[name], plan.identity, plan.previous_trigger,
+                         plan.port, plan.previous_port, plan.trigger)
             except ERRORS as rollback:
                 failures.append(f"{name} — {rollback}")
         if failures:
@@ -389,7 +398,7 @@ def _configure(plan):
 def _matches_changes(current, reviewed):
     """Only the actions already reviewed may reach the configuration transaction."""
     same = ("port", "identity", "expected_id", "reload", "protect", "settings", "trigger", "changes",
-            "listener", "watcher", "units", "previous_trigger")
+            "listener", "watcher", "units", "previous_trigger", "previous_port")
     return (not current.blockers and not current.packages and not current.driver
             and all(getattr(current, key) == getattr(reviewed, key) for key in same)
             and set(current.actions).issubset(reviewed.actions))

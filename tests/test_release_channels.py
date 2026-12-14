@@ -1,5 +1,6 @@
 """Publication tests: no external network, real tokens, installs or releases."""
 import copy
+import base64
 from datetime import datetime, timezone
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -9,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import tarfile
 import tempfile
 import threading
@@ -47,13 +49,15 @@ def zipped(files):
     return output.getvalue()
 
 
-def fixtures(source_sha=HEAD, plugin_api=1):
+def fixtures(source_sha=HEAD, plugin_api=1, build_sha=None):
     plugin = {"LICENSE": b"MIT copyright fixture\n",
               "main.py": f"API_VERSION = {plugin_api}\n".encode(),
               "package.json": b'{"name":"button-buddy-decky","version":"0.1.0"}',
               "plugin.json": b'{"name":"Button Buddy","flags":[],"api_version":1}',
               "dist/index.js": b"export default {};\n"}
     files = {"VERSION": b"0.30.0\n", "src/button_buddy/api.py": b"API_VERSION = 1\n"}
+    if build_sha is not None:
+        files["BUILD_COMMIT"] = (build_sha + "\n").encode()
     files.update({"plugins/decky/" + name: data for name, data in plugin.items() if name != "dist/index.js"})
     # Ordinary previews and nightlies have no announcement graphics.
     source = io.BytesIO()
@@ -82,8 +86,8 @@ def fixtures(source_sha=HEAD, plugin_api=1):
 class FakeGitHub:
     """Data-level fake exercising the real publisher, checksums and archives."""
 
-    def __init__(self, source_sha=HEAD, plugin_api=1):
-        self.linux, self.portable = fixtures(source_sha, plugin_api)
+    def __init__(self, source_sha=HEAD, plugin_api=1, build_sha=None):
+        self.linux, self.portable = fixtures(source_sha, plugin_api, build_sha)
         self.refs = {"heads/main": {"type": "commit", "sha": HEAD}}
         self.tags, self.releases, self.downloads = {}, {}, {}
         self.mutations, self.uploads = [], []
@@ -100,6 +104,22 @@ class FakeGitHub:
         self.jobs = {10: ["source", "decky / decky", "package (deb)", "package (rpm)",
                           "package (arch)", "bundle"], 20: ["appimage"]}
         self.reset_artifacts()
+        self.acceptance_record = {
+            "schema_version": 1, "release_tag": "v0.30.0", "source_commit": HEAD,
+            "decision": "accepted", "reviewed_by": "Fixture reviewer",
+            "reviewed_at": "2026-12-14T06:00:00Z", "review_url": "https://example.test/review",
+            "assets": {name: checksum(data) for name, data in {**self.linux, **self.portable}.items()
+                       if name != "SHA256SUMS" and not name.endswith(".sha256")},
+            "scopes": [{"environment": "Synthetic test fixture; not a hardware observation",
+                        "tested_artifacts": [SOURCE], "report_url": "https://example.test/report",
+                        "accepted_features": ["tv_refresh"],
+                        "outcomes": {key: ("pass" if key in ("installation", "tv_refresh") else
+                                           "fail" if key == "controller_wake" else "untested")
+                                     for key in channels.OUTCOMES},
+                        "limitations": "Fixture only. Wake failed; all other outcomes remain untested."}],
+        }
+        self.acceptance_reads = []
+        self.attestations, self.attestation_checks = {}, []
 
     def reset_artifacts(self):
         self.artifacts = {}
@@ -149,6 +169,14 @@ class FakeGitHub:
     def api(self, path, method="GET", body=None, missing=False):
         if method != "GET":
             self.mutations.append((method, path, copy.deepcopy(body)))
+        if method == "GET" and path.startswith("contents/docs/acceptance/"):
+            self.acceptance_reads.append(path)
+            if self.acceptance_record is None:
+                return None
+            raw = (self.acceptance_record if isinstance(self.acceptance_record, bytes)
+                   else json.dumps(self.acceptance_record).encode())
+            return {"type": "file", "encoding": "base64", "size": len(raw),
+                    "content": base64.b64encode(raw).decode()}
         if method == "GET" and path.startswith("git/ref/"):
             value = self.refs.get(path.removeprefix("git/ref/"))
             if value:
@@ -207,6 +235,16 @@ class FakeGitHub:
             self.add_asset(release, path.name, path.read_bytes())
         if self.bad_upload_digest:
             release["assets"][0]["digest"] = "sha256:" + "0" * 64
+
+    def attest_fixture(self):
+        for name, data in {**self.linux, **self.portable}.items():
+            workflow = "portable.yml" if name.endswith(".AppImage") else "packages.yml"
+            self.attestations[name] = (checksum(data), HEAD, workflow)
+
+    def verify_attestation(self, path, sha, workflow):
+        self.attestation_checks.append((path.name, sha, workflow))
+        channels.require(self.attestations.get(path.name) == (channels.digest(path), sha, workflow),
+                         "Missing or invalid exact-build attestation: " + path.name)
 
 
 class PublicationTests(unittest.TestCase):
@@ -376,8 +414,51 @@ class PublicationTests(unittest.TestCase):
         github = FakeGitHub()
         github.add_release("v0.30.0", {**github.linux, **github.portable})
         github.artifacts[20][0]["expired"] = True
-        with self.assertRaisesRegex(channels.InvalidChannel, "expired"):
+        with self.assertRaisesRegex(channels.InvalidChannel, "attestation"):
             self.execute(github, "stable")
+        self.assertEqual(github.mutations, [])
+
+    def test_expired_ci_can_use_every_exact_build_attestation(self):
+        github = FakeGitHub()
+        github.add_release("v0.30.0", {**github.linux, **github.portable})
+        github.artifacts[10][0]["expired"] = True
+        github.artifacts[20] = []
+        github.attest_fixture()
+        result = self.execute(github, "stable", dry_run=True)
+        self.assertEqual(result["build_evidence"]["method"], "verified-attestations")
+        expected = set(github.acceptance_record["assets"])
+        self.assertEqual({name for name, _, _ in github.attestation_checks}, expected)
+        self.assertIn((APPIMAGE, HEAD, "portable.yml"), github.attestation_checks)
+        self.assertIn((SOURCE, HEAD, "packages.yml"), github.attestation_checks)
+        self.assertEqual(github.mutations, [])
+
+    def test_untrusted_attestation_never_replaces_expired_ci(self):
+        for defect in ("missing", "wrong_commit", "wrong_workflow", "wrong_bytes"):
+            with self.subTest(defect=defect):
+                github = FakeGitHub()
+                github.add_release("v0.30.0", {**github.linux, **github.portable})
+                github.artifacts[20][0]["expired"] = True
+                github.attest_fixture()
+                digest, sha, workflow = github.attestations[APPIMAGE]
+                if defect == "missing":
+                    del github.attestations[APPIMAGE]
+                else:
+                    github.attestations[APPIMAGE] = (
+                        "0" * 64 if defect == "wrong_bytes" else digest,
+                        OLD if defect == "wrong_commit" else sha,
+                        "unreviewed.yml" if defect == "wrong_workflow" else workflow)
+                with self.assertRaisesRegex(channels.InvalidChannel, "attestation"):
+                    self.execute(github, "stable")
+                self.assertEqual(github.mutations, [])
+
+    def test_ci_integrity_failure_never_falls_back_to_attestations(self):
+        github = FakeGitHub()
+        github.add_release("v0.30.0", {**github.linux, **github.portable})
+        github.attest_fixture()
+        github.artifacts[10][0]["digest"] = "sha256:" + "0" * 64
+        with self.assertRaisesRegex(channels.InvalidChannel, "digest mismatch"):
+            self.execute(github, "stable")
+        self.assertEqual(github.attestation_checks, [])
         self.assertEqual(github.mutations, [])
 
     def test_missing_digest_is_a_clear_validation_error(self):
@@ -409,10 +490,97 @@ class PublicationTests(unittest.TestCase):
         self.assertTrue(result["dry_run"])
         self.assertEqual(github.mutations, [])
 
+    def test_stable_requires_reviewed_record_for_exact_candidate(self):
+        for defect in ("missing", "pending", "wrong_commit", "wrong_digest", "no_review", "no_scopes",
+                       "failed_feature", "untested_feature", "missing_outcome", "duplicate_key"):
+            with self.subTest(defect=defect):
+                github = FakeGitHub()
+                github.add_release("v0.30.0", {**github.linux, **github.portable})
+                record = github.acceptance_record
+                if defect == "missing":
+                    github.acceptance_record = None
+                elif defect == "pending":
+                    record["decision"] = "pending"
+                elif defect == "wrong_commit":
+                    record["source_commit"] = OLD
+                elif defect == "wrong_digest":
+                    record["assets"][SOURCE] = "0" * 64
+                elif defect == "no_review":
+                    record["reviewed_by"] = None
+                elif defect == "no_scopes":
+                    record["scopes"] = []
+                elif defect == "failed_feature":
+                    record["scopes"][0]["accepted_features"].append("controller_wake")
+                elif defect == "untested_feature":
+                    record["scopes"][0]["accepted_features"].append("decky")
+                elif defect == "missing_outcome":
+                    del record["scopes"][0]["outcomes"]["audio"]
+                else:
+                    github.acceptance_record = b'{"decision":"pending","decision":"accepted"}'
+                with self.assertRaises(channels.InvalidChannel):
+                    self.execute(github, "stable")
+                self.assertEqual(github.mutations, [])
+
+    def test_acceptance_can_be_later_than_candidate_and_preserves_limits(self):
+        github = FakeGitHub()
+        github.add_release("v0.30.0", {**github.linux, **github.portable})
+        github.refs["heads/main"]["sha"] = NEW
+        result = self.execute(github, "stable", dry_run=True)
+        self.assertEqual(github.acceptance_reads, [f"contents/docs/acceptance/v0.30.0.json?ref={NEW}"])
+        self.assertEqual(result["acceptance"]["record_commit"], NEW)
+        scope = result["acceptance"]["scopes"][0]
+        self.assertEqual(scope["outcomes"]["controller_wake"], "fail")
+        self.assertEqual(scope["outcomes"]["decky"], "untested")
+        self.assertEqual(scope["accepted_features"], ["tv_refresh"])
+
+    def test_acceptance_draft_does_not_invent_human_results(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            (directory / SOURCE).write_bytes(b"fixture")
+            draft = channels.acceptance_draft("v0.30.0", HEAD, directory)
+        self.assertEqual(draft["decision"], "pending")
+        self.assertIsNone(draft["reviewed_by"])
+        self.assertIsNone(draft["reviewed_at"])
+        self.assertIsNone(draft["review_url"])
+        self.assertEqual(draft["scopes"], [])
+        self.assertEqual(draft["assets"], {SOURCE: checksum(b"fixture")})
+
+    def test_installed_build_identity_must_match_archived_commit_when_present(self):
+        self.execute(FakeGitHub(build_sha=HEAD), dry_run=True)
+        github = FakeGitHub(build_sha=OLD)
+        with self.assertRaisesRegex(channels.InvalidChannel, "Installed build identity"):
+            self.execute(github)
+        self.assertEqual(github.mutations, [])
+
     def test_write_transport_requires_canonical_repository_environment(self):
         with patch.dict(os.environ, {"GITHUB_REPOSITORY": "someone/else"}):
             with self.assertRaisesRegex(channels.InvalidChannel, "GITHUB_REPOSITORY"):
                 channels.GitHub()
+
+
+class AttestationCommandTests(unittest.TestCase):
+    def test_cli_enforces_signed_identity_and_source_not_only_repo(self):
+        with patch.dict(os.environ, {"GITHUB_REPOSITORY": channels.REPOSITORY}):
+            github = channels.GitHub()
+        with patch.object(channels.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as run:
+            github.verify_attestation(Path("candidate.AppImage"), HEAD, "portable.yml")
+        argv = run.call_args.args[0]
+        for flag, value in (("--repo", channels.REPOSITORY),
+                            ("--signer-workflow", channels.REPOSITORY + "/.github/workflows/portable.yml"),
+                            ("--source-digest", HEAD), ("--signer-digest", HEAD),
+                            ("--source-ref", "refs/heads/main"),
+                            ("--predicate-type", "https://slsa.dev/provenance/v1")):
+            self.assertEqual(argv[argv.index(flag) + 1], value)
+        self.assertIn("--deny-self-hosted-runners", argv)
+        self.assertEqual(run.call_args.kwargs["timeout"], 90)
+
+    def test_cli_failure_is_not_optional(self):
+        with patch.dict(os.environ, {"GITHUB_REPOSITORY": channels.REPOSITORY}):
+            github = channels.GitHub()
+        failure = subprocess.CompletedProcess([], 1, stderr="unknown command attestation")
+        with patch.object(channels.subprocess, "run", return_value=failure):
+            with self.assertRaisesRegex(channels.InvalidChannel, "Missing or invalid exact-build attestation"):
+                github.verify_attestation(Path("candidate.AppImage"), HEAD, "portable.yml")
 
 
 @unittest.skipUnless(shutil.which("gh"), "GitHub CLI is needed for local HTTP transport tests")

@@ -401,4 +401,3 @@ class ControllerHomeTests(unittest.TestCase):
                 self.settle()
                 self.assertEqual((self.home.nickname.get(), self.home.color.get(), self.home.player.get()),
                                  ("Family room", "amber", "Player 4"))
-

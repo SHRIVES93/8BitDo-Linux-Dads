@@ -1,0 +1,22 @@
+{
+  "release_tag": "v0.30.1",
+  "source_commit": "c4dc1957417444e35616d093f6b7eb19adefe47d",
+  "status": "preview; package lifecycle fixture, not hardware acceptance",
+  "assets": {
+    "deb": {
+      "name": "8bitdo-linux_0.30.1-1_all.deb",
+      "sha256": "ed30e286208b5408492189405ad34f518af52e25316d55a442c674dccb6b2156",
+      "size": 9924464
+    },
+    "rpm": {
+      "name": "8bitdo-linux-0.30.1-1.fc45.noarch.rpm",
+      "sha256": "4685c5658d53b1a9ee9b792593c4abf0651db8c756b5d0359968c13a086c59ea",
+      "size": 10049433
+    },
+    "arch": {
+      "name": "8bitdo-linux-0.30.1-1-any.pkg.tar.zst",
+      "sha256": "b61d5de2f84ffbf6a5f2525296f76e09e7033759680ec472568144ab86ee19f9",
+      "size": 10623313
+    }
+  }
+}

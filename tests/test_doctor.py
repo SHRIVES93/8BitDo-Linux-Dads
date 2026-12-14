@@ -31,7 +31,7 @@ class DoctorTests(unittest.TestCase):
         self.tools = {"kscreen-doctor", "busctl", "bluetoothctl", "flatpak"}
         stack.enter_context(patch("shutil.which", side_effect=lambda command: command in self.tools))
         self.devices = stack.enter_context(patch.object(doctor.usb, "discover", return_value=[{
-            "name": "PrivateDesktop", "id": "2dc8:3109", "gamepads": ["private/input"],
+            "name": "PrivateDesktop", "id": "2dc8:3109", "port": "1-2", "gamepads": ["private/input"],
             "drivers": ["xpad", "PrivateDesktop"], "wakeup": "unavailable",
         }]))
         self.run = stack.enter_context(patch("subprocess.run", side_effect=self.invoke))
@@ -68,7 +68,7 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(result["listener"], "active")
         self.assertTrue(result["flatpak_steam"])
         self.assertFalse(result["native_steam"])
-        self.assertEqual(result["usb"], [{"id": "2dc8:3109", "xpad": True,
+        self.assertEqual(result["usb"], [{"id": "2dc8:3109", "port": "1-2", "xpad": True,
                                           "gamepad": True, "wake": "unavailable"}])
         self.assertIn("wake policy unavailable", self.read())
         self.assertEqual(result["decky"]["loader"], "missing")

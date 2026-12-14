@@ -1,0 +1,44 @@
+{
+  "version": "0.21.0",
+  "revision": "",
+  "settings": {},
+  "diagnostics": {
+    "distribution": "cachyos",
+    "desktop": "Plasma",
+    "session": "wayland",
+    "usb": [],
+    "guidance": []
+  },
+  "services": {
+    "listener": {
+      "active": false,
+      "enabled": false
+    },
+    "receiver": {
+      "active": false,
+      "enabled": false
+    }
+  },
+  "receiver": {
+    "id": null,
+    "trigger": null
+  },
+  "startup": {
+    "enabled": false,
+    "saved": false,
+    "error": null
+  },
+  "capabilities": {
+    "refresh_display": false,
+    "open_desktop": false,
+    "receiver": false,
+    "settings": false
+  },
+  "warnings": [],
+  "health": {
+    "settings": {
+      "state": "unavailable",
+      "reason": "settings_unreadable"
+    }
+  }
+}

@@ -22,7 +22,7 @@ REAP_GRACE = 2
 MAX_REQUEST = 16 * 1024
 MAX_OUTPUT = 128 * 1024
 ACTIONS = frozenset({"status", "settings", "refresh_display", "listener",
-                     "receiver", "startup", "open_desktop"})
+                     "receiver", "startup", "open_desktop", "operation_status"})
 SESSION_KEYS = frozenset({"DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY",
                           "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE",
                           "KDE_SESSION_VERSION", "XDG_CONFIG_HOME",
@@ -209,7 +209,18 @@ def response(returncode, stdout, stderr):
 
 class Plugin:
     def __init__(self):
-        self._request_lock = asyncio.Lock()
+        self._mutation_lock = asyncio.Lock()
+
+    async def _request(self, data):
+        environment = user_environment()
+        command = installed_command(environment)
+        code, output, _ = await execute(
+            ["/usr/bin/systemctl", "--user", "show-environment"], environment, timeout=5)
+        if code:
+            raise BridgeError("session_unavailable", "The desktop user service manager is unavailable. Sign in to KDE and try again.")
+        environment = session_environment(environment, output)
+        result = await execute([command, "api"], environment, data)
+        return response(*result)
 
     async def request(self, action, parameters=None):
         """The only RPC: send a fixed protocol to an installed local core."""
@@ -227,16 +238,10 @@ class Plugin:
         if len(data) > MAX_REQUEST:
             return failure("invalid_request", "Action parameters are too large.")
         try:
-            async with self._request_lock:
-                environment = user_environment()
-                command = installed_command(environment)
-                code, output, _ = await execute(
-                    ["/usr/bin/systemctl", "--user", "show-environment"], environment, timeout=5)
-                if code:
-                    raise BridgeError("session_unavailable", "The desktop user service manager is unavailable. Sign in to KDE and try again.")
-                environment = session_environment(environment, output)
-                result = await execute([command, "api"], environment, data)
-                return response(*result)
+            if action in {"status", "operation_status"}:
+                return await self._request(data)
+            async with self._mutation_lock:
+                return await self._request(data)
         except BridgeError as exc:
             return failure(exc.code, str(exc))
         except (OSError, KeyError):

@@ -209,7 +209,7 @@ class LoginTests(unittest.TestCase):
         original = startup.read_profile()
         missing = original["settings"].copy()
         missing.pop("RESUME_DELAY")
-        for data in ({**original, "version": 2}, {**original, "version": True},
+        for data in ({**original, "version": 3}, {**original, "version": True},
                      {**original, "settings": missing},
                      {**original, "settings": {**original["settings"], "UNKNOWN": "1"}}):
             with self.subTest(data=data):
@@ -221,11 +221,64 @@ class LoginTests(unittest.TestCase):
 
     def test_saved_guide_trigger_survives_reset(self):
         startup.enable()
-        with patch.object(reconnect, "check_guide"):
+        with patch.object(reconnect, "check_guide"), \
+                patch.object(reconnect.usb, "discover", return_value=[dict(port="1-11.2", id="2dc8:2031")]):
             self.assertEqual(self.invoke("reconnect", "enable", "--id", "2dc8:2031", "--apply"), 0)
         self.watcher.write_text(reconnect.unit_text("2dc8:2031", "connect"))
         startup.restore()
-        self.assertEqual(self.watcher.read_text(), reconnect.unit_text("2dc8:2031", "xbox"))
+        self.assertEqual(self.watcher.read_text(), reconnect.unit_text("2dc8:2031", "xbox", "1-11.2"))
+
+    def test_scoped_profile_recovers_exact_connection_without_connected_hardware(self):
+        expected = reconnect.unit_text("2dc8:2031", "connect", "1-11.2")
+        self.watcher.write_text(expected)
+        startup.enable()
+        saved = startup.read_profile()
+        self.assertEqual(saved["version"], 2)
+        self.assertEqual(saved["receiver"], ["2dc8:2031", "connect", "1-11.2"])
+        self.watcher.unlink()
+        self.units[reconnect.UNIT] = dict(LoadState="not-found")
+        with patch.object(reconnect.usb, "discover", side_effect=AssertionError("No hardware required")):
+            startup.restore()
+        self.assertEqual(self.watcher.read_text(), expected)
+        self.assertEqual(startup.read_profile(), saved)
+
+    def test_profile_migrates_only_after_successful_explicit_receiver_change(self):
+        startup.enable()
+        saved = startup.profile().read_bytes()
+        self.assertEqual(startup.read_profile()["version"], 1)
+        with self.assertRaisesRegex(RuntimeError, "operation failed"):
+            with startup.track_change(receiver=["2dc8:2031", "connect", "1-11.2"]):
+                raise RuntimeError("operation failed")
+        self.assertEqual(startup.profile().read_bytes(), saved)
+        with startup.track_change(receiver=["2dc8:2031", "connect", "1-11.2"]):
+            pass
+        self.assertEqual(startup.read_profile()["version"], 2)
+        self.assertEqual(startup.read_profile()["receiver"][2], "1-11.2")
+
+    def test_login_cannot_broaden_or_retarget_an_existing_scoped_watcher(self):
+        for saved_port in (None, "1-11.3"):
+            with self.subTest(saved_port=saved_port):
+                self.watcher.write_text(reconnect.unit_text("2dc8:2031", "connect", saved_port))
+                startup.enable()
+                current = reconnect.unit_text("2dc8:2031", "connect", "1-11.2")
+                self.watcher.write_text(current)
+                with self.assertRaisesRegex(RuntimeError, "Different controller watcher"):
+                    startup.restore()
+                self.assertEqual(self.watcher.read_text(), current)
+        self.manager.assert_not_called()
+
+    def test_scoped_profile_rejects_invalid_port_and_mismatched_versions(self):
+        startup.enable()
+        original = startup.read_profile()
+        for version, receiver in ((1, ["2dc8:2031", "connect", "1-11.2"]),
+                                  (2, ["2dc8:2031", "connect"]),
+                                  (2, ["2dc8:2031", "connect", "1-11.2 --apply"]),
+                                  (2, ["2dc8:2031", "connect", None])):
+            with self.subTest(version=version, receiver=receiver):
+                startup.profile().write_text(json.dumps({**original, "version": version, "receiver": receiver}))
+                with self.assertRaises(ValueError):
+                    startup.read_profile()
+        self.manager.assert_not_called()
 
     def test_foreign_and_masked_units_untouched(self):
         startup.enable()

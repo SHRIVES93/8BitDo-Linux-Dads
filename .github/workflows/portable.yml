@@ -12,7 +12,7 @@ jobs:
   appimage:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - name: Package home setup and verify extracted commands
@@ -20,8 +20,26 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y desktop-file-utils squashfs-tools
           bash packaging/appimage/build.sh
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: setup-appimage
           path: dist/*AppImage*
           if-no-files-found: error
+
+  attest:
+    needs: appimage
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'SHRIVES93/button-buddy-95'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: setup-appimage
+          path: dist
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: dist/*
+          create-storage-record: false

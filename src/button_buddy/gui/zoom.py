@@ -44,9 +44,13 @@ class DesktopZoom:
         self.images = {}
         # Named Tk fonts cover classic widgets and Tk-owned message/file dialogs,
         # including widgets created later by Tcl rather than by Python.
-        self.named_fonts = {name: (font.nametofont(name, root=root),
-                                  font.nametofont(name, root=root).cget("size"))
-                            for name in font.names(root) if name.startswith("Tk")}
+        self.named_fonts = {}
+        for name in font.names(root):
+            if name.startswith("Tk"):
+                # nametofont gained its root argument after Python 3.9. Bind
+                # the existing font explicitly to this app's interpreter.
+                named = font.Font(root=root, name=name, exists=True)
+                self.named_fonts[name] = (named, named.cget("size"))
         self.metrics = {name: {key: self._pixels(value) for key, value in options.items()}
                         for name, options in STYLE_DIMENSIONS.items()}
         self.dialog_wrap = root.winfo_pixels("3i")

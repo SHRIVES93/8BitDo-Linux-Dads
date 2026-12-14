@@ -1,0 +1,273 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Reviewed Button Buddy release acceptance",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "release_tag",
+    "source_commit",
+    "decision",
+    "reviewed_by",
+    "reviewed_at",
+    "review_url",
+    "assets",
+    "scopes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "release_tag": {
+      "type": "string",
+      "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "source_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "decision": {
+      "enum": [
+        "pending",
+        "accepted"
+      ]
+    },
+    "reviewed_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "reviewed_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "review_url": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "maxLength": 2048
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assets": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]{0,180}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "scopes": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "environment",
+          "tested_artifacts",
+          "report_url",
+          "accepted_features",
+          "outcomes",
+          "limitations"
+        ],
+        "properties": {
+          "environment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "tested_artifacts": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "report_url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "maxLength": 2048
+          },
+          "accepted_features": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "installation",
+                "upgrade",
+                "removal",
+                "controller_connection",
+                "controller_wake",
+                "controller_input",
+                "big_picture",
+                "tv_refresh",
+                "picture",
+                "audio",
+                "decky"
+              ]
+            }
+          },
+          "outcomes": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "installation",
+              "upgrade",
+              "removal",
+              "controller_connection",
+              "controller_wake",
+              "controller_input",
+              "big_picture",
+              "tv_refresh",
+              "picture",
+              "audio",
+              "decky"
+            ],
+            "properties": {
+              "installation": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "uncertain",
+                  "untested"
+                ]
+              },
+              "upgrade": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "uncertain",
+                  "untested"
+                ]
+              },
+              "removal": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "uncertain",
+                  "untested"
+                ]
+              },
+              "controller_connection": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "uncertain",
+                  "untested"
+                ]
+              },
+              "controller_wake": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "uncertain",
+                  "untested"
+                ]
+              },
+              "controller_input": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "uncertain",
+                  "untested"
+                ]
+              },
+              "big_picture": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "uncertain",
+                  "untested"
+                ]
+              },
+              "tv_refresh": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "uncertain",
+                  "untested"
+                ]
+              },
+              "picture": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "uncertain",
+                  "untested"
+                ]
+              },
+              "audio": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "uncertain",
+                  "untested"
+                ]
+              },
+              "decky": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "uncertain",
+                  "untested"
+                ]
+              }
+            }
+          },
+          "limitations": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "decision": {
+            "const": "accepted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reviewed_by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reviewed_at": {
+            "type": "string"
+          },
+          "review_url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "maxLength": 2048
+          },
+          "scopes": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
+}

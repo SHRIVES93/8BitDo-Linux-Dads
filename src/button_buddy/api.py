@@ -8,12 +8,12 @@ import shutil
 import subprocess
 import sys
 
-from . import ROOT, VERSION, config, display, doctor, reconnect, session, startup
+from . import ROOT, VERSION, config, display, doctor, operations, reconnect, session, startup
 
 API_VERSION = 1
 MAX_REQUEST = 16384
 EDITABLE_SETTINGS = {"OPEN_STEAM_BIG_PICTURE", "START_STEAM", "RESUME_DELAY"}
-ACTIONS = {"status", "settings", "refresh_display", "listener", "receiver", "startup", "open_desktop"}
+ACTIONS = {"status", "settings", "refresh_display", "listener", "receiver", "startup", "open_desktop", "operation_status"}
 
 
 class RequestError(ValueError):
@@ -39,36 +39,7 @@ def _confirm(parameters):
 
 
 def _graphical():
-    """Fail closed when the user's shared environment may target another login."""
-    if not (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY")):
-        return False
-    desktops = []
-    for line in session.capture("loginctl", "list-sessions", "--no-legend", "--no-pager").splitlines():
-        fields = line.split()
-        if len(fields) < 2 or fields[1] != str(os.getuid()):
-            continue
-        raw = session.capture("loginctl", "show-session", fields[0],
-                              "--property=Active,Remote,Type,Desktop,Display")
-        properties = dict(item.split("=", 1) for item in raw.splitlines() if "=" in item)
-        if properties.get("Remote") == "no" and properties.get("Type") in ("x11", "wayland"):
-            desktops.append(properties)
-    if len(desktops) != 1 or desktops[0].get("Active") != "yes":
-        return False
-    active = desktops[0]
-    kind = "wayland" if os.getenv("WAYLAND_DISPLAY") else "x11"
-    if active["Type"] != kind:
-        return False
-    reported = active.get("Desktop", "").lower()
-    expected = doctor._desktop().lower()
-    if expected == "plasma":
-        matches = reported in ("kde", "plasma", "plasmawayland", "plasmax11", "plasma-wayland", "plasma-x11")
-    else:
-        matches = expected != "other" and reported == expected
-    if not matches:
-        return False
-    if kind == "x11" and active.get("Display"):
-        return active["Display"].removesuffix(".0") == os.getenv("DISPLAY", "").removesuffix(".0")
-    return True
+    return session.active_desktop()
 
 
 def _require_graphical():
@@ -88,17 +59,44 @@ def _desktop_available():
 
 
 def _service_state(state):
-    return {"active": state.get("ActiveState") == "active",
-            "enabled": state.get("UnitFileState") == "enabled"}
+    state = state or {}
+    if state.get("LoadState") == "not-found":
+        current = "missing"
+    else:
+        current = state.get("ActiveState", "unknown")
+        if current not in {"active", "inactive", "failed", "activating", "deactivating", "reloading"}:
+            current = "unknown"
+    return {"active": current == "active", "enabled": state.get("UnitFileState") == "enabled",
+            "state": current, "reason": {"missing": "unit_missing", "unknown": "manager_unavailable",
+                                           "failed": "unit_failed"}.get(current),
+            "enablement_known": state.get("UnitFileState") in {
+                "enabled", "disabled", "static", "indirect", "masked", "enabled-runtime", "linked", "linked-runtime"}}
 
 
 def status():
-    values, revision = config.snapshot()
-    units = {name: session.unit_state(name) for name in (session.UNIT, reconnect.UNIT)}
-    # The already-running Decky client does not need a filesystem/service check
-    # for its own loader on every status request.
-    report = doctor.report(include_decky=False, user_units=units)
-    warnings = []
+    # A broken component must not hide the recovery view. Empty settings are
+    # deliberately NOT defaults: clients cannot save or apply an unreadable file.
+    warnings, health = [], {}
+    try:
+        values, revision = config.snapshot()
+        health["settings"] = {"state": "available", "reason": None}
+    except (OSError, ValueError) as exc:
+        values, revision = {}, ""
+        health["settings"] = {"state": "unavailable", "reason": "settings_unreadable"}
+        warnings.append("Settings could not be read. Your file was preserved; repair it before applying preferences.")
+    units = {}
+    for name in (session.UNIT, reconnect.UNIT):
+        try:
+            units[name] = session.unit_state(name)
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+            units[name] = {}
+    try:
+        report = doctor.report(include_decky=False, user_units=units)
+        health["diagnostics"] = {"state": "available", "reason": None}
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+        report = {"schema": 1, "version": VERSION, "distribution": "unknown", "desktop": "unknown",
+                  "session": "unknown", "usb": None, "guidance": ["Diagnostics are temporarily unavailable."]}
+        health["diagnostics"] = {"state": "unavailable", "reason": "diagnostics_unavailable"}
     receiver = None
     managed = True
     try:
@@ -116,17 +114,32 @@ def status():
         repair["error"] = str(exc)
         warnings.append(str(exc))
     graphical = _graphical()
+    display_available = graphical and _display_available()
+    settings_available = health["settings"]["state"] == "available"
+    services = {"listener": _service_state(units[session.UNIT]),
+                "receiver": _service_state(units[reconnect.UNIT])}
+    reasons = {
+        "settings": None if settings_available else "settings_unreadable",
+        "refresh_display": None if display_available else "display_unavailable" if graphical else "session_unavailable",
+        "receiver": ("settings_unreadable" if not settings_available else "unmanaged_unit" if not managed
+                     else "manager_unavailable" if services["receiver"]["state"] == "unknown"
+                     else None if display_available else "display_unavailable" if graphical else "session_unavailable"),
+    }
     return {
         "version": VERSION, "settings": values, "revision": revision,
-        "diagnostics": report,
-        "services": {"listener": _service_state(units[session.UNIT]),
-                     "receiver": _service_state(units[reconnect.UNIT])},
+        "diagnostics": report, "health": health,
+        "services": services,
         "receiver": {"id": receiver[0] if receiver else None,
-                     "trigger": receiver[1] if receiver else None},
+                     "trigger": receiver[1] if receiver else None,
+                     "port": receiver[2] if receiver and len(receiver) == 3 else None},
         "startup": repair,
-        "capabilities": {"refresh_display": graphical and _display_available(),
+        "capabilities": {"operations": True, "refresh_display": display_available,
                          "open_desktop": graphical and _desktop_available(),
-                         "receiver": graphical and _display_available() and managed},
+                         "receiver": reasons["receiver"] is None,
+                         "settings": settings_available,
+                         "listener": graphical and settings_available and services["listener"]["state"] != "unknown",
+                         "startup": graphical and settings_available and repair["error"] is None},
+        "capability_reasons": reasons,
         "warnings": warnings,
     }
 
@@ -171,6 +184,10 @@ def dispatch(request):
     if action == "status":
         _keys(parameters, ())
         return status()
+    if action == "operation_status":
+        _keys(parameters, ("id",))
+        record = operations.query(parameters["id"])
+        return record or {"operation_id": parameters["id"], "state": "not_found"}
     if action == "settings":
         _keys(parameters, ("changes", "revision"))
         changes, revision = parameters["changes"], parameters["revision"]
@@ -183,6 +200,12 @@ def dispatch(request):
         return {"message": "Settings saved.", "settings": values, "revision": revision}
 
     _require_graphical()
+    if ((action in {"listener", "receiver"} and parameters.get("enabled") is True)
+            or (action == "startup" and parameters.get("operation") == "enable")):
+        try:
+            config.load()
+        except (OSError, ValueError):
+            raise RequestError("settings_unreadable", "Repair your preserved settings before enabling saved actions.")
     if action == "refresh_display":
         _keys(parameters, ("confirm",))
         _confirm(parameters)
@@ -197,19 +220,24 @@ def dispatch(request):
         _command("enable" if enabled else "disable")
         return {"message": "Resume listener enabled." if enabled else "Resume listener disabled."}
     if action == "receiver":
-        _keys(parameters, ("enabled",), ("id", "trigger"))
+        _keys(parameters, ("enabled",), ("id", "trigger", "port"))
         enabled = _boolean(parameters, "enabled")
         # Reject custom units rather than rewriting a managed-looking prefix.
         reconnect.managed_receiver()
         if enabled:
-            _keys(parameters, ("enabled", "id", "trigger"))
+            _keys(parameters, ("enabled", "id", "trigger"), ("port",))
             if (not isinstance(parameters["id"], str)
                     or parameters["trigger"] not in ("xbox", "connect")):
                 raise RequestError("invalid_request", "Select a receiver and a supported trigger.")
             receiver = reconnect.device_id(parameters["id"])
             if not _display_available():
                 raise RequestError("display_unavailable", "Controller TV refresh needs Plasma Wayland and kscreen-doctor.")
-            _command("reconnect", "enable", "--id", receiver, "--trigger", parameters["trigger"], "--apply")
+            port = parameters.get("port")
+            if port is not None and not isinstance(port, str):
+                raise RequestError("invalid_request", "Choose a specific receiver USB port.")
+            port = reconnect.resolve_port(receiver, port)
+            _command("reconnect", "enable", "--id", receiver, "--port", port,
+                     "--trigger", parameters["trigger"], "--apply")
         else:
             _keys(parameters, ("enabled",))
             _command("reconnect", "disable", "--apply")
@@ -228,7 +256,7 @@ def dispatch(request):
     return _open_desktop()
 
 
-def respond(request):
+def _respond(request):
     envelope = {"api_version": API_VERSION}
     try:
         # Existing human-readable progress belongs on stderr, never in the JSON stream.
@@ -237,11 +265,36 @@ def respond(request):
         return {**envelope, "ok": True, "result": result}
     except RequestError as exc:
         code, message = exc.code, str(exc)
+    except operations.OperationError as exc:
+        code, message = exc.code, str(exc)
     except config.SettingsConflict as exc:
         code, message = "settings_conflict", str(exc)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         code, message = "action_failed", str(exc)
     return {**envelope, "ok": False, "error": {"code": code, "message": message[:2000]}}
+
+
+def respond(request):
+    parameters = request.get("parameters") if isinstance(request, dict) else None
+    if not isinstance(parameters, dict) or "operation_id" not in parameters:
+        return _respond(request)
+    operation_id = parameters["operation_id"]
+    if os.geteuid() == 0 or os.getuid() != os.geteuid():
+        return {"api_version": API_VERSION, "ok": False,
+                "error": {"code": "wrong_user", "message": "Run Button Buddy as your normal desktop user, without sudo."}}
+    if not isinstance(request.get("action"), str) or request["action"] not in ACTIONS - {"status", "operation_status"}:
+        return {"api_version": API_VERSION, "ok": False,
+                "error": {"code": "invalid_request", "message": "Operation IDs are only supported for mutations."}}
+    clean = {**request, "parameters": {key: value for key, value in parameters.items() if key != "operation_id"}}
+    try:
+        record = operations.execute(operation_id, clean, lambda: _respond(clean))
+    except operations.OperationError as exc:
+        return {"api_version": API_VERSION, "ok": False, "error": {"code": exc.code, "message": str(exc)}}
+    metadata = {"id": record["operation_id"], "state": record["state"]}
+    if record["state"] == "completed":
+        return {**record["result"], "operation": metadata}
+    error = record.get("error", {"code": "operation_running", "message": "This operation is still running. Query its status instead of repeating it."})
+    return {"api_version": API_VERSION, "ok": False, "error": error, "operation": metadata}
 
 
 def main(_args=None):
