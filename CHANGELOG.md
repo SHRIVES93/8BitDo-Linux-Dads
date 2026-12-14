@@ -1,5 +1,15 @@
 # Button Buddy ’95 changes
 
+## 0.30.1 — A candidate for the couch
+
+**Stable candidate; initially available in preview.** This patch release prepares a consistent package for the [candidate acceptance pass](docs/release-acceptance-0.30.1.md). It pairs **host 0.30.1**, the unchanged **Decky plugin 0.1.0**, and **host API 1**. There are no new application features or changes to controller, display, service or plugin behavior. The [release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.1) records the current classification and the exact published build.
+
+- The packaged guides explain stable and nightly selection, same-release host/plugin pairing, and the reference-system acceptance steps. Stable selection requires recorded candidate-specific results; other configurations retain their existing evidence and limits.
+- The channel publisher reuses verified artifacts for one main commit. Its artifact-download transport uses the correct GitHub media type, with bounded diagnostics that redact credentials and download URLs.
+- A candidate overview and a staged stable overview are committed before tagging. Only the candidate overview is used initially. After acceptance, release notes can select the already-tagged stable artwork while every software asset, checksum and version tag stays fixed.
+
+The optional Decky companion remains **experimental**. Physical candidate validation is pending; SteamOS Gaming Mode and Armada remain unverified. The v0.30.0 preview remains available unchanged. Any software correction after v0.30.1 is published needs a new version.
+
 ## 0.30.0 — Big Picture companion
 
 **Available in preview.** This release pairs the **Button Buddy host 0.30.0** with the optional **Decky plugin 0.1.0** for manual ZIP installation. Install the host from this release first; v0.29.0 packages do not include the command interface required by the plugin. [Release downloads](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.0) include the matching host packages, plugin ZIP and checksums.
