@@ -23,16 +23,41 @@ const incompatible = () => new CompanionError(
   "Button Buddy returned an incompatible response. Update the application and Decky plugin together.",
 );
 
-export function unpack(response: unknown): Record<string, unknown> {
+function parseEnvelope(response: unknown): Envelope {
   if (!object(response) || response.api_version !== API_VERSION) {
     throw incompatible();
   }
   if (response.ok === false && object(response.error)
       && typeof response.error.code === "string" && typeof response.error.message === "string") {
-    throw new CompanionError(response.error.code, response.error.message);
+    return response as Envelope;
   }
   if (response.ok !== true || !object(response.result)) throw incompatible();
-  return response.result;
+  return response as Envelope;
+}
+
+export function unpack(response: unknown): Record<string, unknown> {
+  const envelope = parseEnvelope(response);
+  if (!envelope.ok) throw new CompanionError(envelope.error.code, envelope.error.message);
+  return envelope.result;
+}
+
+export type OperationReceipt =
+  | { operation_id: string; state: "running" | "outcome_unknown" | "not_found" }
+  | { operation_id: string; state: "completed"; result: Envelope };
+
+export function parseOperationReceipt(value: Record<string, unknown>, expectedId: string): OperationReceipt {
+  if (value.operation_id !== expectedId || typeof value.state !== "string"
+      || !["running", "completed", "outcome_unknown", "not_found"].includes(value.state)) {
+    throw incompatible();
+  }
+  if (value.state !== "not_found" && (![value.created_at, value.updated_at].every(
+    timestamp => typeof timestamp === "number" && Number.isSafeInteger(timestamp) && timestamp >= 0))) {
+    throw incompatible();
+  }
+  if (value.state === "completed") {
+    return { operation_id: expectedId, state: "completed", result: parseEnvelope(value.result) };
+  }
+  return value as OperationReceipt;
 }
 
 export function parseStatus(value: Record<string, unknown>): Status {

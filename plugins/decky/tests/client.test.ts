@@ -19,6 +19,20 @@ function status(revision = "revision-one"): Status {
 }
 const success = (result: unknown) => ({ api_version: 1, ok: true, result });
 const failure = (code: string, message: string) => ({ api_version: 1, ok: false, error: { code, message } });
+const operationKey = (id: string) => "button-buddy.pending-operation.v2:" + id;
+const operationReceipt = (id: unknown, state: string, result?: unknown) => ({
+  operation_id: id, state, created_at: 100, updated_at: 101, ...(result ? { result } : {}),
+});
+function operationStore() {
+  const values = new Map<string, string>();
+  const store = { getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+    removeItem: (key: string) => { values.delete(key); },
+    key: (index: number) => [...values.keys()][index] ?? null,
+    get length() { return values.size; } };
+  return { values, store };
+}
+const trackedStatus = () => ({ ...status(), capabilities: { ...status().capabilities, operations: true } });
 
 test("loads the installed application's state without a mutation", async () => {
   const calls: string[] = [];
@@ -204,16 +218,13 @@ test("shared API 1 legacy and recovery fixtures stay readable", () => {
 
 
 test("a reopened panel queries an interrupted operation without replay", async () => {
-  const values = new Map<string, string>();
-  const store = { getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => { values.set(key, value); },
-    removeItem: (key: string) => { values.delete(key); } };
-  const live = { ...status(), capabilities: { ...status().capabilities, operations: true } };
+  const { values, store } = operationStore();
+  const live = trackedStatus();
   const calls: string[] = [];
-  const transport = async (action: string) => {
+  const transport = async (action: string, parameters: Parameters) => {
     calls.push(action);
     if (action === "status") return success(live);
-    if (action === "operation_status") return success({ state: "outcome_unknown" });
+    if (action === "operation_status") return success(operationReceipt(parameters.id, "outcome_unknown"));
     throw new Error("connection lost after request");
   };
   const first = new CompanionClient(transport, store);
@@ -226,4 +237,112 @@ test("a reopened panel queries an interrupted operation without replay", async (
   assert.equal(calls.filter(action => action === "operation_status").length, 1);
   assert.match(reopened.state.error ?? "", /not repeated/);
   assert.equal(values.size, 0);
+});
+
+test("one panel finishing cannot erase another panel's pending request", async () => {
+  const { values, store } = operationStore();
+  const releases: ((value: unknown) => void)[] = [], ids: string[] = [], queries: string[] = [];
+  const transport = async (action: string, parameters: Parameters) => {
+    if (action === "status") return success(trackedStatus());
+    if (action === "operation_status") {
+      queries.push(String(parameters.id));
+      return success(operationReceipt(parameters.id, "running"));
+    }
+    ids.push(String(parameters.operation_id));
+    return new Promise(resolve => releases.push(resolve));
+  };
+  const first = new CompanionClient(transport, store), second = new CompanionClient(transport, store);
+  const observer = new CompanionClient(transport, store);
+  await first.refresh(); await second.refresh();
+  const a = first.run("refresh_display", { confirm: true });
+  const b = second.run("refresh_display", { confirm: true });
+  assert.equal(ids.length, 2);
+  assert.equal(values.size, 2);
+  releases[0](success({ message: "First finished." }));
+  await a;
+  assert.deepEqual([...values.values()], [ids[1]]);
+  assert.equal(second.state.busy, true);
+  await observer.refresh();
+  assert.deepEqual(queries, [ids[1]]);
+  assert.match(observer.state.error ?? "", /still running/);
+  releases[1](success({ message: "Second finished." }));
+  await b;
+  assert.equal(values.size, 0);
+});
+
+test("legacy interrupted IDs survive a newer panel's successful request", async () => {
+  const { values, store } = operationStore();
+  const legacyId = "c348a9de-5a33-4763-a662-8a02c4b1cedc";
+  let release!: (value: unknown) => void;
+  let legacyFinished = false;
+  const transport = async (action: string, parameters: Parameters) => {
+    if (action === "status") return success(trackedStatus());
+    if (action === "operation_status") return success(operationReceipt(parameters.id,
+      parameters.id === legacyId && legacyFinished ? "completed" : "running", success({ message: "Older request finished." })));
+    return new Promise(resolve => { release = resolve; });
+  };
+  const active = new CompanionClient(transport, store);
+  await active.refresh();
+  store.setItem("button-buddy.pending-operation.v1", legacyId);
+  const newer = active.run("open_desktop");
+  const reopened = new CompanionClient(transport, store);
+  await reopened.refresh();
+  release(success({ message: "Newer request finished." }));
+  await newer;
+  assert.equal(values.get("button-buddy.pending-operation.v1"), legacyId);
+  assert.equal(values.get(operationKey(legacyId)), legacyId);
+  legacyFinished = true;
+  await reopened.refresh();
+  assert.match(reopened.state.message ?? "", /Older request finished/);
+  assert.equal(values.has(operationKey(legacyId)), false);
+  assert.equal(values.has("button-buddy.pending-operation.v1"), false);
+});
+
+test("completed API failures display the saved message and settle only their receipt", async () => {
+  const { values, store } = operationStore();
+  const id = "c348a9de-5a33-4763-a662-8a02c4b1cedc";
+  store.setItem(operationKey(id), id);
+  const saved = failure("settings_conflict", "Settings changed in another window. Reload settings and try again.");
+  const calls: string[] = [];
+  const client = new CompanionClient(async action => {
+    calls.push(action);
+    return success(action === "status" ? trackedStatus() : operationReceipt(id, "completed", saved));
+  }, store);
+  await client.refresh();
+  assert.equal(client.state.error, saved.error.message);
+  assert.equal(values.size, 0);
+  await client.refresh();
+  assert.equal(client.state.error, null);
+  assert.deepEqual(calls, ["status", "operation_status", "status"]);
+});
+
+test("a mismatched or malformed receipt cannot discard a pending ID", async () => {
+  const id = "c348a9de-5a33-4763-a662-8a02c4b1cedc";
+  for (const receipt of [
+    operationReceipt("e8e5f318-0923-4a1b-8518-b74a94f6c72b", "completed", success({})),
+    operationReceipt(id, "completed", {}),
+    operationReceipt(id, "unexpected"),
+    { operation_id: id, state: "running" },
+    { ...operationReceipt(id, "running"), state: ["running"] },
+  ]) {
+    const { values, store } = operationStore();
+    store.setItem(operationKey(id), id);
+    const client = new CompanionClient(async action => success(action === "status" ? trackedStatus() : receipt), store);
+    await client.refresh();
+    assert.match(client.state.error ?? "", /incompatible response/);
+    assert.equal(values.get(operationKey(id)), id);
+  }
+});
+
+test("an invalid stored ID requires review without locking the panel forever", async () => {
+  const { values, store } = operationStore();
+  store.setItem("button-buddy.pending-operation.v1", "broken request ID");
+  const calls: string[] = [];
+  const client = new CompanionClient(async action => { calls.push(action); return success(trackedStatus()); }, store);
+  await client.refresh();
+  assert.match(client.state.error ?? "", /saved request ID was unreadable/);
+  assert.equal(values.size, 0);
+  await client.refresh();
+  assert.equal(client.state.error, null);
+  assert.deepEqual(calls, ["status", "status"]);
 });

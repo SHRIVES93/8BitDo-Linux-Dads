@@ -1,4 +1,4 @@
-import { CompanionError, type Parameters, type Status, parseStatus, unpack } from "./protocol.js";
+import { CompanionError, type Parameters, type Status, parseOperationReceipt, parseStatus, unpack } from "./protocol.js";
 
 export type Transport = (action: string, parameters: Parameters) => Promise<unknown>;
 export interface State {
@@ -13,8 +13,10 @@ function messageFor(error: unknown): string {
     : "Could not reach Button Buddy. Check the desktop installation, then refresh status.";
 }
 
-export type OperationStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-const OPERATION_KEY = "button-buddy.pending-operation.v1";
+export type OperationStore = Pick<Storage, "getItem" | "setItem" | "removeItem" | "length" | "key">;
+const LEGACY_OPERATION_KEY = "button-buddy.pending-operation.v1";
+const OPERATION_PREFIX = "button-buddy.pending-operation.v2:";
+const validOperationId = (id: string) => id.length === 36 && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id);
 function browserStore(): OperationStore | null {
   try { return typeof localStorage === "undefined" ? null : localStorage; } catch { return null; }
 }
@@ -24,38 +26,91 @@ export class CompanionClient {
   state: State = { status: null, busy: false, error: null, message: null };
   private readonly listeners = new Set<(state: State) => void>();
 
-  private pendingOperation: string | null = null;
+  private readonly pendingOperations = new Set<string>();
+  private invalidStoredOperation = false;
   constructor(private readonly transport: Transport, private readonly operationStore = browserStore()) {
-    try { this.pendingOperation = operationStore?.getItem(OPERATION_KEY) ?? null; } catch { /* Storage is optional. */ }
+    this.readPendingOperations();
   }
 
-  private rememberOperation(id: string | null): void {
-    this.pendingOperation = id;
+  private readPendingOperations(): void {
+    const store = this.operationStore;
+    if (!store) return;
     try {
-      if (id) this.operationStore?.setItem(OPERATION_KEY, id);
-      else this.operationStore?.removeItem(OPERATION_KEY);
+      const keys = Array.from({ length: store.length }, (_, index) => store.key(index));
+      for (const key of keys) {
+        if (!key || (key !== LEGACY_OPERATION_KEY && !key.startsWith(OPERATION_PREFIX))) continue;
+        const id = store.getItem(key);
+        if (id === null) continue;
+        if (validOperationId(id) && (key === LEGACY_OPERATION_KEY || key === OPERATION_PREFIX + id)) {
+          this.pendingOperations.add(id);
+          if (key === LEGACY_OPERATION_KEY) {
+            try { store.setItem(OPERATION_PREFIX + id, id); } catch { /* Retain the legacy pointer until recovery. */ }
+          }
+        } else {
+          this.invalidStoredOperation = true;
+          if (store.getItem(key) === id) store.removeItem(key);
+        }
+      }
+    } catch { /* A live panel retains its IDs when browser storage is unavailable. */ }
+  }
+
+  private rememberOperation(id: string): void {
+    this.pendingOperations.add(id);
+    try {
+      this.operationStore?.setItem(OPERATION_PREFIX + id, id);
     } catch { /* The live panel still retains its operation ID. */ }
   }
 
-  private async recoverOperation(status: Status): Promise<void> {
-    if (!this.pendingOperation) return;
+  private forgetOperation(id: string): void {
+    this.pendingOperations.delete(id);
+    try {
+      for (const key of [OPERATION_PREFIX + id, LEGACY_OPERATION_KEY]) {
+        if (this.operationStore?.getItem(key) === id) this.operationStore.removeItem(key);
+      }
+    } catch { /* A retained receipt can be queried again safely after reopening. */ }
+  }
+
+  private async recoverOperations(status: Status): Promise<void> {
+    this.readPendingOperations();
+    const errors: string[] = [], messages: string[] = [];
+    if (this.invalidStoredOperation) {
+      errors.push("A saved request ID was unreadable. Review the current setup, then refresh before deliberately starting another action. It was not repeated.");
+      this.invalidStoredOperation = false;
+    }
+    if (!this.pendingOperations.size) {
+      if (errors.length) this.update({ error: errors.join("\n") });
+      return;
+    }
     if (!status.capabilities.operations) {
       this.update({ error: "Update Button Buddy to check the previous request before starting another action." });
       return;
     }
-    const receipt = unpack(await this.transport("operation_status", { id: this.pendingOperation }));
-    if (receipt.state === "running") {
-      this.update({ error: "The previous operation is still running. Refresh status to check again." });
-      return;
+    for (const id of [...this.pendingOperations]) {
+      try {
+        const receipt = parseOperationReceipt(unpack(await this.transport("operation_status", { id })), id);
+        if (receipt.state === "running") {
+          errors.push("A previous operation is still running. Refresh status to check again.");
+          continue;
+        }
+        this.forgetOperation(id);
+        if (receipt.state === "completed") {
+          if (receipt.result.ok) {
+            messages.push(typeof receipt.result.result.message === "string" ? receipt.result.result.message
+              : "A previous operation finished. Review the current setup and physical result before continuing.");
+          } else {
+            errors.push(receipt.result.error.message);
+          }
+        } else {
+          errors.push("A previous operation has no confirmed outcome. Review the current setup, then refresh before deliberately starting another action. It was not repeated.");
+        }
+      } catch (error) {
+        // Keep this ID until its own valid receipt is available. A malformed
+        // reply or a different operation's response cannot settle it.
+        errors.push(messageFor(error));
+      }
     }
-    this.rememberOperation(null);
-    if (receipt.state === "completed") {
-      const result = unpack(receipt.result);
-      this.update({ message: typeof result.message === "string" ? result.message
-        : "The previous operation finished. Review the current setup and physical result before continuing." });
-    } else {
-      this.update({ error: "The previous operation has no confirmed outcome. Review the current setup, then refresh before deliberately starting another action. It was not repeated." });
-    }
+    this.update({ message: messages.length ? [...new Set(messages)].join("\n") : null,
+      error: errors.length ? [...new Set(errors)].join("\n") : null });
   }
 
   subscribe(listener: (state: State) => void): () => void {
@@ -79,7 +134,7 @@ export class CompanionClient {
     try {
       const status = await this.read();
       this.update({ status });
-      await this.recoverOperation(status);
+      await this.recoverOperations(status);
     } catch (error) {
       this.update({ error: messageFor(error) });
     } finally {
@@ -91,19 +146,20 @@ export class CompanionClient {
     if (this.state.busy || this.state.error || !this.state.status) return;
     this.update({ busy: true, error: null, message: null });
     let completed = false;
-    if (this.state.status.capabilities.operations && typeof globalThis.crypto?.randomUUID === "function") {
-      const id = globalThis.crypto.randomUUID();
-      this.rememberOperation(id);
-      parameters = { ...parameters, operation_id: id };
-    }
+    let operationId: string | null = null;
     try {
+      if (this.state.status.capabilities.operations && typeof globalThis.crypto?.randomUUID === "function") {
+        operationId = globalThis.crypto.randomUUID();
+        this.rememberOperation(operationId);
+        parameters = { ...parameters, operation_id: operationId };
+      }
       const result = unpack(await this.transport(action, parameters));
       completed = true;
       this.update({
         status: await this.read(),
         message: typeof result.message === "string" ? result.message : "Updated.",
       });
-      this.rememberOperation(null);
+      if (operationId) this.forgetOperation(operationId);
     } catch (error) {
       // On conflicts or partial failures, show the latest available state without
       // replaying the action. Keep controls disabled until an explicit refresh.

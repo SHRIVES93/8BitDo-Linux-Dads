@@ -59,6 +59,12 @@ request returns its stored result; reusing it with changed parameters fails.
 original API envelope), `outcome_unknown`, or `not_found`. A completed error is
 still a stored result, not permission to replay. Decky retains pending IDs in
 browser storage when available and queries on reopening instead of resubmitting.
+Each pending UUID has its own storage entry, so multiple panels cannot overwrite
+each other's recovery pointers. A finishing request removes only its own entry.
+Older single-entry pointers remain recoverable. Status and receipt queries can
+run while a mutation is in progress; the Decky bridge serializes mutations only.
+Clients check the requested UUID and receipt format before discarding a pointer,
+and show the original saved error message when a completed operation failed.
 
 A running receipt commits before the action begins. Process interruption or an
 unrecorded final result becomes unknown, never an automatic retry. This does not
