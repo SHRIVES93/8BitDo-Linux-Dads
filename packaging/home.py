@@ -152,6 +152,7 @@ def stage(app):
         shutil.copyfile(commit, app / commit.name)
     shutil.copytree("assets/controllers", app / "assets/controllers")
     subprocess.run(["bash", "packaging/install-python.sh", str(app)], check=True)
+    subprocess.run([sys.executable, "-IB", "packaging/install-web.py", str(app)], check=True)
     subprocess.run([app / "bin/8bitdo-linux", "config"], stdout=subprocess.DEVNULL, check=True)
     (app / MANIFEST).write_text(fingerprint(app))
 
@@ -518,6 +519,14 @@ def update(action, tmp):
     if removing and not APP.exists():
         print("No home installation found.")
         return
+    # The installer lock already excludes new normal launches. Stop only a
+    # browser service that has published its private runtime metadata; older
+    # releases and CLI-only installs have no browser service to coordinate.
+    runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
+    if ((APP / "src/button_buddy/browser_launch.py").is_file()
+            and os.path.lexists(runtime / "button-buddy/service.json")):
+        subprocess.run([APP / "bin/8bitdo-linux", "web-stop"], check=True, timeout=60,
+                       env=dict(os.environ, XDG_RUNTIME_DIR=str(runtime)))
     old = UNIT.exists()
     enabled, active = listener_state() if old else (False, False)
     if not removing:
@@ -527,8 +536,6 @@ def update(action, tmp):
             if fragment.stdout.strip():
                 raise ValueError("Another installation provides this service. Remove it before installing at home.")
         stage(tmp / "app")
-        gui = subprocess.run([sys.executable, "-I", "-c", "import tkinter"],
-                             stderr=subprocess.DEVNULL).returncode == 0
         backup_settings()
     changes = Changes(action, old, enabled, active)
     try:
@@ -539,7 +546,7 @@ def update(action, tmp):
             changes.prepare("command", link=APP / "bin/8bitdo-linux")
             changes.prepare("alias", link="8bitdo-linux")
             changes.prepare("unit", text=unit_text)
-            changes.prepare("desktop", source=desktop if gui else None)
+            changes.prepare("desktop", source=desktop)
             changes.prepare("app", source=tmp / "app")
             if not CONFIG.exists():
                 changes.prepare("config", source=Path("config/resume-display.conf.example"))
@@ -557,8 +564,6 @@ def update(action, tmp):
             if old:
                 systemctl("daemon-reload")
         else:
-            if not gui:
-                print("For the desktop launcher, rerun ./install.sh --features gui.")
             changes.activate()
             # Installing binaries must not rewrite a login profile through the
             # CLI's preference tracking, especially before activation commits.

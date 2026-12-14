@@ -2,14 +2,14 @@ Name:           8bitdo-linux
 Version:        @VERSION@
 Release:        1%{?dist}
 Summary:        Button Buddy ’95 for 8BitDo controller setup and TV refresh
-License:        MIT
+License:        MIT AND ZPL-2.1
 URL:            https://github.com/SHRIVES93/button-buddy-95
 Source0:        %{url}/releases/download/v%{version}/%{name}-%{version}.tar.gz
 BuildArch:      noarch
 BuildRequires:  make
 BuildRequires:  python3
 Requires:       python3 >= 3.9
-Requires:       python3-tkinter
+Requires:       xdg-utils
 Requires:       glib2
 Requires:       systemd
 Requires:       bash
@@ -23,10 +23,12 @@ Requires:       polkit
 Suggests:       libkscreen
 Suggests:       flatpak
 Suggests:       sudo
+Suggests:       python3-tkinter
 
 %description
 Inspect USB controller drivers and wake support, connect Bluetooth
 gamepads and configure per-user Steam and KDE actions after resume.
+The local browser interface uses your existing desktop web browser.
 
 %prep
 %setup -q

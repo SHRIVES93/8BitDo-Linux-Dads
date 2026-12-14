@@ -35,7 +35,7 @@ class DependencyScriptTests(unittest.TestCase):
         for name in ("cat", "sed", "grep", "readlink"):
             self.path(name).symlink_to(shutil.which(name))
         for name in ("install mkdir ln rm chmod dd env systemctl systemd-run loginctl "
-                     "busctl gdbus modprobe udevadm python3").split():
+                     "busctl gdbus modprobe udevadm python3 xdg-open").split():
             self.tool(name, "exit 0")
         self.tool("uname", "echo Linux")
         for name in ("pacman", "dnf", "apt-get", "sudo", "pkexec"):
@@ -96,12 +96,25 @@ class DependencyScriptTests(unittest.TestCase):
             with self.subTest(distro=distro):
                 self.release.write_text(f'ID="{distro}"\n')
                 self.manager(manager)
-                result = self.invoke("--features", "gui,bluetooth", "--check")
+                result = self.invoke("--features", "native-gui,bluetooth", "--check")
                 self.assertNotEqual(result.returncode, 0, result.stdout)
                 self.assertIn(package, result.stdout)
                 self.assertIn(toolkit, result.stdout)
                 self.assertIn("bluez", result.stdout)
                 self.assertFalse(self.log.exists())
+
+    def test_browser_gui_needs_only_opener_and_native_fallback_requests_tk(self):
+        self.tool("python3", 'case "$*" in *tkinter*) exit 1;; esac')
+        self.manager("pacman")
+        browser = self.invoke("--features", "gui", "--report")
+        self.assertEqual(browser.returncode, 0, browser.stdout)
+        self.assertNotIn("Python Tk", browser.stdout)
+        self.path("xdg-open").unlink()
+        browser = self.invoke("--features", "gui", "--report")
+        self.assertEqual(browser.stdout.splitlines()[0].split("\t"), ["0", "1", "xdg-utils"])
+        native = self.invoke("--features", "native-gui", "--report")
+        self.assertEqual(native.stdout.splitlines()[0].split("\t"), ["0", "1", "tk"])
+        self.assertFalse(self.log.exists())
 
     def test_automatic_kde_plan_deduplicates_shared_packages(self):
         self.manager("pacman")

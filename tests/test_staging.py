@@ -73,3 +73,19 @@ class PackageLayoutTests(unittest.TestCase):
             self.assertTrue(os.access(app / "bin/dependencies", os.X_OK))
             self.assertTrue((app / "assets/8bitdo-linux-icon.png").is_file())
             self.assertEqual((app / "assets/mascot/dad.png").read_bytes(), (ROOT / "assets/mascot/dad.png").read_bytes())
+            bundle = ROOT / "web/dist"
+            self.assertTrue((bundle / "index.html").is_file())
+            web_files = {path.relative_to(bundle): path.read_bytes()
+                         for path in bundle.rglob("*") if path.is_file()}
+            self.assertEqual(web_files, {path.relative_to(app / "web/dist"): path.read_bytes()
+                                        for path in (app / "web/dist").rglob("*") if path.is_file()})
+            self.assertTrue({Path("index.html"), Path("assets/app.js"), Path("assets/app.css"),
+                             Path("THIRD_PARTY_LICENSES.txt")} <= set(web_files))
+            self.assertIn("--native", alias_run("gui", "--help"))
+            self.assertIn("web-service", alias_run("--help"))
+            import_code = ("import sys; sys.path.insert(0, sys.argv[1]); "
+                           "from button_buddy.web_dependency import load_waitress; "
+                           "module = load_waitress(); assert callable(module.create_server); print(module.__file__)")
+            imported = subprocess.check_output(["python3", "-I", "-c", import_code, str(app / "src")],
+                                               env=env, cwd=tmp, text=True)
+            self.assertIn(str(app / "vendor/python"), imported)

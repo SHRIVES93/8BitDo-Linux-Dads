@@ -10,6 +10,15 @@ The optional experimental [Decky plugin 0.1.0](../decky.md) pairs with host **0.
 
 Upgrading from 8BitDo Linux? Look for **Button Buddy ’95** in the applications menu. Use `button-buddy` for new commands. The `8bitdo-linux` package and original command still work. Existing settings and TV shortcuts keep working.
 
+In the current development source, that shortcut opens the local browser app.
+It uses your default desktop browser, serves only this computer, and starts its
+normal-user background service when needed. Closing the tab lets accepted
+operations finish; reopen the shortcut to return. The interface and server are
+included in the installation and work without Node.js, pip or an online account.
+The older native interface remains available as `button-buddy gui --native`
+with the optional `native-gui` dependencies while physical acceptance of the
+browser migration is pending. Tagged releases retain their own documented UI.
+
 For a copy/paste command without a version number, choose a [stable or nightly channel](../release-channels.md). Nightly uses the home installer from `nightly-latest`; `stable-latest` is available only after a stable release is approved. The channel command installs the host, and the optional Decky ZIP must come from the same fixed release. For candidate validation, install its fixed version instead of a moving channel.
 
 For native packages, choose a fixed `vX.Y.Z` release from the [downloads](https://github.com/SHRIVES93/button-buddy-95/releases) and replace VERSION with its number. Nightly builds use the home installer or Setup AppImage. Use one installation method per machine. Download the matching package file and use its actual path in place of the example.
@@ -41,7 +50,12 @@ cd button-buddy-95
 
 Use `./install.sh --check` for a preview or `./install.sh --yes` to accept the package transaction automatically. Add `--with-steam` only if you want the installer to fetch Steam from Flathub when neither a native nor a Flatpak client is available. See [installation options and offline setup](../../docs/dependencies.md).
 
-The installer starts a user service and enables it at login. To update, check out a newer release tag and run it again. Existing configuration is preserved. If `~/.local/bin` is outside your PATH, use `~/.local/bin/button-buddy` in the examples.
+The installer starts the resume listener and enables it at login. The browser
+service starts on demand when you open the app. To update, check out a newer
+release tag and run the installer again. It preserves existing configuration
+and refuses to replace a browser app while an operation is active or queued.
+Let that operation finish, then retry. If `~/.local/bin` is outside your PATH,
+use `~/.local/bin/button-buddy` in the examples.
 
 ## Service and removal
 
@@ -52,8 +66,13 @@ journalctl --user -u resume-display.service -b
 
 Before removing a native package:
 
-1. Turn off [login repair](../customization/settings.md#repair-settings-at-login) with `button-buddy startup disable`.
-2. [Turn off controller refresh](../reconnect.md#stop-and-remove-it), [remove the managed TV shortcut](../display.md#remove-the-shortcut) and [undo saved USB wake rules](../wake.md#remove-a-plan).
-3. Run `button-buddy disable`, then remove the `8bitdo-linux` package through your package manager.
+1. Let current app operations finish, then run `button-buddy web-stop` in your desktop terminal. The command refuses to cancel active or queued work. Run it before a native package upgrade as well, then reopen the app afterward.
+2. Turn off [login repair](../customization/settings.md#repair-settings-at-login) with `button-buddy startup disable`.
+3. [Turn off controller refresh](../reconnect.md#stop-and-remove-it), [remove the managed TV shortcut](../display.md#remove-the-shortcut) and [undo saved USB wake rules](../wake.md#remove-a-plan).
+4. Run `button-buddy disable`, then remove the `8bitdo-linux` package through your package manager.
 
 To remove a home installation, run `./uninstall.sh` in the checkout. It keeps your settings. See [home backups and recovery](../home-recovery.md) for the log, restore steps and handling edited files. Undo any saved system wake rules separately before removing the tools.
+
+For browser startup problems, check `journalctl --user -u button-buddy-web.service -b`
+and your desktop's default HTTP browser. If a build or session changed while work
+was running, let it finish and reopen the shortcut to start the installed version.

@@ -1,6 +1,5 @@
 """Versioned, local JSON interface for optional user-session companions."""
 from contextlib import redirect_stdout
-import importlib.util
 import json
 import os
 import re
@@ -54,8 +53,8 @@ def _display_available():
 
 def _desktop_available():
     # A dedicated gamescope session needs a deliberate Switch to Desktop first.
-    return (doctor._desktop() != "other" and bool(shutil.which("systemd-run"))
-            and importlib.util.find_spec("tkinter") is not None)
+    from . import browser_launch
+    return doctor._desktop() != "other" and browser_launch.available()
 
 
 def _service_state(state):
@@ -157,17 +156,14 @@ def _command(*arguments):
 def _open_desktop():
     if not _desktop_available():
         raise RequestError("desktop_unavailable", "Switch to Desktop Mode and open Button Buddy from the application menu. Check that its desktop dependencies are installed.")
-    command = ["systemd-run", "--user", "--quiet", "--collect", "--property=Type=exec"]
-    for key in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP",
-                "XDG_SESSION_TYPE", "XDG_CONFIG_HOME", "XDG_DATA_HOME"):
-        if os.environ.get(key):
-            command.append(f"--setenv={key}={os.environ[key]}")
-    command.extend(["--", sys.executable, str(ROOT / "bin/8bitdo-linux"), "gui"])
-    result = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True,
+    from . import browser_launch
+    env = browser_launch.desktop_environment()
+    command = browser_launch.transient_command(env, "gui")
+    result = subprocess.run(command, env=env, stdin=subprocess.DEVNULL, capture_output=True,
                             text=True, errors="replace", timeout=15)
     if result.returncode:
         raise RuntimeError("Could not request the desktop app. Open it from your desktop application menu.")
-    return {"message": "Desktop app launch requested. Exit Big Picture to see its window."}
+    return {"message": "Browser app launch requested. Exit Big Picture to see it."}
 
 
 def dispatch(request):

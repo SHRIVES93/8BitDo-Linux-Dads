@@ -36,12 +36,21 @@ Native packages ask your package manager for the desktop, Bluetooth and USB runt
 | Group | What it checks | CachyOS / Arch | Debian / Ubuntu | Fedora |
 | --- | --- | --- | --- | --- |
 | `core` | Python 3.9+, session tools and D-Bus | python, systemd, glib2 | python3, systemd, libglib2.0-bin | python3, systemd, glib2 |
-| `gui` | Desktop app | tk | python3-tk | python3-tkinter |
+| `gui` | Default browser opener (`xdg-open`) | xdg-utils | xdg-utils | xdg-utils |
+| `native-gui` | Optional native fallback (`gui --native`) | tk | python3-tk | python3-tkinter |
 | `bluetooth` | BlueZ daemon and controller tools | bluez, bluez-utils | bluez | bluez |
 | `usb` | Module and wake utilities, system Python and graphical authorization | kmod, systemd, sudo, python, polkit | kmod, udev, sudo, python3, pkexec | kmod, systemd-udev, sudo, python3, polkit |
 | `display` | `kscreen-doctor` | libkscreen | libkscreen-bin or libkf5screen-bin | libkscreen |
 
 The source installer needs Bash and a running systemd user session. It also checks basic utilities from coreutils, grep and sed. Your distribution may pull in additional dependencies. The shortcut wizard needs a running Plasma 6 Wayland desktop. Installing KScreen alone cannot provide that session.
+
+The current source opens the browser interface by default. Configure a default
+HTTP browser in your desktop settings; the dependency check verifies its opener,
+not that a browser window can be displayed. The compiled interface and pinned
+Python server are included, so Node.js, npm, pip and network access are not needed
+at launch. Package installation does not choose or replace your browser.
+`native-gui` is an explicit transition fallback while physical browser acceptance
+is still pending; request it with `button-buddy deps --features native-gui --apply`.
 
 Native packages include the root-owned USB wake helper. Home and Setup
 AppImage installations carry its source and request system installation when
@@ -59,7 +68,12 @@ the approval. See [wake authorization and recovery](wake.md#change-wake-in-the-a
 | Also fetch Steam if missing | `./install.sh --with-steam` |
 | Install offline with existing core tools | `./install.sh --no-deps` |
 
-The home installer enables the user service unless you run a preview. It adds the launcher when Tk is present. Use `--no-deps` on its own. A repair accepts the same feature selection, for example `button-buddy deps --apply --features usb,bluetooth`. Core is always included.
+The home installer enables the resume listener unless you run a preview. It
+installs the application shortcut even with a minimal selection; opening that
+shortcut needs the `gui` tools and a configured browser. The browser service
+starts only when opened and is independent of resume actions. Use `--no-deps`
+on its own. A repair accepts the same feature selection, for example
+`button-buddy deps --apply --features usb,bluetooth`. Core is always included.
 
 ## Downloads and authorization
 

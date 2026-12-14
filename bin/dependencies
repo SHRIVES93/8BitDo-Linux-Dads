@@ -4,13 +4,14 @@ set -euo pipefail
 
 usage() {
     cat <<'USAGE'
-Usage: 8bitdo-linux deps [--features core,gui,bluetooth,usb,display] [--with-steam]
+Usage: 8bitdo-linux deps [--features core,gui,native-gui,bluetooth,usb,display] [--with-steam]
                          [--check | --apply [--yes]]
   --check        List missing tools and packages without installing (default).
   --apply        Install missing tools from your configured system repositories.
   --yes          Accept the package transaction without a terminal review.
   --features     Select groups, separated by commas. Core is always checked.
                  Default: GUI, Bluetooth, USB and display on KDE Plasma.
+                 GUI checks the browser opener; native-gui adds Python Tk.
   --minimal      Core only. Skip the desktop and optional features.
   --with-steam   If Steam is absent, install its Flatpak from Flathub for this
                  account. This may add a per-user Flathub remote and runtime.
@@ -45,8 +46,8 @@ if [[ $features == auto ]]; then
         *:KDE:*|*:Plasma:*|*:true:*) features+=,display ;;
     esac
 fi
-[[ $features =~ ^(core|gui|bluetooth|usb|display)(,(core|gui|bluetooth|usb|display))*$ ]] ||
-    die "Invalid features. Choose core,gui,bluetooth,usb,display."
+[[ $features =~ ^(core|gui|native-gui|bluetooth|usb|display)(,(core|gui|native-gui|bluetooth|usb|display))*$ ]] ||
+    die "Invalid features. Choose core,gui,native-gui,bluetooth,usb,display."
 selected() { [[ ,$features, == *,"$1",* ]]; }
 
 # Always resolve privileged executables through system directories.
@@ -138,7 +139,8 @@ probe() {
         missing+=("Python 3.9+")
         package python3
     fi
-    if selected gui && ! PATH=$user_path python3 -I -c 'import tkinter' 2>/dev/null; then
+    if selected gui; then need xdg-utils xdg-open; fi
+    if selected native-gui && ! PATH=$user_path python3 -I -c 'import tkinter' 2>/dev/null; then
         missing+=("Python Tk")
         package tk
     fi

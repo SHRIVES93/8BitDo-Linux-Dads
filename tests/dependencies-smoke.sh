@@ -14,7 +14,7 @@ plan = dependencies.check(dependencies.features())
 assert plan["ready"] and not plan["packages"], plan
 PY
 
-# Simulate only the user manager. The installer, Tk, app and tools are real.
+# Simulate only the user manager. The installer, browser bundle and tools are real.
 useradd --create-home buddytest
 sudo -H -u buddytest -- bash -euo pipefail <<'TEST'
 export XDG_CURRENT_DESKTOP=KDE
@@ -47,6 +47,8 @@ button-buddy --version | grep -F "button-buddy "
 8bitdo-linux deps --check
 test -f "$HOME/.local/share/applications/8bitdo-linux.desktop"
 test -f "$HOME/.config/systemd/user/resume-display.service"
+test -s "$HOME/.local/lib/8bitdo-linux/web/dist/index.html"
+test -s "$HOME/.local/lib/8bitdo-linux/web/dist/assets/app.js"
 8bitdo-linux config OPEN_STEAM_BIG_PICTURE=0
 echo "personal TV script" > "$HOME/.local/bin/refresh-tv.sh"
 touch "$HOME/refuse-restart"
