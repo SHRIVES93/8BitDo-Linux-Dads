@@ -25,7 +25,7 @@ sleep independently of that result.
 3. Use a USB port that keeps standby power during sleep. Try a rear motherboard port directly while testing. If the manual says **ErP** or **Deep Sleep** cuts power in the state you need, disable that option only if necessary. Standby power consumption may increase.
 4. Save and restart. Follow the Linux checks below, then test from suspend. A powered receiver can still lack wake support. If a USB keyboard wakes the PC on the same port but the controller does not, check the receiver's wake capability before changing more settings.
 
-**Xbox + X** runs through Steam Input once Linux is awake. If the PC resumes but the TV stays blank, [refresh the display](display.md) instead of changing wake settings.
+**Xbox/Guide/Home + X** runs through Steam Input once Linux is awake. If the PC resumes but the TV stays blank, [refresh the display](display.md) instead of changing wake settings.
 
 **We recommend enabling Wake-on-LAN** as a backup if your PC uses Ethernet. [Set up a Home Assistant wake button](wake-on-lan.md) to wake the PC from your phone even if the receiver cannot.
 

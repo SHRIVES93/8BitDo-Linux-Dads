@@ -4,7 +4,7 @@ Choose your controller’s picture, give it a familiar name and color, then foll
 
 These instructions cover this **development checkout**, including the local browser application. They do not announce a new stable release. Open the Linux applications-menu entry or run `button-buddy gui`. The launcher starts the local service and opens an authenticated browser tab; use the launcher again if a tab says its session has ended. The optional `button-buddy gui --native` command keeps the older Tk interface available during the transition. Its detailed controls are described in the [pre-browser guide](https://github.com/SHRIVES93/button-buddy-95/blob/7007a5acfde8a4783d1ab5a1cb33eabe0cce9fe4/docs/user-guide.md). For an installed **v0.32.0**, use that [tagged guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.32.0/docs/user-guide.md) and its [release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.32.0); for **v0.31.1**, use its [tagged guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.1/docs/user-guide.md).
 
-[First setup](#first-setup) · [TV sizing](#reading-from-the-couch) · [USB wake](#choose-usb-wake-for-each-device) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox + X](#repeat-the-refresh-with-xbox--x) · [Troubleshooting](#troubleshooting)
+[First setup](#first-setup) · [TV sizing](#reading-from-the-couch) · [USB wake](#choose-usb-wake-for-each-device) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox/Guide/Home + X](#repeat-the-refresh-with-xboxguidehome--x) · [Troubleshooting](#troubleshooting)
 
 ## Reading from the couch
 
@@ -16,6 +16,8 @@ Use **Tab**, **Shift+Tab**, and arrow keys to move, then **Enter** to choose. Te
 
 ## First setup
 
+**Xbox/Guide/Home** means the controller’s system button. Use the Xbox, Guide, or Home button on your model; the illustrations show an Xbox-marked example.
+
 USB wake controls use the Linux settings exposed by the detected devices. Optional TV setup targets a supported 8BitDo USB receiver in a local KDE Plasma Wayland session. See [recorded hardware results](hardware-notes.md) and [adjacent configurations](configurations.md). A successful software check does not establish physical wake, TV, or audio behavior.
 
 1. [Install Button Buddy ’95](getting-started/install.md), open the launcher, and choose **Set up a controller** on Home, or **My controllers → Add a controller**.
@@ -26,7 +28,7 @@ USB wake controls use the Linux settings exposed by the detected devices. Option
 6. **Test & finish:** first check input in Steam and the controller shortcut while Linux is awake. **Open Steam Big Picture**, **Open Steam controller settings**, **Test display refresh**, **Test saved resume routine**, and **Test sleep & wake** perform only the selected trial. Display and sleep trials require a specific confirmation. Save open work and keep a keyboard or power-button fallback before sleep. For each of controller input, controller shortcut, wake, picture, and audio, choose **Worked**, **Didn’t work**, or **Not tested**, then **Save my observations**.
 7. **Finish setup** shows the saved label and latest recorded observations. Finish does not save unanswered drafts as a pass or apply remaining setup changes. **Open Steam** starts a new input trial; **Back home** returns to your controller cards.
 
-The default receiver trigger performs one TV refresh per connection after a press and release of **Xbox** alone. Every display briefly goes dark for two seconds, and HDMI audio may pause. Testing display refresh directly checks the display action; it does not prove that the controller trigger worked. Likewise, a keyboard or power button waking the PC does not count as successful controller wake.
+The default receiver trigger performs one TV refresh per connection after a press and release of **Xbox/Guide/Home** alone. Every display briefly goes dark for two seconds, and HDMI audio may pause. Testing display refresh directly checks the display action; it does not prove that the controller trigger worked. Likewise, a keyboard or power button waking the PC does not count as successful controller wake.
 
 Saved observations belong to the exact connection and include their date and setup context. Relevant settings, kernel, app build, wake-policy, or service changes mark affected results for rechecking. Names and label colors do not. Starting another trial preserves older history and marks its affected current checks **Not tested** before the action begins. A command finishing successfully never creates a **Worked** observation.
 
@@ -72,11 +74,11 @@ Use the navigation bar or **F1** for offline **Help & recovery**. The F1 panel c
 
 ## TV controls
 
-![Power on the controller, wait for the receiver to connect and tap the center Xbox button.](../assets/8bitdo-linux-xbox-steps.png)
+![Power on the controller, wait for the receiver to connect and tap the center Xbox/Guide/Home button.](../assets/8bitdo-linux-xbox-steps.png)
 
 The default gives you **one successful refresh per connection**. Steam may also open its Guide interface. Further taps leave the display alone until the next connection. This trigger requires no Steam Input binding.
 
-To change it deliberately, open **Settings → Background helpers & recovery → Choose the receiver shortcut manually**. Select the exact receiver and choose **When the Xbox button is pressed** or **When the controller connects**, then **Review receiver shortcut**. The confirmation identifies the receiver and explains the brief display/audio interruption. Reconnect mode requires gamepad input to disappear when the pad turns off and reappear on connection. **Stop shortcut** stops the controller monitor while preserving its wake settings and personal label. [Trigger details](reconnect.md).
+To change it deliberately, open **Settings → Background helpers & recovery → Choose the receiver shortcut manually**. Select the exact receiver and choose **First Xbox/Guide/Home tap after connection** or **When the controller connects**, then **Review receiver shortcut**. The confirmation identifies the receiver and explains the brief display/audio interruption. Reconnect mode requires gamepad input to disappear when the pad turns off and reappear on connection. **Stop shortcut** stops the controller monitor while preserving its wake settings and personal label. [Trigger details](reconnect.md).
 
 Before trying sleep, save your game and keep a keyboard or the PC’s power button available. A lit receiver confirms a wireless link; it does not prove Linux resumed. If the PC stays asleep, [check hardware wake](wake.md) or consider [Wake-on-LAN](wake-on-lan.md). The TV refresh runs once Linux is awake and does not change the TV’s selected input.
 
@@ -97,23 +99,25 @@ At login, Button Buddy checks the saved managed preferences, services, trigger, 
 
 **Disable login recovery** stops automatic repair and clears the recovery copy while preserving current settings. **Stop helper** independently stops automatic resume actions; **Stop shortcut** stops the controller TV monitor. [Backups, exclusions, and terminal commands](customization/settings.md#repair-settings-at-login).
 
-## Repeat the refresh with Xbox + X
+<a id="repeat-the-refresh-with-xbox--x"></a>
 
-Use this optional shortcut if the picture disappears again while the controller remains connected. It lets you repeat the TV refresh without reconnecting the controller. With the default controller helper enabled, the first standalone Xbox tap after connecting already refreshes the TV once; you can skip this Steam mapping and keep that behavior.
+## Repeat the refresh with Xbox/Guide/Home + X
+
+Use this optional shortcut if the picture disappears again while the controller remains connected. It lets you repeat the TV refresh without reconnecting the controller. With the default controller helper enabled, the first standalone Xbox/Guide/Home tap after connecting already refreshes the TV once; you can skip this Steam mapping and keep that behavior.
 
 Linux must already be awake. The refresh switches all displays off for two seconds and back on; it does not power on the PC or change the TV’s selected input.
 
-1. Expand **Optional: repeat TV refresh with Xbox + X** in the wizard’s **TV & Steam** step, or open **Settings → TV refresh shortcut**. Choose **Prepare shortcut & open Steam**. Button Buddy checks Plasma and shows the exact keyboard shortcut for review. It reuses an existing managed shortcut, including a different letter, and preserves conflicting or modified assignments. You can choose another letter before installing a new shortcut.
-2. Confirm the review. Button Buddy registers the desktop shortcut and requests Steam’s settings together. An existing shortcut uses **Open Steam to map Xbox + X** instead; it is checked and reused. **Desktop shortcut ready** confirms the keyboard assignment. The Steam controller assignment still needs your review, save and test.
-3. Follow the expanded **Optional: map Xbox + X for repeat TV refreshes** instructions. In Steam, open **Settings → Controller → Guide Button Chord Layout → Edit Layout → Buttons**. Check X’s current action before changing it; choose an unused button if you want to keep that action. Steam’s wording may vary.
+1. Expand **Optional: repeat TV refresh with Xbox/Guide/Home + X** in the wizard’s **TV & Steam** step, or open **Settings → TV refresh shortcut**. Choose **Prepare shortcut & open Steam**. Button Buddy checks Plasma and shows the exact keyboard shortcut for review. It reuses an existing managed shortcut, including a different letter, and preserves conflicting or modified assignments. You can choose another letter before installing a new shortcut.
+2. Confirm the review. Button Buddy registers the desktop shortcut and requests Steam’s settings together. An existing shortcut uses **Open Steam to map Xbox/Guide/Home + X** instead; it is checked and reused. **Desktop shortcut ready** confirms the keyboard assignment. The Steam controller assignment still needs your review, save and test.
+3. Follow the expanded **Optional: map Xbox/Guide/Home + X for repeat TV refreshes** instructions. In Steam, open **Settings → Controller → Guide Button Chord Layout → Edit Layout → Buttons**. Check X’s current action before changing it; choose an unused button if you want to keep that action. Steam’s wording may vary.
 4. On X or your chosen button, assign **Ctrl** and add **Alt**, **Shift**, and the selected letter with **Add Sub Command**. The default is **Ctrl + Alt + Shift + R**, but the in-app instructions follow the shortcut you actually registered. Leave **Cycle Commands** off so all four keys are sent together, then save.
-5. With Steam running, hold **Xbox** and tap **X** or your chosen button. Check whether the TV picture recovered and record the controller-shortcut observation. [Steam mapping details](display.md#map-a-controller-shortcut).
+5. With Steam running, hold **Xbox/Guide/Home** and tap **X** or your chosen button. Check whether the TV picture recovered and record the controller-shortcut observation. [Steam mapping details](display.md#map-a-controller-shortcut).
 
 If the Steam settings request cannot be confirmed, the registered keyboard shortcut stays ready. Choose **Try opening Steam again**, or open Steam’s settings yourself and follow the same mapping instructions. A successful launch request does not establish that a controller binding was saved or worked.
 
-![Hold Xbox and tap X to repeat the TV refresh after configuring the optional Steam shortcut.](../assets/8bitdo-linux-xbox-x-comic.png)
+![Hold Xbox/Guide/Home and tap X to repeat the TV refresh after configuring the optional Steam shortcut.](../assets/8bitdo-linux-xbox-x-comic.png)
 
-If you stop after preparing the desktop shortcut, its keyboard combination still works by itself. Xbox + X keeps its existing Steam assignment until you map it. Button Buddy prepares the managed Plasma shortcut and requests Steam’s settings; it does not edit Steam Input layouts. **Desktop shortcut options** contains the separate installation and removal controls. **Remove shortcut** removes the managed desktop assignment; any Steam chord you created remains yours to edit in Steam.
+If you stop after preparing the desktop shortcut, its keyboard combination still works by itself. Xbox/Guide/Home + X keeps its existing Steam assignment until you map it. Button Buddy prepares the managed Plasma shortcut and requests Steam’s settings; it does not edit Steam Input layouts. **Desktop shortcut options** contains the separate installation and removal controls. **Remove shortcut** removes the managed desktop assignment; any Steam chord you created remains yours to edit in Steam.
 
 ## Bluetooth and missing tools
 

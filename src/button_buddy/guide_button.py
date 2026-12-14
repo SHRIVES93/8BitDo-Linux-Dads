@@ -28,7 +28,7 @@ class Joystick:
                 raise OSError("The joystick changed. Recheck your controller.")
             mapping = BUTTON_MAP.unpack(fcntl.ioctl(self.fd, JSIOCGBTNMAP, bytes(BUTTON_MAP.size)))
             if BTN_MODE not in mapping[:256]:
-                raise ValueError("This input does not report the Xbox (Guide) button.")
+                raise ValueError("This input does not report the Xbox/Guide/Home button.")
             self.guide = mapping.index(BTN_MODE)
         except BaseException:
             self.close()
@@ -87,7 +87,7 @@ def watch(discover, refresh):
                     if path in opened:
                         opened.pop(path).close()
                     if path not in warned:
-                        print(f"Waiting for usable Xbox input. {exc}", flush=True)
+                        print(f"Waiting for usable Xbox/Guide/Home input. {exc}", flush=True)
                         warned.add(path)
                     continue
                 if tapped and refresh():

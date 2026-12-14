@@ -460,7 +460,7 @@ test('TV shortcut preparation requires review and leaves the Steam assignment fo
   await prepare.click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Ctrl+Alt+Shift+C');
-  await expect(dialog).toContainText('You will still assign Xbox + X');
+  await expect(dialog).toContainText('You will still assign Xbox/Guide/Home + X');
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   expect(state.calls.filter((call) => call.action === 'shortcut_prepare')).toHaveLength(0);
   expect(state.shortcut).toBe(false);
@@ -504,7 +504,9 @@ test('compact shortcut preparation reviews the existing key before requesting St
   await page.locator('.profile-main').click();
   await page.getByRole('button', { name: 'Use this connection', exact: true }).click();
   await page.getByRole('button', { name: 'Continue to TV & Steam', exact: true }).click();
-  await page.getByText('Optional: repeat TV refresh with Xbox + X', { exact: true }).click();
+  await page
+    .getByText('Optional: repeat TV refresh with Xbox/Guide/Home + X', { exact: true })
+    .click();
   await page.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Ctrl+Alt+Shift+C is already registered');
@@ -540,7 +542,9 @@ test('preparing a shortcut invalidates saved wizard answers only after confirmat
 
   const back = page.locator('.wizard-top').getByRole('button', { name: 'Back', exact: true });
   await back.click();
-  await page.getByText('Optional: repeat TV refresh with Xbox + X', { exact: true }).click();
+  await page
+    .getByText('Optional: repeat TV refresh with Xbox/Guide/Home + X', { exact: true })
+    .click();
   await page.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -552,7 +556,9 @@ test('preparing a shortcut invalidates saved wizard answers only after confirmat
   expect(state.calls.filter((call) => call.action === 'shortcut_prepare')).toHaveLength(0);
 
   await back.click();
-  await page.getByText('Optional: repeat TV refresh with Xbox + X', { exact: true }).click();
+  await page
+    .getByText('Optional: repeat TV refresh with Xbox/Guide/Home + X', { exact: true })
+    .click();
   await page.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
   await dialog.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
   await expect(page.locator('.steam-mapping')).toHaveAttribute('open', '');
@@ -620,7 +626,7 @@ test('an unconfirmed Steam request keeps the prepared key for a deliberate retry
   await expect(dialog).toContainText('Ctrl+Alt+Shift+C is already registered');
   await dialog.getByRole('button', { name: 'Open Steam', exact: true }).click();
   await expect(
-    page.getByRole('button', { name: 'Open Steam to map Xbox + X', exact: true }),
+    page.getByRole('button', { name: 'Open Steam to map Xbox/Guide/Home + X', exact: true }),
   ).toBeEnabled();
   await expect(page.locator('.steam-mapping')).toHaveAttribute('open', '');
   const calls = state.calls.filter((call) => call.action === 'shortcut_prepare');

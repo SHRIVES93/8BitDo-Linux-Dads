@@ -732,7 +732,7 @@ class FullWidgetScalingTests(unittest.TestCase):
                     self.root.tk.call("destroy", dialog)
             self.root.after(100, inspect_and_close)
             self.assertFalse(messagebox.askyesno("Scaling check",
-                "Refresh the TV automatically when the gamepad input reappears, without pressing Xbox? "
+                "Refresh the TV automatically when the gamepad input reappears, without pressing Xbox/Guide/Home? "
                 "This replaces the current watcher and starts at login. All screens turn off for two seconds. "
                 "HDMI audio may briefly cut out. The PC must already be awake.", parent=self.root, default="no"))
             if errors:

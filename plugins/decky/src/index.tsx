@@ -97,7 +97,7 @@ function Content() {
             rgOptions={receivers} disabled={disabled || !status.capabilities.receiver}
             onChange={(option) => setReceiver(String(option.data))} /></PanelSectionRow>
           <PanelSectionRow><DropdownItem label="Refresh when" layout="below" selectedOption={trigger}
-            rgOptions={[{ data: "xbox", label: "First Xbox tap after connection" }, { data: "connect", label: "Controller reconnects" }]}
+            rgOptions={[{ data: "xbox", label: "First Xbox/Guide/Home tap after connection" }, { data: "connect", label: "Controller reconnects" }]}
             disabled={disabled || !status.capabilities.receiver} onChange={(option) => setTrigger(String(option.data))} /></PanelSectionRow>
           {status.receiver.trigger === "legacy" && <PanelSectionRow><div style={textStyle}>
             An older trigger is installed. Choose a behavior and apply it when you are ready.
@@ -154,7 +154,8 @@ function Content() {
               () => SteamClient.UI.ExitBigPictureMode())}>Exit Big Picture</ButtonItem>
         </PanelSectionRow>}
         <PanelSectionRow><div style={textStyle}>
-          Turn on the controller and wait for it to connect. With the Xbox trigger enabled, tap Xbox once to refresh the TV.
+          Turn on the controller and wait for it to connect. With the button trigger enabled, tap Xbox/Guide/Home once to refresh the TV.
+          Xbox, Guide and Home are names for the same central system button.
           Physical wake still depends on your receiver and PC firmware.
         </div></PanelSectionRow>
         {[...new Set([...status.warnings, ...status.diagnostics.guidance])].map((tip) =>

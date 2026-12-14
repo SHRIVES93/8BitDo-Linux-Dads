@@ -230,9 +230,9 @@ class OutcomeCallbacks(unittest.TestCase):
         self.view.move(self.keys.index("trigger"))
         self.assertIn("cannot confirm the controller trigger", self.text("instructions"))
         self.assertIn("has not been verified", self.text("instructions"))
-        self.view.quick.plan = Mock(ready=True, instruction="Reconnect, then tap Xbox once.")
+        self.view.quick.plan = Mock(ready=True, instruction="Reconnect, then tap Xbox/Guide/Home once.")
         self.view.refresh()
-        self.assertIn("Reconnect, then tap Xbox once", self.text("instructions"))
+        self.assertIn("Reconnect, then tap Xbox/Guide/Home once", self.text("instructions"))
         self.assertIsNone(self.view.answers["trigger"])
 
     def test_finish_keeps_uncertain_wake_setup_visible(self):

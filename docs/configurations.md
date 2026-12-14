@@ -80,7 +80,7 @@ the host app.** It is separate from Button Buddy's retired
 The implementation exposes USB inspection, BlueZ Bluetooth controls and Steam
 resume actions independently of the Plasma display tools. Treat these as
 features to evaluate on your desktop. TV refresh, the controller TV watcher and
-the managed Xbox + X shortcut are not provided for these desktop sessions.
+the managed Xbox/Guide/Home + X shortcut are not provided for these desktop sessions.
 
 If you are moving an existing Plasma installation, **before leaving Plasma**,
 turn off controller refresh under **USB & receiver** and remove its managed TV

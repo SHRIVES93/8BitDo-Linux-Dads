@@ -95,7 +95,7 @@ Save your work and keep a second way to wake the computer. Use `pass`, `fail`, `
 1. Suspend the PC. Wait for suspend to finish. Turn on the controller, note the time and wait for its receiver indication. Record `receiver_link` separately. Leave it untested without a receiver.
 2. Wait at least 15 seconds without touching another input. If the PC still appears asleep, note the time before using the fallback wake method. Review `journalctl -b -u systemd-suspend.service` locally. Compare the resume event with both times. A resume before using the fallback, consistent with the controller attempt and no competing wake source, is `controller-journal`. A resume only after the fallback is `fallback-journal`. Record `uncertain` for ambiguous timing, other possible wake sources or an unavailable journal. Use `untested` if you skipped suspend. Timing alone cannot prove a device caused a wake.
 3. With Linux awake, check button events in Steam and record `steam_input`. If configured, confirm that Big Picture was requested exactly once in `journalctl --user -b -u resume-display.service`. Record `big_picture_once`. Leave both untested without Steam.
-4. If using the [TV shortcut](display.md#map-a-controller-shortcut), test Xbox + X with the two-second DPMS refresh and record `tv_refresh` and `audio` independently. Check whether every screen returns and audio resumes normally. Skip resolution cycling for this trial.
+4. If using the [TV shortcut](display.md#map-a-controller-shortcut), test Xbox/Guide/Home + X with the two-second DPMS refresh and record `tv_refresh` and `audio` independently. Check whether every screen returns and audio resumes normally. Skip resolution cycling for this trial.
 
 ### Review before sharing
 

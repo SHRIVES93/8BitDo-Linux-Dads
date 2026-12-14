@@ -123,7 +123,7 @@ class QuickSetup:
                              width=1, anchor="w", wraplength=650, foreground=MINT, justify="left")
         self.hint.pack(fill="x", pady=5)
         self.hint.bind("<Configure>", lambda event: self.hint.configure(wraplength=max(160, event.width - 4)))
-        self.shortcut_button = button(row(self.tv_page), "Optional Xbox + X shortcut", self.toggle_shortcut)
+        self.shortcut_button = button(row(self.tv_page), "Optional Xbox/Guide/Home + X shortcut", self.toggle_shortcut)
         self.shortcut_pane = ttk.Frame(self.tv_page)
 
     def _test_page(self):
@@ -506,7 +506,7 @@ class QuickSetup:
             return
         if self.shortcut_pane.winfo_ismapped():
             self.shortcut_pane.pack_forget()
-            self.shortcut_button.configure(text="Optional Xbox + X shortcut")
+            self.shortcut_button.configure(text="Optional Xbox/Guide/Home + X shortcut")
             return
         if self.shortcut_setup is None:
             self.shortcut_setup = ShortcutWizard(self.app, self.shortcut_pane)

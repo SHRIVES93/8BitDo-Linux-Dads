@@ -36,7 +36,7 @@ class ReceiverCallbacks(unittest.TestCase):
             self.view.show_usb(None)
             self.assertEqual(self.view.refresh_trigger.get(), "Controller reconnects")
             self.assertIn("Saved TV trigger: controller reconnects", self.view.report_text.call_args.args[0])
-            self.view.refresh_trigger.set("First Xbox tap after connection")
+            self.view.refresh_trigger.set("First Xbox/Guide/Home tap after connection")
             self.view.select_trigger()
             command.assert_not_called()
             self.view.run.assert_not_called()
@@ -78,7 +78,7 @@ class ReceiverCallbacks(unittest.TestCase):
             confirm.assert_not_called()
 
     def test_cancelled_apply_preserves_saved_trigger(self):
-        self.view.refresh_trigger.set("First Xbox tap after connection")
+        self.view.refresh_trigger.set("First Xbox/Guide/Home tap after connection")
         with patch.object(self.module, "command") as command, \
                 patch.object(self.module.messagebox, "askyesno", return_value=False):
             self.view.enable_reconnect()
@@ -88,7 +88,7 @@ class ReceiverCallbacks(unittest.TestCase):
     def test_successful_enable_is_preserved_when_device_refresh_fails(self):
         del self.view.scan_usb
         self.view.usb.get_children.return_value = ("1-9",)
-        self.view.refresh_trigger.set("First Xbox tap after connection")
+        self.view.refresh_trigger.set("First Xbox/Guide/Home tap after connection")
         observed = {"state": "pristine", "id": "2dc8:2031", "trigger": "xbox"}
         with patch.object(self.module, "command", side_effect=("", RuntimeError("USB scan unavailable"))) as command, \
                 patch.object(self.module.reconnect, "inspect_unit", return_value=observed) as inspect, \
@@ -104,7 +104,7 @@ class ReceiverCallbacks(unittest.TestCase):
         self.assertIn("Controller refresh updated.", self.view.notice.call_args.args[0])
         self.assertIn("could not be refreshed", self.view.notice.call_args.args[0])
         self.assertIn("USB scan unavailable", self.view.report_text.call_args.args[0])
-        self.assertIn("Saved TV trigger: First Xbox tap", self.view.report_text.call_args.args[0])
+        self.assertIn("Saved TV trigger: First Xbox/Guide/Home tap", self.view.report_text.call_args.args[0])
 
     def test_successful_disable_is_preserved_when_followup_reads_both_fail(self):
         del self.view.scan_usb

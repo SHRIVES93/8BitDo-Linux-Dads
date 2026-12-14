@@ -43,7 +43,7 @@ Record installation, login/startup, update and removal results if tried. For the
 | Audio after refresh/resume | untested | untested |
 | Steam controller input | untested | untested |
 | Big Picture requested exactly once | untested | untested |
-| Optional Xbox + X shortcut | untested | untested |
+| Optional Xbox/Guide/Home + X shortcut | untested | untested |
 
 A lit receiver does not establish PC wake, and a passing command does not establish a visible picture. Include a reviewed JSON/table from `button-buddy hardware` if available; the field checklist explains how to create and validate one locally.
 

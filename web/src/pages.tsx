@@ -523,7 +523,7 @@ export function AutomationControls() {
         <label className="field">
           <span>When to refresh the TV</span>
           <select value={trigger} onChange={(event) => setTrigger(event.target.value)}>
-            <option value="xbox">When the Xbox button is pressed</option>
+            <option value="xbox">First Xbox/Guide/Home tap after connection</option>
             <option value="connect">When the controller connects</option>
           </select>
         </label>
@@ -535,7 +535,7 @@ export function AutomationControls() {
             if (device?.target.kind === 'usb')
               serviceAction(
                 'Enable this controller TV shortcut?',
-                `Watch ${targetLabel(device.target)} and request a TV refresh ${trigger === 'xbox' ? 'when the Xbox button is pressed' : 'when the controller connects'}. Every screen goes off for two seconds and HDMI audio may briefly cut out. Check the physical result after applying.`,
+                `Watch ${targetLabel(device.target)} and request a TV refresh ${trigger === 'xbox' ? 'on the first standalone Xbox/Guide/Home tap after connection' : 'when the controller connects'}. Every screen goes off for two seconds and HDMI audio may briefly cut out. Check the physical result after applying.`,
                 'receiver',
                 { enabled: true, id: device.target.id, port: device.target.port, trigger },
                 'Enable controller shortcut',
@@ -664,8 +664,8 @@ export function ShortcutTools({
     app.confirm({
       title: installed ? 'Open Steam for the TV shortcut?' : 'Prepare the TV shortcut?',
       description: installed
-        ? `${reviewedKey} is already registered in Plasma. Open Steam’s settings to review the Xbox + X assignment, save it, and test the controller shortcut.`
-        : `Register ${reviewedKey} in Plasma and open Steam’s settings. You will still assign Xbox + X to those keys and save the layout in Steam.`,
+        ? `${reviewedKey} is already registered in Plasma. Open Steam’s settings to review the Xbox/Guide/Home + X assignment, save it, and test the controller shortcut.`
+        : `Register ${reviewedKey} in Plasma and open Steam’s settings. You will still assign Xbox/Guide/Home + X to those keys and save the layout in Steam.`,
       button: installed ? 'Open Steam' : 'Prepare shortcut & open Steam',
       onConfirm: async () => {
         // A late inspection must not erase an installed shortcut or its
@@ -694,7 +694,7 @@ export function ShortcutTools({
   const install = () =>
     app.confirm({
       title: 'Add the TV refresh shortcut?',
-      description: `Register ${key} in Plasma so you can refresh the TV again without reconnecting the controller. This creates the keyboard shortcut; the Xbox + X assignment is completed in Steam.`,
+      description: `Register ${key} in Plasma so you can refresh the TV again without reconnecting the controller. This creates the keyboard shortcut; the Xbox/Guide/Home + X assignment is completed in Steam.`,
       button: 'Install desktop shortcut',
       onConfirm: async () => {
         inspection.current++;
@@ -710,13 +710,18 @@ export function ShortcutTools({
     });
   const content = (
     <>
+      <p className="subtle">
+        Xbox/Guide/Home means your controller’s central system button. Use the button labeled Xbox,
+        Guide or Home on your controller.
+      </p>
       <p>
-        Add Xbox + X if the picture disappears again while your controller is still connected. It
-        gives you a TV refresh you can repeat without reconnecting.
+        Add Xbox/Guide/Home + X if the picture disappears again while your controller is still
+        connected. It gives you a TV refresh you can repeat without reconnecting.
       </p>
       <p className="subtle">
-        With the default controller helper enabled, the first tap of Xbox alone after connecting
-        already refreshes the TV once. You can skip this optional shortcut and keep that behavior.
+        With the default controller helper enabled, the first tap of Xbox/Guide/Home alone after
+        connecting already refreshes the TV once. You can skip this optional shortcut and keep that
+        behavior.
       </p>
       <p className="subtle">
         Use it while the PC is awake. Refresh turns all displays off for two seconds and back on; it
@@ -785,7 +790,7 @@ export function ShortcutTools({
             : data?.steam_requested === false
               ? 'Try opening Steam again'
               : data?.state === 'installed'
-                ? 'Open Steam to map Xbox + X'
+                ? 'Open Steam to map Xbox/Guide/Home + X'
                 : 'Prepare shortcut & open Steam'}
         </button>
       </div>
@@ -794,9 +799,9 @@ export function ShortcutTools({
         open={mappingOpen}
         onToggle={(event) => setMappingOpen(event.currentTarget.open)}
       >
-        <summary>Optional: map Xbox + X for repeat TV refreshes</summary>
+        <summary>Optional: map Xbox/Guide/Home + X for repeat TV refreshes</summary>
         <p>
-          After preparing the desktop shortcut above, map Xbox + X to{' '}
+          After preparing the desktop shortcut above, map Xbox/Guide/Home + X to{' '}
           <kbd>{key.split('+').join(' + ')}</kbd> in Steam. If you stop here, the installed keyboard
           shortcut still works by itself.
         </p>
@@ -815,7 +820,7 @@ export function ShortcutTools({
             Leave <strong>Cycle Commands</strong> off so all four keys are sent together.
           </li>
           <li>
-            Save the layout. With Steam running, hold <strong>Xbox</strong> and tap{' '}
+            Save the layout. With Steam running, hold <strong>Xbox/Guide/Home</strong> and tap{' '}
             <strong>X</strong> (or your chosen button), then record whether the TV picture recovered
             in the setup wizard.
           </li>
@@ -873,7 +878,7 @@ export function ShortcutTools({
   );
   return compact ? (
     <details className="details shortcut-section">
-      <summary>Optional: repeat TV refresh with Xbox + X</summary>
+      <summary>Optional: repeat TV refresh with Xbox/Guide/Home + X</summary>
       {content}
     </details>
   ) : (

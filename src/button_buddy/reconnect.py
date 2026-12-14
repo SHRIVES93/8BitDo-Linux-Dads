@@ -63,7 +63,7 @@ def check_guide(usb_id, port=None):
         try:
             guide_button.Joystick(path, node).close()
         except (OSError, ValueError) as exc:
-            raise ValueError(f"Xbox button unavailable. {exc} Check joystick access or choose "
+            raise ValueError(f"Xbox/Guide/Home button unavailable. {exc} Check joystick access or choose "
                              "'Controller reconnects' in Customize → USB & receiver.") from exc
         return
     raise ValueError("Turn on the selected controller and let it connect first.")
@@ -86,20 +86,20 @@ def watch_guide(usb_id, apply=False, port=None):
 
     def refresh():
         if not apply:
-            print("Xbox tap detected. Preview only, no display changes.", flush=True)
+            print("Xbox/Guide/Home tap detected. Preview only, no display changes.", flush=True)
             return True
         try:
             session.update_environment()
             if not session.active_desktop():
-                print("No active local desktop. Press Xbox again when ready.", flush=True)
+                print("No active local desktop. Press Xbox/Guide/Home again when ready.", flush=True)
                 return False
             display.dpms_refresh(apply=True)
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
-            print(f"Xbox refresh failed: {exc}", file=sys.stderr, flush=True)
+            print(f"Xbox/Guide/Home refresh failed: {exc}", file=sys.stderr, flush=True)
             return False
         return True
 
-    print("Connect the controller, then tap Xbox once. Stop with Ctrl+C.", flush=True)
+    print("Connect the controller, then tap Xbox/Guide/Home once. Stop with Ctrl+C.", flush=True)
     guide_button.watch(discover, refresh)
 
 
@@ -299,7 +299,7 @@ def control(args):
             manager("restart", UNIT)
         raise
     if trigger == "xbox":
-        print("Connected? Tap Xbox once to refresh. Reconnect to arm the next tap.")
+        print("Connected? Tap Xbox/Guide/Home once to refresh. Reconnect to arm the next tap.")
     else:
         print("TV refresh enabled on reconnect. Turn the controller off and on to test.")
 
@@ -318,13 +318,13 @@ def device_port(value):
 
 
 def register(commands):
-    parser = commands.add_parser("reconnect", help="refresh the TV with Xbox after your gamepad connects")
+    parser = commands.add_parser("reconnect", help="refresh the TV with the Xbox/Guide/Home button after your gamepad connects")
     actions = parser.add_subparsers(dest="action", required=True)
     for name in ("watch", "enable", "disable", "status"):
         cmd = actions.add_parser(name)
         if name in ("watch", "enable"):
             cmd.add_argument("--trigger", choices=("connect", "xbox"), default="xbox",
-                             help="first standalone Xbox tap (default) or automatic refresh on connect")
+                             help="first standalone Xbox/Guide/Home tap (default) or automatic refresh on connect")
             cmd.add_argument("--id", required=True, type=device_id, help="physical 8BitDo USB vendor:product")
             cmd.add_argument("--port", type=device_port, help="physical USB connection, such as 1-11.2")
         if name != "status":

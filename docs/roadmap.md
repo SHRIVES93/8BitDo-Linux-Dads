@@ -15,12 +15,12 @@ The milestones below are planned in order within each section. Timing depends on
 | Milestone | What players will get | How we’ll check it |
 | --- | --- | --- |
 | 1. Identify the controller | Automatic setup will suggest the right mode and receiver, or ask you to choose when the match is ambiguous. | Compare the receiver’s USB ID before and after connecting, the physical gamepad input and the printed model. Exclude Steam virtual pads. |
-| 2. Choose a working trigger | Use a single Xbox or Home tap when Linux can read it. Offer automatic refresh when reconnecting creates a new input device. Keep the manual shortcut available. | Test two reconnects, check for one refresh each time and confirm later Guide presses still work in Steam. Preserve custom settings. |
+| 2. Choose a working trigger | Use a single Xbox/Guide/Home tap when Linux can read it. Offer automatic refresh when reconnecting creates a new input device. Keep the manual shortcut available. | Test two reconnects, check for one refresh each time and confirm later Xbox/Guide/Home presses still work in Steam. Preserve custom settings. |
 | 3. Publish results by setup | Look up what worked with a specific controller, firmware, mode and USB path. | Review two suspend trials per setup. Record PC wake, Steam input, picture and audio separately in the [compatibility table](controllers/README.md#extended-family). |
 
 ### First controllers to test
 
-- **Ultimate 3-mode Controller for Xbox, Rare edition** — repeat the original living room setup with the packaged app and confirm the first Xbox tap.
+- **Ultimate 3-mode Controller for Xbox, Rare edition** — repeat the original living room setup with the packaged app and confirm the first Xbox/Guide/Home tap.
 - **Pro 3 Bluetooth Gamepad in 2.4 GHz mode** — compare a direct USB port with a hub and verify which input appears when connected. See the [mode guide](controllers.md#set-the-hardware-mode).
 - **[Ultimate 2 Wireless](https://www.8bitdo.com/ultimate-2-wireless-controller/)** — compare the receiver in its charging dock with a direct connection.
 - **[Ultimate 2C Wireless](https://www.8bitdo.com/ultimate-2c-wireless-controller/)** — check the center button and whether Linux sees the gamepad disconnect while the dongle stays plugged in.
@@ -29,13 +29,13 @@ These are test candidates. A shared USB ID or a successful reconnect alone canno
 
 ## 8BitDo Bluetooth adapters
 
-**The goal is the same routine as a 2.4 GHz dongle.** Turn on the controller, wait for it to connect, then tap Xbox or Home once to bring the picture back. Later taps should work normally in Steam.
+**The goal is the same routine as a 2.4 GHz dongle.** Turn on the controller, wait for it to connect, then tap Xbox/Guide/Home once to bring the picture back. Later taps should work normally in Steam.
 
 Test the [original 8BitDo Wireless USB Adapter](https://www.8bitdo.com/wireless-usb-adapter/) and [USB Wireless Adapter 2](https://www.8bitdo.com/usb-wireless-adapter-2/) separately. Pair a compatible Bluetooth controller with the adapter itself. [Direct Bluetooth pairing with Linux](controllers.md#pair-over-bluetooth) is a separate setup.
 
 1. **Identify the adapter during automatic setup.** Record the model, firmware, USB ID, output mode and paired controller. Check which gamepad and Guide button events Linux sees.
-2. **Test two reconnects with the adapter left plugged in.** If Linux exposes a reliable connection change, enable one refresh on the first standalone tap per connection. Offer [automatic refresh on reconnect](reconnect.md#automatic-reconnect-instead) as an alternative. Check that idle time, held buttons and later Guide presses never trigger extra refreshes.
-3. **Show what works for each combination.** If the gamepad stays visible and no reliable reconnect signal exists, offer the [manual Xbox + X shortcut](display.md#map-a-controller-shortcut) or a custom Steam Input binding. Test [PC wake from suspend](wake.md) separately from controller input, TV recovery and Big Picture on resume.
+2. **Test two reconnects with the adapter left plugged in.** If Linux exposes a reliable connection change, enable one refresh on the first standalone tap per connection. Offer [automatic refresh on reconnect](reconnect.md#automatic-reconnect-instead) as an alternative. Check that idle time, held buttons and later Xbox/Guide/Home presses never trigger extra refreshes.
+3. **Show what works for each combination.** If the gamepad stays visible and no reliable reconnect signal exists, offer the [manual Xbox/Guide/Home + X shortcut](display.md#map-a-controller-shortcut) or a custom Steam Input binding. Test [PC wake from suspend](wake.md) separately from controller input, TV recovery and Big Picture on resume.
 
 ## Nintendo Switch Online controllers
 
@@ -53,11 +53,11 @@ HDMI Consumer Electronics Control (CEC) lets compatible devices send commands ov
 2. **Try the TV controls separately.** Offer explicit tests to turn on the TV and select the PC as the active source. Test direct HDMI and paths through a receiver or soundbar. Check the picture, selected input and audio independently.
 3. **Make it automatic by choice.** Let players enable either action for the first controller tap, reconnect or resume. Combine overlapping events so the TV switches once. Leave other inputs alone by default and never send a TV standby command on disconnect.
 
-Before enabling automation, test two cycles with the TV off, already on and showing another input. Verify that a missing adapter or unresponsive TV can’t block Steam, that later Guide presses leave the TV alone and that soundbar audio returns without a pop. Keep the [existing two-second refresh](display.md#refresh-all-screens-for-two-seconds) available independently.
+Before enabling automation, test two cycles with the TV off, already on and showing another input. Verify that a missing adapter or unresponsive TV can’t block Steam, that later Xbox/Guide/Home presses leave the TV alone and that soundbar audio returns without a pop. Keep the [existing two-second refresh](display.md#refresh-all-screens-for-two-seconds) available independently.
 
 ## HDMI Slap
 
-You paused for snacks. Apple TV claimed the screen. Your game is still running. **Hold Xbox and tap X** to ask for the gaming PC’s input back, even if you already used the first Xbox tap.
+You paused for snacks. Apple TV claimed the screen. Your game is still running. **Hold Xbox/Guide/Home and tap X** to ask for the gaming PC’s input back, even if you already used the first Xbox/Guide/Home tap.
 
 - **Opt in once.** Keep the [Steam Input shortcut](display.md#map-a-controller-shortcut) and its current two-second refresh as the default. Offer HDMI Slap when a CEC adapter can transmit. Make the refresh independently selectable so a successful input switch can skip the blackout.
 - **Send once per press.** Steam Input delivers the shortcut to the awake Linux desktop. Button Buddy broadcasts one CEC **Active Source** message with the PC’s HDMI physical address. Ignore key repeats. Leave Apple TV powered on and let the next deliberate input change stand.

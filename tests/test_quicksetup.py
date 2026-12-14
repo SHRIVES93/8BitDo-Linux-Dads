@@ -147,10 +147,10 @@ class SetupTests(unittest.TestCase):
             self.assertIn(f"--port {self.pad['port']} --trigger {plan.trigger} --apply", self.target.read_text())
 
     def test_unavailable_guide_does_not_enable_automatic_fallback(self):
-        self.guide.side_effect = ValueError("Xbox button unavailable")
+        self.guide.side_effect = ValueError("Xbox/Guide/Home button unavailable")
         plan = setup.check()
         self.assertTrue(plan.blockers)
-        with self.assertRaisesRegex(ValueError, "Xbox button unavailable"):
+        with self.assertRaisesRegex(ValueError, "Xbox/Guide/Home button unavailable"):
             setup.apply(plan)
         self.manager.assert_not_called()
 

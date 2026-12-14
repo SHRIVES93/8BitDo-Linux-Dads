@@ -2,7 +2,7 @@
 
 ## Before you put the PC to sleep
 
-The Xbox tap refreshes the display once Linux is awake. If the PC is still asleep, wake it first with the power button or a wake-enabled keyboard.
+The Xbox/Guide/Home tap refreshes the display once Linux is awake. If the PC is still asleep, wake it first with the power button or a wake-enabled keyboard.
 
 **For controller wake, enable USB wake from sleep in your BIOS/UEFI** if your motherboard offers that setting. The receiver and USB port must also support wake. [Check the firmware and test USB wake](../../docs/wake.md#check-the-bios-or-uefi-first) before relying on it from the couch.
 

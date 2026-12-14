@@ -161,7 +161,7 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       : ['Enable the chosen receiver shortcut.', 'Save the managed setup for login.'],
     blockers: [],
     summary:
-      'USB 1-2 · 2dc8:3106\nEnable the Xbox button TV shortcut and save the managed setup for login.',
+      'USB 1-2 · 2dc8:3106\nEnable the Xbox/Guide/Home button TV shortcut and save the managed setup for login.',
   });
   function result(action: string, params: Data): Data {
     if (action === 'status')
@@ -367,7 +367,7 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
         steam_requested: !state.steamRequestFails,
         message: state.steamRequestFails
           ? `Desktop shortcut ${state.shortcutKey} is ready. The Steam settings request could not be confirmed. Open Steam’s settings manually or try again.`
-          : `Desktop shortcut ${state.shortcutKey} is ready. Steam settings were requested; assign Xbox + X to ${state.shortcutKey} and save the layout in Steam, then test it.`,
+          : `Desktop shortcut ${state.shortcutKey} is ready. Steam settings were requested; assign Xbox/Guide/Home + X to ${state.shortcutKey} and save the layout in Steam, then test it.`,
       };
     }
     if (action === 'shortcut_install') {

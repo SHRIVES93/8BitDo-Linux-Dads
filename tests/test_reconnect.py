@@ -276,7 +276,7 @@ class ReconnectTests(unittest.TestCase):
         app.root = object()
         app.controller_unit = {"state": "missing", "id": None, "trigger": None, "port": None}
         app.refresh_trigger = Mock()
-        app.refresh_trigger.get.return_value = "First Xbox tap after connection"
+        app.refresh_trigger.get.return_value = "First Xbox/Guide/Home tap after connection"
         app.selected = Mock(return_value="1-11.2")
         app.usb_data = {"1-11.2": {"id": "2dc8:2031"}}
         app.notice = Mock()

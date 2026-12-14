@@ -62,11 +62,11 @@ The original [v0.30.0 preview](https://github.com/SHRIVES93/button-buddy-95/rele
 
 ## Path to 1.0 — Bedtime Is Game Time
 
-Select the exact candidate commit and repeat physical testing with its packaged build, including the first standalone Xbox tap, subsequent Steam Guide behavior and the optional automatic trigger. Keep fixes and their regression tests separate. Run the [field checklist](hardware-notes.md#field-reports) using the packaged build, then record each result with the exact hardware, software versions and commit. Source changes after a release tag need their own validation even when VERSION has not changed. The original scripts provide useful context but do not establish results for this build.
+Select the exact candidate commit and repeat physical testing with its packaged build, including the first standalone Xbox/Guide/Home tap, subsequent Steam Guide behavior and the optional automatic trigger. Keep fixes and their regression tests separate. Run the [field checklist](hardware-notes.md#field-reports) using the packaged build, then record each result with the exact hardware, software versions and commit. Source changes after a release tag need their own validation even when VERSION has not changed. The original scripts provide useful context but do not establish results for this build.
 
 | Milestone | Evidence needed | Current status |
 | --- | --- | --- |
-| 1.0.0-rc.1 | Review two suspend cycles on the reference CachyOS and Plasma system. Record controller connection, a journal-confirmed wake source, Xbox + X, audio and the number of Big Picture requests separately. Test the upgrade and recovery path using the existing personal shortcut. | Awaiting physical trials |
+| 1.0.0-rc.1 | Review two suspend cycles on the reference CachyOS and Plasma system. Record controller connection, a journal-confirmed wake source, Xbox/Guide/Home + X, audio and the number of Big Picture requests separately. Test the upgrade and recovery path using the existing personal shortcut. | Awaiting physical trials |
 | 1.0.0 | Repeat the field validation below on the candidate. Document tested desktop and hardware combinations, known limits, unverified combinations, reported regressions and their resolutions. Verify the published files against the tested commit. | Awaiting a tested candidate |
 
 A confirmed failure to wake from a particular receiver is a useful result. Keep that configuration marked unsupported for hardware wake, document [Wake-on-LAN](wake-on-lan.md) as a fallback and evaluate TV recovery after the PC resumes. Never infer wake support from a vibration or receiver light.
@@ -92,7 +92,7 @@ For 0.30.1, use the [acceptance checklist](release-acceptance-0.30.1.md) to reco
 - Cover USB, a 2.4 GHz receiver, a previously paired Bluetooth device, a first pairing and an absent controller. Record driver, input and wake independently. Check opt-in settings after replug and reboot, then undo them.
 - On Plasma, record the output mode before and after a change. Include a disconnected display, multiple displays, a non-60 Hz mode, and an interrupted restore. Disconnect affected audio equipment before experimenting with HDMI modes.
 - Check the two-second DPMS refresh separately from resolution changes. Confirm every screen comes back, the TV shows a picture, audio resumes normally and each wake sends at most one Big Picture request.
-- Test the wizard with an unused key and an occupied key. Confirm the working keyboard and Xbox + X mappings after signing out and back in. Check that removing the shortcut leaves personal scripts and Steam layouts intact.
+- Test the wizard with an unused key and an occupied key. Confirm the working keyboard and Xbox/Guide/Home + X mappings after signing out and back in. Check that removing the shortcut leaves personal scripts and Steam layouts intact.
 
 ## Release boundaries
 
@@ -115,7 +115,7 @@ These rows record the original scope of earlier previews. Use the [current user 
 | 0.6.0 | Configure from the desktop | Install an application launcher and the project icon. Give users a graphical way to inspect controllers, manage Bluetooth connections, change resume options and view service health. Keep the command line available without a GUI. |
 | 0.7.0 | Install a packaged release | Ship a source archive and Arch, Debian and RPM builds with checksums. Make package activation explicit per user. Document the path to distribution repositories and limitations of sandboxed formats. |
 | 0.8.0 | Refresh a TV without changing resolution | Reproduce the two-second Plasma DPMS shortcut on demand or after resume. Default to preview for the manual command. Test recovery from interruption and alert users to an existing Big Picture hook. |
-| 0.9.0 | Set up Xbox + X from the desktop | Check for conflicts, register a user shortcut in Plasma 6, or keep the existing TV script. Guide the user through Steam Input and separate keyboard and controller tests. Verify the binding after a shortcut service restart and provide removal. |
+| 0.9.0 | Set up Xbox/Guide/Home + X from the desktop | Check for conflicts, register a user shortcut in Plasma 6, or keep the existing TV script. Guide the user through Steam Input and separate keyboard and controller tests. Verify the binding after a shortcut service restart and provide removal. |
 | 0.10.0 | Find Button Buddy ’95 in the applications menu | Introduce the 8BitDo Linux Dads mascot and new app name. Preserve package IDs, service names, settings and TV shortcuts from 0.9.0. |
 | 0.11.0 | [Install missing dependencies](dependencies.md) in one pass | Check desktop, Bluetooth, USB and Plasma tools before the home install. Fetch missing packages through pacman, APT or DNF and verify the results. Offer repairs in the app and CLI, an offline path and optional Steam installation. |
 | 0.11.1 | Installer safeguards | Reject conflicting feature flags before downloading packages and complete the history index. |
@@ -128,7 +128,7 @@ These rows record the original scope of earlier previews. Use the [current user 
 | 0.18.0 | Hardware field reports | Create and validate private two-cycle reports that distinguish receiver connection, PC wake, TV recovery and audio. |
 | 0.19.0 | Controller reconnect refresh | Optionally refresh the TV when a selected physical 8BitDo gamepad reconnects, with a login service and explicit desktop controls. |
 | 0.20.0 | [Quick setup](quick-setup.md) | Preview and verify a one-click USB reconnect setup on Plasma Wayland. Keep manual and Bluetooth choices in Advanced. |
-| 0.21.0 | [Xbox button TV refresh](reconnect.md) | Connect, tap Xbox once and verify a single TV refresh. Preserve the automatic trigger as an alternative. |
+| 0.21.0 | [Xbox/Guide/Home button TV refresh](reconnect.md) | Connect, tap Xbox/Guide/Home once and verify a single TV refresh. Preserve the automatic trigger as an alternative. |
 | 0.22.0 | Back to Gaming | Lead with automatic setup and organize the guides by task. |
 | 0.23.0 | Dad Mode | Open automatic setup on Home, review prerequisites and keep manual options in Customize. |
 | 0.24.0 | Make It Yours | Keep explicit triggers and display settings during repair. |
