@@ -24,8 +24,8 @@ USB wake wizard actionable. It pairs **host 0.31.1**, the unchanged optional
 
 System authentication prompts and operating-system window decorations follow
 desktop settings. USB wake still requires compatible hardware and firmware;
-root hubs and PCI hosts remain diagnostic only. This release includes its own
-overview; existing release tags, packages and graphics remain unchanged.
+root hubs and PCI hosts remain diagnostic only. This maintenance preview uses
+text release notes. Existing release tags, packages and graphics remain unchanged.
 
 ## 0.31.0 — Setup from the couch
 
