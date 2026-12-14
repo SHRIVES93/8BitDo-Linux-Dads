@@ -6,6 +6,15 @@ from tkinter.scrolledtext import ScrolledText
 from .components import BG, CYAN, INK, MINT, MUTED, PANEL, ScrollablePage, row
 
 
+POWER_ON_HELP = ("Power on after shutdown",
+    "Button Buddy reads the local motherboard and BIOS details automatically and compares them with "
+    "reviewed manufacturer guidance. The card distinguishes documented motherboard support, an explicit "
+    "manufacturer restriction and an unknown model. Choose Show power-on guidance for the applicable "
+    "BIOS steps and a separate optional shutdown test. The app does not change firmware or shut down "
+    "the PC. The selected receiver still needs its own test; a USB wake On flag or a working sleep "
+    "test cannot establish power-on from shutdown. Unknown does not mean unsupported.")
+
+
 # Keys are the exact destination names used by the desktop notebooks.
 TOPICS = {
     "Home": ("setup", "Set up your controllers", (
@@ -23,6 +32,7 @@ TOPICS = {
          "is already On, choose Use this adapter and save wake. Shared hubs can affect other devices. "
          "Skip USB wake makes no further changes. Manual off, temporary choices and restoration "
          "remain in Customize → USB & receiver. No terminal is needed."),
+        POWER_ON_HELP,
         ("3   TV & Steam",
          "For the selected 8BitDo USB receiver on Plasma Wayland, choose Apply recommended setup "
          "after reading what Button Buddy will change. It installs supported missing tools, loads "
@@ -56,6 +66,7 @@ TOPICS = {
          "the choice; Save current choice can remember an already-enabled setting. Including external "
          "hubs is optional and can affect other devices. Root hubs and the host are observe-only. "
          "An On flag still needs a physical wake test and compatible BIOS/UEFI settings."),
+        POWER_ON_HELP,
         ("Restore the earlier wake policy",
          "Restore previous settings removes the managed choice and restores the original flags "
          "on matching hardware. Hubs needed by another saved controller remain enabled. This is "

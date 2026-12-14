@@ -5,8 +5,9 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
-from src.button_buddy import hardware
+from src.button_buddy import cli, hardware
 
 
 def sample():
@@ -104,3 +105,43 @@ class CompatibilityTests(unittest.TestCase):
         self.assertIn("No field report", lookup("2dc8:0000"))
         self.assertIn("PC wake — Unverified", lookup("2DC8:2031"))
         self.assertIn("No wake reported", lookup("2dc8:3109"))
+
+
+class PowerOnCommandTests(unittest.TestCase):
+    def test_unknown_hardware_reports_success_without_changing_anything(self):
+        assessment = hardware.power_on.report(identity={})
+        with patch.object(hardware.power_on, "report", return_value=assessment) as report, \
+                patch("subprocess.run") as run, patch("subprocess.Popen") as popen, \
+                patch("builtins.open") as opened, redirect_stdout(StringIO()) as out, \
+                patch("sys.argv", ["button-buddy", "hardware", "power-on", "--json"]):
+            self.assertEqual(cli.main(), 0)
+        self.assertEqual(json.loads(out.getvalue()), assessment)
+        self.assertEqual(assessment["status"], "unknown")
+        self.assertEqual(assessment["receiver"], "unverified")
+        report.assert_called_once_with()
+        run.assert_not_called()
+        popen.assert_not_called()
+        opened.assert_not_called()
+
+    def test_text_keeps_manufacturer_evidence_and_bios_details(self):
+        assessment = hardware.power_on.report(identity={"board_vendor": "Fixture Manufacturer",
+                                                        "board_name": "Fixture Board",
+                                                        "bios_version": "F1"})
+        assessment.update(status="documented", title="Motherboard support documented",
+                          settings=["Fixture firmware menu: enable USB power-on."],
+                          sources=[{"title": "Fixture manufacturer manual",
+                                    "url": "https://example.invalid/manual"}])
+        with patch.object(hardware.power_on, "report", return_value=assessment), redirect_stdout(StringIO()) as out:
+            hardware.main(["power-on"])
+        text = out.getvalue()
+        for value in ("Fixture Board", "F1", "Motherboard support documented",
+                      "Fixture firmware menu", "https://example.invalid/manual"):
+            self.assertIn(value, text)
+        self.assertEqual(assessment["firmware_settings"], "not_checked")
+        self.assertEqual(assessment["receiver"], "unverified")
+
+    def test_field_report_draft_still_does_not_collect_hardware(self):
+        with TemporaryDirectory() as temporary, \
+                patch.object(hardware.power_on, "report") as report, redirect_stdout(StringIO()):
+            hardware.main(["new", str(Path(temporary) / "report.json")])
+            report.assert_not_called()

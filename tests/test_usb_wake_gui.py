@@ -34,7 +34,7 @@ class WakeCallbacks(unittest.TestCase):
         self.module = usb_wake
         self.view = usb_wake.WakeControls.__new__(usb_wake.WakeControls)
         for name in ("app", "refresh", "heading", "details", "result", "toggle", "save", "restore",
-                     "remember_box", "parents_box", "remember", "parents", "restore_row"):
+                     "remember_box", "parents_box", "remember", "parents", "restore_row", "power_on"):
             setattr(self.view, name, Mock())
         self.view.guided = False
         self.view.device = None

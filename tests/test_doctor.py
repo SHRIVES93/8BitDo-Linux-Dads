@@ -37,6 +37,8 @@ class DoctorTests(unittest.TestCase):
         self.run = stack.enter_context(patch("subprocess.run", side_effect=self.invoke))
         self.decky = stack.enter_context(patch.object(doctor.decky, "report", return_value={
             "loader": "missing", "plugin": "missing", "plugin_version": None}))
+        self.power_on = stack.enter_context(patch.object(doctor.power_on, "report",
+                                                        return_value=doctor.power_on.report(identity={})))
 
     def invoke(self, args, **options):
         self.assertEqual(options["stdin"], subprocess.DEVNULL)
@@ -71,10 +73,27 @@ class DoctorTests(unittest.TestCase):
         self.assertIn("wake policy unavailable", self.read())
         self.assertEqual(result["decky"]["loader"], "missing")
         self.assertIn("Optional", self.read())
+        self.assertEqual(result["power_on"], self.power_on.return_value)
+
+    def test_enabled_linux_wake_does_not_override_shutdown_assessment(self):
+        self.devices.return_value[0]["wakeup"] = "enabled"
+        for status in ("documented", "unsupported", "unknown"):
+            with self.subTest(status=status):
+                self.power_on.return_value["status"] = status
+                self.power_on.reset_mock()
+                result = json.loads(self.read("--json"))
+                self.assertEqual(result["schema"], 1)
+                self.assertEqual(result["usb"][0]["wake"], "enabled")
+                self.assertEqual(result["power_on"]["status"], status)
+                self.assertEqual(result["power_on"]["firmware_settings"], "not_checked")
+                self.assertEqual(result["power_on"]["receiver"], "unverified")
+                self.assertEqual(result["guidance"], [])
+                self.power_on.assert_called_once_with()
 
     def test_companion_can_skip_its_own_optional_loader_probe(self):
         result = doctor.report(include_decky=False)
         self.assertNotIn("decky", result)
+        self.assertEqual(result["power_on"], self.power_on.return_value)
         self.decky.assert_not_called()
 
     def test_diagnostics_reuse_collected_user_services_including_unknown(self):

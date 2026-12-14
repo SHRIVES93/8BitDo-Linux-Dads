@@ -1,11 +1,11 @@
-"""Prepare, check and summarize opt-in field reports without reading host data."""
+"""Check local power-on support and prepare opt-in hardware field reports."""
 import argparse
 import json
 import os
 from pathlib import Path
 import re
 
-from . import ROOT, compatibility
+from . import ROOT, compatibility, power_on
 
 RESULTS = ("untested", "pass", "fail", "uncertain")
 WAKE = ("untested", "controller-journal", "fallback-journal", "uncertain")
@@ -111,13 +111,15 @@ def matrix(reports):
 
 
 def register(commands):
-    parser = commands.add_parser("hardware", help="prepare and validate offline hardware reports")
+    parser = commands.add_parser("hardware", help="check motherboard support and offline hardware reports")
     configure(parser)
 
 
 def configure(parser):
     parser.set_defaults(handler=lambda args: handle(parser, args))
     commands = parser.add_subparsers(dest="action", required=True)
+    power = commands.add_parser("power-on", help="check documented USB power-on support after shutdown")
+    power.add_argument("--json", action="store_true", help="print the local motherboard and BIOS assessment")
     catalog = commands.add_parser("list", help="show reviewed USB observations, optionally for one ID")
     catalog.add_argument("identity", nargs="?")
     new = commands.add_parser("new", help="create a private draft without overwriting any file")
@@ -135,6 +137,10 @@ def main(argv=None):
 
 def handle(parser, args):
     try:
+        if args.action == "power-on":
+            data = power_on.report()
+            print(json.dumps(data, indent=2) if args.json else power_on.describe(data))
+            return
         if args.action == "list":
             print(compatibility.lookup(args.identity) if args.identity else "\n".join(compatibility.matrix()))
             return

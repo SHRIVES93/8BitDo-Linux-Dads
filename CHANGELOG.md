@@ -1,5 +1,15 @@
 # Button Buddy ’95 changes
 
+## Unreleased
+
+- Check motherboard/system and BIOS details automatically for documented USB
+  power-on after shutdown. Home and Customize show supported, explicitly
+  unsupported or unknown manufacturer evidence separately from Linux wake
+  policy and the selected receiver's unverified result. Expand the guidance
+  for available firmware steps and an optional physical test. The offline
+  check is also available through `hardware power-on` and `doctor`; it does
+  not change firmware, request administrator access or shut down the PC.
+
 ## 0.32.0 — Choose it, set it up, try it
 
 **Preview release.** Home keeps one chosen device through setup, performs

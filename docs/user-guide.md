@@ -2,7 +2,7 @@
 
 **Got ten minutes before bedtime?** Home walks through your connected controllers, USB wake choices, optional TV controls and a real-world test.
 
-These instructions cover **v0.32.0**, including guided USB wake, automatic device setup and your test answers. The [release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.32.0) records the exact build and its preview publication status. For an installed **v0.31.1**, use the [guide at that release tag](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.1/docs/user-guide.md). Press **F1** for help that matches your installed build.
+These source instructions include the unreleased motherboard and BIOS power-on check after **v0.32.0**. For an installed **v0.32.0**, use the [guide at that release tag](https://github.com/SHRIVES93/button-buddy-95/blob/v0.32.0/docs/user-guide.md); its [release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.32.0) records the exact build and preview publication status. For **v0.31.1**, use its [tagged guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.1/docs/user-guide.md). Press **F1** for help that matches your installed build.
 
 [First setup](#first-setup) · [TV sizing](#reading-from-the-couch) · [USB wake](#choose-usb-wake-for-each-device) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox + X](#repeat-the-refresh-with-xbox--x) · [Troubleshooting](#troubleshooting)
 
@@ -37,6 +37,16 @@ When Linux identifies a Bluetooth controller's USB adapter, selecting that contr
 The desktop may request administrator approval. A home or Setup AppImage installation can request an additional approval on first use to install the system wake helper. Button Buddy does not collect your password.
 
 An **On** flag is a configured permission, not a completed wake test. If an upstream flag remains off, review that path and the PC's BIOS/UEFI wake settings before relying on suspend. See [USB wake, persistence and recovery](wake.md).
+
+**Power on after shutdown** is a separate automatic check beside the wake
+controls. It reads your motherboard and BIOS details and shows whether the
+manufacturer documents USB power-on for that model, explicitly excludes it,
+or leaves the result unknown. Choose **Show power-on guidance** for available
+firmware steps and a separate receiver test. You do not need to identify the
+board or search for its manual yourself. The check does not change firmware
+settings, shut down the PC or claim that the selected receiver has passed.
+Unknown shutdown support does not prevent setting up wake from sleep.
+[What the power-on assessment can establish](power-on.md).
 
 ## Find a screen
 
