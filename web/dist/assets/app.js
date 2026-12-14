@@ -20488,58 +20488,129 @@ function AutomationControls() {
                             ? 'Login recovery is enabled.'
                             : 'Save the current managed setup so it can be restored when you sign in.' }), !!startup.error && jsxRuntimeExports.jsx(Notice, { tone: "warning", children: text(startup.error) }), jsxRuntimeExports.jsxs("div", { className: "button-row", children: [jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: !app.canChange, onClick: () => serviceAction('Save this setup for next login?', 'Save the current managed settings and helpers for login recovery. Later managed changes will keep the saved setup in sync.', 'startup', { operation: 'enable', confirm: true }, 'Save setup for login'), children: "Save setup for login" }), jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: !app.canChange || startup.saved === false, onClick: () => serviceAction('Restore the saved setup?', 'Reapply the last saved managed settings and helpers after checking their current state. Review the saved summary below first.', 'startup', { operation: 'restore', confirm: true }, 'Restore saved setup'), children: "Restore saved setup" }), startup.enabled === true && (jsxRuntimeExports.jsx("button", { className: "text-button", disabled: !app.canChange, onClick: () => serviceAction('Turn off login recovery?', 'Stop automatic repair at login. This does not remove the controller label or its test history.', 'startup', { operation: 'disable', confirm: true }, 'Disable login recovery'), children: "Disable login recovery" }))] }), recovery && jsxRuntimeExports.jsx(Details, { title: "Saved setup details", value: recovery })] })] }));
 }
-function ShortcutTools({ compact = false }) {
-    const app = useApp(), [key, setKey] = reactExports.useState('Ctrl+Alt+Shift+R'), [data, setData] = reactExports.useState(null), [loading, setLoading] = reactExports.useState(false);
+function ShortcutTools({ compact = false, onStart, }) {
+    const app = useApp(), [key, setKey] = reactExports.useState('Ctrl+Alt+Shift+R'), [data, setData] = reactExports.useState(null), [loading, setLoading] = reactExports.useState(false), [mappingOpen, setMappingOpen] = reactExports.useState(false);
+    const inspection = reactExports.useRef(0);
+    const remember = reactExports.useCallback((result) => {
+        setData(result);
+        if (result.state === 'installed' && /^Ctrl\+Alt\+Shift\+[A-Z]$/.test(text(result.key)))
+            setKey(text(result.key));
+    }, []);
     const inspect = reactExports.useCallback(async () => {
+        const request = ++inspection.current;
         setLoading(true);
         try {
             const result = await app.client.read('shortcut_inspect', { key });
-            setData(result);
-            if (result.state === 'installed' && /^Ctrl\+Alt\+Shift\+[A-Z]$/.test(text(result.key)))
-                setKey(text(result.key));
+            if (request !== inspection.current)
+                return null;
+            remember(result);
+            return result;
         }
         catch (error) {
-            app.report(error);
+            if (request === inspection.current)
+                app.report(error);
+            return null;
         }
         finally {
-            setLoading(false);
+            if (request === inspection.current)
+                setLoading(false);
         }
-    }, [app.client, app.report, key]);
+    }, [app.client, app.report, key, remember]);
     reactExports.useEffect(() => {
         if (!compact)
             void inspect();
+        return () => {
+            inspection.current++;
+        };
     }, [compact, inspect]);
+    const prepare = async () => {
+        // The compact wizard has not queried Plasma yet. Review the live binding,
+        // including an existing different key, before asking to prepare anything.
+        const current = await inspect();
+        if (!current || !['available', 'installed'].includes(text(current.state)))
+            return;
+        const reviewedKey = text(current.key);
+        if (!/^Ctrl\+Alt\+Shift\+[A-Z]$/.test(reviewedKey)) {
+            app.report(new Error('The desktop shortcut could not be confirmed. Check its current state.'));
+            return;
+        }
+        const reviewedTarget = app.target ? { ...app.target } : null;
+        const installed = current.state === 'installed';
+        app.confirm({
+            title: installed ? 'Open Steam for the TV shortcut?' : 'Prepare the TV shortcut?',
+            description: installed
+                ? `${reviewedKey} is already registered in Plasma. Open Steam’s settings to review the Xbox + X assignment, save it, and test the controller shortcut.`
+                : `Register ${reviewedKey} in Plasma and open Steam’s settings. You will still assign Xbox + X to those keys and save the layout in Steam.`,
+            button: installed ? 'Open Steam' : 'Prepare shortcut & open Steam',
+            onConfirm: async () => {
+                // A late inspection must not erase an installed shortcut or its
+                // partial-success message while the Steam request is in progress.
+                inspection.current++;
+                setLoading(false);
+                onStart?.();
+                const result = await app.run('shortcut_prepare', {
+                    key: reviewedKey,
+                    confirm: true,
+                    ...(reviewedTarget ? { target: reviewedTarget } : {}),
+                }, 'Prepare TV shortcut and open Steam');
+                if (result) {
+                    remember(result);
+                    if (result.state === 'installed')
+                        setMappingOpen(true);
+                }
+                else {
+                    await inspect();
+                }
+            },
+        });
+    };
     const install = () => app.confirm({
         title: 'Add the TV refresh shortcut?',
-        description: `Register ${key} in Plasma for TV refresh. A controller chord such as Xbox + X must be assigned to this keyboard shortcut in Steam Input yourself.`,
+        description: `Register ${key} in Plasma so you can refresh the TV again without reconnecting the controller. This creates the keyboard shortcut; the Xbox + X assignment is completed in Steam.`,
         button: 'Install desktop shortcut',
         onConfirm: async () => {
+            inspection.current++;
+            setLoading(false);
+            onStart?.();
             const result = await app.run('shortcut_install', { key, confirm: true }, 'Install TV refresh shortcut');
-            if (result) {
-                setData(result);
-                if (result.state === 'installed' && /^Ctrl\+Alt\+Shift\+[A-Z]$/.test(text(result.key)))
-                    setKey(text(result.key));
-            }
+            if (result)
+                remember(result);
         },
     });
-    const content = (jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [jsxRuntimeExports.jsx("p", { children: "One handy shortcut for the couch: register a keyboard shortcut in Plasma, then assign it to a controller chord in Steam Input." }), jsxRuntimeExports.jsxs("div", { className: "shortcut-layout", children: [jsxRuntimeExports.jsxs("label", { className: "field", children: [jsxRuntimeExports.jsx("span", { children: "Keyboard shortcut" }), jsxRuntimeExports.jsx("select", { value: key, disabled: data?.state === 'installed', onChange: (event) => {
+    const content = (jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [jsxRuntimeExports.jsx("p", { children: "Add Xbox + X if the picture disappears again while your controller is still connected. It gives you a TV refresh you can repeat without reconnecting." }), jsxRuntimeExports.jsx("p", { className: "subtle", children: "With the default controller helper enabled, the first tap of Xbox alone after connecting already refreshes the TV once. You can skip this optional shortcut and keep that behavior." }), jsxRuntimeExports.jsx("p", { className: "subtle", children: "Use it while the PC is awake. Refresh turns all displays off for two seconds and back on; it does not power on the PC or change the TV\u2019s selected input." }), jsxRuntimeExports.jsxs("div", { className: "shortcut-layout", children: [jsxRuntimeExports.jsxs("label", { className: "field", children: [jsxRuntimeExports.jsx("span", { children: "Keyboard shortcut" }), jsxRuntimeExports.jsx("select", { value: key, disabled: loading || data?.state === 'installed', onChange: (event) => {
                                     setKey(event.target.value);
                                     setData(null);
-                                }, children: Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ').map((letter) => (jsxRuntimeExports.jsxs("option", { value: `Ctrl+Alt+Shift+${letter}`, children: ["Ctrl + Alt + Shift + ", letter] }, letter))) })] }), jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: loading, onClick: () => {
+                                }, children: Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ').map((letter) => (jsxRuntimeExports.jsxs("option", { value: `Ctrl+Alt+Shift+${letter}`, children: ["Ctrl + Alt + Shift + ", letter] }, letter))) })] }), jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: loading || !app.canChange, onClick: () => {
                             void inspect();
-                        }, children: loading ? 'Checking…' : 'Check availability' })] }), data && (jsxRuntimeExports.jsx(Notice, { tone: data.state === 'installed' || data.state === 'available' ? 'info' : 'warning', children: text(data.message) })), data?.state === 'installed' && (jsxRuntimeExports.jsx("p", { className: "subtle", children: "This is the registered shortcut to map in Steam. Remove it before choosing another key." })), jsxRuntimeExports.jsxs("div", { className: "button-row", children: [jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: !app.canChange || !data || data.state !== 'available', onClick: install, children: "Install desktop shortcut" }), jsxRuntimeExports.jsx("button", { className: "text-button", disabled: !app.canChange, onClick: () => {
-                            void app.run('steam_controller_settings', app.target ? { target: app.target } : {}, 'Open Steam controller settings');
-                        }, children: "Open Steam controller settings" }), data?.state === 'installed' && (jsxRuntimeExports.jsx("button", { className: "text-button danger-text", disabled: !app.canChange, onClick: () => app.confirm({
-                            title: 'Remove the TV refresh shortcut?',
-                            description: 'Remove Button Buddy’s managed Plasma shortcut. Any Steam Input chord you assigned remains yours to edit in Steam.',
-                            button: 'Remove shortcut',
-                            onConfirm: async () => {
-                                const result = await app.run('shortcut_remove', { confirm: true }, 'Remove TV refresh shortcut');
-                                if (result)
-                                    setData(result);
-                            },
-                        }), children: "Remove shortcut" }))] }), jsxRuntimeExports.jsxs("details", { className: "details", children: [jsxRuntimeExports.jsx("summary", { children: "Finish the Xbox + X mapping in Steam" }), jsxRuntimeExports.jsxs("ol", { children: [jsxRuntimeExports.jsx("li", { children: "Open Steam\u2019s Settings, then Controller." }), jsxRuntimeExports.jsx("li", { children: "Open the Guide Button Chord Layout for your controller." }), jsxRuntimeExports.jsx("li", { children: "Assign your preferred chord, such as Xbox + X, to the keyboard shortcut shown above." }), jsxRuntimeExports.jsx("li", { children: "Save the layout, test the chord, and record the controller shortcut result in the setup wizard." })] }), jsxRuntimeExports.jsx("p", { children: "Button Buddy does not edit Steam Input layouts. Steam\u2019s wording and available controls may vary by installation and controller." })] })] }));
-    return compact ? (jsxRuntimeExports.jsxs("details", { className: "details shortcut-section", children: [jsxRuntimeExports.jsx("summary", { children: "Optional: a couch-friendly TV shortcut" }), content] })) : (jsxRuntimeExports.jsxs("section", { className: "panel shortcut-section", children: [jsxRuntimeExports.jsx("h2", { children: "TV refresh shortcut" }), content] }));
+                        }, children: loading ? 'Checking…' : 'Check again' })] }), data && (jsxRuntimeExports.jsx(Notice, { tone: (data.state === 'installed' || data.state === 'available') &&
+                    data.steam_requested !== false
+                    ? 'info'
+                    : 'warning', children: text(data.message) })), data?.state === 'installed' && (jsxRuntimeExports.jsxs("p", { className: "subtle", children: [jsxRuntimeExports.jsx("strong", { children: "Desktop shortcut ready." }), " Review and save its controller assignment in Steam, then test it. Remove the desktop shortcut before choosing another key."] })), jsxRuntimeExports.jsx("div", { className: "button-row", children: jsxRuntimeExports.jsx("button", { className: "button primary", disabled: !app.canChange ||
+                        loading ||
+                        (data !== null && !['available', 'installed'].includes(text(data.state))), onClick: () => {
+                        void prepare();
+                    }, children: loading
+                        ? 'Checking shortcut…'
+                        : data?.steam_requested === false
+                            ? 'Try opening Steam again'
+                            : data?.state === 'installed'
+                                ? 'Open Steam to map Xbox + X'
+                                : 'Prepare shortcut & open Steam' }) }), jsxRuntimeExports.jsxs("details", { className: "details steam-mapping", open: mappingOpen, onToggle: (event) => setMappingOpen(event.currentTarget.open), children: [jsxRuntimeExports.jsx("summary", { children: "Optional: map Xbox + X for repeat TV refreshes" }), jsxRuntimeExports.jsxs("p", { children: ["After preparing the desktop shortcut above, map Xbox + X to", ' ', jsxRuntimeExports.jsx("kbd", { children: key.split('+').join(' + ') }), " in Steam. If you stop here, the installed keyboard shortcut still works by itself."] }), jsxRuntimeExports.jsxs("ol", { children: [jsxRuntimeExports.jsxs("li", { children: ["In Steam\u2019s settings, open", ' ', jsxRuntimeExports.jsx("strong", { children: "Controller \u2192 Guide Button Chord Layout \u2192 Edit Layout \u2192 Buttons" }), "."] }), jsxRuntimeExports.jsxs("li", { children: ["Check the current action on ", jsxRuntimeExports.jsx("strong", { children: "X" }), ". If you want to keep it, use an unused button instead."] }), jsxRuntimeExports.jsxs("li", { children: ["On that button, assign ", jsxRuntimeExports.jsx("strong", { children: "Ctrl" }), ", then use ", jsxRuntimeExports.jsx("strong", { children: "Add Sub Command" }), ' ', "for ", jsxRuntimeExports.jsx("strong", { children: "Alt" }), ", ", jsxRuntimeExports.jsx("strong", { children: "Shift" }), ", and ", jsxRuntimeExports.jsx("strong", { children: key.slice(-1) }), ". Leave ", jsxRuntimeExports.jsx("strong", { children: "Cycle Commands" }), " off so all four keys are sent together."] }), jsxRuntimeExports.jsxs("li", { children: ["Save the layout. With Steam running, hold ", jsxRuntimeExports.jsx("strong", { children: "Xbox" }), " and tap", ' ', jsxRuntimeExports.jsx("strong", { children: "X" }), " (or your chosen button), then record whether the TV picture recovered in the setup wizard."] })] }), jsxRuntimeExports.jsx("p", { children: "Button Buddy prepares the desktop shortcut and requests Steam\u2019s settings. Assigning and saving the controller buttons is a separate step in Steam. Steam\u2019s wording and available controls may vary by installation and controller." })] }), jsxRuntimeExports.jsxs("details", { className: "details", children: [jsxRuntimeExports.jsx("summary", { children: "Desktop shortcut options" }), jsxRuntimeExports.jsx("p", { children: "Set up the keyboard shortcut on its own, or remove Button Buddy\u2019s desktop assignment." }), jsxRuntimeExports.jsxs("div", { className: "button-row", children: [jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: !app.canChange || loading || !data || data.state !== 'available', onClick: install, children: "Install desktop shortcut" }), data?.state === 'installed' && (jsxRuntimeExports.jsx("button", { className: "text-button danger-text", disabled: !app.canChange || loading, onClick: () => app.confirm({
+                                    title: 'Remove the TV refresh shortcut?',
+                                    description: 'Remove Button Buddy’s managed Plasma shortcut. Any Steam Input chord you assigned remains yours to edit in Steam.',
+                                    button: 'Remove shortcut',
+                                    onConfirm: async () => {
+                                        inspection.current++;
+                                        setLoading(false);
+                                        onStart?.();
+                                        const result = await app.run('shortcut_remove', { confirm: true }, 'Remove TV refresh shortcut');
+                                        if (result) {
+                                            remember(result);
+                                            setMappingOpen(false);
+                                        }
+                                    },
+                                }), children: "Remove shortcut" }))] })] })] }));
+    return compact ? (jsxRuntimeExports.jsxs("details", { className: "details shortcut-section", children: [jsxRuntimeExports.jsx("summary", { children: "Optional: repeat TV refresh with Xbox + X" }), content] })) : (jsxRuntimeExports.jsxs("section", { className: "panel shortcut-section", children: [jsxRuntimeExports.jsx("h2", { children: "TV refresh shortcut" }), content] }));
 }
 function BluetoothPage() {
     const app = useApp(), [data, setData] = reactExports.useState(null), [adapter, setAdapter] = reactExports.useState(''), [loading, setLoading] = reactExports.useState(true), [trust, setTrust] = reactExports.useState(false);
@@ -21011,7 +21082,7 @@ function Wizard() {
                                                     await app.refresh();
                                                 }
                                             },
-                                        }), children: "Apply reviewed setup" }), jsxRuntimeExports.jsx("button", { className: "text-button", onClick: () => app.navigate('help'), children: "Need help?" })] })] })) : (jsxRuntimeExports.jsx(Notice, { tone: "warning", children: "The setup check is not available. Choose Check again after reviewing the message above." })), jsxRuntimeExports.jsx(ShortcutTools, { compact: true }), jsxRuntimeExports.jsxs("div", { className: "wizard-actions", children: [jsxRuntimeExports.jsx("span", { children: "Continue whenever you\u2019re ready to test. Navigation makes no changes." }), jsxRuntimeExports.jsxs("button", { className: "button primary", onClick: () => chooseStep(4), children: ["Continue to testing ", jsxRuntimeExports.jsx(Icon, { name: "arrow" })] })] })] })), step === 4 && (jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [jsxRuntimeExports.jsx(Heading, { eyebrow: "THE PART THAT COUNTS", title: "Give it a real-world try.", children: "Try the actions below, then tell Button Buddy what actually happened on this connection." }), jsxRuntimeExports.jsx(TrialTools, { target: target, onStart: invalidateTrial, onTrial: async () => {
+                                        }), children: "Apply reviewed setup" }), jsxRuntimeExports.jsx("button", { className: "text-button", onClick: () => app.navigate('help'), children: "Need help?" })] })] })) : (jsxRuntimeExports.jsx(Notice, { tone: "warning", children: "The setup check is not available. Choose Check again after reviewing the message above." })), jsxRuntimeExports.jsx(ShortcutTools, { compact: true, onStart: invalidateTrial }), jsxRuntimeExports.jsxs("div", { className: "wizard-actions", children: [jsxRuntimeExports.jsx("span", { children: "Continue whenever you\u2019re ready to test. Navigation makes no changes." }), jsxRuntimeExports.jsxs("button", { className: "button primary", onClick: () => chooseStep(4), children: ["Continue to testing ", jsxRuntimeExports.jsx(Icon, { name: "arrow" })] })] })] })), step === 4 && (jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [jsxRuntimeExports.jsx(Heading, { eyebrow: "THE PART THAT COUNTS", title: "Give it a real-world try.", children: "Try the actions below, then tell Button Buddy what actually happened on this connection." }), jsxRuntimeExports.jsx(TrialTools, { target: target, onStart: invalidateTrial, onTrial: async () => {
                             if (selectedKey.current !== targetKey(target))
                                 return;
                             await readHistory();

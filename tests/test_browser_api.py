@@ -553,6 +553,48 @@ class BrowserApiTests(unittest.TestCase):
         remove.assert_called_once_with()
         inspect.assert_called_once_with(shortcut.DEFAULT_KEY)
 
+    def test_shortcut_prepare_requires_a_valid_key_confirmation_and_active_normal_user(self):
+        prepare = self.mock(shortcut, "prepare")
+        self.error(self.read("shortcut_prepare", confirm=True), "operation_id_required")
+        self.error(self.mutate("shortcut_prepare", confirm=False), "confirmation_required")
+        self.error(self.mutate("shortcut_prepare", confirm=True, key="/bin/sh"), "invalid_request")
+        self.error(self.mutate("shortcut_prepare", confirm=True, steam_account="untrusted"), "invalid_request")
+        self.session_problem.return_value = "This desktop is not active."
+        self.error(self.mutate("shortcut_prepare", confirm=True), "session_unavailable")
+        self.euid.return_value = 0
+        self.error(self.mutate("shortcut_prepare", confirm=True), "wrong_user")
+        prepare.assert_not_called()
+
+    def test_shortcut_prepare_retains_partial_success_without_replaying_or_claiming_input(self):
+        key = "Ctrl+Alt+Shift+T"
+        partial = {"state": "installed", "key": key, "message": "Desktop ready; open Steam and save the mapping.",
+                   "legacy": False, "steam_requested": False}
+        complete = {**partial, "message": "Steam settings requested; save the mapping.", "steam_requested": True}
+        prepare = self.mock(shortcut, "prepare", side_effect=[partial, complete])
+        self.result(self.mutate("verification_record", target=USB_TARGET,
+                               answers=dict.fromkeys(verification.CHECKS, "yes")))
+        operation_id = str(uuid4())
+        first = self.mutate("shortcut_prepare", confirm=True, key=key, target=USB_TARGET,
+                            operation_id=operation_id)
+        self.assertEqual(self.result(first), partial)
+        replay = self.mutate("shortcut_prepare", confirm=True, key=key, target=USB_TARGET,
+                             operation_id=operation_id)
+        self.assertEqual(replay, first)
+        prepare.assert_called_once_with(key)
+        latest = self.result(self.read("verification_history", target=USB_TARGET))["latest"]
+        self.assertEqual(latest["input"]["answer"], "skip")
+        self.assertTrue(all(latest[check]["answer"] == "yes" for check in verification.CHECKS if check != "input"))
+        self.assertEqual(controller_profiles.load(), [])
+        retried = self.result(self.mutate("shortcut_prepare", confirm=True, key=key, target=USB_TARGET))
+        self.assertEqual(retried, complete)
+        self.assertEqual(prepare.call_count, 2)
+
+    def test_shortcut_prepare_rejects_a_missing_selected_controller_before_preparation(self):
+        prepare = self.mock(shortcut, "prepare")
+        self.usb_selected.side_effect = ValueError("Selected receiver disconnected")
+        self.error(self.mutate("shortcut_prepare", confirm=True, target=USB_TARGET), "device_changed")
+        prepare.assert_not_called()
+
     def test_trials_invalidate_only_affected_answers_before_side_effect(self):
         self.result(self.mutate("verification_record", target=USB_TARGET, answers=dict.fromkeys(verification.CHECKS, "yes")))
 

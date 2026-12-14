@@ -608,57 +608,126 @@ export function AutomationControls() {
   );
 }
 
-export function ShortcutTools({ compact = false }: { compact?: boolean }) {
+export function ShortcutTools({
+  compact = false,
+  onStart,
+}: {
+  compact?: boolean;
+  onStart?: () => void;
+}) {
   const app = useApp(),
     [key, setKey] = useState('Ctrl+Alt+Shift+R'),
     [data, setData] = useState<Data | null>(null),
-    [loading, setLoading] = useState(false);
+    [loading, setLoading] = useState(false),
+    [mappingOpen, setMappingOpen] = useState(false);
+  const inspection = useRef(0);
+  const remember = useCallback((result: Data) => {
+    setData(result);
+    if (result.state === 'installed' && /^Ctrl\+Alt\+Shift\+[A-Z]$/.test(text(result.key)))
+      setKey(text(result.key));
+  }, []);
   const inspect = useCallback(async () => {
+    const request = ++inspection.current;
     setLoading(true);
     try {
       const result = await app.client.read('shortcut_inspect', { key });
-      setData(result);
-      if (result.state === 'installed' && /^Ctrl\+Alt\+Shift\+[A-Z]$/.test(text(result.key)))
-        setKey(text(result.key));
+      if (request !== inspection.current) return null;
+      remember(result);
+      return result;
     } catch (error) {
-      app.report(error);
+      if (request === inspection.current) app.report(error);
+      return null;
     } finally {
-      setLoading(false);
+      if (request === inspection.current) setLoading(false);
     }
-  }, [app.client, app.report, key]);
+  }, [app.client, app.report, key, remember]);
   useEffect(() => {
     if (!compact) void inspect();
+    return () => {
+      inspection.current++;
+    };
   }, [compact, inspect]);
+  const prepare = async () => {
+    // The compact wizard has not queried Plasma yet. Review the live binding,
+    // including an existing different key, before asking to prepare anything.
+    const current = await inspect();
+    if (!current || !['available', 'installed'].includes(text(current.state))) return;
+    const reviewedKey = text(current.key);
+    if (!/^Ctrl\+Alt\+Shift\+[A-Z]$/.test(reviewedKey)) {
+      app.report(
+        new Error('The desktop shortcut could not be confirmed. Check its current state.'),
+      );
+      return;
+    }
+    const reviewedTarget = app.target ? { ...app.target } : null;
+    const installed = current.state === 'installed';
+    app.confirm({
+      title: installed ? 'Open Steam for the TV shortcut?' : 'Prepare the TV shortcut?',
+      description: installed
+        ? `${reviewedKey} is already registered in Plasma. Open Steam’s settings to review the Xbox + X assignment, save it, and test the controller shortcut.`
+        : `Register ${reviewedKey} in Plasma and open Steam’s settings. You will still assign Xbox + X to those keys and save the layout in Steam.`,
+      button: installed ? 'Open Steam' : 'Prepare shortcut & open Steam',
+      onConfirm: async () => {
+        // A late inspection must not erase an installed shortcut or its
+        // partial-success message while the Steam request is in progress.
+        inspection.current++;
+        setLoading(false);
+        onStart?.();
+        const result = await app.run(
+          'shortcut_prepare',
+          {
+            key: reviewedKey,
+            confirm: true,
+            ...(reviewedTarget ? { target: reviewedTarget } : {}),
+          },
+          'Prepare TV shortcut and open Steam',
+        );
+        if (result) {
+          remember(result);
+          if (result.state === 'installed') setMappingOpen(true);
+        } else {
+          await inspect();
+        }
+      },
+    });
+  };
   const install = () =>
     app.confirm({
       title: 'Add the TV refresh shortcut?',
-      description: `Register ${key} in Plasma for TV refresh. A controller chord such as Xbox + X must be assigned to this keyboard shortcut in Steam Input yourself.`,
+      description: `Register ${key} in Plasma so you can refresh the TV again without reconnecting the controller. This creates the keyboard shortcut; the Xbox + X assignment is completed in Steam.`,
       button: 'Install desktop shortcut',
       onConfirm: async () => {
+        inspection.current++;
+        setLoading(false);
+        onStart?.();
         const result = await app.run(
           'shortcut_install',
           { key, confirm: true },
           'Install TV refresh shortcut',
         );
-        if (result) {
-          setData(result);
-          if (result.state === 'installed' && /^Ctrl\+Alt\+Shift\+[A-Z]$/.test(text(result.key)))
-            setKey(text(result.key));
-        }
+        if (result) remember(result);
       },
     });
   const content = (
     <>
       <p>
-        One handy shortcut for the couch: register a keyboard shortcut in Plasma, then assign it to
-        a controller chord in Steam Input.
+        Add Xbox + X if the picture disappears again while your controller is still connected. It
+        gives you a TV refresh you can repeat without reconnecting.
+      </p>
+      <p className="subtle">
+        With the default controller helper enabled, the first tap of Xbox alone after connecting
+        already refreshes the TV once. You can skip this optional shortcut and keep that behavior.
+      </p>
+      <p className="subtle">
+        Use it while the PC is awake. Refresh turns all displays off for two seconds and back on; it
+        does not power on the PC or change the TV’s selected input.
       </p>
       <div className="shortcut-layout">
         <label className="field">
           <span>Keyboard shortcut</span>
           <select
             value={key}
-            disabled={data?.state === 'installed'}
+            disabled={loading || data?.state === 'installed'}
             onChange={(event) => {
               setKey(event.target.value);
               setData(null);
@@ -673,95 +742,138 @@ export function ShortcutTools({ compact = false }: { compact?: boolean }) {
         </label>
         <button
           className="button secondary"
-          disabled={loading}
+          disabled={loading || !app.canChange}
           onClick={() => {
             void inspect();
           }}
         >
-          {loading ? 'Checking…' : 'Check availability'}
+          {loading ? 'Checking…' : 'Check again'}
         </button>
       </div>
       {data && (
         <Notice
-          tone={data.state === 'installed' || data.state === 'available' ? 'info' : 'warning'}
+          tone={
+            (data.state === 'installed' || data.state === 'available') &&
+            data.steam_requested !== false
+              ? 'info'
+              : 'warning'
+          }
         >
           {text(data.message)}
         </Notice>
       )}
       {data?.state === 'installed' && (
         <p className="subtle">
-          This is the registered shortcut to map in Steam. Remove it before choosing another key.
+          <strong>Desktop shortcut ready.</strong> Review and save its controller assignment in
+          Steam, then test it. Remove the desktop shortcut before choosing another key.
         </p>
       )}
       <div className="button-row">
         <button
-          className="button secondary"
-          disabled={!app.canChange || !data || data.state !== 'available'}
-          onClick={install}
-        >
-          Install desktop shortcut
-        </button>
-        <button
-          className="text-button"
-          disabled={!app.canChange}
+          className="button primary"
+          disabled={
+            !app.canChange ||
+            loading ||
+            (data !== null && !['available', 'installed'].includes(text(data.state)))
+          }
           onClick={() => {
-            void app.run(
-              'steam_controller_settings',
-              app.target ? { target: app.target } : {},
-              'Open Steam controller settings',
-            );
+            void prepare();
           }}
         >
-          Open Steam controller settings
+          {loading
+            ? 'Checking shortcut…'
+            : data?.steam_requested === false
+              ? 'Try opening Steam again'
+              : data?.state === 'installed'
+                ? 'Open Steam to map Xbox + X'
+                : 'Prepare shortcut & open Steam'}
         </button>
-        {data?.state === 'installed' && (
-          <button
-            className="text-button danger-text"
-            disabled={!app.canChange}
-            onClick={() =>
-              app.confirm({
-                title: 'Remove the TV refresh shortcut?',
-                description:
-                  'Remove Button Buddy’s managed Plasma shortcut. Any Steam Input chord you assigned remains yours to edit in Steam.',
-                button: 'Remove shortcut',
-                onConfirm: async () => {
-                  const result = await app.run(
-                    'shortcut_remove',
-                    { confirm: true },
-                    'Remove TV refresh shortcut',
-                  );
-                  if (result) setData(result);
-                },
-              })
-            }
-          >
-            Remove shortcut
-          </button>
-        )}
       </div>
-      <details className="details">
-        <summary>Finish the Xbox + X mapping in Steam</summary>
+      <details
+        className="details steam-mapping"
+        open={mappingOpen}
+        onToggle={(event) => setMappingOpen(event.currentTarget.open)}
+      >
+        <summary>Optional: map Xbox + X for repeat TV refreshes</summary>
+        <p>
+          After preparing the desktop shortcut above, map Xbox + X to{' '}
+          <kbd>{key.split('+').join(' + ')}</kbd> in Steam. If you stop here, the installed keyboard
+          shortcut still works by itself.
+        </p>
         <ol>
-          <li>Open Steam’s Settings, then Controller.</li>
-          <li>Open the Guide Button Chord Layout for your controller.</li>
           <li>
-            Assign your preferred chord, such as Xbox + X, to the keyboard shortcut shown above.
+            In Steam’s settings, open{' '}
+            <strong>Controller → Guide Button Chord Layout → Edit Layout → Buttons</strong>.
           </li>
           <li>
-            Save the layout, test the chord, and record the controller shortcut result in the setup
-            wizard.
+            Check the current action on <strong>X</strong>. If you want to keep it, use an unused
+            button instead.
+          </li>
+          <li>
+            On that button, assign <strong>Ctrl</strong>, then use <strong>Add Sub Command</strong>{' '}
+            for <strong>Alt</strong>, <strong>Shift</strong>, and <strong>{key.slice(-1)}</strong>.
+            Leave <strong>Cycle Commands</strong> off so all four keys are sent together.
+          </li>
+          <li>
+            Save the layout. With Steam running, hold <strong>Xbox</strong> and tap{' '}
+            <strong>X</strong> (or your chosen button), then record whether the TV picture recovered
+            in the setup wizard.
           </li>
         </ol>
         <p>
-          Button Buddy does not edit Steam Input layouts. Steam’s wording and available controls may
-          vary by installation and controller.
+          Button Buddy prepares the desktop shortcut and requests Steam’s settings. Assigning and
+          saving the controller buttons is a separate step in Steam. Steam’s wording and available
+          controls may vary by installation and controller.
         </p>
+      </details>
+      <details className="details">
+        <summary>Desktop shortcut options</summary>
+        <p>Set up the keyboard shortcut on its own, or remove Button Buddy’s desktop assignment.</p>
+        <div className="button-row">
+          <button
+            className="button secondary"
+            disabled={!app.canChange || loading || !data || data.state !== 'available'}
+            onClick={install}
+          >
+            Install desktop shortcut
+          </button>
+          {data?.state === 'installed' && (
+            <button
+              className="text-button danger-text"
+              disabled={!app.canChange || loading}
+              onClick={() =>
+                app.confirm({
+                  title: 'Remove the TV refresh shortcut?',
+                  description:
+                    'Remove Button Buddy’s managed Plasma shortcut. Any Steam Input chord you assigned remains yours to edit in Steam.',
+                  button: 'Remove shortcut',
+                  onConfirm: async () => {
+                    inspection.current++;
+                    setLoading(false);
+                    onStart?.();
+                    const result = await app.run(
+                      'shortcut_remove',
+                      { confirm: true },
+                      'Remove TV refresh shortcut',
+                    );
+                    if (result) {
+                      remember(result);
+                      setMappingOpen(false);
+                    }
+                  },
+                })
+              }
+            >
+              Remove shortcut
+            </button>
+          )}
+        </div>
       </details>
     </>
   );
   return compact ? (
     <details className="details shortcut-section">
-      <summary>Optional: a couch-friendly TV shortcut</summary>
+      <summary>Optional: repeat TV refresh with Xbox + X</summary>
       {content}
     </details>
   ) : (

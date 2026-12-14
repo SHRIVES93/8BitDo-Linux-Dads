@@ -254,6 +254,24 @@ def open_steam():
     return "Requested Steam settings. Open Controller and find Guide Button Chord Layout."
 
 
+def prepare(key=DEFAULT_KEY):
+    """Prepare the desktop binding, then hand off the remaining assignment to Steam."""
+    result = install(key)
+    ready = f"Desktop shortcut {result['key']} is ready."
+    mapping = (f"Assign Xbox + X to {result['key']} in Steam's Guide Button Chord Layout "
+               "and save the layout. The controller mapping still needs to be tested.")
+    try:
+        open_steam()
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+        # A Steam launch failure does not undo a successfully registered key.
+        # A deliberate retry reuses that key through install's ownership checks.
+        return {**result, "steam_requested": False,
+                "message": f"{ready} The Steam settings request could not be confirmed: {str(exc)[:500]}. "
+                           f"Retry opening Steam or open its settings yourself. {mapping}"}
+    return {**result, "steam_requested": True,
+            "message": f"{ready} Steam settings were requested. {mapping}"}
+
+
 def _command(args):
     if args.action == "remove":
         if args.apply:

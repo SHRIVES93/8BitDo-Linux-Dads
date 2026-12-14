@@ -99,16 +99,21 @@ At login, Button Buddy checks the saved managed preferences, services, trigger, 
 
 ## Repeat the refresh with Xbox + X
 
-Use this optional fallback when the picture is lost again while the controller remains connected.
+Use this optional shortcut if the picture disappears again while the controller remains connected. It lets you repeat the TV refresh without reconnecting the controller. With the default controller helper enabled, the first standalone Xbox tap after connecting already refreshes the TV once; you can skip this Steam mapping and keep that behavior.
 
-1. Expand **Optional: a couch-friendly TV shortcut** in the wizard’s **TV & Steam** step, or open **Settings → TV refresh shortcut**. Choose a keyboard shortcut and **Check availability**, then review **Install desktop shortcut**. Existing conflicting or modified assignments are preserved.
-2. Choose **Open Steam controller settings**. In Steam, open **Settings → Controller → Guide Button Chord Layout → Edit Layout → Buttons** and check whether X already has an action you want to keep. Steam’s wording may vary.
-3. For the default shortcut, assign **Ctrl** to X and add **Alt**, **Shift**, and **R** with **Add Sub Command**. Leave **Cycle Commands** off and save. Use the selected letter if you chose another shortcut.
-4. With Steam running, hold **Xbox** and tap **X**. Check the physical refresh and record the controller-shortcut observation. [Steam mapping details](display.md#map-a-controller-shortcut).
+Linux must already be awake. The refresh switches all displays off for two seconds and back on; it does not power on the PC or change the TV’s selected input.
+
+1. Expand **Optional: repeat TV refresh with Xbox + X** in the wizard’s **TV & Steam** step, or open **Settings → TV refresh shortcut**. Choose **Prepare shortcut & open Steam**. Button Buddy checks Plasma and shows the exact keyboard shortcut for review. It reuses an existing managed shortcut, including a different letter, and preserves conflicting or modified assignments. You can choose another letter before installing a new shortcut.
+2. Confirm the review. Button Buddy registers the desktop shortcut and requests Steam’s settings together. An existing shortcut uses **Open Steam to map Xbox + X** instead; it is checked and reused. **Desktop shortcut ready** confirms the keyboard assignment. The Steam controller assignment still needs your review, save and test.
+3. Follow the expanded **Optional: map Xbox + X for repeat TV refreshes** instructions. In Steam, open **Settings → Controller → Guide Button Chord Layout → Edit Layout → Buttons**. Check X’s current action before changing it; choose an unused button if you want to keep that action. Steam’s wording may vary.
+4. On X or your chosen button, assign **Ctrl** and add **Alt**, **Shift**, and the selected letter with **Add Sub Command**. The default is **Ctrl + Alt + Shift + R**, but the in-app instructions follow the shortcut you actually registered. Leave **Cycle Commands** off so all four keys are sent together, then save.
+5. With Steam running, hold **Xbox** and tap **X** or your chosen button. Check whether the TV picture recovered and record the controller-shortcut observation. [Steam mapping details](display.md#map-a-controller-shortcut).
+
+If the Steam settings request cannot be confirmed, the registered keyboard shortcut stays ready. Choose **Try opening Steam again**, or open Steam’s settings yourself and follow the same mapping instructions. A successful launch request does not establish that a controller binding was saved or worked.
 
 ![Hold Xbox and tap X to repeat the TV refresh after configuring the optional Steam shortcut.](../assets/8bitdo-linux-xbox-x-comic.png)
 
-Button Buddy registers the managed Plasma shortcut and does not edit Steam Input layouts. **Remove shortcut** removes that managed desktop assignment; any Steam chord you created remains yours to edit in Steam.
+If you stop after preparing the desktop shortcut, its keyboard combination still works by itself. Xbox + X keeps its existing Steam assignment until you map it. Button Buddy prepares the managed Plasma shortcut and requests Steam’s settings; it does not edit Steam Input layouts. **Desktop shortcut options** contains the separate installation and removal controls. **Remove shortcut** removes the managed desktop assignment; any Steam chord you created remains yours to edit in Steam.
 
 ## Bluetooth and missing tools
 

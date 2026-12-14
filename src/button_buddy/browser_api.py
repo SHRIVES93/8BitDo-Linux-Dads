@@ -33,7 +33,7 @@ MUTATION_ACTIONS = frozenset({
     "settings", "listener", "receiver", "startup", "refresh_display", "open_desktop",
     "profile_save", "profile_delete", "profile_steam_player", "setup_apply", "wake_apply",
     "settings_save", "display_cycle", "bluetooth_scan", "bluetooth_connect",
-    "shortcut_install", "shortcut_remove", "steam_launch", "steam_controller_settings",
+    "shortcut_install", "shortcut_remove", "shortcut_prepare", "steam_launch", "steam_controller_settings",
     "suspend", "resume_test", "verification_record", "dependencies_install",
 })
 BOOKKEEPING_ACTIONS = frozenset({"operation_ack"})
@@ -640,6 +640,13 @@ def dispatch(request):
                 dependencies.install(features, result["packages"])
                 result = _dependency_plan(features)
         return result
+    if action == "shortcut_prepare":
+        _keys(parameters, ("confirm",), ("key", "target"))
+        _confirm(parameters)
+        api._require_graphical()
+        key = _shortcut_key(parameters)
+        _invalidate_trial(parameters, ("input",))
+        return shortcut.prepare(key)
     if action in {"shortcut_inspect", "shortcut_install", "shortcut_remove"}:
         _keys(parameters, () if action == "shortcut_inspect" else ("confirm",),
               ("key",) if action != "shortcut_remove" else ())

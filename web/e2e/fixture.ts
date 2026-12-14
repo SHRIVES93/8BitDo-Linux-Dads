@@ -81,6 +81,8 @@ export interface FixtureOptions {
   remoteUnknown?: boolean;
   secondDevice?: boolean;
   shortcutKey?: string;
+  shortcutConflict?: boolean;
+  steamRequestFails?: boolean;
   missingDevice?: boolean;
 }
 export async function mockApp(page: Page, options: FixtureOptions = {}) {
@@ -98,6 +100,9 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     paired: false,
     shortcut: !!options.shortcutKey,
     shortcutKey: options.shortcutKey || 'Ctrl+Alt+Shift+R',
+    shortcutConflict: !!options.shortcutConflict,
+    steamRequestFails: !!options.steamRequestFails,
+    steamSettingsRequests: 0,
   };
   const usb = () => ({
     target,
@@ -351,11 +356,32 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       state.paired = true;
       return { device: bluetooth().devices[0], message: 'Controller paired and connected.' };
     }
+    if (action === 'shortcut_prepare') {
+      state.shortcut = true;
+      state.shortcutKey = String(params.key || 'Ctrl+Alt+Shift+R');
+      state.steamSettingsRequests++;
+      return {
+        state: 'installed',
+        key: state.shortcutKey,
+        legacy: false,
+        steam_requested: !state.steamRequestFails,
+        message: state.steamRequestFails
+          ? `Desktop shortcut ${state.shortcutKey} is ready. The Steam settings request could not be confirmed. Open Steam’s settings manually or try again.`
+          : `Desktop shortcut ${state.shortcutKey} is ready. Steam settings were requested; assign Xbox + X to ${state.shortcutKey} and save the layout in Steam, then test it.`,
+      };
+    }
     if (action === 'shortcut_install') {
       state.shortcut = true;
       state.shortcutKey = String(params.key || 'Ctrl+Alt+Shift+R');
     }
     if (action === 'shortcut_remove') state.shortcut = false;
+    if (action === 'shortcut_inspect' && state.shortcutConflict)
+      return {
+        state: 'conflict',
+        key: params.key || 'Ctrl+Alt+Shift+R',
+        message: `Plasma already uses ${params.key || 'Ctrl+Alt+Shift+R'}. Choose another letter.`,
+        legacy: false,
+      };
     if (action.startsWith('shortcut_'))
       return {
         state: state.shortcut ? 'installed' : 'available',
@@ -467,6 +493,8 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     }
     if (parameters.operation_id) {
       const id = String(parameters.operation_id);
+      if (action === 'shortcut_prepare' && parameters.target)
+        result('verification_record', { target: parameters.target, answers: { input: 'skip' } });
       const outcome =
         options.conflict && action === 'settings_save'
           ? {
@@ -477,7 +505,19 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
                 message: 'Settings changed in another window. Reload settings and try again.',
               },
             }
-          : success(result(action, parameters));
+          : ['shortcut_prepare', 'shortcut_install'].includes(action) &&
+              (state.shortcutConflict ||
+                (state.shortcut &&
+                  state.shortcutKey !== String(parameters.key || 'Ctrl+Alt+Shift+R')))
+            ? {
+                api_version: 1,
+                ok: false,
+                error: {
+                  code: 'action_failed',
+                  message: 'Plasma already uses this keyboard shortcut. Check its current state.',
+                },
+              }
+            : success(result(action, parameters));
       state.receipts.set(id, { operation_id: id, state: 'completed', result: outcome });
       state.operations.set(id, {
         operation_id: id,

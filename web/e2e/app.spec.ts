@@ -431,9 +431,14 @@ test('existing shortcut key stays authoritative and Decky is checked only on req
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByLabel('Keyboard shortcut')).toHaveValue('Ctrl+Alt+Shift+C');
   await expect(page.getByLabel('Keyboard shortcut')).toBeDisabled();
+  await page.getByText('Desktop shortcut options', { exact: true }).click();
   await expect(
     page.getByRole('button', { name: 'Install desktop shortcut', exact: true }),
   ).toBeDisabled();
+  const mapping = page.locator('.steam-mapping');
+  await mapping.locator('summary').click();
+  await expect(mapping.locator('kbd')).toHaveText('Ctrl + Alt + Shift + C');
+  await expect(mapping).toContainText('Alt, Shift, and C');
   await page.getByRole('button', { name: 'Help & recovery', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Check Decky', exact: true })).toBeVisible();
   expect(state.calls.filter((call) => call.action === 'decky_check')).toHaveLength(0);
@@ -442,6 +447,187 @@ test('existing shortcut key stays authoritative and Decky is checked only on req
     page.getByText('The optional Decky companion is not installed.', { exact: false }),
   ).toBeVisible();
   expect(state.calls.filter((call) => call.action === 'decky_check')).toHaveLength(1);
+});
+
+test('TV shortcut preparation requires review and leaves the Steam assignment for the user', async ({
+  page,
+}, info) => {
+  const state = await mockApp(page);
+  await page.goto('/#token=' + TOKEN);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('Keyboard shortcut').selectOption('Ctrl+Alt+Shift+C');
+  const prepare = page.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true });
+  await prepare.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Ctrl+Alt+Shift+C');
+  await expect(dialog).toContainText('You will still assign Xbox + X');
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  expect(state.calls.filter((call) => call.action === 'shortcut_prepare')).toHaveLength(0);
+  expect(state.shortcut).toBe(false);
+  expect(state.steamSettingsRequests).toBe(0);
+
+  await prepare.click();
+  await dialog.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
+  const mapping = page.locator('.steam-mapping');
+  await expect(mapping).toHaveAttribute('open', '');
+  await expect(mapping.locator('kbd')).toHaveText('Ctrl + Alt + Shift + C');
+  await expect(mapping).toContainText(
+    'Assigning and saving the controller buttons is a separate step in Steam.',
+  );
+  await expect(page.getByLabel('Keyboard shortcut')).toBeDisabled();
+  const call = state.calls.find((item) => item.action === 'shortcut_prepare')!;
+  expect(call.parameters.key).toBe('Ctrl+Alt+Shift+C');
+  expect(call.parameters.confirm).toBe(true);
+  expect(state.shortcut).toBe(true);
+  expect(state.steamSettingsRequests).toBe(1);
+  expect(state.observations).toHaveLength(0);
+  await page
+    .locator('.shortcut-section')
+    .screenshot({ path: info.outputPath('tv-shortcut-prepared.png') });
+
+  await page.getByRole('combobox', { name: 'Interface size' }).selectOption('200');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(mapping.locator('kbd')).toHaveText('Ctrl + Alt + Shift + C');
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+  ).toBe(true);
+  await page
+    .locator('.shortcut-section')
+    .screenshot({ path: info.outputPath('tv-shortcut-mobile-200.png') });
+});
+
+test('compact shortcut preparation reviews the existing key before requesting Steam', async ({
+  page,
+}) => {
+  const state = await mockApp(page, { shortcutKey: 'Ctrl+Alt+Shift+C' });
+  await page.goto('/#token=' + TOKEN);
+  await page.locator('.profile-main').click();
+  await page.getByRole('button', { name: 'Use this connection', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to TV & Steam', exact: true }).click();
+  await page.getByText('Optional: repeat TV refresh with Xbox + X', { exact: true }).click();
+  await page.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Ctrl+Alt+Shift+C is already registered');
+  await expect(dialog).not.toContainText('Ctrl+Alt+Shift+R');
+  expect(state.calls.filter((call) => call.action === 'shortcut_prepare')).toHaveLength(0);
+  await dialog.getByRole('button', { name: 'Open Steam', exact: true }).click();
+  await expect(page.getByLabel('Keyboard shortcut')).toHaveValue('Ctrl+Alt+Shift+C');
+  await expect(page.locator('.steam-mapping')).toHaveAttribute('open', '');
+  const call = state.calls.find((item) => item.action === 'shortcut_prepare')!;
+  expect(call.parameters.key).toBe('Ctrl+Alt+Shift+C');
+  expect(call.parameters.target).toEqual(target);
+  expect(state.steamSettingsRequests).toBe(1);
+  expect(state.observations).toEqual([
+    expect.objectContaining({ target, check: 'input', answer: 'skip' }),
+  ]);
+});
+
+test('preparing a shortcut invalidates saved wizard answers only after confirmation', async ({
+  page,
+}) => {
+  const state = await mockApp(page);
+  await page.goto('/#token=' + TOKEN);
+  await page.locator('.profile-main').click();
+  await page.getByRole('button', { name: 'Use this connection', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to TV & Steam', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to testing' }).click();
+  const input = page.getByRole('group', { name: 'Controller input', exact: true });
+  await input.getByLabel('Worked', { exact: true }).check();
+  await page.getByRole('button', { name: 'Save my observations', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Observations saved', exact: true }),
+  ).toBeDisabled();
+
+  const back = page.locator('.wizard-top').getByRole('button', { name: 'Back', exact: true });
+  await back.click();
+  await page.getByText('Optional: repeat TV refresh with Xbox + X', { exact: true }).click();
+  await page.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to testing' }).click();
+  await expect(input.getByLabel('Worked', { exact: true })).toBeChecked();
+  await expect(
+    page.getByRole('button', { name: 'Observations saved', exact: true }),
+  ).toBeDisabled();
+  expect(state.calls.filter((call) => call.action === 'shortcut_prepare')).toHaveLength(0);
+
+  await back.click();
+  await page.getByText('Optional: repeat TV refresh with Xbox + X', { exact: true }).click();
+  await page.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
+  await expect(page.locator('.steam-mapping')).toHaveAttribute('open', '');
+  await page.getByRole('button', { name: 'Continue to testing' }).click();
+  await expect(input.getByLabel('Not tested', { exact: true })).toBeChecked();
+  await expect(input.getByLabel('Worked', { exact: true })).not.toBeChecked();
+  await expect(
+    page.getByRole('button', { name: 'Save my observations', exact: true }),
+  ).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Observations saved', exact: true })).toHaveCount(
+    0,
+  );
+  await expect(input).toContainText('Last recorded: not tested');
+  expect(state.calls.filter((call) => call.action === 'verification_record')).toHaveLength(1);
+  expect(state.latest.input).toMatchObject({ answer: 'skip' });
+
+  await input.getByLabel('Worked', { exact: true }).check();
+  await page.getByRole('button', { name: 'Save my observations', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Observations saved', exact: true }),
+  ).toBeDisabled();
+  expect(state.calls.filter((call) => call.action === 'verification_record')).toHaveLength(2);
+});
+
+test('a shortcut conflict found during preparation leaves Steam and the shortcut unchanged', async ({
+  page,
+}) => {
+  const state = await mockApp(page);
+  await page.goto('/#token=' + TOKEN);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  state.shortcutConflict = true;
+  await dialog.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Plasma already uses this keyboard shortcut');
+  await expect(
+    page.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }),
+  ).toBeDisabled();
+  expect(state.shortcut).toBe(false);
+  expect(state.steamSettingsRequests).toBe(0);
+});
+
+test('an unconfirmed Steam request keeps the prepared key for a deliberate retry', async ({
+  page,
+}) => {
+  const state = await mockApp(page, { steamRequestFails: true });
+  await page.goto('/#token=' + TOKEN);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('Keyboard shortcut').selectOption('Ctrl+Alt+Shift+C');
+  await page.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
+  await expect(page.locator('.shortcut-section')).toContainText('request could not be confirmed');
+  await expect(page.getByLabel('Keyboard shortcut')).toHaveValue('Ctrl+Alt+Shift+C');
+  await expect(page.getByLabel('Keyboard shortcut')).toBeDisabled();
+  await expect(
+    page.getByRole('button', { name: 'Try opening Steam again', exact: true }),
+  ).toBeEnabled();
+  expect(state.shortcut).toBe(true);
+  expect(state.steamSettingsRequests).toBe(1);
+
+  state.steamRequestFails = false;
+  await page.getByRole('button', { name: 'Try opening Steam again', exact: true }).click();
+  await expect(dialog).toContainText('Ctrl+Alt+Shift+C is already registered');
+  await dialog.getByRole('button', { name: 'Open Steam', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Open Steam to map Xbox + X', exact: true }),
+  ).toBeEnabled();
+  await expect(page.locator('.steam-mapping')).toHaveAttribute('open', '');
+  const calls = state.calls.filter((call) => call.action === 'shortcut_prepare');
+  expect(calls).toHaveLength(2);
+  expect(calls.every((call) => call.parameters.key === 'Ctrl+Alt+Shift+C')).toBe(true);
+  expect(state.steamSettingsRequests).toBe(2);
+  expect(state.observations).toHaveLength(0);
 });
 
 test('an unplugged saved receiver can restore its policy without enabling absent hardware', async ({
