@@ -115,16 +115,48 @@ class DesktopZoomTests(unittest.TestCase):
 
 
 class FullWidgetScalingTests(unittest.TestCase):
+    def checkpoint(self, phase):
+        import sys
+
+        print(f"\n[full Tk scaling] {self._testMethodName}: {phase}", file=sys.stderr, flush=True)
+
     def setUp(self):
+        from collections import defaultdict, deque
+        import faulthandler
         import os
         from pathlib import Path
         import tempfile
         import tkinter as tk
         from unittest.mock import patch
         from src.button_buddy import config, gui
+        from src.button_buddy.gui.components import ScrollablePage
 
         if not os.environ.get("DISPLAY"):
             self.skipTest("needs an X display")
+        # Tcl's update can keep processing geometry callbacks indefinitely.
+        # A Python timer on the Tk thread cannot interrupt that condition.
+        faulthandler.dump_traceback_later(30, exit=True)
+        self.addCleanup(faulthandler.cancel_dump_traceback_later)
+        self.checkpoint("starting setup")
+        calls = defaultdict(int)
+        geometry = defaultdict(lambda: deque(maxlen=8))
+        layout = ScrollablePage.layout
+
+        def trace_layout(viewport, event=None):
+            calls[viewport] += 1
+            geometry[viewport].append((
+                viewport.canvas.winfo_width(), viewport.canvas.winfo_height(),
+                viewport.content.winfo_reqwidth(), viewport.content.winfo_reqheight(),
+                viewport.content.winfo_width(), viewport.content.winfo_height(),
+                viewport.x.winfo_ismapped(), viewport.y.winfo_ismapped()))
+            if calls[viewport] in (1, 100) or calls[viewport] % 1000 == 0:
+                self.checkpoint(f"layout {viewport} calls={calls[viewport]} "
+                                f"recent (canvas, requested, content, bars)={list(geometry[viewport])}")
+            return layout(viewport, event)
+
+        tracing = patch.object(ScrollablePage, "layout", trace_layout)
+        tracing.start()
+        self.addCleanup(tracing.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         settings = patch.object(config, "CONFIG", Path(self.tmp.name) / "config")
@@ -132,11 +164,26 @@ class FullWidgetScalingTests(unittest.TestCase):
         self.addCleanup(settings.stop)
         self.root = tk.Tk()
         self.addCleanup(self.root.destroy)
+        update = self.root.update
+
+        def trace_update():
+            percent = getattr(getattr(self, "zoom", None), "percent", "building")
+            self.checkpoint(f"update begin at {percent}%")
+            result = update()
+            self.checkpoint(f"update end at {percent}%")
+            return result
+
+        self.root.update = trace_update
+        self.checkpoint("constructing App")
         self.app = gui.App(self.root, None)
+        self.checkpoint("App constructed")
         self.zoom = self.app.zoom
         self.root.geometry("900x690")
+        self.checkpoint("setting initial 100%")
         self.zoom.set_percent(100)
+        self.checkpoint("initial 100% set")
         self.root.update()
+        self.checkpoint("setup complete")
 
     def test_every_table_heading_row_and_column_scales_without_losing_selection(self):
         from tkinter import font
@@ -150,6 +197,7 @@ class FullWidgetScalingTests(unittest.TestCase):
             tree.selection_set("scale-probe")
         baseline = {}
         for percent in (100, self.zoom.tv, 200, 400, 100):
+            self.checkpoint(f"tables: setting {percent}%")
             self.zoom.set_percent(percent)
             for tree, page in tables:
                 with self.subTest(percent=percent, page=page):
@@ -208,6 +256,7 @@ class FullWidgetScalingTests(unittest.TestCase):
         before = None
         for percent in (100, self.zoom.tv, 200, 400, 100):
             with self.subTest(percent=percent):
+                self.checkpoint(f"controls: setting {percent}%")
                 self.zoom.set_percent(percent)
                 self.root.update()
                 def indicator_width(widget):
