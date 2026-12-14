@@ -23,7 +23,7 @@
     "@playwright/test": "1.66.0",
     "@rollup/plugin-commonjs": "29.1.2",
     "@rollup/plugin-node-resolve": "16.1.0",
-    "@types/node": "22.20.8",
+    "@types/node": "26.6.12",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "prettier": "3.10.3",
