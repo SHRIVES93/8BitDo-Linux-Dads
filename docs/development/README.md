@@ -4,6 +4,8 @@ Keep changes reversible and report the hardware you actually tried.
 
 - [Architecture and event ownership](../architecture/README.md)
 - [Local companion API](companion-api.md)
+- [Local browser service and recovery](browser-service.md)
+- [Full browser action API](browser-api.md)
 - [Release criteria](../releases.md)
 - [0.30.1 candidate acceptance](../release-acceptance-0.30.1.md)
 - [Packaging](../../packaging/README.md)
@@ -17,6 +19,7 @@ Keep changes reversible and report the hardware you actually tried.
 | Information | Canonical source |
 | --- | --- |
 | First setup, daily controls and Steam mapping | [Illustrated user guide](../user-guide.md); F1 gives concise help for the current screen |
+| Browser authentication, process lifetime and interrupted-request recovery | [Browser service](browser-service.md); action shapes live in [browser API](browser-api.md) |
 | Automatic setup changes, preservation and undo | [Setup reference](../quick-setup.md) |
 | Saved preferences and login recovery | [Settings reference](../customization/settings.md) |
 | Controller trigger details and display commands | [Controller triggers](../reconnect.md) and [display reference](../display.md) |
