@@ -12,9 +12,24 @@ Button Buddy ’95 helps your Linux gaming PC feel more like a console. Set up y
 
 **[Download the preview](https://github.com/SHRIVES93/button-buddy-95/releases) · [Start here: illustrated guide](docs/user-guide.md) · [Customize](docs/customization/README.md) · [Get help](docs/troubleshooting/README.md)**
 
-## Download a preview
+## What I have actually tested
 
-The easiest setup uses **KDE Plasma on Wayland, a 2.4 GHz 8BitDo receiver and a controller in XInput mode**. For Bluetooth, start with the [pairing guide](docs/controllers.md). Check [hardware reports](docs/hardware-notes.md) for what’s been tested.
+This project grew out of my own Linux gaming PC. Here is the setup I used:
+
+| Part | My setup |
+| --- | --- |
+| Linux desktop | CachyOS with KDE Plasma on Wayland and systemd |
+| Graphics | NVIDIA RTX 4090 |
+| Controller | **8BitDo Ultimate 3-mode Wireless Controller Rare 40th Anniversary Edition** |
+| Connection | 2.4 GHz USB receiver, controller in XInput mode; [recorded USB IDs and connection paths](docs/hardware-notes.md#my-hardware-and-software) |
+| TV and audio | 4K HDMI TV/display and soundbar |
+| Steam | Native Linux Steam in the signed-in desktop session |
+
+The [hardware notes](docs/hardware-notes.md) say exactly what worked, what failed and which version I tried. My personal TV-refresh script and the v0.19.0 packaged reconnect test have recorded results. That does not establish every feature in the current preview, or controller wake from sleep.
+
+**Using a different setup?** The [adjacent configurations](docs/configurations.md) are starting points. My AI-assisted development process uses automated tests and distro containers to check software behavior, installation and packaging. **I have not personally tested those other configurations.** The guide explains which checks exist and which outcomes still need real hardware.
+
+## Download a preview
 
 Install the [package for your distribution](docs/getting-started/install.md) or use the [x86-64 Setup AppImage](docs/appimage.md), then follow the **[illustrated first-game guide](docs/user-guide.md#first-setup)**. Home reviews the setup plan and offers **Set everything up for me**. The guide covers testing, [saving your working setup](docs/user-guide.md#login-repair) and optional controls.
 
@@ -71,7 +86,9 @@ See the [roadmap](docs/roadmap.md) for planned controller support, TV input cont
 
 ## Support and contributions
 
-[Share a controller test](docs/hardware-notes.md#field-reports) or [help build Button Buddy](docs/development/README.md). We’re independent fans, unaffiliated with 8BitDo, Valve or the Linux Foundation. [MIT license](LICENSE).
+If you can contribute fixes or confirm a working setup on another distribution, desktop or controller, **please do**. [Share your configuration and results](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md), including anything that failed or needed a workaround, or [send a pull request](CONTRIBUTING.md). A partial result is useful; leave anything you did not try marked untested.
+
+We’re independent fans, unaffiliated with 8BitDo, Valve or the Linux Foundation. [MIT license](LICENSE).
 
 If this project is useful to you, voluntary donations are welcome through [Venmo](https://account.venmo.com/u/shrives93) or [PayPal](https://paypal.me/SHRIVES93). Donations are optional and do not affect your rights under the MIT License.
 

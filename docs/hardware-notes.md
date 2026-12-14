@@ -2,13 +2,29 @@
   <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
 </p>
 
-# Reference setup and hardware findings
+# My tested setup and recorded results
 
-These are observations from one CachyOS desktop, not universal controller guarantees.
+I built Button Buddy around my own Linux gaming PC. This page records the hardware I used and the individual results I reported. It does not establish that every feature in the current preview has been physically tested. For other distributions, use the [adjacent configurations and their testing limits](configurations.md).
+
+## My hardware and software
+
+| Part | Recorded setup |
+| --- | --- |
+| PC and graphics | Desktop PC with NVIDIA RTX 4090 |
+| Distribution and session | CachyOS, KDE Plasma on Wayland, systemd |
+| Display and audio | 4K HDMI TV/display and soundbar chain |
+| Steam | Native Linux Steam running in the logged-in desktop session; the original login entry used `/usr/bin/steam` |
+| Personal controller | **8BitDo Ultimate 3-mode Wireless Controller Rare 40th Anniversary Edition**, confirmed by the owner on December 13, 2026; 2.4 GHz USB receiver and XInput mode |
+| Packaged reconnect test | Gamepad input `2dc8:2031`, named **Generic X-Box pad** by Linux, with Button Buddy **v0.19.0** |
+| Other recorded USB paths | **8BitDo Pro 3 Receiver** `2dc8:3109` through a Genesys Logic hub and directly to the motherboard; **Steam Controller Puck** `28de:1304` through a Terminus hub |
+
+The owner clarified the controller's full model name above. The original notes shortened it to Ultimate 3, while one USB device was labeled Pro 3 Receiver. Keep the physical controller name and Linux device labels distinct: this clarification does not establish a new mapping between the reported USB IDs. The observations below keep each USB ID and connection path separate.
+
+Exact motherboard, TV, soundbar and HDMI cable models, cable length, controller/receiver firmware, kernel, graphics driver and desktop versions were not recorded in these reports. These are unknowns to fill in, not hardware requirements. The PC-to-TV layout is described in the [living room setup](roadmap.md#one-pc-and-two-rooms).
 
 ## Compatibility matrix
 
-The owner tested these paths on CachyOS with KDE Plasma Wayland. The first rows describe the original setup. The final row records the packaged v0.19.0 reconnect test.
+These are observations from the CachyOS/Plasma desktop above. The first rows describe the original setup. The final row records the packaged v0.19.0 reconnect test. A successful result applies only to the listed behavior, version and path.
 
 | Device and connection | Receiver or input | PC wake from suspend | TV refresh and sound |
 | --- | --- | --- | --- |
@@ -31,14 +47,7 @@ The confirmation did not include a separate audio assessment, two documented sus
 
 ## Reference environment
 
-- CachyOS, KDE Plasma Wayland, systemd
-- RTX 4090 and a 4K HDMI TV/display
-- Steam running in the logged-in desktop session
-- Host LAN interface `enp4s0`
-- Steam Controller USB Puck seen as `28de:1304`
-- 8BitDo receiver seen as `2dc8:3109`
-
-The [original power guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.29.0/docs/power/README.md) described the controller as an 8BitDo Ultimate 3 using that receiver and recorded the owner's report that an Xbox tap after connection restored the picture. It explicitly left the packaged v0.21.0 Xbox watcher unverified. Keep that personal-setup observation separate from the packaged reconnect result above.
+The [hardware and software list](#my-hardware-and-software) above owns the environment details. The [original power guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.29.0/docs/power/README.md) is the source of the Ultimate 3 description and the owner's report that an Xbox tap after connection restored the picture. It explicitly left the packaged v0.21.0 Xbox watcher unverified. Keep that personal-setup observation separate from the packaged reconnect result above. The original LAN interface was `enp4s0`; interface names and USB port paths are specific to that machine.
 
 ## USB wake observations
 
@@ -59,13 +68,15 @@ The [original power guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.
 
 ## Field reports
 
+**Please help confirm other configurations.** Reports from other distributions, desktops, controllers, GPUs and connection paths are welcome, including failures and partial results. Start from the [configuration guide](configurations.md) and use the [configuration report template](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md). A passing automated check does not make a setup personally tested or community-confirmed.
+
 Use one report per controller, firmware, mode, connection path, desktop and app version. The offline tool reads the application version and your report files. It never scans devices, reads personal logs or sends a report. With a source checkout you can also use `python3 tools/hardware.py` in place of `button-buddy hardware`.
 
 ```sh
 button-buddy hardware new ~/controller-test.json
 ```
 
-Edit the JSON locally. Replace `version` with the installed build number if the checkout differs. Use short product names without personal names, serial numbers, URLs or addresses. Keep unknown optional values as JSON `null`.
+Edit the JSON locally. Replace `version` with the installed build number if the checkout differs. Use short product names without personal names, serial numbers, URLs or addresses. Put the complete model name in the issue; shorten the JSON label if necessary to fit its 52-character limit. Keep unknown optional values as JSON `null`. Put the exact source commit, test date, installation method, kernel, GPU/driver and relevant firmware/BIOS settings in the issue's **Setup** section; do not add fields to the report JSON, whose schema is fixed.
 
 | Field | What to enter |
 | --- | --- |
@@ -93,4 +104,4 @@ button-buddy hardware check ~/controller-test.json
 button-buddy hardware matrix ~/controller-test.json
 ```
 
-The second command produces a Markdown table with one row per trial. Both commands accept multiple files. Validation checks structure and common address formats. Review every label for private details before sharing the table or JSON in a project issue. Leave raw logs, screenshots with personal details and unrelated devices out of the report. A validated file records an observation, and maintainers should review it before updating the reference matrix.
+The second command produces a Markdown table with one row per trial. Both commands accept multiple files. Validation checks structure and common address formats. Review every label for private details before sharing the table or JSON in a project issue. Leave raw logs, screenshots with personal details and unrelated devices out of the report. A validated file records an observation, and maintainers should review it before updating the reference matrix. When adding a community result, link the report and record the exact configuration, tested build and individual outcomes. Keep failed paths and untested behaviors visible; confirmation of one configuration does not cover a whole distribution or controller family.

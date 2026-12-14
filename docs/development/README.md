@@ -22,6 +22,7 @@ Keep changes reversible and report the hardware you actually tried.
 | Optional integration states and installation | [Decky guide](../decky.md) |
 | Current hardware summary | `src/button_buddy/compatibility.py`; run `python3 tools/hardware_docs.py update`, then `python3 tools/hardware_docs.py check` |
 | Detailed hardware evidence | [Hardware notes and reports](../hardware-notes.md) |
+| Distro starting configurations and automated testing limits | [Adjacent configurations](../configurations.md); keep CI coverage aligned with the linked workflow and smoke tests |
 | Future scope, completed changes and release gates | [Roadmap](../roadmap.md), [changelog](../../CHANGELOG.md) and [release criteria](../releases.md) respectively |
 
 Link to the owner instead of copying its procedure into another page. Keep README and section indexes short. When a label changes, update the user guide and its matching F1 topic together; capture current screenshots before embedding them. Distinguish unreleased source behavior from the guide at the installed release tag.

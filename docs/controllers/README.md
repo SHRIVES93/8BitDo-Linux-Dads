@@ -5,6 +5,7 @@ Start with your connection type. A USB receiver can be present even when the con
 - [USB receivers and drivers](../usb.md)
 - [Bluetooth and controller modes](../controllers.md)
 - [Tested configurations and reporting](../hardware-notes.md)
+- [Starting configurations for other distributions](../configurations.md)
 
 [Back to Button Buddy](../../README.md)
 

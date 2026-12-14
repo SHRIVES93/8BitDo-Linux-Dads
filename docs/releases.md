@@ -8,6 +8,8 @@ This page owns release acceptance, field validation and rollback. Planned featur
 
 Each preview tag is a separately installable source checkpoint. Use the newest preview for packaged builds. Use the previous tag to go back one step. Until physical compatibility is documented, these are preview releases. GitHub builds and reports from real hardware are separate sources of evidence.
 
+The [configuration guide](configurations.md) distinguishes candidate setups, automated checks and community hardware reports. The validation targets below are work still to do, not a list of configurations already tested.
+
 ## Path to 1.0 — Bedtime Is Game Time
 
 Select the exact candidate commit and repeat physical testing with its packaged build, including the first standalone Xbox tap, subsequent Steam Guide behavior and the optional automatic trigger. Keep fixes and their regression tests separate. Run the [field checklist](hardware-notes.md#field-reports) using the packaged build, then record each result with the exact hardware, software versions and commit. Source changes after a release tag need their own validation even when VERSION has not changed. The original scripts provide useful context but do not establish results for this build.
