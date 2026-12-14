@@ -39,21 +39,33 @@ class SettingsConflict(ValueError):
 
 
 @contextmanager
-def transaction():
-    """Serialize settings and login repair, including nested calls in one thread."""
-    with _guard:
+def transaction(*, blocking=True):
+    """Serialize settings and login repair, including nested calls in one thread.
+
+    UI-only label edits may decline a busy transaction instead of freezing the
+    event loop while a setup worker or login repair finishes. Existing callers
+    still wait by default, and nested calls in the owning thread remain safe.
+    """
+    if not _guard.acquire(blocking=blocking):
+        raise SettingsConflict("Another setup or login repair is saving settings. Try again when it finishes.")
+    try:
         if getattr(_local, "locked", False):
             yield
             return
         CONFIG.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         # Keep the existing login-repair lock name for installed services.
         with (CONFIG.parent / "startup.lock").open("a") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | (0 if blocking else fcntl.LOCK_NB))
+            except BlockingIOError:
+                raise SettingsConflict("Another setup or login repair is saving settings. Try again when it finishes.") from None
             _local.locked = True
             try:
                 yield
             finally:
                 _local.locked = False
+    finally:
+        _guard.release()
 
 
 def revision(values):

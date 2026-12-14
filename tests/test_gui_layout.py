@@ -103,6 +103,7 @@ class LayoutTests(unittest.TestCase):
     def test_guided_wake_and_tv_actions_fit_or_scroll_into_view(self):
         from tests.test_usb_wake_gui import device
 
+        self.app.controllers.open_setup()
         self.app.zoom.set_percent(100)
         for width, height in ((900, 690), (760, 610)):
             self.root.geometry(f"{width}x{height}")

@@ -87,11 +87,12 @@ class WakeControls:
         self.guided = guided
         self.device = None
         self.pane = ttk.Frame(parent)
+        # Filled text takes its width from the page, not its wrapped lines.
         self.heading = ttk.Label(self.pane, text="Select a device to change USB wake.", foreground=CYAN,
-                                 wraplength=650, justify="left")
+                                 width=1, anchor="w", wraplength=650, justify="left")
         self.heading.pack(fill="x", pady=(5, 3))
         self.heading.bind("<Configure>", lambda event: self.heading.configure(wraplength=max(160, event.width - 4)))
-        self.details = ttk.Label(self.pane, text="", wraplength=650, justify="left")
+        self.details = ttk.Label(self.pane, text="", width=1, anchor="w", wraplength=650, justify="left")
         self.details.pack(fill="x", pady=(0, 5))
         self.details.bind("<Configure>", lambda event: self.details.configure(wraplength=max(160, event.width - 4)))
         self.remember = tk.StringVar(value="1")
@@ -115,7 +116,8 @@ class WakeControls:
         if not guided:
             self.restore_row.pack(fill="x", pady=5)
         self.restore = button(self.restore_row, "Restore previous settings", self.undo)
-        self.result = ttk.Label(self.pane, text="", foreground=MINT, wraplength=650, justify="left")
+        self.result = ttk.Label(self.pane, text="", foreground=MINT, width=1, anchor="w",
+                                wraplength=650, justify="left")
         self.result.pack(fill="x", pady=4)
         self.result.bind("<Configure>", lambda event: self.result.configure(wraplength=max(160, event.width - 4)))
         self.power_on = PowerOnCard(self.pane)

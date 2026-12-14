@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import sys
 import tempfile
+import time
 from unittest.mock import patch
 
 
@@ -114,16 +115,59 @@ def capture(output):
         root = gui.tk.Tk()
         root.report_callback_exception = lambda kind, value, _trace: errors.append(f"{kind.__name__}: {value}")
         update = root.update
+        update_started = None
+        slow_geometry = []
+        geometry_reported = False
+
+        def geometry(widget):
+            if not hasattr(widget, "winfo_geometry"):
+                return {"widget": str(widget)}
+            state = {"widget": str(widget), "bounds": widget.winfo_geometry(),
+                     "requested": [widget.winfo_reqwidth(), widget.winfo_reqheight()],
+                     "viewable": bool(widget.winfo_viewable())}
+            if "wraplength" in widget.keys():
+                state["wraplength"] = widget.cget("wraplength")
+            return state
+
+        def trace_geometry(event):
+            # A stalled native update may starve after callbacks. Configure
+            # events still expose its changing geometry without scheduling
+            # more layout work or weakening the independent 30-second guard.
+            nonlocal geometry_reported
+            if update_started is None or geometry_reported or time.monotonic() - update_started < 3:
+                return
+            slow_geometry.append(geometry(event.widget))
+            if len(slow_geometry) < 24:
+                return
+            geometry_reported = True
+            card = app.quick.wake.power_on
+            report = {"events": slow_geometry, "labels": [geometry(widget) for widget in
+                      (app.quick.progress, app.quick.device_info, app.quick.wake.details,
+                       card.heading, card.verdict, card.hardware, card.receiver, card.detail)],
+                      "viewports": [{"frame": geometry(page), "content": geometry(page.content),
+                                     "canvas": geometry(page.canvas),
+                                     "scrollregion": page.canvas.cget("scrollregion")}
+                                    for page in (app.zoom.viewport, app.quick.content)]}
+            (output / "layout-stall.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+            print("[GUI layout] " + json.dumps(report), flush=True)
 
         def traced_update():
+            nonlocal update_started, geometry_reported
             checkpoint("Tk update begin")
-            update()
+            update_started = time.monotonic()
+            slow_geometry.clear()
+            geometry_reported = False
+            try:
+                update()
+            finally:
+                update_started = None
             checkpoint("Tk update end")
 
         root.update = traced_update
         try:
             checkpoint("constructing fixture App")
             app = gui.App(root, None)
+            root.bind("<Configure>", trace_geometry, add="+")
             checkpoint("App constructed; populating fixtures")
             app.run = run
             root.attributes("-zoomed", False)
@@ -145,6 +189,16 @@ def capture(output):
             app.output.set("Fixture HDMI-A-1")
             app.temp.configure(values=("1920x1080@60", "3840x2160@120"))
             app.temp.set("1920x1080@60")
+            # A temporary local label demonstrates the saved-controller screens;
+            # it does not identify a real device or change hardware settings.
+            app.controllers.choose_model("ultimate-3-mode-rare")
+            app.controllers.forward()
+            app.controllers.nickname.set("Fixture family room controller")
+            app.controllers.color.set("blue")
+            app.controllers.player.set("Player 1")
+            app.controllers.save()
+            fixture_profile = app.controllers.active_id
+            app.controllers.show_library()
 
             def reset_view(page=None):
                 app.zoom.canvas.xview_moveto(0)
@@ -290,12 +344,31 @@ def capture(output):
                 checkpoint(f"applied {percent}% zoom; settling current page")
                 root.update()
                 app.hub.select(app.home)
+                app.controllers.new_controller()
+                app.controllers.choose_model("ultimate-3-mode-rare")
+                reset_view(app.controllers.content)
+                take("home-controller-catalog")
+                app.controllers.forward()
+                app.controllers.nickname.set("Fixture family room controller")
+                app.controllers.color.set("blue")
+                app.controllers.player.set("Player 1")
+                reset_view(app.controllers.content)
+                take("home-controller-identity")
+                app.controllers.show_library()
+                reset_view(app.controllers.content)
+                take("home-saved-controllers")
+                app.controllers.show_steam(fixture_profile)
+                reset_view(app.controllers.content)
+                take("home-steam-player-check")
+                app.controllers.open_setup(clear=True)
                 app.quick.go(0, check=False)
                 app.quick.device_table.selection_remove(*app.quick.device_table.selection())
                 app.quick.select_device()
                 reset_view(app.quick.content)
                 take("home-choose-adapter")
+                app.quick.toggle_details()
                 table_views("home-choose-adapter", app.quick.device_table)
+                app.quick.toggle_details()
                 app.quick.device_table.selection_set("1-11.2")
                 app.quick.select_device()
                 app.quick.go(1, check=False)
@@ -344,6 +417,10 @@ def capture(output):
                     app.quick.check_tv()
                 reset_view(app.quick.content)
                 take("home-tv-setup")
+                app.quick.toggle_technical()
+                reset_view(app.quick.content)
+                take("home-tv-technical-details")
+                app.quick.toggle_technical()
                 focused("home-selected-tv-device", app.quick.tv_device)
                 focused("home-recommended-setup-action", app.quick.submit)
                 app.quick.toggle_shortcut()
@@ -439,6 +516,7 @@ def capture(output):
             (output / "review.json").write_text(json.dumps(metadata, indent=2, default=str) + "\n", encoding="utf-8")
             (output / "README.md").write_text(
                 "# Desktop visual review\n\nActual Tk screenshots with simulated controllers and read-only fixture reports. "
+                "Controller names and colors are saved only in a disposable fixture directory. "
                 "No USB, Bluetooth, service, authentication or package operation ran. "
                 "These images check presentation; they do not establish hardware compatibility.\n\n"
                 + "\n".join(f"- [{item['file']}]({item['file']})" for item in captures) + "\n",

@@ -150,6 +150,7 @@ def stage(app):
                 or not re.fullmatch(r"[a-f0-9]{40}\n", commit.read_text())):
             raise ValueError("Invalid BUILD_COMMIT in this release. Use an intact release archive.")
         shutil.copyfile(commit, app / commit.name)
+    shutil.copytree("assets/controllers", app / "assets/controllers")
     subprocess.run(["bash", "packaging/install-python.sh", str(app)], check=True)
     subprocess.run([app / "bin/8bitdo-linux", "config"], stdout=subprocess.DEVNULL, check=True)
     (app / MANIFEST).write_text(fingerprint(app))

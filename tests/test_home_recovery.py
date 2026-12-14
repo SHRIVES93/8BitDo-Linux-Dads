@@ -38,6 +38,7 @@ class HomeRecoveryTests(unittest.TestCase):
             dest = self.checkout / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, dest)
+        shutil.copytree(ROOT / "assets/controllers", self.checkout / "assets/controllers")
         # Use the actual launcher with the checkout's Python modules.
         for package in ("bitdo", "src"):
             if (ROOT / package).is_dir():
@@ -209,9 +210,13 @@ home.main(sys.argv[2])
 
     def test_failed_upgrade_restores_previous_files_and_service(self):
         self.invoke()
+        photo = next((self.app / "assets/controllers").glob("*.png"))
         saved = {path: path.read_bytes() for path in
-                 (self.cmd, self.unit, self.config, self.app / "VERSION")}
+                 (self.cmd, self.unit, self.config, self.app / "VERSION", photo,
+                  self.app / "assets/controllers/manifest.json")}
         (self.checkout / "VERSION").write_text("0.17.0\n")
+        (self.checkout / "assets/controllers" / photo.name).write_bytes(b"changed photo")
+        (self.checkout / "assets/controllers/manifest.json").write_text('{"updated": true}\n')
         (self.home / "fail-once").touch()
         self.invoke(success=False)
         for path, contents in saved.items():
@@ -219,6 +224,28 @@ home.main(sys.argv[2])
         self.assertIn("rolled-back", self.log.read_text())
         self.assertEqual((self.home / "actions").read_text().count(" restart "), 3)
         self.assertTrue(self.alias.is_file())
+
+    def test_controller_photos_and_provenance_follow_home_upgrades(self):
+        self.invoke()
+        source = self.checkout / "assets/controllers"
+        installed = self.app / "assets/controllers"
+
+        def files(directory):
+            return {path.relative_to(directory): path.read_bytes() for path in directory.rglob("*")
+                    if path.is_file()}
+
+        expected = files(source)
+        self.assertTrue(any(path.suffix == ".png" for path in expected))
+        self.assertIn(Path("manifest.json"), expected)
+        self.assertIn(Path("README.md"), expected)
+        self.assertEqual(files(installed), expected)
+        photo = next(source.glob("*.png"))
+        photo.unlink()
+        (source / "manifest.json").write_text('{"updated": true}\n')
+        (source / "README.md").write_text("Updated photo attribution.\n")
+        self.invoke()
+        self.assertEqual(files(installed), files(source))
+        self.assertFalse((installed / photo.name).exists())
 
     def test_failed_first_install_removes_only_new_files(self):
         (self.home / "fail-once").touch()
@@ -248,7 +275,9 @@ home.main(sys.argv[2])
 
     def test_modified_files_block_upgrade_and_removal(self):
         self.invoke()
-        for path in (self.unit, self.app / "personal-notes"):
+        photo = next((self.app / "assets/controllers").glob("*.png"))
+        for path in (self.unit, self.app / "personal-notes", photo,
+                     self.app / "assets/controllers/manifest.json"):
             original = path.read_bytes() if path.is_file() else None
             path.write_text("personal notes about 8bitdo-linux")
             self.invoke(success=False)

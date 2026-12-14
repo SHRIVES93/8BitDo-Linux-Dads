@@ -6,9 +6,20 @@ how to undo them.
 
 ## One flow on Home
 
+This development checkout starts with a visual controller picker. These screens
+are not part of the published v0.32.0 package yet; use that release's tagged
+guide when following the existing preview.
+
+Choose a product photo (or **I’m not sure / another controller**), then give the
+controller a name, a color in Button Buddy and an optional preferred player.
+**Save & connect** saves a private label and opens the connection guide. Photos
+are bundled for offline use. A catalog entry identifies a model; it does not
+certify Linux, wake or TV support. The exact Rare 40th Anniversary model is
+listed separately from other Ultimate and Pro controllers.
+
 | Step | What it does |
 | --- | --- |
-| **Devices** | Reads connected USB controllers, known receivers and USB Bluetooth adapters, plus connected Bluetooth controllers from BlueZ. You choose the adapter or receiver your controller uses; an explicit all-USB option helps identify unfamiliar receivers. |
+| **Connect** | Reads connected USB controllers, receivers and USB Bluetooth adapters, plus connected Bluetooth controllers from BlueZ. Choose its connection card, then **Use this device** to link the label and continue. **Show device details** reveals the technical table and all-USB option. No hardware settings change in this step. |
 | **USB wake** | One action enables wake for the chosen adapter and its capable external USB hubs, saves it for restart, and checks the observed result before continuing. The included hubs are explained before applying. |
 | **TV & Steam** | Keeps the original device selected, determines its supported setup and applies the reviewed dependency, driver, TV trigger, resume service and login repair actions. The optional Xbox + X shortcut opens within the same step. |
 | **Test & finish** | Runs requested Steam, display and suspend tests, then asks what you observed. Each question accepts **Yes, it worked**, **No, it didn't** or **Not tested**, with next steps for failures. |
@@ -25,8 +36,10 @@ earlier attempt.
 **Apply recommended setup** approves that step's reviewed plan and executes
 it in the app, with a desktop administrator prompt when required. You can skip
 TV setup and keep existing services.
-Reopening Home reads current state rather than treating a remembered wizard
-completion flag as proof that setup still works.
+Home remembers controller labels, not a claim that setup works. **Set up
+connection** starts a new explicit device choice and clears earlier session
+answers. The guide re-reads hardware before applying setup. **Save for later**
+returns to the saved cards without additional hardware changes.
 
 Choose the device once. The TV step displays the same device's name, USB ID
 and port instead of asking for a receiver again. **Choose a different device**
@@ -48,6 +61,39 @@ in **Customize → Bluetooth**; connected Bluetooth pads point to the adapter
 that owns their USB wake policy when Linux supplies a matching USB path and
 identity. Non-USB or unidentifiable radios have explicit guidance and cannot
 silently select another adapter.
+
+## Names, colors and Steam players
+
+Saved cards show each controller's photo, name, color, preferred player and
+dated Steam observation. Colors only label the app; they do not change the
+controller's lights. Names and colors can distinguish two copies of one model.
+USB links identify a receiver by port and USB ID, not a unique physical pad;
+Bluetooth links use the detected address and adapter. Two labels cannot claim
+the same exact connection. **Edit → Forget linked connection**, then **Save
+changes**, removes only the label's link. **Remove controller label** leaves
+hardware, Steam and service settings intact.
+
+**Preferred player** is your preference, not Steam's live order. **Steam player**
+opens guidance and Steam Big Picture. Identify the controller in Steam, check
+the game's controller order when available, choose the observed player and
+select **I checked this in Steam**. The card records that manual observation
+with a UTC date. It never reads or sets Steam's live player number. Reconnection
+or another game can change the order; repeat the check when needed. Changing
+the model, linked connection or preferred player clears an old confirmation;
+changing only the name or app color preserves it.
+
+Labels are private local data in `controller-profiles.json` beside the main
+configuration file. A stale edit or busy settings operation is refused without
+blocking the interface. **Reload controller labels** discards the current form
+and reads the latest saved labels. Invalid or newer-format data is preserved
+for troubleshooting, not overwritten with an empty list.
+
+## Device and TV details
+
+Connection cards are the normal view. **Show device details** reveals the full
+USB table. The TV step shows the changes it will make; **Show technical details**
+reveals its checks. **Customize** and **Troubleshoot** remain available for
+individual settings, diagnostics and recovery.
 
 ## What TV & Steam setup changes
 

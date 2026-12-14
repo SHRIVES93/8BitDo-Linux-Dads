@@ -76,8 +76,12 @@ class HomeTests(unittest.TestCase):
         app = self.app
         self.assertEqual([app.hub.tab(t, "text") for t in app.hub.tabs()],
                          ["Home", "Customize", "Troubleshoot"])
-        self.assertTrue(app.quick.pane.winfo_ismapped())
+        self.assertEqual(app.controllers.phase, "catalog")
+        self.assertTrue(app.controllers.pane.winfo_ismapped())
+        self.assertFalse(app.quick.pane.winfo_ismapped())
         self.assertTrue(app.quick.submit.instate(["disabled"]))
+        app.controllers.open_setup()
+        self.root.update()
         with patch.object(app, "run") as run:
             app.quick.skip.invoke()
             self.root.update()
@@ -98,6 +102,7 @@ class HomeTests(unittest.TestCase):
         from tests.test_usb_wake_gui import device
 
         quick = self.app.quick
+        self.app.controllers.open_setup()
         self.app.run = lambda label, work, done: done(work())
         with patch.object(quick_setup, "command", return_value=[device()]), \
                 patch.object(quick_setup.bluetooth, "connected_controllers", return_value=[]):
@@ -121,6 +126,7 @@ class HomeTests(unittest.TestCase):
 
     def test_wizard_keeps_wake_controls_in_home_and_finish_does_not_claim_a_test(self):
         quick = self.app.quick
+        self.app.controllers.open_setup()
         with patch.object(quick, "check"), patch.object(self.app, "run") as run:
             quick.forward()
             self.assertEqual(quick.step, 0)
@@ -146,6 +152,7 @@ class HomeTests(unittest.TestCase):
         from tests.test_usb_wake_gui import device
 
         quick = self.app.quick
+        self.app.controllers.open_setup()
         devices = [device("1-9.1"), device("1-9.2")]
         self.app.run = lambda label, work, done: done(work())
         with patch.object(quick_setup, "command", return_value=devices), \
@@ -185,6 +192,7 @@ class HomeTests(unittest.TestCase):
         from tests.test_usb_wake_gui import configured, device, hub
 
         quick = self.app.quick
+        self.app.controllers.open_setup()
         self.app.run = lambda label, work, done: done(work())
         selected = device("1-9.2", parents=[hub("1-9")])
         ready = configured("1-9.2", parents=[hub("1-9", state="enabled")], include_parents=True)

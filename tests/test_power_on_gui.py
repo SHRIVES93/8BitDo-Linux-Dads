@@ -136,6 +136,10 @@ class PowerOnCardTests(unittest.TestCase):
         self.root = gui.tk.Tk()
         self.addCleanup(self.root.destroy)
         self.app = gui.App(self.root, None)
+        # Home now starts with controller identification. Open the connection
+        # guide's wake step before checking its visible power-on controls.
+        self.app.controllers.open_setup()
+        self.app.quick.go(1, check=False)
         self.app.zoom.set_percent(100)
         self.root.attributes("-zoomed", False)
         self.root.geometry("900x690")
