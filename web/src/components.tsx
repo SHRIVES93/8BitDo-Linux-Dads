@@ -3,6 +3,7 @@ import {
   dateLabel,
   object,
   text,
+  targetKey,
   type Data,
   type Model,
   type Profile,
@@ -446,7 +447,7 @@ export function SelectTarget({
   target: Target | null;
   onChange: (target: Target | null) => void;
 }) {
-  const key = (item: Target | null) => JSON.stringify(item);
+  const key = targetKey;
   return (
     <label className="field">
       <span>Controller connection</span>
@@ -458,7 +459,7 @@ export function SelectTarget({
           )
         }
       >
-        <option value="null">Choose a linked controller</option>
+        <option value="">Choose a linked controller</option>
         {profiles
           .filter((item) => item.binding)
           .map((item) => (

@@ -20110,8 +20110,8 @@ function HistoryList({ items, }) {
                             : 'Not tested' }), item.stale && jsxRuntimeExports.jsx("span", { className: "badge warn", children: "Recheck after changes" })] }, item.id))) }));
 }
 function SelectTarget({ profiles, target, onChange, }) {
-    const key = (item) => JSON.stringify(item);
-    return (jsxRuntimeExports.jsxs("label", { className: "field", children: [jsxRuntimeExports.jsx("span", { children: "Controller connection" }), jsxRuntimeExports.jsxs("select", { value: key(target), onChange: (event) => onChange(profiles.find((item) => key(item.binding) === event.target.value)?.binding || null), children: [jsxRuntimeExports.jsx("option", { value: "null", children: "Choose a linked controller" }), profiles
+    const key = targetKey;
+    return (jsxRuntimeExports.jsxs("label", { className: "field", children: [jsxRuntimeExports.jsx("span", { children: "Controller connection" }), jsxRuntimeExports.jsxs("select", { value: key(target), onChange: (event) => onChange(profiles.find((item) => key(item.binding) === event.target.value)?.binding || null), children: [jsxRuntimeExports.jsx("option", { value: "", children: "Choose a linked controller" }), profiles
                         .filter((item) => item.binding)
                         .map((item) => (jsxRuntimeExports.jsx("option", { value: key(item.binding), children: item.nickname }, item.id)))] })] }));
 }
