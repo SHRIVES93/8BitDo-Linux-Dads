@@ -1,0 +1,188 @@
+"""Ask what happened on the chosen hardware without inferring physical results."""
+from tkinter import ttk
+
+from .components import CYAN, INK, MINT, WARN, button, message, row
+
+
+# These are observations during this app session, not journal-backed field reports.
+CHECKS = (
+    ("input", "Controller input", "Can you control Steam with your selected controller?",
+     "Choose Launch Steam Big Picture, then try the controller's buttons and sticks in Steam. "
+     "A connected receiver or detected input node does not answer this check.",
+     "Check that the controller is powered on, connected to the selected adapter and in the correct mode. "
+     "Go Back to TV & Steam and choose Check again to inspect driver and input readiness."),
+    ("trigger", "TV trigger while awake", "Does your controller's TV trigger bring the picture back?",
+     "Keep the PC awake for this check. Test screen refresh is a separate diagnostic: "
+     "it briefly blanks every screen and can interrupt HDMI audio, but cannot confirm the controller trigger.",
+     "If Test screen refresh works but the controller trigger does not, reconnect the controller and try the "
+     "configured trigger again. An optional Xbox + X shortcut also needs its Steam Input mapping."),
+    ("wake", "Controller wake", "Did this controller wake the PC from suspend?",
+     "Save your work, then choose Try suspend and approve its confirmation. Turn on the selected controller, "
+     "let it reconnect and use its wake control if it has one. Keep a keyboard or power button available. "
+     "If you needed that fallback, answer No. If you did not attempt a controller wake, choose Not tested.",
+     "If the PC stayed asleep, use the keyboard or power button to return. Go Back to the USB wake step to "
+     "recheck this adapter. If its saved wake settings are on, check USB wake support in your PC's BIOS/UEFI. "
+     "Button Buddy cannot change firmware settings or add wake support to a receiver."),
+    ("picture", "Picture after resume", "After that suspend test, did the TV picture return?",
+     "Check this after the PC resumes, even if you used a keyboard or power button to wake it. "
+     "A picture returning does not establish that the controller woke the PC. Choose Not tested if you "
+     "did not suspend and resume.",
+     "Check the TV's selected input. With the PC awake, try Test screen refresh. If that restores the "
+     "picture, go Back to TV & Steam to review the configured trigger. Report PC wake separately."),
+    ("audio", "Sound after resume", "After the same test, did sound return through the expected output?",
+     "Play a game or another familiar sound after resume. Check the TV or soundbar you intended to use. "
+     "Choose Not tested if you did not check audio after suspending and resuming.",
+     "Check mute, volume and the selected audio output in your desktop and TV or soundbar. "
+     "A working picture does not confirm HDMI audio. Avoid changing display resolution as an automatic repair."),
+)
+ANSWERS = {None: "Not tested", "yes": "Worked — you confirmed", "no": "Did not work — you reported",
+           "skip": "Not tested"}
+
+
+class SetupOutcomes:
+    """A short question sequence, scoped to one explicit device and setup attempt."""
+
+    def __init__(self, quick, parent):
+        self.quick, self.app = quick, quick.app
+        self.target = None
+        self.answers = dict.fromkeys(key for key, *_ in CHECKS)
+        self.index = 0
+        self.completed = False
+        self._poll = None
+        self.pane = ttk.Frame(parent)
+        self.pane.pack(fill="both", expand=True)
+        self.pane.bind("<Destroy>", self._destroy)
+        message(self.pane, "Button Buddy has applied only the setup actions you approved. Now try your controller "
+                "and tell the guide what worked. You can correct an answer or leave a check untested.")
+        self.context = self._label(CYAN)
+        actions = row(self.pane)
+        self.play = button(actions, "Launch Steam Big Picture", lambda: self.run_action("input"), True)
+        self.refresh_button = button(actions, "Test screen refresh", lambda: self.run_action("display"))
+        self.suspend_button = button(actions, "Try suspend", lambda: self.run_action("suspend"))
+        self.progress = self._label(CYAN)
+        self.question = self._label(INK)
+        self.question.configure(font=("sans", 13, "bold"))
+        self.instructions = self._label(INK)
+        answers = row(self.pane)
+        self.yes = button(answers, "Yes, it worked", lambda: self.answer("yes"), True)
+        self.no = button(answers, "No, it didn't", lambda: self.answer("no"))
+        self.untested = button(answers, "Not tested", lambda: self.answer("skip"))
+        self.feedback = self._label(MINT)
+        navigation = row(self.pane)
+        self.previous = button(navigation, "Previous check", lambda: self.move(-1))
+        self.next = button(navigation, "Next check", lambda: self.move(1))
+        self.summary = self._label(CYAN)
+        message(self.pane, "These are your observations for this setup session. Closing the app clears them. "
+                "They are separate from a formal hardware report and do not certify a firmware wake source.")
+        self.refresh()
+
+    def _label(self, color):
+        label = ttk.Label(self.pane, wraplength=650, justify="left", foreground=color)
+        label.pack(fill="x", pady=5)
+        label.bind("<Configure>", lambda event: label.configure(wraplength=max(160, event.width - 4)))
+        return label
+
+    def reset(self, target):
+        self.target = dict(target) if target else None
+        self.answers = dict.fromkeys(key for key, *_ in CHECKS)
+        self.index = 0
+        self.completed = False
+        self.refresh()
+
+    def refresh(self):
+        target = self.target
+        if target:
+            location = ("USB " + target["port"]) if target.get("port") else target.get("adapter", "")
+            self.context.configure(text=f"Testing: {target['name']}" + (f" · {location}" if location else ""))
+            if not self._available():
+                self.context.configure(text=f"{target['name']} is not currently available for this setup. "
+                                       "Return to Devices and refresh or choose another device.")
+        else:
+            self.context.configure(text="Choose a device at the start of Home to record its test results.")
+        key, title, question, instructions, advice = CHECKS[self.index]
+        self.progress.configure(text=f"Check {self.index + 1} of {len(CHECKS)} · {title}")
+        self.question.configure(text=question)
+        if key == "trigger":
+            plan = self.quick.plan
+            if plan and plan.ready:
+                instructions = plan.instruction + "\n\n" + instructions
+            else:
+                instructions = ("A controller TV trigger has not been verified by this setup. Go Back to TV & Steam "
+                                "to configure it, or choose Not tested. If you already use a separate shortcut, "
+                                "test that shortcut yourself.\n\n" + instructions)
+        self.instructions.configure(text=instructions)
+        answer = self.answers[key]
+        feedback = "Choose an answer after you try this check." if answer is None else "Your answer: " + ANSWERS[answer] + "."
+        if answer == "no":
+            feedback += "\n\n" + advice
+        elif key == "wake" and answer == "yes":
+            feedback += " This records your observation; it does not identify the wake source in system logs."
+        self.feedback.configure(text=feedback, foreground=WARN if answer == "no" else MINT)
+        lines = ["Setup guide finished. Your observations:" if self.completed else "Your observations so far:"]
+        lines.extend(f"{title}: {ANSWERS[self.answers[key]]}" for key, title, *_ in CHECKS)
+        if self.quick.wake_failure:
+            lines.append("Last wake setup attempt: " + self.quick.wake_failure)
+        lines.append("Finish setup applies no further changes and does not turn untested checks into passes.")
+        self.summary.configure(text="\n".join(lines))
+        self._controls()
+
+    def _available(self):
+        current = self.quick.target
+        return bool(self.target and current and self.quick.target_connected and all(
+            self.target.get(key) == current.get(key) for key in ("key", "port", "id", "adapter", "hubs")))
+
+    def _controls(self):
+        enabled = self._available() and not self.app.busy
+        for control in (self.play, self.refresh_button, self.suspend_button, self.yes, self.no, self.untested):
+            control.state(["!disabled" if enabled else "disabled"])
+        self.previous.state(["!disabled" if enabled and self.index > 0 else "disabled"])
+        self.next.state(["!disabled" if enabled and self.index < len(CHECKS) - 1 else "disabled"])
+
+    def answer(self, value):
+        if self.app.busy or not self._available():
+            return
+        if value not in ("yes", "no", "skip"):
+            raise ValueError("Choose Yes, No or Not tested.")
+        self.answers[CHECKS[self.index][0]] = value
+        self.completed = False
+        self.refresh()
+
+    def move(self, offset):
+        if self.app.busy or not self._available():
+            return
+        self.index = max(0, min(len(CHECKS) - 1, self.index + offset))
+        self.refresh()
+
+    def finish(self):
+        self.completed = True
+        self.refresh()
+
+    def run_action(self, action):
+        if self.app.busy or not self._available():
+            return
+        operation = {"input": self.quick.launch, "display": self.app.test_refresh,
+                     "suspend": self.app.try_suspend}[action]
+        if not operation():
+            return
+        # Starting a new trial invalidates earlier observations for that trial.
+        # A command completing, failing or returning after suspend never sets Yes.
+        keys = {"input": ("input",), "display": ("trigger", "picture", "audio"),
+                "suspend": ("wake", "picture", "audio")}[action]
+        for key in keys:
+            self.answers[key] = None
+        self.completed = False
+        self.refresh()
+        if self._poll is not None:
+            self.app.root.after_cancel(self._poll)
+        self._watch_action()
+
+    def _watch_action(self):
+        self._poll = None
+        self._controls()
+        if self.app.busy:
+            self._poll = self.app.root.after(100, self._watch_action)
+
+    def _destroy(self, event):
+        if event.widget == self.pane and self._poll is not None:
+            self.app.root.after_cancel(self._poll)
+            self._poll = None

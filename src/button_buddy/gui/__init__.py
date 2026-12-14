@@ -251,15 +251,18 @@ class App(DevicePages, ResumePage):
                 "Save your game first. Have a keyboard or the power button handy. "
                 "Your receiver may reconnect without waking Linux.",
                 default="no", parent=self.root):
-            return
+            return False
         self.run("Requesting suspend", lambda: subprocess.run(
             ["systemctl", "suspend"], check=True, timeout=30, stdin=subprocess.DEVNULL),
             lambda _: self.notice("Suspend requested. Check the TV and audio after resume."))
+        return True
 
     def test_refresh(self):
-        if messagebox.askyesno("Test screen refresh?", REFRESH_NOTICE, default="no", parent=self.root):
-            self.run("Refreshing screens", lambda: command("display", "refresh", "--apply"),
-                     lambda _: self.notice("Requested screen power on. Settings have not been changed."))
+        if self.busy or not messagebox.askyesno("Test screen refresh?", REFRESH_NOTICE, default="no", parent=self.root):
+            return False
+        self.run("Refreshing screens", lambda: command("display", "refresh", "--apply"),
+                 lambda _: self.notice("Requested screen power on. Settings have not been changed."))
+        return True
 
     def recovery_page(self):
         pane = self.page("Recovery")

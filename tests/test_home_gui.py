@@ -64,19 +64,28 @@ class HomeTests(unittest.TestCase):
 
     def test_review_apply_and_recheck_without_tour_state(self):
         from src.button_buddy import quicksetup
+        from src.button_buddy.gui import quick_setup
+        from tests.test_usb_wake_gui import device
 
         quick = self.app.quick
         self.app.run = lambda label, work, done: done(work())
+        with patch.object(quick_setup, "command", return_value=[device()]), \
+                patch.object(quick_setup.bluetooth, "connected_controllers", return_value=[]):
+            quick.scan_devices()
+        quick.device_table.selection_set("1-9")
+        quick.select_device()
         quick.go(2, check=False)
-        plan = quicksetup.Plan(port="1-9", choices=(("1-9", "2dc8:2031"),), actions=["Install KScreen"])
+        plan = quicksetup.Plan(port="1-9", identity="2dc8:2031", actions=["Install KScreen"])
+        ready = quicksetup.Plan(port="1-9", identity="2dc8:2031")
         with patch.object(quicksetup, "check", return_value=plan), \
-                patch.object(quicksetup, "apply", return_value=quicksetup.Plan()) as apply:
+                patch.object(quicksetup, "apply", return_value=ready) as apply:
             quick.retry.invoke()
             apply.assert_not_called()
             self.assertIn("Install KScreen", quick.report.get("1.0", "end"))
             quick.submit.invoke()
             apply.assert_called_once_with(plan)
             self.assertTrue(quick.submit.instate(["disabled"]))
+            self.assertEqual(quick.step, 3)
             self.assertFalse(self.settings.exists())
             self.assertFalse(self.settings.with_name("setup-seen").exists())
 
@@ -97,8 +106,48 @@ class HomeTests(unittest.TestCase):
             self.assertEqual(quick.step, 3)
             quick.forward()
             self.assertTrue(quick.finished)
-            self.assertIn("still need your test results", quick.test_summary.cget("text"))
+            self.assertIn("Not tested", quick.test_summary.cget("text"))
+            self.assertNotIn("Worked", quick.test_summary.cget("text"))
             run.assert_not_called()
+        self.assertFalse(self.settings.exists())
+
+    def test_answers_survive_navigation_refresh_and_zoom_but_reset_for_a_different_device(self):
+        from src.button_buddy.gui import quick_setup
+        from tests.test_usb_wake_gui import device
+
+        quick = self.app.quick
+        devices = [device("1-9.1"), device("1-9.2")]
+        self.app.run = lambda label, work, done: done(work())
+        with patch.object(quick_setup, "command", return_value=devices), \
+                patch.object(quick_setup.bluetooth, "connected_controllers", return_value=[]):
+            quick.scan_devices()
+            quick.device_table.selection_set("1-9.1")
+            quick.select_device()
+            quick.go(3, check=False)
+            quick.outcomes.yes.invoke()
+            quick.outcomes.next.invoke()
+            quick.outcomes.no.invoke()
+            self.assertEqual(quick.outcomes.answers["input"], "yes")
+            self.assertEqual(quick.outcomes.answers["trigger"], "no")
+            quick.outcomes.yes.invoke()
+            self.assertEqual(quick.outcomes.answers["trigger"], "yes")
+            answered = quick.outcomes.answers.copy()
+            quick.go(2, check=False)
+            quick.go(3, check=False)
+            for percent in (100, max(125, self.app.zoom.tv), 200, 400):
+                with self.subTest(zoom=percent):
+                    self.app.zoom.set_percent(percent)
+                    self.root.update()
+                    self.assertEqual(quick.outcomes.answers, answered)
+                    self.assertEqual(quick.target["port"], "1-9.1")
+            quick.scan_devices()
+            self.assertEqual(quick.outcomes.answers, answered)
+            quick.go(0, check=False)
+            quick.device_table.selection_set("1-9.2")
+            quick.select_device()
+            self.assertEqual(quick.target["port"], "1-9.2")
+            self.assertTrue(all(value is None for value in quick.outcomes.answers.values()))
+            self.assertEqual(quick.outcomes.target["port"], "1-9.2")
         self.assertFalse(self.settings.exists())
 
     def test_tv_zoom_preserves_selected_adapter_and_enables_only_its_wake_path(self):
