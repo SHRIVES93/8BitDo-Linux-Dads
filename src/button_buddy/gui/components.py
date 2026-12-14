@@ -222,7 +222,10 @@ def button(parent, label, action, primary=False):
 
 
 def message(parent, text, color=MUTED):
-    label = ttk.Label(parent, text=text, foreground=color, wraplength=690, justify="left")
+    # A filled paragraph follows its container's width; its wrapped text must
+    # not request that same width back through a nested canvas.
+    label = ttk.Label(parent, text=text, foreground=color, width=1, anchor="w",
+                      wraplength=690, justify="left")
     label.pack(fill="x", anchor="w", pady=(5, 8))
 
     def fit(_event=None):

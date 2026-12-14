@@ -45,7 +45,7 @@ class QuickSetup:
         self.welcome = ttk.Label(header, text="Let’s set up your controllers.",
                                  font=("sans", 15, "bold"), foreground="#fff1d6")
         self.welcome.pack(side="left")
-        self.progress = ttk.Label(self.pane, foreground=CYAN, wraplength=640)
+        self.progress = ttk.Label(self.pane, foreground=CYAN, width=1, anchor="w", wraplength=640)
         self.progress.pack(fill="x", pady=(0, 5))
         self.progress.bind("<Configure>", lambda event: self.progress.configure(wraplength=max(160, event.width - 4)))
         navigation = ttk.Frame(self.pane)
@@ -82,22 +82,26 @@ class QuickSetup:
                                   ("port", "Port / adapter", 100), ("wake", "USB wake", 100),
                                   ("saved", "Preference", 125)], 5)
         self.device_table.bind("<<TreeviewSelect>>", self.select_device)
-        self.device_info = ttk.Label(self.device_page, wraplength=650, justify="left", foreground=CYAN)
+        self.device_info = ttk.Label(self.device_page, width=1, anchor="w", wraplength=650,
+                                     justify="left", foreground=CYAN)
         self.device_info.pack(fill="x", pady=6)
         self.device_info.bind("<Configure>", lambda event: self.device_info.configure(wraplength=max(160, event.width - 4)))
         self.wake = WakeControls(self.app, self.device_page, self.scan_devices, guided=True)
-        self.device_status = ttk.Label(self.device_page, wraplength=650, justify="left", foreground=MINT)
+        self.device_status = ttk.Label(self.device_page, width=1, anchor="w", wraplength=650,
+                                       justify="left", foreground=MINT)
         self.device_status.pack(fill="x", pady=5)
         self.device_status.bind("<Configure>", lambda event: self.device_status.configure(wraplength=max(160, event.width - 4)))
 
     def _tv_page(self):
-        self.wake_summary = ttk.Label(self.tv_page, foreground=MINT, wraplength=650, justify="left")
+        self.wake_summary = ttk.Label(self.tv_page, foreground=MINT, width=1, anchor="w",
+                                      wraplength=650, justify="left")
         self.wake_summary.pack(fill="x", pady=5)
         self.wake_summary.bind("<Configure>", lambda event: self.wake_summary.configure(wraplength=max(160, event.width - 4)))
         message(self.tv_page, "Button Buddy checks TV refresh and Steam setup for the device you chose. "
                 "Review the changes below, then apply them here. This optional step keeps your existing "
                 "preferences where possible; you can also skip it.")
-        self.tv_device = ttk.Label(self.tv_page, foreground=CYAN, wraplength=650, justify="left")
+        self.tv_device = ttk.Label(self.tv_page, foreground=CYAN, width=1, anchor="w",
+                                   wraplength=650, justify="left")
         self.tv_device.pack(fill="x", pady=5)
         self.tv_device.bind("<Configure>", lambda event: self.tv_device.configure(wraplength=max(160, event.width - 4)))
         devices = row(self.tv_page)
@@ -108,14 +112,15 @@ class QuickSetup:
                                    font=("sans", 11), relief="flat", padx=12, pady=10,
                                    wrap="word", state="disabled")
         self.report.pack(fill="both", expand=True)
-        self.plan_summary = ttk.Label(self.tv_page, wraplength=650, justify="left", foreground=INK)
+        self.plan_summary = ttk.Label(self.tv_page, width=1, anchor="w", wraplength=650,
+                                      justify="left", foreground=INK)
         self.plan_summary.pack(fill="x", pady=10)
         self.plan_summary.bind("<Configure>", lambda e: self.plan_summary.configure(wraplength=max(160, e.width - 4)))
         self.technical_button = button(row(self.tv_page), "Show technical details", self.toggle_technical)
         self.submit = button(row(self.tv_page), "Apply recommended setup", self.apply, True)
         self.submit.state(["disabled"])
         self.hint = ttk.Label(self.tv_page, text="Check the proposed changes before applying.",
-                             wraplength=650, foreground=MINT, justify="left")
+                             width=1, anchor="w", wraplength=650, foreground=MINT, justify="left")
         self.hint.pack(fill="x", pady=5)
         self.hint.bind("<Configure>", lambda event: self.hint.configure(wraplength=max(160, event.width - 4)))
         self.shortcut_button = button(row(self.tv_page), "Optional Xbox + X shortcut", self.toggle_shortcut)
