@@ -11,6 +11,13 @@ def tv_percent(height, pixels_per_point):
     return max(125, min(300, 25 * round(height / (135 * pixels_per_point))))
 
 
+def dropdown_rows(limit, count, row_height, extra, above, below):
+    """Fit whole rows on the roomier side without expanding the caller's limit."""
+    requested = max(1, min(limit, count) if limit > 0 else count)
+    available = max(0, above, below)
+    return min(requested, max(1, (available - extra) // max(1, row_height)))
+
+
 # Pixel dimensions, never character widths or row counts. Resolve theme
 # distances (which can use points on Tk 9) once, before applying zoom.
 STYLE_DIMENSIONS = {
@@ -126,6 +133,12 @@ class DesktopZoom:
                 record = {"options": {}, "tags": {}, "columns": {}, "geometry": None}
                 self.originals[widget] = record
                 keys = widget.keys()
+                if isinstance(widget, ttk.Combobox):
+                    # Keep the caller's script first, including its values or
+                    # height updates and Tcl error behavior. Register only once.
+                    before = widget.cget("postcommand")
+                    fit = widget.register(lambda control=widget: self._fit_dropdown(control))
+                    widget.configure(postcommand=widget.tk.call("format", "%s\n%s", before, fit))
                 if "font" in keys:
                     raw = widget.cget("font")
                     if isinstance(widget, (ttk.Entry, ttk.Combobox, ttk.Spinbox)) and (
@@ -226,6 +239,51 @@ class DesktopZoom:
             # their baseline and measured cells, not only the heading text.
             width = minimum if reset_widths else max(widget.column(column, "width"), minimum)
             widget.column(column, minwidth=minimum, width=width)
+
+    def _fit_dropdown(self, widget):
+        """Older Tk moves an oversized list above the field without fitting it."""
+        popup = str(widget.tk.call("ttk::combobox::PopdownWindow", widget))
+        rows = popup + ".f.l"
+        if not widget.tk.getboolean(widget.tk.call("winfo", "exists", rows)):
+            return  # Native menu popups, such as Aqua, manage their own bounds.
+        record = self.originals[widget]
+        if "dropdown_configure" not in record:
+            record["dropdown_configure"] = widget.register(lambda: widget.tk.call(rows, "see", "active"))
+        reveal = record["dropdown_configure"]
+        if reveal not in str(widget.tk.call("bind", rows, "<Configure>")):
+            # Tk selects the current item before resizing the list. Reveal it
+            # again after real geometry settles, including a cached popup.
+            widget.tk.call("bind", rows, "<Configure>", "+" + reveal)
+        # Use the cached list and current font, including a caller's postcommand
+        # changes. Let Tk measure frame/scrollbar chrome before limiting rows.
+        widget.tk.call("ttk::combobox::ConfigureListbox", widget)
+        self.root.update_idletasks()
+        limit = int(widget.cget("height"))
+        count = len(widget.tk.splitlist(widget.cget("values")))
+        requested = max(1, min(limit, count) if limit > 0 else count)
+        rendered = widget.tk.call(rows, "cget", "-font")
+        line = int(widget.tk.call("font", "metrics", rendered, "-linespace"))
+        # Tk listboxes add one inter-row pixel and both selection borders.
+        line += 1 + 2 * widget.winfo_pixels(widget.tk.call(rows, "cget", "-selectborderwidth"))
+        extra = max(0, int(widget.tk.call("winfo", "reqheight", popup)) - requested * line)
+        style = widget.cget("style") or "TCombobox"
+        offset = self._pixels(self.style.lookup(style, "postoffset", default=(0, 0, 0, 0)))
+        _, dy, _, dh = (*offset, 0, 0, 0, 0)[:4]
+        above = widget.winfo_rooty() + dy
+        below = widget.winfo_screenheight() - above - widget.winfo_height() - dh
+        visible = dropdown_rows(limit, count, line, extra, above, below)
+        if visible == limit:
+            return
+        widget.configure(height=visible)
+
+        def restore():
+            if widget.winfo_exists() and int(widget.cget("height")) == visible:
+                widget.configure(height=limit)
+
+        # Post consumes -height in ConfigureListbox before update idletasks.
+        # Restore the configured ceiling there, leaving the visible list capped.
+        # Future opens and zoom changes can therefore expand back to that ceiling.
+        self.root.after_idle(restore)
 
     def switch(self):
         self.set_percent(100 if self.percent != 100 else self.tv)

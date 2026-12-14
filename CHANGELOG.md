@@ -26,6 +26,8 @@ pairs **host 0.32.0**, the unchanged optional **Decky plugin 0.1.0**, and
 - Existing scaling applies to the new controls. CI captures the selected
   device, recommended action, answer controls and recovery guidance at 100%,
   TV size, 200% and 400% without issuing hardware commands.
+- Dropdowns keep their enlarged text on screen by limiting visible rows to
+  the available space. Longer lists scroll without losing the chosen item.
 
 Administrator prompts, physical controller wake, TV/audio recovery and
 replug/reboot persistence still need testing with this exact build. Firmware
