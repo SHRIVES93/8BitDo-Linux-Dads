@@ -1,0 +1,167 @@
+# Local browser application API
+
+The browser calls the authenticated local service with one versioned request.
+The service invokes `button-buddy web-api` as the logged-in user in an isolated
+child process. The adapter imports the same modules used by the native app and
+CLI; it does not import Tk, run browser-provided commands, accept file paths, or
+write BIOS settings. The companion `api` command retains its existing contract.
+
+```json
+{"api_version":1,"action":"profiles","parameters":{}}
+```
+
+Every response is `{api_version:1,ok:true,result:{...}}` or
+`{api_version:1,ok:false,error:{code,message}}`. A response may additionally have
+`operation:{id,state}`. Requests are at most 16 KiB, must contain precisely the
+three envelope keys, and reject duplicate JSON keys and non-finite numbers.
+Parameters are strict: unsupported fields, file paths, commands and serialized
+plans are rejected. Boolean fields require JSON booleans; settings remain strings.
+
+## Operations and review
+
+Every mutation below requires an additional `operation_id` containing a new
+canonical lowercase UUID. The existing operation ledger records the request
+before validation or effects and stores the complete successful or failed
+envelope. Repeating an ID with the same parameters returns its receipt; changing
+the parameters produces `operation_conflict`. The service owns queue lifetime.
+Poll `operation_status` with `{id}` for
+`{operation_id,state,created_at?,updated_at?,result?,error?}`. `result` is the
+original complete API envelope. States include `not_found`, `running`,
+`completed`, and `outcome_unknown`; the HTTP service also exposes `queued`.
+An unknown outcome requires current-state inspection and a deliberate new ID.
+It never authorizes automatic replay. Basic malformed requests, invalid IDs,
+unsupported API versions and wrong-user requests fail before the ledger.
+
+Reviewed changes return a `review` SHA-256 fingerprint. Apply sends the original
+choice fields plus `review` and `confirm:true`. The server rebuilds the plan from
+live state and compares it before invoking existing checks and transactions.
+Review includes relevant device identity, topology, settings, package choices,
+service state and desktop environment. No client-supplied `Plan` is accepted.
+Fingerprint mismatch is `review_changed`; missing review is `review_required`.
+The fingerprint is a freshness check, not an authentication secret; the service
+owns authentication. Existing privileged helpers independently recheck their
+bounded requests after administrator approval.
+
+## Exact connections
+
+A `target` is one of these exact bindings:
+
+```json
+{"kind":"usb","port":"1-2.3","id":"2dc8:3106"}
+```
+
+```json
+{"kind":"bluetooth","adapter":"hci0","address":"AA:BB:CC:DD:EE:FF"}
+```
+
+Discovery returns these objects. Use them unchanged. A USB target is rechecked
+on that port; identical products on other ports never substitute. A Bluetooth
+target identifies the controller on its own radio, independently of other
+devices sharing the USB adapter. Wake uses the USB `wake_target` supplied for a
+matched Bluetooth controller. A missing or replaced connection returns
+`device_changed`. Nicknames and catalog choices never supply hardware identity.
+
+## Reads
+
+Optional parameters are followed by `?`. Omitted parameter objects are `{}`.
+
+| Action | Parameters | Result |
+| --- | --- | --- |
+| `status` | none | Existing companion health, settings/revision, services, capabilities and warnings. |
+| `operation_status` | `id` | Durable operation receipt described above. |
+| `catalog` | `query?` | `{controllers,unknown,colors}`. Records contain `id,name,family,image,product_url,connections,connection_note,aliases,evidence,evidence_path`. `image` is an absolute local `/assets/controllers/<id>.png` URL or null. `colors` maps six names to hex colors. |
+| `profiles` | none | `{profiles,revision}`. Each record contains `id,model_id,nickname,color,preferred_player,binding,steam_player,steam_confirmed_at`. Players are 1–4 or null; observation dates are UTC or null. |
+| `devices` | `all?:boolean` | `{usb,bluetooth,problems}`. USB records retain `port,id,name,kind,drivers,inputs,gamepads,xpad_candidate,wakeup,parents`, plus `target,wake_policy`. Bluetooth records contain `address,name,adapter,paired,connected,trusted,usb_port?,usb_id?,target,wake_target`. Errors are separate strings; a failed source is never presented as a successful empty scan. |
+| `bluetooth_devices` | `adapter?` | `{adapters,devices,default_adapter}`. Adapters have `adapter,address,name,powered,discovering,is_default`. Devices have `address,name,paired,connected,trusted,adapter,target`. Cached and nearby devices are not hardware certification. |
+| `setup_check` | `target` | `{target,review,ready,checks,actions,blockers,summary,instruction}`. The three lists contain plain strings. Unsupported TV connections return blockers while keeping wake available. |
+| `wake_preview` | `target,state,persistent,parents,undo?` | `{target,review,summary,plan}`. `state` is `enabled` or `disabled`; other choices are booleans. Public plan has `action,port,id,state,persistent,parents,topology,recovery,changes`; each change has `port,id,state`. |
+| `settings_get` | none | `{settings,settings_revision,revision,fields,hdmi_warning}`. Both revision fields are identical. Metadata is described below. |
+| `display_modes` | none | `{outputs:[{name,current,current_timing,modes:[{id,timing}]}]}` for active outputs. |
+| `display_cycle_preview` | `output,temporary,expected?` | `{review,output,temporary,expected,summary}`. The returned `temporary`/`expected` are human-readable timings. Preserve the original choice fields when applying its review. |
+| `dependencies_check` | `features?` | `{features,review,ready,can_install,packages,summary}`. Groups are `core,gui,bluetooth,usb,display,native-gui`; defaults follow the active desktop. |
+| `shortcut_inspect` | `key?` | `{state,key,message,legacy,keys}`. Keys are Ctrl+Alt+Shift plus one uppercase A–Z; default R. |
+| `verification_history` | `target` | `{checks,history,latest}`. Checks are `input,trigger,wake,picture,audio`. Each saved record has `id,device,check,answer,date,context,fingerprint`; latest is keyed by check and adds `stale`. |
+| `support_report` | `target` | `{report}` using the existing allowlisted selected-device export. Download this JSON in the browser; no server filename is accepted. |
+| `system_checks` | none | `{report,repairs:[{label,page}]}` from existing diagnostics. |
+| `power_on` | none | Existing read-only motherboard report plus plain `guidance`. Firmware settings and physical shutdown wake remain untested. |
+| `recovery_status` | none | `{summary}` for saved setup and login repair. |
+
+`wake_policy` contains `state,saved_state,persistent,managed,manageable,reason,
+parents,include_parents,managed_identity`. Parent entries add `editable` and
+`managed_by` to the actual USB ancestry. Root hubs remain observational.
+
+## Mutations
+
+Add `operation_id` to every row's parameters. Confirmation fields describe a
+specific UI review; the server never infers consent from navigation.
+
+| Action | Parameters other than operation ID | Result / behavior |
+| --- | --- | --- |
+| `profile_save` | `changes,revision,id?` | `{profile,revision,message}`. Omit ID to create. Editable fields: `model_id,nickname,color,preferred_player,binding`. Null binding unlinks; a non-null binding must resolve to a detected connection. Changes that affect identity clear the dated Steam observation. |
+| `profile_delete` | `id,revision,confirm:true` | `{revision,message}`; removes only the label. |
+| `profile_steam_player` | `id,player,revision,confirm:true` | `{profile,revision,message}`. Player 1–4 records the user's dated observation; null clears it. Never changes or discovers Steam's actual player order. |
+| `setup_apply` | `target,review,confirm:true` | Same shape as `setup_check`, freshly read after the existing setup transaction. |
+| `wake_apply` | Same wake preview choices plus `review,confirm:true` | `{message,verified,device,plan}`. `verified` means wake flags/saved policy were checked, never physical wake. Restore can verify removal without a currently connected original device. |
+| `settings_save` | `changes,revision,accept_hdmi_risk?,display_review?` | Settings result plus `message`; exact optimistic revision required. Mode-cycle settings require explicit HDMI acceptance and a current display review. |
+| `display_cycle` | Original preview choices plus `review,confirm:true,accept_hdmi_risk:true,target?` | `{message,outputs}`. Existing bounded temporary modeset always attempts restoration. |
+| `bluetooth_scan` | `adapter?,seconds?` | Same shape as `bluetooth_devices`; 1–60 seconds, default 10. Discovery is a mutation because it starts a temporary BlueZ session. |
+| `bluetooth_connect` | `adapter,address,pair:boolean,trust:boolean,confirm:true` | `{device,message}` after rereading exact device state. Pair=false requires an already paired device. Trust is a separate explicit choice. |
+| `dependencies_install` | `features,review,confirm:true` | Same shape as check. Server rederives package IDs; package commands and client-supplied lists are never accepted. |
+| `shortcut_install` | `key?,confirm:true` | Existing `{state,key,message,legacy}` report. Does not edit Steam Input mappings. |
+| `shortcut_remove` | `confirm:true` | Existing shortcut report; refuses modified or foreign assignments. |
+| `steam_launch` | `target?` | `{message}`; launches requested Big Picture using existing installation selection. |
+| `steam_controller_settings` | `target?` | `{message}`; opens Steam settings for manual Controller / Guide Button Chord Layout work. |
+| `suspend` | `confirm:true,target?` | `{message}` after requesting suspend. UI confirmation must tell the user to save work and retain a keyboard/power-button fallback. |
+| `resume_test` | `confirm:true,revision,target?,accept_hdmi_risk?,display_review?` | Runs a captured, revision-checked saved configuration; mode cycle requires the same risk and review fields as settings save. |
+| `verification_record` | `target,answers` | `{observations,latest,message}`. Answers is a non-empty subset of five check names to `yes`, `no`, or `skip`. |
+| `listener` | `enabled:boolean` | Existing companion listener action. |
+| `receiver` | `enabled:boolean,id?,port?,trigger?` | Existing companion exact receiver action. Enabling supplies ID, explicit port and `xbox` or `connect` trigger. |
+| `startup` | `operation:'enable'|'restore'|'disable',confirm:true` | Existing save/repair/disable behavior. Recovery remains possible with unreadable settings where supported. |
+| `refresh_display` | `confirm:true,target?` | Existing DPMS refresh; briefly blanks all displays and may interrupt HDMI audio. |
+| `settings` | `changes,revision` | Unchanged limited companion settings action for compatibility. |
+| `open_desktop` | none | Existing deliberate desktop launch request. |
+
+When a trial includes `target`, the server first rechecks the selected connection
+and atomically records `skip` for that trial's earlier answers. Steam actions
+invalidate input; display refresh/cycle invalidate trigger, picture and audio;
+suspend invalidates wake, picture and audio; resume test invalidates picture and
+audio. A failed or completed command never records `yes`. If observations cannot
+be saved, the trial does not start. Users explicitly answer after testing.
+
+The existing BlueZ scanner follows the desktop's default adapter. The API exposes
+all radios and cached devices, but refuses scanning or initiating an unconnected
+device on another radio with `adapter_changed`; select that radio in desktop
+settings first. Already connected devices can be trusted on their exact radio.
+Neither a default change nor an identical address on another adapter substitutes
+for the user's selected connection.
+
+## Settings metadata and display review
+
+Each `fields` item has `key,label,group,type`; type is `boolean`, `integer`,
+`select` or `text`. Boolean/select metadata adds `options:[{value,label}]`.
+Resume delay adds `minimum:0,maximum:60`. Values submitted to configuration
+remain strings (`"1"`, `"0"`, `"5"`, etc.). All fields in the existing validated
+configuration are available. No environment variables or script paths can be
+written through settings.
+
+DPMS refresh cannot combine with wake-display or mode-cycle flags. Mode cycling
+requires a listed active output, a different temporary timing, and optionally an
+expected current timing. Use those exact three fields for
+`display_cycle_preview`, then send its review with settings values and
+`accept_hdmi_risk:true`. Recheck after any output/mode change. Choosing the risky
+mode must display `hdmi_warning`; a general Save confirmation is insufficient.
+
+## Safety and verification limits
+
+Local labels and reads can operate without a graphical session. Desktop and
+hardware mutations require the same active local session selection as existing
+companions. Privileged wake/package/driver steps retain the OS administrator
+prompt and existing narrow helper commands. The browser never receives passwords.
+The service must keep mutation children alive independently of browser tabs and
+must not kill an in-progress privileged transaction because a page disconnects.
+
+Automated adapter tests exercise validation, stale reviews, receipts, exact
+targets, confirmations, configuration revisions and backend call boundaries.
+They cannot establish physical wake, controller input, HDMI audio, TV recovery,
+firmware support, or a real desktop authorization dialog. Those results require
+separate user hardware observations on the exact build and connection.
