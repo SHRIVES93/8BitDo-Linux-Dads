@@ -48,13 +48,17 @@ def capture(output):
     from tkinter import font, messagebox, ttk
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from src.button_buddy import bluetooth, config, gui, quicksetup, reconnect
+    from src.button_buddy import bluetooth, config, gui, power_on, quicksetup, reconnect
     from src.button_buddy.gui import devices, quick_setup, settings, shortcut_wizard, usb_wake
 
     if not os.environ.get("DISPLAY") or not features.check_feature("xcb"):
         raise RuntimeError("Use Xvfb and a Pillow build with XCB support for real Tk captures.")
     output.mkdir(parents=True, exist_ok=False)
     rows = sample_devices()
+    # Use reviewed documentation with synthetic DMI values, never the capture
+    # host's hardware. This remains a presentation fixture, not a field test.
+    motherboard = power_on.report(identity={"board_vendor": "Micro-Star International Co., Ltd.",
+                                           "board_name": "Z390-A PRO", "bios_version": "Fixture BIOS"})
     controllers = [{"name": "Fixture Bluetooth controller", "address": "02:00:00:00:00:01",
                     "adapter": "hci0", "usb_port": "1-5", "usb_id": "8087:0026",
                     "paired": True, "connected": True, "trusted": True}]
@@ -93,6 +97,7 @@ def capture(output):
         stack.enter_context(patch.object(subprocess, "run", side_effect=blocked))
         stack.enter_context(patch.object(subprocess, "Popen", side_effect=blocked))
         stack.enter_context(patch.object(bluetooth, "connected_controllers", return_value=controllers))
+        stack.enter_context(patch.object(power_on, "report", return_value=motherboard))
         stack.enter_context(patch.object(reconnect, "inspect_unit", return_value={
             "state": "missing", "id": None, "trigger": None}))
         stack.enter_context(patch.object(gui.doctor, "report", return_value={
@@ -100,6 +105,7 @@ def capture(output):
             "usb": [{"id": "2dc8:2031", "gamepad": True, "wake": "disabled"}],
             "watcher": "inactive", "listener": "active", "kscreen": False,
             "bluetoothctl": True, "big_picture": False, "steam_hook": False,
+            "power_on": motherboard,
             "guidance": ["Simulated report. Choose a receiver in Home to configure USB wake."]}))
         stack.enter_context(patch.object(shortcut_wizard.ShortcutWizard, "check"))
         for module in (gui, devices, quick_setup, settings, usb_wake):
@@ -221,6 +227,33 @@ def capture(output):
                     root.update()
                     take(name + "-bottom")
 
+            def guidance_bottom(name, widget):
+                # The outer page's bottom includes navigation/footer content.
+                # Reveal this text's last line instead of scrolling past it.
+                pages = list(viewports(widget))
+                rendered = widget.cget("font") or ttk.Style(root).lookup("TLabel", "font")
+                line_height = font.Font(root=root, font=rendered).metrics("linespace")
+                pages[0].canvas.yview_moveto(1)
+                root.update()
+                for page in pages[1:]:
+                    canvas = page.canvas
+                    end = widget.winfo_rooty() + widget.winfo_height() - canvas.winfo_rooty()
+                    start = end - line_height
+                    movement = start - 8 if start < 8 else max(0, end - canvas.winfo_height() + 8)
+                    region = tuple(map(float, root.tk.splitlist(canvas.cget("scrollregion"))))
+                    canvas.yview_moveto((canvas.canvasy(0) + movement - region[1]) / (region[3] - region[1]))
+                    root.update()
+                positions = []
+                for page in pages:
+                    canvas = page.canvas
+                    end = widget.winfo_rooty() + widget.winfo_height() - canvas.winfo_rooty()
+                    positions.append({"last_line": [end - line_height, end],
+                                      "viewport_height": canvas.winfo_height(), "view": canvas.yview()})
+                    if end - line_height < 0 or end > canvas.winfo_height():
+                        raise AssertionError("Guidance last line is unreachable: " + json.dumps(positions))
+                take(name)
+                captures[-1]["last_line_visibility"] = positions
+
             def confirmation():
                 # Exercise the Tk-owned dialog without invoking a real app action.
                 checkpoint(f"opening fixture confirmation at {app.zoom.percent}%")
@@ -300,6 +333,11 @@ def capture(output):
                 bottom("home-disabled-wake", app.quick.content)
                 focused("home-disabled-wake-guidance", app.quick.wake.details)
                 focused("home-disabled-wake-action", app.quick.next)
+                focused("home-shutdown-power-on", app.quick.wake.power_on.toggle)
+                app.quick.wake.power_on.toggle.invoke()
+                focused("home-shutdown-power-on-guidance", app.quick.wake.power_on.detail)
+                guidance_bottom("home-shutdown-power-on-bottom", app.quick.wake.power_on.detail)
+                app.quick.wake.power_on.toggle.invoke()
 
                 for title, page in app.pages.items():
                     checkpoint(f"opening Customize / {title} at {percent}%")
@@ -311,6 +349,7 @@ def capture(output):
                     if title == "USB & receiver":
                         table_views("customize-" + name, app.usb)
                         focused("customize-usb-wake-action", app.wake_controls.toggle)
+                        focused("customize-shutdown-power-on", app.wake_controls.power_on.toggle)
                     elif title == "Bluetooth":
                         table_views("customize-" + name, app.bt)
                         focused("customize-bluetooth-action", control(page, "Reconnect"))
@@ -402,6 +441,29 @@ def capture(output):
                                 for key in tree.cget("columns")}} for tree in
                                (app.quick.device_table, app.usb, app.bt)]})
                 checkpoint(f"completed {percent}% views and table measurements")
+            # Exercise the unchanged-width disclosure case at the smallest
+            # desktop size. Its requested height must enlarge the scroll region.
+            checkpoint("reviewing narrow shutdown guidance")
+            app.zoom.set_percent(100)
+            root.geometry("760x610+0+0")
+            app.hub.select(app.home)
+            app.quick.go(1, check=False)
+            card = app.quick.wake.power_on
+            if not card.expanded:
+                card.toggle.invoke()
+            root.update()
+            focused("home-shutdown-narrow-guidance", card.detail)
+            guidance_bottom("home-shutdown-narrow-bottom", card.detail)
+            narrow = {"window": root.winfo_geometry(), "expanded": card.expanded,
+                      "guidance_bounds": card.detail.winfo_geometry(),
+                      "guidance_requested": [card.detail.winfo_reqwidth(), card.detail.winfo_reqheight()],
+                      "wraplength": card.detail.cget("wraplength"),
+                      "canvas_bounds": app.quick.content.canvas.winfo_geometry(),
+                      "scrollregion": app.quick.content.canvas.cget("scrollregion"),
+                      "canvas_view": app.quick.content.canvas.yview()}
+            (output / "power-on-narrow.json").write_text(json.dumps(narrow, indent=2) + "\n", encoding="utf-8")
+            if card.detail.winfo_height() < card.detail.winfo_reqheight():
+                raise AssertionError("Narrow shutdown guidance is clipped: " + json.dumps(narrow))
             if config_path.exists():
                 raise AssertionError("GUI capture unexpectedly wrote application settings.")
             metadata = {"fixture_only": True, "hardware_tested": False, "source_commit": os.getenv("GITHUB_SHA"),

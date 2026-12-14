@@ -25,6 +25,36 @@ class TroubleshootCallbacks(unittest.TestCase):
             app.run.call_args.args[1]()
             report.assert_called_once_with(include_decky=False)
 
+    def test_overview_keeps_power_on_assessment_separate_from_enabled_linux_wake(self):
+        try:
+            from src.button_buddy import gui
+        except ImportError as exc:
+            if exc.name in ("tkinter", "_tkinter"):
+                self.skipTest("Tk unavailable")
+            raise
+        from tests.test_power_on_gui import assessment
+
+        app = gui.App.__new__(gui.App)
+        app.busy = False
+        app.fixes = Mock()
+        app.fixes.winfo_children.return_value = []
+        app.health, app.notice = Mock(), Mock()
+        app.run = lambda _label, work, done: done(work())
+        data = {"distribution": "Fixture", "desktop": "Plasma", "session": "wayland",
+                "watcher": "active", "listener": "active", "guidance": [],
+                "usb": [{"id": "2dc8:2031", "gamepad": True, "wake": "enabled"}],
+                "power_on": assessment("unknown")}
+        with patch.object(gui.doctor, "report", return_value=data), \
+                patch.object(gui.doctor, "repairs", return_value=[]), \
+                patch.object(gui.power_on_check, "describe", return_value="Shutdown support remains unknown") as describe:
+            app.diagnose()
+        describe.assert_called_once_with(data["power_on"])
+        text = app.health.insert.call_args.args[1]
+        self.assertIn("wake enabled", text)
+        self.assertIn("Shutdown support remains unknown", text)
+        self.assertIn("Local checks complete. Test the controller separately.", text)
+        self.assertNotIn("Checks passed", text)
+
 
 @unittest.skipUnless(sys.platform == "linux" and os.environ.get("DISPLAY"), "needs an X display")
 class HomeTests(unittest.TestCase):

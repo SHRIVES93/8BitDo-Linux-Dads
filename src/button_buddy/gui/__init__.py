@@ -6,6 +6,7 @@ from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from .. import APP_NAME, ROOT, VERSION, config, doctor
+from .. import power_on as power_on_check
 from .commands import command
 from .components import BG, CYAN, INK, MINT, MUTED, PANEL, WARN, ScrollablePage, button, message, row
 from .dependency_panel import DependencyPanel
@@ -200,7 +201,9 @@ class App(DevicePages, ResumePage):
                 f"TV refresh   {data['watcher']}     •     Resume listener   {data['listener']}",
                 *[f"{pad['id']}   ·   {'gamepad ready' if pad['gamepad'] else 'no input'}"
                   f"   ·   wake {pad['wake']}" for pad in data["usb"] or ()],
-                "", *(data["guidance"] or ["Checks passed. Try the controller with the PC awake."])]
+                "", *(data["guidance"] or ["Local checks complete. Test the controller separately."])]
+            if data.get("power_on"):
+                details.extend(("", power_on_check.describe(data["power_on"])))
             self.health.configure(state="normal")
             self.health.delete("1.0", "end")
             self.health.insert("end", "\n".join(details))
