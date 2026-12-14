@@ -42,8 +42,9 @@ def _graphical():
 
 
 def _require_graphical():
-    if not _graphical():
-        raise RequestError("session_unavailable", "Use one active local desktop session. Sign back in if the desktop environment has changed.")
+    problem = session.desktop_problem()
+    if problem is not None:
+        raise RequestError("session_unavailable", problem)
 
 
 def _display_available():

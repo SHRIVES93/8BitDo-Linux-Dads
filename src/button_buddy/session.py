@@ -32,10 +32,10 @@ def update_environment():
                 os.environ[name] = words[0]
 
 
-def active_desktop():
-    """Fail closed when the user's shared environment may target another login."""
+def desktop_problem():
+    """Explain why the user's shared environment cannot safely target a desktop."""
     if not (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY")):
-        return False
+        return "No desktop display is available. Open Button Buddy from your local desktop."
     from . import doctor
 
     desktops = []
@@ -48,12 +48,19 @@ def active_desktop():
         properties = dict(item.split("=", 1) for item in raw.splitlines() if "=" in item)
         if properties.get("Remote") == "no" and properties.get("Type") in ("x11", "wayland"):
             desktops.append(properties)
-    if len(desktops) != 1 or desktops[0].get("Active") != "yes":
-        return False
+    if not desktops:
+        return "No local graphical session was found for this user. Sign in to your desktop and reopen Button Buddy."
+    if len(desktops) != 1:
+        return "More than one local desktop session is open for this user. Close the extra sessions and reopen Button Buddy."
     active = desktops[0]
+    if active.get("Active") == "no":
+        return ("Linux reports your desktop session as inactive. Switch back to that desktop, "
+                "unlock it if needed, and reopen Button Buddy.")
+    if active.get("Active") != "yes":
+        return "The login manager could not confirm an active desktop session. Reopen Button Buddy from your local desktop."
     kind = "wayland" if os.getenv("WAYLAND_DISPLAY") else "x11"
     if active["Type"] != kind:
-        return False
+        return "Button Buddy's display type does not match the active desktop. Reopen it from that desktop."
     reported = active.get("Desktop", "").lower()
     expected = doctor._desktop().lower()
     if expected == "plasma":
@@ -61,10 +68,17 @@ def active_desktop():
     else:
         matches = expected != "other" and reported == expected
     if not matches:
-        return False
-    if kind == "x11" and active.get("Display"):
-        return active["Display"].removesuffix(".0") == os.getenv("DISPLAY", "").removesuffix(".0")
-    return True
+        return ("Button Buddy's desktop environment could not be matched to the active login. "
+                "Reopen it from your desktop; sign out and back in if the desktop environment has changed.")
+    if (kind == "x11" and active.get("Display")
+            and active["Display"].removesuffix(".0") != os.getenv("DISPLAY", "").removesuffix(".0")):
+        return "Button Buddy points to a different X11 display. Reopen it from the active desktop."
+    return None
+
+
+def active_desktop():
+    """Fail closed when the user's shared environment may target another login."""
+    return desktop_problem() is None
 
 
 

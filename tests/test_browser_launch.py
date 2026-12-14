@@ -170,7 +170,7 @@ class BrowserLauncherTests(unittest.TestCase):
     def test_browser_open_does_not_wait_for_or_stop_background_work(self):
         opener = Mock()
         opener.wait.side_effect = subprocess.TimeoutExpired("xdg-open", 5)
-        with patch.object(launch, "require_user"), patch.object(launch.session, "active_desktop", return_value=True), \
+        with patch.object(launch, "require_user"), patch.object(launch.session, "desktop_problem", return_value=None), \
                 patch.object(launch, "available", return_value=True), \
                 patch.object(launch, "ensure_service", return_value=self.metadata), \
                 patch.object(launch.subprocess, "Popen", return_value=opener) as popen, \
@@ -182,11 +182,55 @@ class BrowserLauncherTests(unittest.TestCase):
         stop.assert_not_called()
 
     def test_ambiguous_desktop_is_rejected_before_runtime_or_browser_access(self):
-        with patch.object(launch, "require_user"), patch.object(launch.session, "active_desktop", return_value=False), \
+        with patch.object(launch, "require_user"), \
+                patch.object(launch.session, "desktop_problem", return_value="More than one local desktop session is open."), \
                 patch.object(launch, "ensure_service") as service, patch.object(launch.subprocess, "Popen") as opener:
-            self.assertRaises(RuntimeError, launch.launch)
+            with self.assertRaisesRegex(RuntimeError, "More than one local desktop"):
+                launch.launch()
         service.assert_not_called()
         opener.assert_not_called()
+
+    def test_inactive_plasma_with_active_manager_explains_rejection_until_desktop_is_active(self):
+        # An anonymized reproduction of the reported CachyOS/Plasma session layout.
+        sessions = ("1 1000 player seat0 882 user tty1 no -\n"
+                    "2 1000 player - 935 manager - no -\n"
+                    "6 958 plasmalogin - 8831 manager-early - no -\n"
+                    "c1 958 plasmalogin seat0 8826 greeter tty2 no -")
+        desktop = {"Active": "no", "Remote": "no", "Type": "wayland", "Desktop": "KDE", "Display": ""}
+        manager = {"Active": "yes", "Remote": "no", "Type": "unspecified", "Desktop": "", "Display": ""}
+
+        def capture(*args):
+            if args == ("loginctl", "list-sessions", "--no-legend", "--no-pager"):
+                return sessions
+            self.assertEqual(args[:2], ("loginctl", "show-session"))
+            self.assertEqual(args[3:], ("--property=Active,Remote,Type,Desktop,Display",))
+            self.assertIn(args[2], ("1", "2"))
+            values = desktop if args[2] == "1" else manager
+            return "\n".join(f"{key}={value}" for key, value in values.items())
+
+        opener = Mock()
+        opener.wait.return_value = 0
+        with patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": "KDE", "XDG_SESSION_TYPE": "wayland",
+                                    "XDG_SESSION_ID": "1", "WAYLAND_DISPLAY": "wayland-1",
+                                    "DISPLAY": ":0", "KDE_FULL_SESSION": "true"}), \
+                patch.object(launch.os, "getuid", return_value=1000), \
+                patch.object(launch.pwd, "getpwuid", return_value=SimpleNamespace(pw_name="player")), \
+                patch.object(launch, "require_user"), patch.object(launch.session, "capture", side_effect=capture), \
+                patch.object(launch, "available", return_value=True), \
+                patch.object(launch, "ensure_service", return_value=self.metadata) as service, \
+                patch.object(launch.subprocess, "Popen", return_value=opener) as popen:
+            self.assertFalse(launch.session.active_desktop())
+            with self.assertRaisesRegex(RuntimeError, "inactive.*Switch back"):
+                launch.launch()
+            service.assert_not_called()
+            popen.assert_not_called()
+
+            # Only a real foreground transition admits launch, not the manager being active.
+            desktop["Active"] = "yes"
+            self.assertTrue(launch.session.active_desktop())
+            self.assertEqual(launch.launch(), 0)
+            service.assert_called_once()
+            popen.assert_called_once()
 
     def test_busy_service_blocks_removal_without_a_shutdown_request(self):
         self.write_metadata()
