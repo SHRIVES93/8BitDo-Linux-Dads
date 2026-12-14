@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "template": "button-buddy-release-v1",
+  "version": "0.31.0",
+  "new_features": ["guided-usb-wake", "tv-mode"],
+  "cards": [
+    {
+      "kind": "release",
+      "image": "release.png",
+      "copy": "release.md",
+      "alt": "Button Buddy penguin introduces the v0.31.0 preview with a connected-device list, guided USB wake choices and larger TV-mode controls. Hardware wake and couch readability still need testing."
+    },
+    {
+      "kind": "feature",
+      "feature": "guided-usb-wake",
+      "image": "guided-usb-wake.png",
+      "copy": "guided-usb-wake.md",
+      "alt": "Penguin with controllers and receivers explains finding devices, choosing USB wake on or off and checking PC wake, picture, input and sound separately in the v0.31.0 preview."
+    },
+    {
+      "kind": "feature",
+      "feature": "tv-mode",
+      "image": "tv-mode.png",
+      "copy": "tv-mode.md",
+      "alt": "Penguin on a couch explains the default TV view, Ctrl+Shift+plus to enlarge and Ctrl+0 to reset the main desktop window. The v0.31.0 preview still needs a physical couch-readability test."
+    }
+  ]
+}

@@ -10,7 +10,23 @@ Each fixed version tag is a separately installable source checkpoint. Use a vers
 
 The [configuration guide](configurations.md) distinguishes candidate setups, automated checks and community hardware reports. The validation targets below are work still to do, not a list of configurations already tested.
 
-## Stable candidate — 0.30.1
+## Current feature preview — 0.31.0
+
+Host 0.31.0 adds the [guided controller and USB wake flow](user-guide.md#first-setup)
+and [TV sizing](user-guide.md#reading-from-the-couch), with the unchanged
+optional Decky plugin 0.1.0 and API 1. Use the fixed
+[v0.31.0 release](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.31.0)
+when testing these features. Record actual administrator prompts, separate
+devices with the same USB ID, on/off persistence after replug and reboot,
+shared hubs, restoration, and couch readability. Physical wake, input,
+picture and audio remain separate outcomes. Passing automated checks does
+not establish those results.
+
+This feature release remains a preview. Acceptance of the earlier v0.30.1
+candidate would apply to that build only. A stable selection of v0.31.0 needs
+its own exact-build evidence against the field criteria below.
+
+## Earlier stable candidate — 0.30.1
 
 Host 0.30.1 pairs with the optional Decky plugin 0.1.0 and host API 1. This version is prepared as a stable candidate: follow the [acceptance checklist](release-acceptance-0.30.1.md) and record results against its exact packaged commit. Preparing the candidate does not establish new hardware results or add application features. Publish it as a GitHub prerelease and retain that classification until the required evidence and release review are complete. The [v0.30.1 release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.1) records its current publication status.
 

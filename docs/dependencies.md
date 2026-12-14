@@ -38,10 +38,15 @@ Native packages ask your package manager for the desktop, Bluetooth and USB runt
 | `core` | Python 3.9+, session tools and D-Bus | python, systemd, glib2 | python3, systemd, libglib2.0-bin | python3, systemd, glib2 |
 | `gui` | Desktop app | tk | python3-tk | python3-tkinter |
 | `bluetooth` | BlueZ daemon and controller tools | bluez, bluez-utils | bluez | bluez |
-| `usb` | Module and wake utilities | kmod, systemd, sudo | kmod, udev, sudo | kmod, systemd-udev, sudo |
+| `usb` | Module and wake utilities, system Python and graphical authorization | kmod, systemd, sudo, python, polkit | kmod, udev, sudo, python3, pkexec | kmod, systemd-udev, sudo, python3, polkit |
 | `display` | `kscreen-doctor` | libkscreen | libkscreen-bin or libkf5screen-bin | libkscreen |
 
 The source installer needs Bash and a running systemd user session. It also checks basic utilities from coreutils, grep and sed. Your distribution may pull in additional dependencies. The shortcut wizard needs a running Plasma 6 Wayland desktop. Installing KScreen alone cannot provide that session.
+
+Native packages include the root-owned USB wake helper. Home and Setup
+AppImage installations carry its source and request system installation when
+you first apply a wake choice. A running desktop authentication agent handles
+the approval. See [wake authorization and recovery](wake.md#change-wake-in-the-app).
 
 ## Choose a smaller setup
 

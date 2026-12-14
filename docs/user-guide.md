@@ -2,7 +2,7 @@
 
 **Got ten minutes before bedtime?** Home walks through your connected controllers, USB wake choices, optional TV controls and a real-world test.
 
-These instructions describe the **current source preview**, including guided USB wake and TV sizing. For an installed **v0.30.1**, use the [guide at that release tag](https://github.com/SHRIVES93/button-buddy-95/blob/v0.30.1/docs/user-guide.md). Press **F1** for help that matches your installed build.
+These instructions cover **v0.31.0**, including guided USB wake and TV sizing. The [release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.31.0) records the exact build and its preview status. For an installed **v0.30.1**, use the [guide at that release tag](https://github.com/SHRIVES93/button-buddy-95/blob/v0.30.1/docs/user-guide.md). Press **F1** for help that matches your installed build.
 
 [First setup](#first-setup) · [TV sizing](#reading-from-the-couch) · [USB wake](#choose-usb-wake-for-each-device) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox + X](#repeat-the-refresh-with-xbox--x) · [Troubleshooting](#troubleshooting)
 
