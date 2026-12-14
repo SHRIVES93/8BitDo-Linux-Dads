@@ -197,6 +197,44 @@ test("partial health remains readable without editable default settings", async 
   assert.throws(() => parseStatus({ ...partial, settings: status().settings }), CompanionError);
 });
 
+test("unreadable settings still allow stopping a known resume listener", async () => {
+  const partial = { ...status(), settings: {}, revision: "",
+    health: { settings: { state: "unavailable", reason: "settings_unreadable" } },
+    capabilities: { ...status().capabilities, settings: false, listener: false } };
+  const calls: [string, Parameters][] = [];
+  const client = new CompanionClient(async (action, parameters) => {
+    calls.push([action, parameters]);
+    return success(action === "status" ? partial : { message: "Resume listener disabled." });
+  });
+  await client.refresh();
+  assert.equal(client.canStopListener, true);
+  await client.stopListener();
+  assert.deepEqual(calls, [["status", {}], ["listener", { enabled: false }], ["status", {}]]);
+  assert.equal(client.state.error, null);
+  assert.equal(client.state.message, "Resume listener disabled.");
+  assert.deepEqual(client.state.status?.settings, {});
+});
+
+test("stop controls need observed running or known enabled state", async () => {
+  for (const [listener, allowed] of [
+    [{ active: false, enabled: false, enablement_known: false, state: "unknown" }, false],
+    [{ active: false, enabled: true, enablement_known: false }, false],
+    [{ active: false, enabled: true, enablement_known: true }, true],
+    [{ active: true, enabled: false, enablement_known: false }, true],
+  ] as const) {
+    const value = { ...status(), services: { ...status().services, listener: { ...listener } } };
+    const actions: string[] = [];
+    const client = new CompanionClient(async action => {
+      actions.push(action);
+      return success(action === "status" ? value : {});
+    });
+    await client.refresh();
+    assert.equal(client.canStopListener, allowed);
+    await client.stopListener();
+    assert.equal(actions.includes("listener"), allowed);
+  }
+});
+
 
 test("identical receivers remain distinct choices by physical port", () => {
   const value = status();

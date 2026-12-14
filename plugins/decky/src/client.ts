@@ -178,4 +178,13 @@ export class CompanionClient {
     if (!this.state.status || this.state.status.capabilities.settings === false) return;
     await this.run("settings", { changes: { [key]: value }, revision: this.state.status.revision });
   }
+
+  get canStopListener(): boolean {
+    const listener = this.state.status?.services.listener;
+    return !!listener && (listener.active || (listener.enabled && listener.enablement_known !== false));
+  }
+
+  async stopListener(): Promise<void> {
+    if (this.canStopListener) await this.run("listener", { enabled: false });
+  }
 }

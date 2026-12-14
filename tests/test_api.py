@@ -117,6 +117,21 @@ class ApiTests(unittest.TestCase):
         self.assertFalse(startup.profile().exists())
         self.run.assert_not_called()
 
+    def test_unreadable_settings_allow_explicit_listener_disable_but_block_enable(self):
+        config.CONFIG.parent.mkdir(parents=True)
+        original = "RESUME_DELAY=broken\n"
+        config.CONFIG.write_text(original)
+        result, _ = self.invoke(request("listener", enabled=False))
+        self.assertTrue(result["ok"])
+        self.run.assert_called_once()
+        self.assertEqual(self.run.call_args.args[0][-1], "disable")
+        self.assertEqual(config.CONFIG.read_text(), original)
+        self.run.reset_mock()
+        result, _ = self.invoke(request("listener", enabled=True))
+        self.assertEqual(result["error"]["code"], "settings_unreadable")
+        self.assertEqual(config.CONFIG.read_text(), original)
+        self.run.assert_not_called()
+
     def test_unavailable_manager_does_not_hide_settings_or_look_stopped(self):
         self.unit.side_effect = OSError("bus unavailable")
         result, _ = self.invoke(request())
