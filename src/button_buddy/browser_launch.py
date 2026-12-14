@@ -18,6 +18,7 @@ from . import ROOT, session
 UNIT = "button-buddy-web.service"
 SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin:/usr/games"
 ENVIRONMENT = ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP",
+               "KDE_SESSION_VERSION", "KDE_FULL_SESSION",
                "XDG_SESSION_TYPE", "XDG_SESSION_ID", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
                "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME",
                "XDG_DATA_DIRS", "LANG", "LANGUAGE", "LC_ALL")

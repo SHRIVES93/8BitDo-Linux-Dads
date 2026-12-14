@@ -393,6 +393,8 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(len({first, second, third}), 3)
         self.assertEqual(web.environment_identity({"DISPLAY": ":1"}), web.environment_identity({"DISPLAY": ":1", "UNRELATED": "private"}))
         self.assertNotEqual(web.environment_identity({"DISPLAY": ":1"}), web.environment_identity({"DISPLAY": ":2"}))
+        self.assertNotEqual(web.environment_identity({"KDE_SESSION_VERSION": "5"}),
+                            web.environment_identity({"KDE_SESSION_VERSION": "6"}))
 
 
 class ProcessTests(unittest.TestCase):
