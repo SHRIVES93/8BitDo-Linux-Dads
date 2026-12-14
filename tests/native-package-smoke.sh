@@ -29,7 +29,9 @@ case "$target" in
         candidate_version=$(rpm -qp --qf '%{VERSION}-%{RELEASE}' "$candidate")
         previous_version=$(rpm -qp --qf '%{VERSION}-%{RELEASE}' "$previous")
         install_package() { dnf install -y --nogpgcheck "$1"; }
-        reinstall_package() { rpm -U --replacepkgs "$candidate"; }
+        # Match DNF's allowance for unsigned local CI artifacts; keep RPM's
+        # payload digest checks and all installed identity/ownership assertions.
+        reinstall_package() { rpm -U --replacepkgs --nosignature "$candidate"; }
         remove_package() { dnf remove -y 8bitdo-linux; }
         installed_version() { rpm -q --qf '%{VERSION}-%{RELEASE}' 8bitdo-linux; }
         owns_file() { test "$(rpm -qf --qf '%{NAME}' "$1")" = 8bitdo-linux; }
