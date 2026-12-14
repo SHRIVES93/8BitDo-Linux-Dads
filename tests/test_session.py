@@ -61,13 +61,17 @@ class SharedSessionPolicy(unittest.TestCase):
         def capture(*args):
             if args[1] == "list-sessions":
                 return "1 1000 player seat0 tty2\n2 1000 player seat0 tty3"
-            return "Active=yes\nRemote=no\nType=wayland\nDesktop=plasma"
+            values = {"Active": "yes", "Remote": "no", "Type": "wayland", "Desktop": "plasma"}
+            selected = {option.removeprefix("--property=") for option in args[3:]}
+            return "\n".join(f"{key}={value}" for key, value in values.items()
+                             if key in selected or (not selected and value != ""))
         with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-0", "XDG_CURRENT_DESKTOP": "KDE"}), \
                 patch.object(session.os, "getuid", return_value=1000), \
                 patch.object(session, "capture", side_effect=capture), \
                 patch.object(session, "update_environment"), patch.object(session.time, "sleep"), \
                 patch.object(session, "refresh") as refresh, patch.object(session, "big_picture") as steam:
             self.assertFalse(session.active_desktop())
+            self.assertIn("More than one local desktop", session.desktop_problem())
             self.assertEqual(session.resume(automatic=True, settings=settings), 0)
         refresh.assert_not_called()
         steam.assert_not_called()

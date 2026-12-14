@@ -203,10 +203,14 @@ class BrowserLauncherTests(unittest.TestCase):
             if args == ("loginctl", "list-sessions", "--no-legend", "--no-pager"):
                 return sessions
             self.assertEqual(args[:2], ("loginctl", "show-session"))
-            self.assertEqual(args[3:], ("--property=Active,Remote,Type,Desktop,Display,State",))
+            self.assertTrue(all(option.startswith("--property=") for option in args[3:]))
             self.assertIn(args[2], ("1", "2"))
             values = desktop if args[2] == "1" else manager
-            return "\n".join(f"{key}={value}" for key, value in values.items())
+            # Preserve loginctl's literal option values so a comma list returns
+            # no fields, exactly as the real command did in this desktop.
+            selected = {option.removeprefix("--property=") for option in args[3:]}
+            return "\n".join(f"{key}={value}" for key, value in values.items()
+                             if key in selected or (not selected and value != ""))
 
         opener = Mock()
         opener.wait.return_value = 0
