@@ -1,15 +1,18 @@
-"""Publication boundary tests: no network, tokens, package installs or releases."""
+"""Publication tests: no external network, real tokens, installs or releases."""
 import copy
 from datetime import datetime, timezone
 import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
 import io
 import json
 import os
 from pathlib import Path
+import shutil
 import struct
 import tarfile
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -438,6 +441,90 @@ class PublicationTests(unittest.TestCase):
         with patch.dict(os.environ, {"GITHUB_REPOSITORY": "someone/else"}):
             with self.assertRaisesRegex(channels.InvalidChannel, "GITHUB_REPOSITORY"):
                 channels.GitHub()
+
+
+@unittest.skipUnless(shutil.which("gh"), "GitHub CLI is needed for local HTTP transport tests")
+class DownloadTransportTests(unittest.TestCase):
+    """Exercise the actual gh subprocess against a credential-free local API."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.directory = Path(temporary.name)
+        self.environment = patch.dict(os.environ, {
+            "GITHUB_REPOSITORY": channels.REPOSITORY,
+            "GH_TOKEN": "local-fixture-token", "GITHUB_TOKEN": "other-fixture-token",
+            "GH_HOST": "github.com", "GH_CONFIG_DIR": temporary.name,
+            "GH_DEBUG": "", "GH_PROMPT_DISABLED": "1", "NO_PROXY": "127.0.0.1,localhost",
+        })
+        self.environment.start()
+        self.addCleanup(self.environment.stop)
+        self.payload = zipped({"binary.dat": b"\x00\xff\xfe\r\nfixture bytes"})
+        payload, seen = self.payload, []
+        self.requests = seen
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *_args):
+                pass
+
+            def do_GET(self):
+                seen.append((self.path, self.headers.get("Accept")))
+                if self.path == "/storage/archive.zip?sig=local-signed-fixture":
+                    status, body, content_type, redirect = 200, payload, "application/zip", None
+                elif self.path.endswith("/actions/artifacts/999/zip"):
+                    status, content_type, redirect = 403, "application/json", None
+                    body = json.dumps({"message": (
+                        "Denied local-fixture-token other-fixture-token ghp_exampleCredential "
+                        "https://storage.invalid/archive.zip?sig=private-signature " + "details " * 100)
+                    }).encode()
+                else:
+                    expected = ("application/vnd.github+json" if "/actions/artifacts/" in self.path
+                                else "application/octet-stream")
+                    status = 302 if self.headers.get("Accept") == expected else 415
+                    body = json.dumps({"message": "Unsupported Accept header"}).encode() if status == 415 else b""
+                    content_type = "application/json"
+                    redirect = "/storage/archive.zip?sig=local-signed-fixture" if status == 302 else None
+                self.send_response(status)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(body)))
+                if redirect:
+                    self.send_header("Location", redirect)
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(lambda: thread.join(timeout=2))
+        self.addCleanup(server.shutdown)
+        self.github = channels.GitHub()
+        self.github.prefix = f"http://127.0.0.1:{server.server_port}/repos/{channels.REPOSITORY}/"
+
+    def test_actions_download_negotiates_json_then_follows_binary_redirect(self):
+        destination = self.directory / "artifact.zip"
+        self.github.download("actions/artifacts/101/zip", destination)
+        self.assertEqual(destination.read_bytes(), self.payload)
+        self.assertEqual(self.requests[0][1], "application/vnd.github+json")
+        self.assertEqual(len(self.requests), 2)
+        channels.verify_download(destination, {"size_in_bytes": len(self.payload),
+                                               "digest": "sha256:" + checksum(self.payload)})
+
+    def test_release_asset_download_preserves_octet_stream_negotiation(self):
+        destination = self.directory / "release.zip"
+        self.github.download("releases/assets/201", destination)
+        self.assertEqual(destination.read_bytes(), self.payload)
+        self.assertEqual(self.requests[0][1], "application/octet-stream")
+        self.assertEqual(len(self.requests), 2)
+
+    def test_http_failure_is_bounded_and_redacts_credentials_and_signed_url(self):
+        with self.assertRaisesRegex(channels.InvalidChannel, "HTTP 403") as raised:
+            self.github.download("actions/artifacts/999/zip", self.directory / "failed.zip")
+        message = str(raised.exception)
+        self.assertLessEqual(len(message), 560)
+        for secret in ("local-fixture-token", "other-fixture-token", "ghp_exampleCredential",
+                       "storage.invalid", "private-signature", "https://"):
+            self.assertNotIn(secret, message)
 
 
 if __name__ == "__main__":

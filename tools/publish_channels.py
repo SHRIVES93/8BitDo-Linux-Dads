@@ -59,6 +59,23 @@ def file_name(value):
     return value
 
 
+def command_error(result):
+    """Keep useful CLI errors without printing credentials or signed URLs."""
+    message = result.stderr or ""
+    if isinstance(message, bytes):
+        message = message.decode("utf-8", errors="replace")
+    status = re.search(r"\bHTTP [1-5][0-9]{2}\b", message)
+    for variable in ("GH_TOKEN", "GITHUB_TOKEN"):
+        token = os.environ.get(variable)
+        if token:
+            message = message.replace(token, "[redacted token]")
+    message = re.sub(r"(?i)https?://\S+", "[redacted URL]", message)
+    message = re.sub(r"(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]+", "[redacted token]", message)
+    message = re.sub(r"(?im)(authorization\s*:\s*)[^\r\n]+", r"\1[redacted]", message)
+    prefix = status[0] + ": " if status else ""
+    return prefix + " ".join(message.split())[:500 - len(prefix)] or f"gh exited with code {result.returncode}"
+
+
 class GitHub:
     """Small gh adapter. Authentication stays in GH_TOKEN, outside argv/logs."""
 
@@ -76,7 +93,7 @@ class GitHub:
         if result.returncode:
             if missing and "HTTP 404" in result.stderr:
                 return None
-            raise InvalidChannel(f"GitHub {method} {path} failed: {result.stderr.strip()[-500:]}")
+            raise InvalidChannel(f"GitHub {method} {path} failed: {command_error(result)}")
         return json.loads(result.stdout) if result.stdout.strip() else None
 
     def pages(self, path, field=None):
@@ -91,11 +108,15 @@ class GitHub:
         raise InvalidChannel("GitHub collection exceeds the publication review limit")
 
     def download(self, path, destination):
+        # Actions archives use JSON negotiation before redirecting to ZIP bytes.
+        # The release-asset API instead needs octet-stream to select its bytes.
+        accept = ("application/octet-stream" if path.startswith("releases/assets/")
+                  else "application/vnd.github+json")
         with Path(destination).open("xb") as stream:
             result = subprocess.run(["gh", "api", self.prefix + path,
-                                     "-H", "Accept: application/octet-stream"],
+                                     "-H", "Accept: " + accept],
                                     stdout=stream, stderr=subprocess.PIPE, check=False)
-        require(result.returncode == 0, f"Download failed for {path}")
+        require(result.returncode == 0, f"Download failed for {path}: {command_error(result)}")
 
     def upload(self, tag, paths):
         result = subprocess.run(["gh", "release", "upload", tag, *map(str, paths),
