@@ -140,6 +140,38 @@ class PowerOnCardTests(unittest.TestCase):
         self.root.geometry("900x690")
         self.root.update()
 
+    def layout_state(self, card):
+        def geometry(widget):
+            return {"bounds": widget.winfo_geometry(), "manager": widget.winfo_manager(),
+                    "mapped": widget.winfo_ismapped(), "viewable": widget.winfo_viewable(),
+                    "requested": (widget.winfo_reqwidth(), widget.winfo_reqheight())}
+
+        canvas = self.app.quick.content.canvas
+        return {"expanded": card.expanded, "body": geometry(card.body), "pane": geometry(card.pane),
+                "toggle": geometry(card.toggle), "toggle_state": card.toggle.state(),
+                "wake_pane": geometry(self.app.quick.wake.pane),
+                "content": geometry(self.app.quick.content.content),
+                "viewport": geometry(canvas), "view": (canvas.xview(), canvas.yview())}
+
+    def reveal_toggle(self, card):
+        # An off-screen button can be invoked programmatically before Tk has
+        # allocated its content. Exercise the reachable control, as a player does.
+        card.toggle.focus_force()
+        self.root.update()
+        self.app.quick.content.reveal(card.toggle)
+        self.root.update()
+        self.assertTrue(card.toggle.winfo_viewable(), self.layout_state(card))
+        viewport = self.app.quick.content.canvas
+        y = card.toggle.winfo_rooty() - viewport.winfo_rooty()
+        self.assertGreaterEqual(y, 0, self.layout_state(card))
+        self.assertLessEqual(y + card.toggle.winfo_height(), viewport.winfo_height(), self.layout_state(card))
+
+    def assert_guidance_reflowed(self, card):
+        self.assertTrue(card.body.winfo_ismapped(), self.layout_state(card))
+        self.assertAlmostEqual(float(card.detail.cget("wraplength")),
+                               max(160, card.detail.winfo_width() - 4), delta=1,
+                               msg=self.layout_state(card))
+
     def test_automatic_guidance_keeps_selected_sleep_wake_action_available_for_every_verdict(self):
         from src.button_buddy.gui.power_on import PowerOnCard
         from tests.test_usb_wake_gui import device
@@ -168,9 +200,10 @@ class PowerOnCardTests(unittest.TestCase):
                     self.assertIn("1-9.2", quick.wake.power_on.receiver.cget("text"))
                     self.assertTrue(quick.next.instate(["!disabled"]))
                     self.assertEqual(quick.next.cget("text"), "Use this adapter and enable wake")
+                    self.reveal_toggle(quick.wake.power_on)
                     quick.wake.power_on.toggle.invoke()
                     self.root.update()
-                    self.assertTrue(quick.wake.power_on.body.winfo_ismapped())
+                    self.assert_guidance_reflowed(quick.wake.power_on)
                     quick.wake.power_on.toggle.invoke()
             run.assert_not_called()
         self.assertFalse(self.settings.exists())
@@ -182,32 +215,31 @@ class PowerOnCardTests(unittest.TestCase):
         quick = self.app.quick
         quick.wake.show(device("1-9.2"))
         card = quick.wake.power_on
+        self.root.update()
+        self.reveal_toggle(card)
         card.toggle.invoke()
         original = str(card.detail.cget("text"))
-        sizes = []
-        for percent in (100, 150, 200, 400, 100):
+        sizes = {}
+        for percent in (100, 100, 150, 200, 400, 400, 100):
             with self.subTest(zoom=percent):
                 self.app.zoom.set_percent(percent)
                 self.root.update()
-                card.toggle.focus_force()
-                self.root.update()
-                quick.content.reveal(card.toggle)
-                self.root.update()
-                self.assertTrue(card.body.winfo_ismapped())
+                self.reveal_toggle(card)
+                self.assert_guidance_reflowed(card)
                 self.assertEqual(card.detail.cget("text"), original)
                 self.assertIn("1-9.2", card.receiver.cget("text"))
                 self.assertEqual(card.toggle.cget("text"), "Hide power-on guidance")
-                viewport = quick.content.canvas
-                y = card.toggle.winfo_rooty() - viewport.winfo_rooty()
-                self.assertGreaterEqual(y, 0)
-                self.assertLessEqual(y + card.toggle.winfo_height(), viewport.winfo_height())
                 self.assertGreater(card.detail.winfo_height(), card.verdict.winfo_height())
                 actual_font = card.detail.cget("font") or ttk.Style(self.root).lookup("TLabel", "font")
-                sizes.append(font.Font(root=self.root, font=actual_font).actual("size"))
-                # Labels reflow to their actual allocation, not an old fixed wrap.
-                self.assertAlmostEqual(float(card.detail.cget("wraplength")),
-                                       max(160, card.detail.winfo_width() - 4), delta=1)
-        self.assertEqual(sizes[0], sizes[-1])
-        self.assertLess(sizes[0], sizes[2])
-        self.assertLess(sizes[2], sizes[3])
+                size = font.Font(root=self.root, font=actual_font).actual("size")
+                self.assertEqual(size, sizes.setdefault(percent, size))
+                card.toggle.invoke()
+                self.root.update()
+                self.assertFalse(card.body.winfo_ismapped())
+                self.assertEqual(card.toggle.cget("text"), "Show power-on guidance")
+                card.toggle.invoke()
+                self.root.update()
+                self.assert_guidance_reflowed(card)
+        self.assertLess(sizes[100], sizes[200])
+        self.assertLess(sizes[200], sizes[400])
         self.assertFalse(self.settings.exists())

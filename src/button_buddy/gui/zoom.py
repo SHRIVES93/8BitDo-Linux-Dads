@@ -220,6 +220,10 @@ class DesktopZoom:
             widget.tag_configure(tag, **self._options(original))
         if record["columns"]:
             self.fit_columns(widget, reset_widths=True)
+        if "wraplength" in record["options"]:
+            # Width-dependent text may need to refit even if its allocation
+            # did not change after restoring the cached zoom dimensions.
+            widget.event_generate("<<AppZoomApplied>>", when="tail")
 
     def fit_columns(self, widget, reset_widths=False):
         """Protect identities/status after zoom or a later inventory refresh."""

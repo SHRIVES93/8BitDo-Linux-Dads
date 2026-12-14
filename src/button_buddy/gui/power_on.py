@@ -70,7 +70,33 @@ def guidance(data):
 def _label(parent, text, color=MUTED):
     label = ttk.Label(parent, text=text, foreground=color, wraplength=650, justify="left")
     label.pack(fill="x", pady=(3, 5))
-    label.bind("<Configure>", lambda event: label.configure(wraplength=max(160, event.width - 4)))
+    pending = None
+
+    def fit():
+        nonlocal pending
+        pending = None
+        if not label.winfo_exists() or not label.winfo_viewable() or label.winfo_width() <= 1:
+            return
+        width = max(160, label.winfo_width() - 4)
+        if float(label.cget("wraplength")) != width:
+            label.configure(wraplength=width)
+
+    def schedule(_event):
+        nonlocal pending
+        if pending is None:
+            pending = label.after_idle(fit)
+
+    def destroy(event):
+        nonlocal pending
+        if event.widget is label and pending is not None:
+            label.after_cancel(pending)
+            pending = None
+
+    # Map and unchanged-percent zoom can restore the cached wrap without
+    # resizing this label. Refit once the geometry work has settled.
+    for event in ("<Configure>", "<Map>", "<<AppZoomApplied>>"):
+        label.bind(event, schedule)
+    label.bind("<Destroy>", destroy, add="+")
     return label
 
 
