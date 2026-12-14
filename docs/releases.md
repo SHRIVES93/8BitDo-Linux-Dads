@@ -10,7 +10,28 @@ Each fixed version tag is a separately installable source checkpoint. Use a vers
 
 The [configuration guide](configurations.md) distinguishes candidate setups, automated checks and community hardware reports. The validation targets below are work still to do, not a list of configurations already tested.
 
-## Current maintenance preview — 0.31.1
+## Current feature preview — 0.32.0
+
+Host 0.32.0 provides a [single-device setup wizard](user-guide.md#first-setup),
+with the unchanged optional Decky plugin 0.1.0 and API 1. The
+[v0.32.0 release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.32.0)
+records publication status and the fixed packaged build. Home keeps the chosen
+device through reviewed wake and TV/Steam actions, then records your answers
+to the physical checks for this app session. Those answers are not formal
+field evidence or an automatic stable acceptance decision.
+
+Verify the actual administrator prompts, identical receivers on different
+ports, Bluetooth adapter mapping, unplug/replacement, retries, changed settings,
+service recovery, replug/reboot persistence and controller navigation. Check
+the enlarged selection, action, question and guidance controls from the couch.
+Record controller wake, Steam input, the controller TV trigger, resumed picture
+and audio separately with the exact build and configuration. Stable selection
+requires this version's own evidence against the field criteria below.
+
+The v0.31.1 maintenance preview and earlier fixed releases retain their tags
+and files. This preview does not submit or validate the Decky or Armada stores.
+
+## Earlier maintenance preview — 0.31.1
 
 Host 0.31.1 improves the [guided adapter and USB wake flow](user-guide.md#first-setup)
 and [desktop scaling](user-guide.md#reading-from-the-couch), with the unchanged
