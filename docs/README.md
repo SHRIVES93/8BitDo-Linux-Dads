@@ -5,6 +5,7 @@
 | I need to… | Guide |
 | --- | --- |
 | Install, update or remove Button Buddy | [Installation](getting-started/install.md) |
+| Compare my setup with the tested hardware and other distro starting points | [Recorded hardware](hardware-notes.md) and [adjacent configurations](configurations.md) |
 | Understand what automatic setup changes | [Setup reference](quick-setup.md) |
 | Fix a missing controller, blank TV or changed setup | [Troubleshooting](troubleshooting/README.md) |
 | Choose a trigger, Steam behavior or login repair | [Customization](customization/README.md) |

@@ -8,6 +8,8 @@ These instructions follow the **current source preview**, including Recovery and
 
 ## First setup
 
+This walkthrough targets KDE Plasma on Wayland with a USB receiver. See [my tested hardware](hardware-notes.md) for the actual recorded results and [adjacent configurations](configurations.md) for other distributions or desktops. Those starting points have not been personally tested by the maintainer.
+
 1. [Install Button Buddy ’95](getting-started/install.md) and open it from the Linux applications menu or run `button-buddy gui`.
 2. Sign in to KDE Plasma on Wayland. Plug in your 2.4 GHz USB receiver and turn on your 8BitDo controller in XInput mode. Wait for it to connect. Using Bluetooth instead? [Pair your pad](#bluetooth-and-missing-tools).
 3. On **Home**, select your receiver if prompted. Read **Proposed changes**. If you see a blocker, fix the issue shown and choose **Check again**.

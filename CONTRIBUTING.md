@@ -12,6 +12,14 @@ Hardware-specific wake behavior should be reported as an observation with the ex
 
 Before proposing a default display-mode cycle, document its effect on HDMI audio, HDR, VRR, color range, resolution, refresh rate, and multi-display layouts.
 
+## Help confirm another configuration
+
+If you can contribute changes or confirm a working setup on another distribution, desktop, GPU or controller, please do. The [adjacent configurations](docs/configurations.md) are starting points for testing. The maintainer has not personally tested them. Automated tests and distro containers check specific software paths; they do not establish physical controller wake, TV recovery or audio behavior.
+
+Use the [configuration report](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md) and [field checklist](docs/hardware-notes.md#field-reports). Record the exact distribution and desktop versions, session, kernel, controller/receiver and firmware when known, GPU/driver, Steam type, installation method, test date and Button Buddy version or source commit. Include fixes, workarounds, failures and partial results. Mark anything you did not try untested. Put context absent from the existing JSON schema in the issue body.
+
+To add a community-confirmed result, link the human field report and state which outcomes worked on that exact configuration and build. Retain conflicting reports and known failures. A passing build, generated report, AI review or container check must not promote a whole distribution or controller family to confirmed. Follow the [documentation ownership map](docs/development/README.md#documentation-owners) when updating the configuration guide, detailed evidence or generated controller summary.
+
 ## Send changes through a pull request
 
 Use a topic branch and open a pull request against `main`, including for maintainer changes. The [main branch rules](https://github.com/SHRIVES93/button-buddy-95/rules/29402164) require the commit context check, Linux source and native builds, the checksum bundle and Setup AppImage. The bundle also requires successful Decky validation. Use a merge commit so the reviewed commits and their notes keep their IDs. When retiring a distribution artifact, remove its obsolete required check only after verifying that every remaining build is still gated.
