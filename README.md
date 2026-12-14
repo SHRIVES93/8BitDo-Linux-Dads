@@ -1,4 +1,4 @@
-![Our penguin dad in glasses, tube socks and lime Crocs with his controller and a neon pixel heart](assets/8bitdo-linux-banner.png)
+![Our penguin dad in an open gray cardigan, glasses, tube socks and lime Crocs with his controller and a neon pixel heart](assets/8bitdo-linux-banner.png)
 
 # Button Buddy ’95
 
@@ -98,7 +98,7 @@ If this project is useful to you, voluntary donations are welcome through [Venmo
 
 ## Please consider donating to the following locations
 
-![Penguin dad sets up, tweaks his TV, checks the USB receiver, naps, refuels with coffee and plays with his kids.](assets/mascot/dad.png)
+![Penguin dad in an open gray cardigan sets up, tweaks his TV, checks the USB receiver, naps, refuels with coffee and plays with his kids.](assets/mascot/dad.png)
 
 Sometimes you’ve got just enough time before bedtime for one more race. We built Button Buddy ’95 so you can spend those minutes playing. If you’d like to help more kids and parents share moments like that, here are three efforts we love.
 
@@ -127,7 +127,7 @@ Peace, Love and call your parents <3
 ---
 
 <p align="center">
-  <a href="assets/8bitdo-linux-icon.png"><img src="assets/8bitdo-linux-icon.png" width="96" height="96" alt="The bespectacled penguin in lime Crocs hugs a pixel heart"></a>
+  <a href="assets/8bitdo-linux-icon.png"><img src="assets/8bitdo-linux-icon.png" width="96" height="96" alt="The bespectacled penguin in an open gray cardigan and lime Crocs hugs a pixel heart"></a>
   <br>
   <a href="assets/8bitdo-linux-icon.png">Profile icon (500 × 500)</a> ·
   <a href="assets/8bitdo-linux-banner.png">Banner</a> ·
