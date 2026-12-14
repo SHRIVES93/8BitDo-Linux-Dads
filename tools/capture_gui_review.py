@@ -42,6 +42,7 @@ def sample_devices():
 
 def capture(output):
     # GUI and screenshot imports stay inside the explicitly invoked command.
+    import faulthandler
     from PIL import ImageGrab, features
     import subprocess
     from tkinter import font, messagebox, ttk
@@ -75,6 +76,18 @@ def capture(output):
         done(work())
 
     with tempfile.TemporaryDirectory(prefix="button-buddy-gui-review-") as temporary, ExitStack() as stack:
+        progress = stack.enter_context((output / "progress.log").open("w", encoding="utf-8"))
+        stack.callback(faulthandler.cancel_dump_traceback_later)
+
+        def checkpoint(phase):
+            line = "[GUI capture] " + phase
+            print(line, flush=True)
+            progress.write(line + "\n")
+            progress.flush()
+            # A native Tcl event loop can starve Tk's own after callbacks.
+            # Rearm only at operation boundaries, never from layout callbacks.
+            faulthandler.dump_traceback_later(30, exit=True)
+
         config_path = Path(temporary) / "config"
         stack.enter_context(patch.object(config, "CONFIG", config_path))
         stack.enter_context(patch.object(subprocess, "run", side_effect=blocked))
@@ -91,10 +104,21 @@ def capture(output):
         stack.enter_context(patch.object(shortcut_wizard.ShortcutWizard, "check"))
         for module in (gui, devices, quick_setup, settings, usb_wake):
             stack.enter_context(patch.object(module, "command", side_effect=command))
+        checkpoint("creating Tk root")
         root = gui.tk.Tk()
         root.report_callback_exception = lambda kind, value, _trace: errors.append(f"{kind.__name__}: {value}")
+        update = root.update
+
+        def traced_update():
+            checkpoint("Tk update begin")
+            update()
+            checkpoint("Tk update end")
+
+        root.update = traced_update
         try:
+            checkpoint("constructing fixture App")
             app = gui.App(root, None)
+            checkpoint("App constructed; populating fixtures")
             app.run = run
             root.attributes("-zoomed", False)
             root.geometry("1800x1000+0+0")
@@ -123,6 +147,7 @@ def capture(output):
                 root.update()
 
             def take(name):
+                checkpoint(f"capturing {app.zoom.percent}% {name}")
                 root.title(f"GUI review · simulated devices · {app.zoom.percent}% · {name}")
                 root.update()
                 if errors:
@@ -130,6 +155,7 @@ def capture(output):
                 filename = f"{app.zoom.percent:03d}-{name}.png"
                 ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).save(output / filename)
                 captures.append({"file": filename, "zoom_percent": app.zoom.percent, "view": name})
+                checkpoint("saved " + filename)
 
             def bottom(name, page):
                 if page.canvas.yview()[1] < 1 or app.zoom.canvas.yview()[1] < 1:
@@ -140,6 +166,7 @@ def capture(output):
 
             def confirmation():
                 # Exercise the Tk-owned dialog without invoking a real app action.
+                checkpoint(f"opening fixture confirmation at {app.zoom.percent}%")
                 title = "Fixture confirmation"
 
                 def timeout():
@@ -159,6 +186,7 @@ def capture(output):
                             if (root.tk.call("winfo", "class", child) in ("Button", "TButton") and
                                     root.tk.call(child, "cget", "-text") == "No"):
                                 root.tk.call(child, "invoke")
+                                checkpoint("fixture confirmation No invoked")
                                 return
                             children.extend(root.tk.splitlist(root.tk.call("winfo", "children", child)))
                         raise RuntimeError("The fixture dialog has no No button.")
@@ -173,10 +201,13 @@ def capture(output):
                 root.after_cancel(deadline)
                 if accepted:
                     raise AssertionError("The fixture dialog must be dismissed with No.")
+                checkpoint("fixture confirmation returned No")
 
             table_metrics = []
             for percent in dict.fromkeys((100, app.zoom.tv, 200, 400)):
+                checkpoint(f"applying {percent}% zoom")
                 app.zoom.set_percent(percent)
+                checkpoint(f"applied {percent}% zoom; settling current page")
                 root.update()
                 app.hub.select(app.home)
                 app.quick.go(0, check=False)
@@ -192,6 +223,7 @@ def capture(output):
                 bottom("home-disabled-wake", app.quick.content)
 
                 for title, page in app.pages.items():
+                    checkpoint(f"opening Customize / {title} at {percent}%")
                     app.open_settings(title)
                     reset_view(page)
                     name = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
@@ -242,6 +274,7 @@ def capture(output):
                 app.user_guide.window.destroy()
                 confirmation()
 
+                checkpoint(f"measuring tables at {percent}%")
                 style = ttk.Style(root)
                 table_metrics.append({"zoom_percent": percent,
                     "body_font": font.Font(root=root, font=style.lookup("Treeview", "font")).actual(),
@@ -250,6 +283,7 @@ def capture(output):
                     "tables": [{"widget": str(tree), "columns": {key: tree.column(key)
                                 for key in tree.cget("columns")}} for tree in
                                (app.quick.device_table, app.usb, app.bt)]})
+                checkpoint(f"completed {percent}% views and table measurements")
             if config_path.exists():
                 raise AssertionError("GUI capture unexpectedly wrote application settings.")
             metadata = {"fixture_only": True, "hardware_tested": False, "source_commit": os.getenv("GITHUB_SHA"),
@@ -263,6 +297,7 @@ def capture(output):
                 + "\n".join(f"- [{item['file']}]({item['file']})" for item in captures) + "\n",
                 encoding="utf-8")
         finally:
+            checkpoint("destroying fixture root")
             try:
                 root.destroy()
             except gui.tk.TclError:
