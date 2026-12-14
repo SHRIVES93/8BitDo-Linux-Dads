@@ -1,0 +1,662 @@
+"""Browser boundary regressions with real revisions/receipts and mocked hardware."""
+from contextlib import ExitStack, contextmanager, redirect_stderr, redirect_stdout
+from copy import deepcopy
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+from uuid import uuid4
+
+from src.button_buddy import (api, bluetooth, browser_api as web, config, controller_profiles, decky,
+                              dependencies, display, doctor, operations, quicksetup, reconnect,
+                              session, shortcut, startup, steam, usb, verification, wake)
+
+
+USB_TARGET = {"kind": "usb", "port": "1-2.3", "id": "2dc8:2031"}
+BT_TARGET = {"kind": "bluetooth", "adapter": "hci0", "address": "AA:BB:CC:DD:EE:FF"}
+
+
+def request(action, **parameters):
+    return {"api_version": 1, "action": action, "parameters": parameters}
+
+
+class BrowserApiTests(unittest.TestCase):
+    def setUp(self):
+        self.stack = ExitStack()
+        self.addCleanup(self.stack.close)
+        self.root = Path(self.stack.enter_context(tempfile.TemporaryDirectory(prefix="browser api ")))
+        self.stack.enter_context(patch.dict(os.environ, {
+            "WAYLAND_DISPLAY": "wayland-0", "DISPLAY": ":0", "XDG_CURRENT_DESKTOP": "KDE",
+            "XDG_SESSION_TYPE": "wayland", "XDG_SESSION_ID": "2",
+        }))
+        self.mock(config, "CONFIG", self.root / "preferences/config")
+        self.mock(reconnect, "DIRECTORY", self.root / "units")
+        self.mock(startup, "track_change", side_effect=self.transaction)
+        self.uid = self.mock(web.os, "getuid", return_value=os.getuid() or 1000)
+        self.euid = self.mock(web.os, "geteuid", return_value=os.geteuid() or 1000)
+        self.graphical = self.mock(api, "_graphical", return_value=True)
+        self.mock(api, "_display_available", return_value=True)
+        self.mock(doctor, "_desktop", return_value="Plasma")
+        self.parent = {"port": "1-2", "id": "05e3:0608", "kind": "hub", "wakeup": "disabled"}
+        self.device = {**USB_TARGET, "kind": "receiver", "name": "Synthetic receiver", "wakeup": "disabled",
+                       "drivers": ["xpad"], "inputs": ["event8"], "gamepads": ["event8"],
+                       "xpad_candidate": False, "parents": [self.parent]}
+        self.policy = {"state": "disabled", "saved_state": None, "persistent": False,
+                       "managed": False, "manageable": True, "reason": "", "include_parents": False,
+                       "managed_identity": None, "parents": [{**self.parent, "editable": True, "managed_by": []}]}
+        self.usb_selected = self.mock(usb, "selected", side_effect=self.select_usb)
+        self.usb_discover = self.mock(usb, "discover", side_effect=lambda **_: [deepcopy(self.device)])
+        self.wake_status = self.mock(wake, "status", side_effect=lambda _: deepcopy(self.policy))
+        self.bt_connected = self.mock(bluetooth, "connected_controllers", return_value=[])
+        self.actions = self.mock(api, "_command")
+        self.run = self.mock(web.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "", ""))
+        self.play = self.mock(steam, "launch_now")
+        self.refresh = self.mock(display, "dpms_refresh")
+        self.cycle = self.mock(display, "cycle")
+        self.screens = {"HDMI-A-1": ("1", {"1": "1920x1080@60.00", "2": "1280x720@60.00"})}
+        self.mock(display, "snapshot", side_effect=lambda: deepcopy(self.screens))
+        self.mock(verification, "contexts", side_effect=lambda _target, checks: {
+            check: {"complete": True, "synthetic": True} for check in checks})
+
+    def mock(self, module, name, *args, **kwargs):
+        return self.stack.enter_context(patch.object(module, name, *args, **kwargs))
+
+    @staticmethod
+    @contextmanager
+    def transaction(**_kwargs):
+        yield
+
+    def select_usb(self, port, **_kwargs):
+        if port != self.device["port"]:
+            raise ValueError("No matching device")
+        return deepcopy(self.device)
+
+    def read(self, action, **parameters):
+        return web.respond(request(action, **parameters))
+
+    def mutate(self, action, **parameters):
+        parameters.setdefault("operation_id", str(uuid4()))
+        return web.respond(request(action, **parameters))
+
+    def result(self, reply):
+        self.assertTrue(reply["ok"], reply)
+        return reply["result"]
+
+    def error(self, reply, code):
+        self.assertFalse(reply["ok"], reply)
+        self.assertEqual(reply["error"]["code"], code, reply)
+
+    def preview_wake(self, **changes):
+        choices = {"target": USB_TARGET, "state": "enabled", "persistent": True, "parents": True, **changes}
+        return choices, self.result(self.read("wake_preview", **choices))
+
+    def fake_wake_plan(self, request):
+        nodes = (wake.helper.Node(request["port"], request["identity"], "disabled", request["state"]),)
+        if request["parents"]:
+            nodes += (wake.helper.Node(self.parent["port"], self.parent["id"], "disabled", "enabled"),)
+        return {"request": request, "old": None, "olds": [], "records": [], "nodes": nodes,
+                "changes": [(node, node.desired) for node in nodes], "path": self.root / "rules/test.rules"}
+
+    def test_read_surface_has_no_tk_dependency_or_implicit_storage_write(self):
+        before = set(sys.modules)
+        data = self.result(self.read("catalog"))
+        self.assertGreater(len(data["controllers"]), 20)
+        self.assertEqual(len(data["colors"]), 6)
+        self.assertTrue(all(item["image"].startswith("/assets/controllers/") for item in data["controllers"]))
+        self.assertEqual(data["unknown"]["id"], "unknown")
+        self.assertEqual(self.result(self.read("profiles"))["profiles"], [])
+        self.result(self.read("settings_get"))
+        self.assertFalse(config.CONFIG.parent.exists())
+        self.assertFalse(any(name.startswith("tkinter") for name in set(sys.modules) - before))
+
+    def test_mutations_require_valid_operation_id_and_reads_reject_it(self):
+        self.error(self.read("steam_launch"), "operation_id_required")
+        for value in ("../receipt", "", str(uuid4()).upper(), 7):
+            self.error(self.read("steam_launch", operation_id=value), "invalid_operation_id")
+        self.error(self.read("profiles", operation_id=str(uuid4())), "invalid_request")
+        self.play.assert_not_called()
+        self.assertFalse(config.CONFIG.parent.exists())
+
+    def test_optional_decky_check_is_explicit_read_only_and_separate_from_readiness(self):
+        report = {"loader": {"state": "missing"}, "plugin": {"state": "unknown"}}
+        probe = self.mock(decky, "report", return_value=report)
+        self.mock(decky, "describe", return_value="Optional Decky Loader is not installed.")
+        self.mock(doctor, "report", return_value={})
+        self.mock(doctor, "repairs", return_value=[])
+        self.result(self.read("system_checks"))
+        probe.assert_not_called()
+        self.assertEqual(self.result(self.read("decky_check")), {
+            "report": report, "summary": "Optional Decky Loader is not installed."})
+        probe.assert_called_once_with()
+        self.error(self.read("decky_check", install=True), "invalid_request")
+        self.error(self.read("decky_check", operation_id=str(uuid4())), "invalid_request")
+        self.assertFalse(config.CONFIG.parent.exists())
+        self.actions.assert_not_called()
+
+    def test_normal_user_gate_precedes_storage_and_hardware(self):
+        for uid, euid in ((0, 0), (1000, 0), (1001, 1000)):
+            self.uid.return_value, self.euid.return_value = uid, euid
+            self.error(self.mutate("steam_launch"), "wrong_user")
+        self.play.assert_not_called()
+        self.assertFalse(config.CONFIG.parent.exists())
+
+    def test_unknown_or_malformed_envelopes_cannot_claim_receipts(self):
+        for payload in (None, [], {}, {**request("profiles"), "extra": "bad"}, request([], command="sh"),
+                        {**request("profiles"), "api_version": True}, request("unknown"),
+                        request("catalog", query="a" * web.MAX_REQUEST)):
+            reply = web.respond(payload)
+            self.assertFalse(reply["ok"], payload)
+        self.assertFalse(config.CONFIG.parent.exists())
+
+    def test_complete_error_and_success_envelopes_replay_without_actions(self):
+        operation_id = str(uuid4())
+        first = self.mutate("steam_launch", operation_id=operation_id)
+        self.assertEqual(self.mutate("steam_launch", operation_id=operation_id), first)
+        self.play.assert_called_once_with()
+        receipt = self.result(self.read("operation_status", id=operation_id))
+        self.assertEqual(receipt["state"], "completed")
+        self.assertEqual(receipt["result"], {key: value for key, value in first.items() if key != "operation"})
+        self.error(self.mutate("steam_launch", operation_id=operation_id, target=USB_TARGET), "operation_conflict")
+        bad_id = str(uuid4())
+        failed = self.mutate("suspend", operation_id=bad_id, confirm=False)
+        self.error(failed, "confirmation_required")
+        self.assertEqual(self.mutate("suspend", operation_id=bad_id, confirm=False), failed)
+        self.assertEqual(self.result(self.read("operation_status", id=bad_id))["result"]["error"]["code"], "confirmation_required")
+        self.run.assert_not_called()
+
+    def test_core_mutations_use_dispatch_once_without_nested_ledger(self):
+        execute = self.mock(operations, "execute", wraps=operations.execute)
+        self.result(self.mutate("listener", enabled=False))
+        self.actions.assert_called_once_with("disable")
+        self.assertEqual(execute.call_count, 1)
+        self.assertNotIn("operation_id", execute.call_args.args[1]["parameters"])
+
+    def test_browser_discovery_recovers_admitted_operation_without_browser_storage(self):
+        operation_id = str(uuid4())
+        self.assertTrue(operations.browser_admit(operation_id, request("steam_launch")))
+        found = self.result(self.read("operation_list", limit=1))
+        self.assertEqual(found["operations"][0]["operation_id"], operation_id)
+        self.assertEqual(found["operations"][0]["action"], "steam_launch")
+        self.assertEqual(found["operations"][0]["state"], "not_found")
+        self.result(self.mutate("steam_launch", operation_id=operation_id))
+        found = self.result(self.read("operation_list"))
+        self.assertEqual(found["operations"][0]["state"], "completed")
+        self.assertNotIn("result", found["operations"][0])
+        self.play.assert_called_once_with()
+
+    def test_ack_is_confirmed_idempotent_bookkeeping_without_a_new_receipt(self):
+        operation_id = str(uuid4())
+        operations.browser_admit(operation_id, request("steam_launch"))
+        self.result(self.mutate("steam_launch", operation_id=operation_id))
+        original = operations.query(operation_id)
+        execute = self.mock(operations, "execute", wraps=operations.execute)
+        self.error(self.read("operation_ack", id=operation_id, confirm=False), "confirmation_required")
+        self.assertEqual(len(self.result(self.read("operation_list"))["operations"]), 1)
+        self.error(self.mutate("operation_ack", id=operation_id, confirm=True), "invalid_request")
+        reply = self.result(self.read("operation_ack", id=operation_id, confirm=True))
+        self.assertEqual(reply, {"operation_id": operation_id, "acknowledged": True, "state": "completed"})
+        self.assertEqual(self.result(self.read("operation_list"))["operations"], [])
+        self.assertEqual(operations.query(operation_id), original)
+        self.assertEqual(self.result(self.read("operation_ack", id=operation_id, confirm=True)), reply)
+        execute.assert_not_called()
+        self.assertEqual(web.BOOKKEEPING_ACTIONS, {"operation_ack"})
+        self.assertFalse(web.BOOKKEEPING_ACTIONS & (web.READ_ACTIONS | web.MUTATION_ACTIONS))
+
+    def test_local_only_ack_succeeds_without_storage_and_still_requires_normal_user(self):
+        operation_id = str(uuid4())
+        result = self.result(self.read("operation_ack", id=operation_id, confirm=True))
+        self.assertEqual(result["state"], "not_found")
+        self.assertFalse(config.CONFIG.parent.exists())
+        self.euid.return_value = 0
+        self.error(self.read("operation_list"), "wrong_user")
+        self.error(self.read("operation_ack", id=operation_id, confirm=True), "wrong_user")
+        self.assertFalse(config.CONFIG.parent.exists())
+
+    def test_extra_command_and_path_fields_fail_as_durable_errors(self):
+        for action, params in (("steam_launch", {"command": "sh"}),
+                               ("profile_save", {"changes": {"nickname": "Name"}, "revision": "a" * 64, "path": "/tmp/label"}),
+                               ("dependencies_install", {"features": ["usb"], "review": "a" * 64,
+                                                         "confirm": True, "packages": ["unreviewed"]})):
+            reply = self.mutate(action, **params)
+            self.error(reply, "invalid_request")
+            self.assertEqual(reply["operation"]["state"], "completed")
+        self.play.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_profiles_roundtrip_revisions_exact_binding_and_manual_steam_observation(self):
+        revision = self.result(self.read("profiles"))["revision"]
+        saved = self.result(self.mutate("profile_save", revision=revision, changes={
+            "nickname": "Blue controller", "model_id": "pro-2", "color": "blue", "preferred_player": 2,
+            "binding": USB_TARGET}))
+        profile_id, current = saved["profile"]["id"], saved["revision"]
+        self.error(self.mutate("profile_save", id=profile_id, revision=revision,
+                               changes={"nickname": "Stale edit"}), "settings_conflict")
+        observed = self.result(self.mutate("profile_steam_player", id=profile_id, revision=current, player=3, confirm=True))
+        self.assertEqual(observed["profile"]["steam_player"], 3)
+        self.assertRegex(observed["profile"]["steam_confirmed_at"], r"^\d{4}-.*Z$")
+        updated = self.result(self.mutate("profile_save", id=profile_id, revision=observed["revision"],
+                                         changes={"preferred_player": 4}))
+        self.assertIsNone(updated["profile"]["steam_player"])
+        self.result(self.mutate("profile_delete", id=profile_id, revision=updated["revision"], confirm=True))
+        self.assertEqual(self.result(self.read("profiles"))["profiles"], [])
+        self.run.assert_not_called()
+
+    def test_profile_binding_rejects_replacement_or_client_metadata(self):
+        revision = self.result(self.read("profiles"))["revision"]
+        self.device["id"] = "2dc8:ffff"
+        self.error(self.mutate("profile_save", revision=revision, changes={"binding": USB_TARGET}), "device_changed")
+        self.error(self.mutate("profile_save", revision=revision,
+                               changes={"binding": {**USB_TARGET, "name": "Trust me"}}), "invalid_request")
+        self.assertEqual(controller_profiles.load(), [])
+
+    def test_bluetooth_binding_uses_address_and_radio_not_shared_usb_adapter(self):
+        self.bt_connected.return_value = [{"adapter": "hci1", "address": BT_TARGET["address"], "name": "Other radio"}]
+        revision = self.result(self.read("profiles"))["revision"]
+        self.error(self.mutate("profile_save", revision=revision, changes={"binding": BT_TARGET}), "device_changed")
+        self.bt_connected.return_value = [{"adapter": "hci0", "address": BT_TARGET["address"], "name": "Selected controller"}]
+        saved = self.result(self.mutate("profile_save", revision=revision, changes={"binding": BT_TARGET}))
+        self.assertEqual(saved["profile"]["binding"], BT_TARGET)
+
+    def test_discovery_distinguishes_unavailable_sources_and_links_actual_radio(self):
+        self.device.update(kind="bluetooth", id="8087:0033")
+        self.bt_connected.return_value = [{"adapter": "hci0", "address": BT_TARGET["address"],
+                                          "name": "Controller", "usb_port": self.device["port"],
+                                          "usb_id": self.device["id"], "paired": True, "connected": True, "trusted": False}]
+        found = self.result(self.read("devices", all=True))
+        self.assertEqual(found["bluetooth"][0]["wake_target"], found["usb"][0]["target"])
+        self.assertEqual(found["bluetooth"][0]["target"], BT_TARGET)
+        self.usb_discover.side_effect = RuntimeError("USB unavailable")
+        found = self.result(self.read("devices"))
+        self.assertEqual(len(found["bluetooth"]), 1)
+        self.assertIsNone(found["bluetooth"][0]["wake_target"])
+        self.assertIn("USB unavailable", found["problems"][0])
+
+    def test_setup_review_rebuilds_plan_and_rejects_any_environment_change(self):
+        plan = quicksetup.Plan(port=USB_TARGET["port"], identity=USB_TARGET["id"],
+                               expected_id=USB_TARGET["id"], actions=["Enable the selected watcher"])
+        check = self.mock(quicksetup, "check", side_effect=lambda *args, **kwargs: deepcopy(plan))
+        apply = self.mock(quicksetup, "apply", side_effect=lambda current: current)
+        reviewed = self.result(self.read("setup_check", target=USB_TARGET))
+        self.assertEqual(reviewed["actions"], plan.actions)
+        self.result(self.mutate("setup_apply", target=USB_TARGET, review=reviewed["review"], confirm=True))
+        apply.assert_called_once()
+        self.assertIsNot(apply.call_args.args[0], plan)
+        check.assert_called_with(USB_TARGET["port"], expected_id=USB_TARGET["id"])
+        plan.actions.append("New change not reviewed")
+        self.error(self.mutate("setup_apply", target=USB_TARGET, review=reviewed["review"], confirm=True), "review_changed")
+        plan.actions.pop()
+        with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-other"}):
+            self.error(self.mutate("setup_apply", target=USB_TARGET, review=reviewed["review"], confirm=True), "review_changed")
+        self.assertEqual(apply.call_count, 1)
+
+    def test_setup_does_not_accept_serialized_plan_or_substitute_matching_receiver(self):
+        apply = self.mock(quicksetup, "apply")
+        self.error(self.mutate("setup_apply", target=USB_TARGET, review="a" * 64, confirm=True, plan={}), "invalid_request")
+        self.device["port"] = "1-2.4"
+        self.error(self.mutate("setup_apply", target=USB_TARGET, review="a" * 64, confirm=True), "device_changed")
+        apply.assert_not_called()
+
+    def test_unsupported_tv_target_returns_blocker_and_never_calls_automatic_setup(self):
+        check = self.mock(quicksetup, "check")
+        self.bt_connected.return_value = [{"adapter": "hci0", "address": BT_TARGET["address"], "name": "Controller"}]
+        result = self.result(self.read("setup_check", target=BT_TARGET))
+        self.assertFalse(result["ready"])
+        self.assertTrue(result["blockers"])
+        check.assert_not_called()
+
+    def test_wake_review_rejects_changed_hub_path_before_authorization(self):
+        self.mock(wake.helper, "plan", side_effect=self.fake_wake_plan)
+        authorize = self.mock(wake, "_authorize")
+        choices, preview = self.preview_wake()
+        self.parent["id"] = "05e3:0610"
+        self.device["parents"] = [self.parent]
+        self.error(self.mutate("wake_apply", **choices, review=preview["review"], confirm=True), "review_changed")
+        authorize.assert_not_called()
+
+    def test_wake_apply_sends_narrow_helper_request_and_checks_live_saved_states(self):
+        self.mock(wake.helper, "plan", side_effect=self.fake_wake_plan)
+        installed = self.mock(wake, "_installed_helper", return_value=Path("/usr/libexec/button-buddy-wake-helper"))
+        self.mock(wake, "_binary", return_value="/usr/bin/python3")
+
+        def authorize(command, graphical, data):
+            self.assertEqual(command, ["/usr/bin/python3", "-I", "-S", "/usr/libexec/button-buddy-wake-helper"])
+            self.assertTrue(graphical)
+            value = json.loads(data)
+            self.assertEqual(value["identity"], USB_TARGET["id"])
+            self.assertEqual(value["topology"], [["1-2", "05e3:0608"]])
+            self.device["wakeup"] = "enabled"
+            self.policy.update(state="enabled", saved_state="enabled", managed=True,
+                               managed_identity=USB_TARGET["id"], persistent=True, include_parents=True)
+            self.policy["parents"][0]["wakeup"] = "enabled"
+            return "Applied"
+
+        self.mock(wake, "_authorize", side_effect=authorize)
+        choices, preview = self.preview_wake()
+        result = self.result(self.mutate("wake_apply", **choices, review=preview["review"], confirm=True))
+        self.assertTrue(result["verified"])
+        installed.assert_called_once_with(True)
+        self.assertNotIn("path", preview["plan"])
+
+    def test_wake_success_exit_without_confirmed_policy_is_not_verified(self):
+        self.mock(wake.helper, "plan", side_effect=self.fake_wake_plan)
+        self.mock(wake, "_installed_helper", return_value=Path("/usr/libexec/button-buddy-wake-helper"))
+        self.mock(wake, "_binary", return_value="/usr/bin/python3")
+        self.mock(wake, "_authorize", return_value="done")
+        choices, preview = self.preview_wake()
+        result = self.result(self.mutate("wake_apply", **choices, review=preview["review"], confirm=True))
+        self.assertFalse(result["verified"])
+        self.assertIn("could not be verified", result["message"])
+
+    def test_wake_for_replaced_device_is_rejected_and_restore_checks_saved_identity(self):
+        authorize = self.mock(wake, "_authorize")
+        self.device["id"] = "2dc8:ffff"
+        self.error(self.read("wake_preview", target=USB_TARGET, state="enabled", persistent=True, parents=True), "device_changed")
+        self.mock(wake.helper, "read_journal", return_value=None)
+        self.mock(wake.helper, "records", return_value=[])
+        self.error(self.read("wake_preview", target=USB_TARGET, state="enabled", persistent=False,
+                             parents=False, undo=True), "action_failed")
+        authorize.assert_not_called()
+
+    def test_existing_binary_wake_records_are_reviewed_without_exporting_rule_bytes(self):
+        node = wake.helper.Node(USB_TARGET["port"], USB_TARGET["id"], "disabled", "enabled")
+        saved = wake.helper.Record(self.root / "owned.rules", (node,), b"owned rule contents\n")
+
+        def existing(request):
+            plan = self.fake_wake_plan(request)
+            plan.update(old=saved, olds=[saved], records=[saved])
+            return plan
+
+        self.mock(wake.helper, "plan", side_effect=existing)
+        choices, first = self.preview_wake()
+        self.assertNotIn("owned rule contents", json.dumps(first))
+        saved = saved._replace(data=b"different owned rule\n")
+        second = self.result(self.read("wake_preview", **choices))
+        self.assertNotEqual(first["review"], second["review"])
+
+    def test_undo_restores_old_policy_without_substituting_replacement_device(self):
+        self.device["id"] = "2dc8:ffff"
+        node = wake.helper.Node(USB_TARGET["port"], USB_TARGET["id"], "disabled", "enabled")
+        saved = wake.helper.Record(self.root / "owned.rules", (node,), b"owned\n")
+        records = [saved]
+        self.mock(wake.helper, "records", side_effect=lambda: list(records))
+        self.mock(wake.helper, "read_journal", return_value=None)
+        self.mock(wake.helper, "plan", side_effect=lambda request: {
+            "request": request, "old": saved, "olds": [saved], "records": [saved],
+            "nodes": (), "changes": [], "path": None})
+        self.mock(wake, "_installed_helper", return_value=Path("/usr/libexec/button-buddy-wake-helper"))
+        self.mock(wake, "_binary", return_value="/usr/bin/python3")
+
+        def authorize(_command, graphical, data):
+            value = json.loads(data)
+            self.assertTrue(graphical)
+            self.assertEqual(value["action"], "undo")
+            self.assertEqual(value["identity"], USB_TARGET["id"])
+            self.assertEqual(value["topology"], [])
+            records.clear()
+            return "Removed old policy; replacement unchanged"
+
+        authorize = self.mock(wake, "_authorize", side_effect=authorize)
+        choices, preview = self.preview_wake(undo=True, persistent=False, parents=False)
+        result = self.result(self.mutate("wake_apply", **choices, review=preview["review"], confirm=True))
+        self.assertTrue(result["verified"])
+        self.assertIsNone(result["device"])
+        self.assertEqual(self.device["wakeup"], "disabled")
+        authorize.assert_called_once()
+
+    def test_interrupted_wake_recovery_is_included_in_review_and_not_falsely_verified(self):
+        pending = {"request": {"identity": USB_TARGET["id"]}, "state": "interrupted"}
+        self.mock(wake.helper, "records", return_value=[])
+        self.mock(wake.helper, "read_journal", return_value=pending)
+        self.mock(wake.helper, "plan", side_effect=lambda request: {
+            "request": request, "recovery": pending, "old": True, "nodes": (), "changes": []})
+        self.mock(wake, "_installed_helper", return_value=Path("/usr/libexec/button-buddy-wake-helper"))
+        self.mock(wake, "_binary", return_value="/usr/bin/python3")
+        self.mock(wake, "_authorize", return_value="success exit")
+        self.policy.update(managed=True, reason="Interrupted change remains")
+        choices, preview = self.preview_wake(undo=True, persistent=False, parents=False)
+        self.assertTrue(preview["plan"]["recovery"])
+        self.assertIn("Recover the interrupted", preview["summary"])
+        result = self.result(self.mutate("wake_apply", **choices, review=preview["review"], confirm=True))
+        self.assertFalse(result["verified"])
+
+    def test_full_settings_revision_and_metadata_roundtrip(self):
+        original = self.result(self.read("settings_get"))
+        self.assertEqual({field["key"] for field in original["fields"]}, set(config.FIELDS))
+        saved = self.result(self.mutate("settings_save", changes={"STEAM_CLIENT": "flatpak", "RESUME_DELAY": "12"},
+                                       revision=original["settings_revision"]))
+        self.assertEqual(saved["settings"]["STEAM_CLIENT"], "flatpak")
+        self.assertEqual(saved["settings"]["RESUME_DELAY"], "12")
+        self.error(self.mutate("settings_save", changes={"RESUME_DELAY": "8"},
+                               revision=original["revision"]), "settings_conflict")
+        self.assertEqual(config.load()["RESUME_DELAY"], "12")
+        self.error(self.mutate("settings_save", changes={"STEAM_COMMAND": "/bin/sh"},
+                               revision=saved["revision"]), "invalid_request")
+        self.error(self.mutate("settings_save", changes={"RESUME_DELAY": 5},
+                               revision=saved["revision"]), "invalid_request")
+
+    def test_hdmi_settings_need_explicit_risk_and_fresh_exact_display_plan(self):
+        revision = self.result(self.read("settings_get"))["revision"]
+        options = {"output": "HDMI-A-1", "temporary": "1280x720@60.00", "expected": "1920x1080@60.00"}
+        preview = self.result(self.read("display_cycle_preview", **options))
+        changes = {"REFRESH_DISPLAY_DPMS": "0", "WAKE_DISPLAY": "0", "REFRESH_DISPLAY_MODE": "1",
+                   "KSCREEN_OUTPUT": options["output"], "KSCREEN_TEMP_MODE": options["temporary"],
+                   "KSCREEN_RETURN_MODE": options["expected"]}
+        self.error(self.mutate("settings_save", changes=changes, revision=revision), "confirmation_required")
+        self.error(self.mutate("settings_save", changes=changes, revision=revision, accept_hdmi_risk=True), "review_required")
+        self.assertFalse(config.CONFIG.exists())
+        self.result(self.mutate("settings_save", changes=changes, revision=revision,
+                                accept_hdmi_risk=True, display_review=preview["review"]))
+        self.cycle.assert_called_once_with("HDMI-A-1", "1280x720@60.00", expected="1920x1080@60.00")
+        self.assertEqual(config.load()["REFRESH_DISPLAY_MODE"], "1")
+
+    def test_display_mode_change_invalidates_preview_and_runs_no_modeset(self):
+        options = {"output": "HDMI-A-1", "temporary": "1280x720@60.00"}
+        preview = self.result(self.read("display_cycle_preview", **options))
+        self.screens["HDMI-A-1"][1]["3"] = "2560x1440@60.00"
+        self.error(self.mutate("display_cycle", **options, review=preview["review"], confirm=True,
+                               accept_hdmi_risk=True), "review_changed")
+        self.cycle.assert_not_called()
+
+    def test_display_cycle_uses_reviewed_timing_and_expected_restore(self):
+        options = {"output": "HDMI-A-1", "temporary": "2"}
+        preview = self.result(self.read("display_cycle_preview", **options))
+        self.result(self.mutate("display_cycle", **options, review=preview["review"], confirm=True, accept_hdmi_risk=True))
+        self.cycle.assert_called_once_with("HDMI-A-1", "1280x720@60.00", apply=True, expected="1920x1080@60.00")
+
+    def test_prerequisite_install_uses_rederived_packages_and_rejects_stale_plan(self):
+        report = {"ready": False, "can_install": True, "packages": ("bluez",), "summary": "Install BlueZ", "command": "private command"}
+        check = self.mock(dependencies, "check", side_effect=lambda _features: deepcopy(report))
+        install = self.mock(dependencies, "install")
+        preview = self.result(self.read("dependencies_check", features=["bluetooth", "core"]))
+        self.assertNotIn("command", preview)
+        report["packages"] = ("bluez", "unexpected")
+        self.error(self.mutate("dependencies_install", features=["bluetooth", "core"], review=preview["review"], confirm=True), "review_changed")
+        install.assert_not_called()
+        report["packages"] = ("bluez",)
+        self.result(self.mutate("dependencies_install", features=["core", "bluetooth"], review=preview["review"], confirm=True))
+        install.assert_called_once_with(["bluetooth", "core"], ("bluez",))
+        self.assertGreaterEqual(check.call_count, 3)
+
+    def test_prerequisite_and_bluetooth_choices_are_closed_sets(self):
+        check = self.mock(dependencies, "check")
+        for features in (["usb;sh"], [], ["usb", "usb"], "usb", [True]):
+            self.error(self.read("dependencies_check", features=features), "invalid_request")
+        self.error(self.mutate("bluetooth_scan", seconds=True), "invalid_request")
+        self.error(self.mutate("bluetooth_connect", adapter="hci0/../../x", address=BT_TARGET["address"],
+                               pair=True, trust=True, confirm=True), "invalid_request")
+        check.assert_not_called()
+
+    def test_scanning_or_pairing_different_default_radio_never_substitutes(self):
+        self.mock(bluetooth, "_adapter", return_value="/org/bluez/hci1")
+        self.mock(bluetooth, "_find", return_value=None)
+        discovery = self.mock(bluetooth, "_discovery")
+        self.error(self.mutate("bluetooth_scan", adapter="hci0", seconds=1), "adapter_changed")
+        self.error(self.mutate("bluetooth_connect", adapter="hci0", address=BT_TARGET["address"],
+                               pair=True, trust=True, confirm=True), "adapter_changed")
+        discovery.assert_not_called()
+
+    def test_bluetooth_pair_connect_and_trust_are_separate_confirmed_exact_actions(self):
+        state = {"address": BT_TARGET["address"], "name": "Gamepad", "paired": False, "connected": False, "trusted": False}
+        path = "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF"
+        self.mock(bluetooth, "_adapter", return_value="/org/bluez/hci0")
+        self.mock(bluetooth, "_discovery", side_effect=lambda *_: self.transaction())
+        self.mock(bluetooth.time, "sleep")
+        find = self.mock(bluetooth, "_find", side_effect=lambda _radio, _address: (path, deepcopy(state)))
+
+        def apply(device_path, operation, field, timeout):
+            self.assertEqual(device_path, path)
+            state[field] = True
+            return deepcopy(state)
+
+        action = self.mock(bluetooth, "_apply", side_effect=apply)
+        self.error(self.mutate("bluetooth_connect", adapter="hci0", address=BT_TARGET["address"],
+                               pair=False, trust=False, confirm=True), "pairing_required")
+        result = self.result(self.mutate("bluetooth_connect", adapter="hci0", address=BT_TARGET["address"],
+                                         pair=True, trust=True, confirm=True))
+        self.assertEqual([call.args[1] for call in action.call_args_list], ["Pair", "Connect", "Trust"])
+        self.assertTrue(result["device"]["trusted"])
+        self.assertTrue(all(call.args == ("/org/bluez/hci0", BT_TARGET["address"]) for call in find.call_args_list))
+
+    def test_known_bluetooth_devices_include_radio_and_cached_state_without_scanning(self):
+        self.mock(bluetooth, "_paths", return_value=["/org/bluez/hci0", "/org/bluez/hci1"])
+        self.mock(bluetooth, "_adapter", return_value="/org/bluez/hci1")
+        self.mock(bluetooth, "_properties", return_value={"Address": "11:22:33:44:55:66",
+                                                        "Alias": "Radio\x1b", "Powered": True, "Discovering": False})
+        self.mock(bluetooth, "_devices", side_effect=lambda path: [(path + "/dev_AA_BB_CC_DD_EE_FF", {
+            "address": BT_TARGET["address"], "name": "Cached controller", "paired": True,
+            "connected": False, "trusted": False})])
+        discovery = self.mock(bluetooth, "_discovery")
+        found = self.result(self.read("bluetooth_devices", adapter="hci0"))
+        self.assertEqual(found["default_adapter"], "hci1")
+        self.assertEqual(len(found["adapters"]), 2)
+        self.assertEqual(found["devices"][0]["target"], BT_TARGET)
+        self.assertFalse(found["devices"][0]["connected"])
+        self.assertEqual(found["adapters"][0]["name"], "Radio")
+        discovery.assert_not_called()
+
+    def test_shortcut_keys_and_mutation_confirmations_preserve_existing_ownership_checks(self):
+        inspect = self.mock(shortcut, "inspect", return_value={"state": "available", "key": shortcut.DEFAULT_KEY,
+                                                               "message": "Available", "legacy": False})
+        install = self.mock(shortcut, "install", side_effect=ValueError("Foreign assignment"))
+        remove = self.mock(shortcut, "remove", return_value={"state": "available", "message": "Removed"})
+        self.assertEqual(len(self.result(self.read("shortcut_inspect"))["keys"]), 26)
+        self.error(self.mutate("shortcut_install", key="/bin/sh", confirm=True), "invalid_request")
+        self.error(self.mutate("shortcut_install", confirm=True), "action_failed")
+        self.error(self.mutate("shortcut_remove", confirm=False), "confirmation_required")
+        self.result(self.mutate("shortcut_remove", confirm=True))
+        install.assert_called_once_with(shortcut.DEFAULT_KEY)
+        remove.assert_called_once_with()
+        inspect.assert_called_once_with(shortcut.DEFAULT_KEY)
+
+    def test_trials_invalidate_only_affected_answers_before_side_effect(self):
+        self.result(self.mutate("verification_record", target=USB_TARGET, answers=dict.fromkeys(verification.CHECKS, "yes")))
+
+        def suspend(*_args, **_kwargs):
+            latest = verification.latest(web._resolve_target(USB_TARGET))
+            self.assertEqual(latest["wake"]["answer"], "skip")
+            self.assertEqual(latest["picture"]["answer"], "skip")
+            self.assertEqual(latest["audio"]["answer"], "skip")
+            self.assertEqual(latest["input"]["answer"], "yes")
+            self.assertEqual(latest["trigger"]["answer"], "yes")
+            raise RuntimeError("Suspend failed")
+
+        self.run.side_effect = suspend
+        self.error(self.mutate("suspend", confirm=True, target=USB_TARGET), "action_failed")
+        latest = self.result(self.read("verification_history", target=USB_TARGET))["latest"]
+        self.assertEqual(latest["wake"]["answer"], "skip")
+        self.assertEqual(len(verification.history(web._resolve_target(USB_TARGET))), 8)
+
+    def test_trial_does_not_start_when_history_cannot_invalidate_or_target_disappeared(self):
+        self.mock(verification, "record_many", side_effect=OSError("History read only"))
+        self.error(self.mutate("steam_launch", target=USB_TARGET), "action_failed")
+        self.device["id"] = "2dc8:ffff"
+        self.error(self.mutate("suspend", target=USB_TARGET, confirm=True), "device_changed")
+        self.play.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_refresh_confirmation_is_checked_before_invalidating_observations(self):
+        record = self.mock(verification, "record_many")
+        self.error(self.mutate("refresh_display", target=USB_TARGET, confirm=False), "confirmation_required")
+        record.assert_not_called()
+        self.refresh.assert_not_called()
+        self.result(self.mutate("refresh_display", target=USB_TARGET, confirm=True))
+        self.assertEqual(record.call_args.args[1], {"trigger": "skip", "picture": "skip", "audio": "skip"})
+        self.refresh.assert_called_once_with(apply=True)
+
+    def test_steam_controller_handoff_never_writes_layout_or_automatic_player_observation(self):
+        handoff = self.mock(shortcut, "open_steam", return_value="Open Controller settings")
+        self.result(self.mutate("steam_controller_settings"))
+        handoff.assert_called_once_with()
+        self.assertEqual(controller_profiles.load(), [])
+        self.play.assert_not_called()
+
+    def test_resume_trial_uses_revision_checked_captured_settings(self):
+        resume = self.mock(session, "resume")
+        original = self.result(self.read("settings_get"))
+        self.result(self.mutate("resume_test", revision=original["revision"], confirm=True))
+        resume.assert_called_once_with(settings=original["settings"])
+        self.result(self.mutate("settings_save", revision=original["revision"], changes={"RESUME_DELAY": "11"}))
+        self.error(self.mutate("resume_test", revision=original["revision"], confirm=True), "settings_conflict")
+        self.assertEqual(resume.call_count, 1)
+
+    def test_support_export_is_allowlisted_json_and_never_accepts_a_path(self):
+        report = self.mock(verification, "support_report", return_value={"schema": 1, "observations": []})
+        result = self.result(self.read("support_report", target=USB_TARGET))
+        self.assertEqual(result["report"]["schema"], 1)
+        self.assertEqual(report.call_args.args[0]["key"], USB_TARGET["port"])
+        self.error(self.read("support_report", target=USB_TARGET, path="/tmp/report.json"), "invalid_request")
+        self.assertFalse((self.root / "report.json").exists())
+
+    def test_desktop_actions_require_active_local_graphical_session_but_labels_do_not(self):
+        self.graphical.return_value = False
+        for action, params in (("steam_launch", {}), ("suspend", {"confirm": True}),
+                               ("bluetooth_scan", {"seconds": 1}), ("shortcut_remove", {"confirm": True})):
+            self.error(self.mutate(action, **params), "session_unavailable")
+        revision = self.result(self.read("profiles"))["revision"]
+        self.result(self.mutate("profile_save", revision=revision, changes={"nickname": "Offline label"}))
+        self.play.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_corrupt_settings_do_not_hide_profile_reads_or_listener_recovery(self):
+        config.CONFIG.parent.mkdir(parents=True)
+        config.CONFIG.write_text("RESUME_DELAY=broken\n")
+        self.error(self.read("settings_get"), "action_failed")
+        self.result(self.read("profiles"))
+        self.result(self.mutate("listener", enabled=False))
+        self.actions.assert_called_once_with("disable")
+        self.assertEqual(config.CONFIG.read_text(), "RESUME_DELAY=broken\n")
+
+    def test_main_writes_one_json_document_and_redirects_backend_progress(self):
+        self.play.side_effect = lambda: print("Steam requested")
+        outgoing, diagnostic = io.StringIO(), io.StringIO()
+        payload = request("steam_launch", operation_id=str(uuid4()))
+        with patch.object(sys, "stdin", io.StringIO(json.dumps(payload))), redirect_stdout(outgoing), redirect_stderr(diagnostic):
+            code = web.main()
+        self.assertEqual(code, 0)
+        self.assertEqual(len(outgoing.getvalue().splitlines()), 1)
+        self.assertTrue(json.loads(outgoing.getvalue())["ok"])
+        self.assertIn("Steam requested", diagnostic.getvalue())
+
+    def test_main_rejects_duplicate_fields_multiple_documents_and_nonfinite_numbers(self):
+        samples = [
+            '{"api_version":1,"action":"profiles","action":"suspend","parameters":{}}',
+            '{"api_version":1,"action":"profiles","parameters":{"x":NaN}}',
+            json.dumps(request("profiles")) + "\n" + json.dumps(request("profiles")),
+            "[" * (web.MAX_REQUEST + 1),
+        ]
+        for payload in samples:
+            with self.subTest(payload=payload[:80]):
+                outgoing = io.StringIO()
+                with patch.object(sys, "stdin", io.StringIO(payload)), redirect_stdout(outgoing):
+                    self.assertEqual(web.main(), 1)
+                self.error(json.loads(outgoing.getvalue()), "invalid_request")
+        self.run.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

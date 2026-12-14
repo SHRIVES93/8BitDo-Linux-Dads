@@ -41,6 +41,28 @@ Need a hand in the app? Choose **User guide** or press **F1** for offline help a
 
 Steam is optional. Leave it running for Big Picture on resume unless you enable starting it when closed.
 
+### Current development build: local browser interface
+
+Current source opens Button Buddy in your default browser from the existing
+applications-menu entry or `button-buddy gui`. The interface and controller
+photos are bundled locally. A small service runs as your desktop user on this
+PC; closing the tab leaves controller/resume services and an accepted action
+running. Reopen the launcher to reconnect. No account, cloud service or Node.js
+installation is needed to use it.
+
+The browser interface includes the photo picker, controller labels, reviewed
+wake and TV setup, Bluetooth, settings, shortcuts, test history and recovery.
+It starts at TV size; **Size** and **Ctrl+Shift+plus/minus** adjust it, and **F1**
+opens **Help & recovery**. Saved operation records let it recover results after
+a lost connection or service update without repeating commands. The original
+interface remains available as `button-buddy gui --native` when Tk is installed.
+
+These are development changes. Existing **v0.32.0** release files retain their
+original native interface. Use the [current source guide](docs/user-guide.md)
+for this build and the tagged guides for older releases. Automated browser and
+package checks do not establish physical wake or TV/audio results; stable
+promotion still requires the [exact-build acceptance checks](docs/releases.md).
+
 ## How to get back into a game
 
 <table>

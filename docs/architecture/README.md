@@ -1,6 +1,13 @@
 # Button Buddy internals
 
-The desktop, command line and optional Decky interface use the Python package in `src/button_buddy`. Keep behavior in that core; interfaces translate a user's request and display its result. The [companion API](../development/companion-api.md) documents the JSON contract used by Decky.
+The local browser app, command line, optional native fallback and Decky interface
+use the Python package in `src/button_buddy`. Keep behavior in that core;
+interfaces translate a user's request and display its result. The
+[browser service](../development/browser-service.md) owns local transport and
+process lifetime; its [action API](../development/browser-api.md) covers the full
+application. The [companion API](../development/companion-api.md) retains the
+JSON contract used by Decky. The TypeScript interface does not duplicate
+hardware logic, and browser use does not require rewriting the core in Rust.
 
 ## Events and actions
 
@@ -22,7 +29,9 @@ Controller connection, PC wake, display recovery and Steam requests are distinct
 
 | Layer | Owner | Boundary |
 | --- | --- | --- |
-| Entry points | `cli.py`, `gui/`, `api.py`, `plugins/decky/` | Route to existing operations. The desktop keeps blocking commands on its worker and Tk updates on the main thread. API status reuses facts within one request. Decky adds an interface, not another listener. |
+| Entry points | `cli.py`, `web/`, `gui/`, `api.py`, `plugins/decky/` | Route to existing operations. The browser owns view state; the optional native interface keeps blocking commands on its worker and Tk updates on the main thread. API status reuses facts within one request. Decky does not add another listener. |
+| Browser lifetime | `browser_launch.py`, `web_service.py`, `browser_api.py` | Private loopback transport, normal-user service, fresh action reviews and one mutation worker. An open browser tab does not own the operation process. |
+| Operation recovery | `operations.py` | Persist browser admission before acceptance, then running ownership and the full response. Discover outstanding work across browser origins; never replay an uncertain or merely admitted job. |
 | Preferences | `config.py` | Validate settings and serialize edits. Preserve configuration keys, paths and explicit choices across GUI, CLI and companion requests. |
 | Login recovery | `startup.py` | Snapshot the working setup and track intentional app changes. Its saved copy is separate from current configuration and from service enablement. |
 | Service probes | `systemd.py` | `unit_state()` returns bounded raw properties and distinguishes a missing unit from an unavailable manager. Each caller owns the policy for those facts. |
@@ -46,5 +55,12 @@ python3 -B -m unittest discover -s tests
 ```
 
 Keep a feature in one module until it needs separate responsibilities. Test observable behavior before moving it. The shared staging script copies Python packages with an `__init__.py` file. Native staging checks compare the installed files with the checkout and run the installed CLI. GUI tests require a display; physical controller, suspend and HDMI outcomes still need [field validation](../releases.md#field-validation).
+
+The browser workflow checks TypeScript, transport recovery, reproducible bundled
+assets, Chromium/Firefox flows and a real systemd user service in an isolated
+test home. The required package bundle depends on this workflow. Installed
+packages include the interface and verified HTTP dependency; browser build tools
+are development dependencies only. Keep the native fallback until the browser
+candidate has completed real desktop/hardware acceptance.
 
 Use `button-buddy` in new user instructions. The `8bitdo-linux` command and package ID, existing desktop launcher, systemd unit names and configuration directory remain part of the upgrade contract. A documentation cleanup must not rename those installed resources or broaden what login repair owns.

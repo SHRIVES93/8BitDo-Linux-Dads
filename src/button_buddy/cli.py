@@ -8,12 +8,30 @@ from . import APP_NAME, VERSION, api, bluetooth, config, dependencies, display, 
 
 
 def desktop(args):
+    if not args.native:
+        from .browser_launch import launch
+        return launch(args)
     try:
         from .gui import launch
     except ImportError as exc:
-        raise RuntimeError("Desktop unavailable. Run 8bitdo-linux deps --features gui --apply "
+        raise RuntimeError("Native desktop unavailable. Run 8bitdo-linux deps --features native-gui --apply "
                            f"to check Python Tk support. {exc}") from exc
     return launch(args)
+
+
+def web_api(args):
+    from .browser_api import main
+    return main(args)
+
+
+def web_service(args):
+    from .web_service import main
+    return main(args)
+
+
+def web_stop(args):
+    from .browser_launch import stop
+    return stop(args)
 
 
 def command_name():
@@ -53,7 +71,12 @@ def parser():
     wake.register(commands)
     display.register(commands)
     shortcut.register(commands)
-    commands.add_parser("gui", help="open desktop settings").set_defaults(handler=desktop)
+    gui = commands.add_parser("gui", help="open the local browser app")
+    gui.add_argument("--native", action="store_true", help="open the transitional native interface (requires Python Tk)")
+    gui.set_defaults(handler=desktop)
+    commands.add_parser("web-api", help="handle one local browser action as JSON").set_defaults(handler=web_api)
+    commands.add_parser("web-service", help="run the private local browser service").set_defaults(handler=web_service)
+    commands.add_parser("web-stop", help="stop the browser service after its work has finished").set_defaults(handler=web_stop)
     return app
 
 

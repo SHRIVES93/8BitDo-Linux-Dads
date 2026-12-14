@@ -10,6 +10,9 @@ permissions:
   contents: read
 
 jobs:
+  browser:
+    uses: ./.github/workflows/browser.yml
+
   decky:
     uses: ./.github/workflows/decky.yml
 
@@ -141,7 +144,7 @@ jobs:
           if-no-files-found: error
 
   bundle:
-    needs: [package, decky, python]
+    needs: [package, decky, python, browser]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
@@ -150,7 +153,8 @@ jobs:
           NATIVE_RESULT: ${{ needs.package.result }}
           DECKY_RESULT: ${{ needs.decky.result }}
           PYTHON_RESULT: ${{ needs.python.result }}
-        run: test "$NATIVE_RESULT" = success && test "$DECKY_RESULT" = success && test "$PYTHON_RESULT" = success
+          BROWSER_RESULT: ${{ needs.browser.result }}
+        run: test "$NATIVE_RESULT" = success && test "$DECKY_RESULT" = success && test "$PYTHON_RESULT" = success && test "$BROWSER_RESULT" = success
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           pattern: '{source,deb,rpm,arch,decky-plugin}'

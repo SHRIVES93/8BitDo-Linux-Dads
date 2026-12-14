@@ -1,8 +1,10 @@
 """Exercise the installed CLI away from the source tree."""
+import importlib.util
 import os
 from pathlib import Path
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from xml.etree import ElementTree
@@ -12,6 +14,23 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PackageLayoutTests(unittest.TestCase):
+    def test_user_service_fixture_imports_from_literal_dollar_path(self):
+        spec = importlib.util.spec_from_file_location("browser_service_smoke", ROOT / "tests/user-service-smoke.py")
+        smoke = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(smoke)
+        with tempfile.TemporaryDirectory(prefix="button-buddy-fixture-") as temporary:
+            work = Path(temporary) / "button buddy $service path"
+            work.mkdir()
+            app = smoke.stage_app(work)
+            self.assertIn("$service", str(app))
+            self.assertTrue((app / "src/button_buddy/__init__.py").is_file())
+            code = ("import sys; from pathlib import Path; "
+                    "sys.path.insert(0, str(Path(sys.argv[1]) / 'src')); "
+                    "from button_buddy import ROOT, browser_launch, config, operations; "
+                    "assert ROOT == Path(sys.argv[1]).resolve()")
+            subprocess.run([sys.executable, "-I", "-c", code, str(app)], cwd=temporary,
+                           check=True, timeout=10)
+
     def test_native_staging(self):
         with tempfile.TemporaryDirectory(prefix="button buddy ") as tmp:
             env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=tmp, PYTHONPATH="")
@@ -73,3 +92,19 @@ class PackageLayoutTests(unittest.TestCase):
             self.assertTrue(os.access(app / "bin/dependencies", os.X_OK))
             self.assertTrue((app / "assets/8bitdo-linux-icon.png").is_file())
             self.assertEqual((app / "assets/mascot/dad.png").read_bytes(), (ROOT / "assets/mascot/dad.png").read_bytes())
+            bundle = ROOT / "web/dist"
+            self.assertTrue((bundle / "index.html").is_file())
+            web_files = {path.relative_to(bundle): path.read_bytes()
+                         for path in bundle.rglob("*") if path.is_file()}
+            self.assertEqual(web_files, {path.relative_to(app / "web/dist"): path.read_bytes()
+                                        for path in (app / "web/dist").rglob("*") if path.is_file()})
+            self.assertTrue({Path("index.html"), Path("assets/app.js"), Path("assets/app.css"),
+                             Path("THIRD_PARTY_LICENSES.txt")} <= set(web_files))
+            self.assertIn("--native", alias_run("gui", "--help"))
+            self.assertIn("web-service", alias_run("--help"))
+            import_code = ("import sys; sys.path.insert(0, sys.argv[1]); "
+                           "from button_buddy.web_dependency import load_waitress; "
+                           "module = load_waitress(); assert callable(module.create_server); print(module.__file__)")
+            imported = subprocess.check_output(["python3", "-I", "-c", import_code, str(app / "src")],
+                                               env=env, cwd=tmp, text=True)
+            self.assertIn(str(app / "vendor/python"), imported)

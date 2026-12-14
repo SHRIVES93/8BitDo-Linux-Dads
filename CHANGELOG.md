@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Open the full app in the user's browser through the existing launcher. Bundle
+  the offline interface, controller photos and verified HTTP server; users do
+  not need Node.js. Keep Python hardware behavior, installed settings and the
+  optional `gui --native` fallback.
+- Review and apply controller setup, wake policies, Bluetooth, settings,
+  shortcuts, Steam handoff and recovery in the browser. Keep exact connections,
+  settings revisions, administrator prompts and explicit display/suspend
+  confirmations. Save hardware test answers only when the user records them.
+- Keep actions alive independently of tabs and discover their saved outcomes
+  across service restarts, changed ports and browsers. Persist admission before
+  acceptance, retain durable results and never replay an uncertain request.
+- Start the browser interface at TV size with keyboard/gamepad navigation,
+  adjustable sizing, local help and selected-device diagnostic downloads.
+  Gate package delivery on reproducible frontend builds, browser flows and the
+  actual systemd user-service lifecycle; physical acceptance remains separate.
 - Check motherboard/system and BIOS details automatically for documented USB
   power-on after shutdown. Home and Customize show supported, explicitly
   unsupported or unknown manufacturer evidence separately from Linux wake

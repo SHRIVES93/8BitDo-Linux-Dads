@@ -106,3 +106,12 @@ desktop integration continue to run in the source/native jobs. At each new
 stable Python series, review and update the upper matrix entry. Testing a legacy
 language floor does not extend that interpreter's upstream security support;
 users should take their interpreter updates from their supported distribution.
+
+The required package bundle also depends on the browser workflow. Browser
+changes need `npm ci`, `npm run check`, `npm test` and `npm run build` in `web/`;
+commit the deterministic `web/dist` output with its source. Hosted CI exercises
+Chromium, Firefox and the real local service. Keep browser screenshots/traces
+in review artifacts, separate from release artwork. Browser dependency updates
+follow the same reviewed commit rules as Decky. A Waitress update must refresh
+the vendored wheel, hash pin and license together using
+`tools/update_web_dependency.py`; an unbundled pin change intentionally fails.

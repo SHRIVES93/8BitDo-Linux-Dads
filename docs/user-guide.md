@@ -1,137 +1,140 @@
 # Button Buddy ’95 user guide
 
-**Got ten minutes before bedtime?** Choose your controller's picture, give it a familiar name and color, then let Home guide you through its connection, USB wake choices, optional TV controls and a real-world test.
+Choose your controller’s picture, give it a familiar name and color, then follow its connection, USB wake, TV and Steam setup, and a real-world test. Button Buddy opens in your ordinary browser and keeps its work on this PC. There is no account, cloud dashboard, or required internet connection for the interface.
 
-These instructions cover this **development checkout**, including the visual controller picker, saved labels and automatic motherboard and BIOS power-on check. They do not describe a new stable release. For an installed **v0.32.0**, use the [guide at that release tag](https://github.com/SHRIVES93/button-buddy-95/blob/v0.32.0/docs/user-guide.md); its [release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.32.0) records the exact build and preview publication status. For **v0.31.1**, use its [tagged guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.1/docs/user-guide.md). Press **F1** for help that matches your installed build.
+These instructions cover this **development checkout**, including the local browser application. They do not announce a new stable release. Open the Linux applications-menu entry or run `button-buddy gui`. The launcher starts the local service and opens an authenticated browser tab; use the launcher again if a tab says its session has ended. The optional `button-buddy gui --native` command keeps the older Tk interface available during the transition. Its detailed controls are described in the [pre-browser guide](https://github.com/SHRIVES93/button-buddy-95/blob/7007a5acfde8a4783d1ab5a1cb33eabe0cce9fe4/docs/user-guide.md). For an installed **v0.32.0**, use that [tagged guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.32.0/docs/user-guide.md) and its [release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.32.0); for **v0.31.1**, use its [tagged guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.1/docs/user-guide.md).
 
 [First setup](#first-setup) · [TV sizing](#reading-from-the-couch) · [USB wake](#choose-usb-wake-for-each-device) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox + X](#repeat-the-refresh-with-xbox--x) · [Troubleshooting](#troubleshooting)
 
 ## Reading from the couch
 
-The desktop app starts maximized in TV mode. The initial size takes screen height and desktop scaling into account. Use **Ctrl+Shift++** (hold Ctrl and Shift and press the **=** key on a US keyboard) to enlarge the main window’s contents. **Ctrl+-** shrinks them and **Ctrl+0** restores TV mode. Use the percentage button at the top to switch between desktop size and TV mode. Scrollbars appear when the controls need more room. Zoom changes last until you close the app.
+The browser interface starts at **150%**. Use **Size** at the top to choose 100%, 125%, 150%, or 200%. This preference is remembered by the browser for the local app address. The page scrolls and its cards reflow when controls need more room. Your browser’s own zoom and full-screen controls also remain available.
+
+**Ctrl+Shift++** enlarges the app (hold Ctrl and Shift and press the **=** key on a US keyboard). **Ctrl+Shift+-** shrinks it; **Ctrl+Shift+0** restores 150%. Ordinary Ctrl-plus/minus remains the browser’s zoom control. **F1** opens the local **Help & recovery** panel without discarding the current setup page or its draft. **Esc** closes help or a confirmation dialog. Choosing a different page through navigation leaves that page’s unsaved draft behind; saved settings and labels are retained.
+
+Use **Tab**, **Shift+Tab**, and arrow keys to move, then **Enter** to choose. Text fields and menus retain their normal keyboard behavior. A standard-mapped gamepad can use the D-pad or left stick to move, **A** to select, and **B** to go back. Press a controller button while this page is active if the browser has not exposed the gamepad yet. A keyboard or pointer remains useful for names and text entry.
 
 ## First setup
 
-USB wake controls use the Linux settings exposed by your devices. The optional TV setup targets an 8BitDo USB receiver in a local KDE Plasma Wayland session. See [my tested hardware](hardware-notes.md) for recorded results and [adjacent configurations](configurations.md) for other distributions or desktops. Those starting points have not been personally tested by the maintainer.
+USB wake controls use the Linux settings exposed by the detected devices. Optional TV setup targets a supported 8BitDo USB receiver in a local KDE Plasma Wayland session. See [recorded hardware results](hardware-notes.md) and [adjacent configurations](configurations.md). A successful software check does not establish physical wake, TV, or audio behavior.
 
-1. [Install Button Buddy ’95](getting-started/install.md) and open it from the Linux applications menu or run `button-buddy gui`.
-2. **Your controller:** choose its photo, or use **I’m not sure / another controller**. Search for an exact model when similar controllers look alike. Product photos identify models; their presence does not establish support. Choose **Continue**, set a familiar name, an app color and an optional preferred player, then **Save & connect**.
-3. **Connect:** plug in the receiver or cable and turn on the controller. Choose **Refresh devices**, select its connection card, and choose **Use this device**. **Show device details** reveals the USB table and the option to show unidentified devices. This step saves the label's connection without changing hardware settings.
-4. **USB wake:** if wake is **Off**, choose **Use this adapter and enable wake**. If wake is already **On**, the button says **Use this adapter and save wake**. Approve the desktop administrator prompt. Button Buddy enables wake for that adapter and its capable external USB hubs, remembers the choice for restart, and reads the settings back before moving to TV setup. The hubs being included are listed before you apply; other devices on those hubs may also wake the PC. **Skip USB wake** makes no further hardware changes and does not undo an earlier attempt.
-5. **TV & Steam:** read what Button Buddy will change, then choose **Apply recommended setup**. It installs supported missing tools, loads the system driver if needed, configures its TV/Steam services and checks the result. **Show technical details** reveals the underlying checks. The optional **Xbox + X shortcut** opens within this step. You can skip TV setup and retain your current settings. A Bluetooth adapter or unsupported device is never silently replaced by another connected receiver.
-6. **Test & finish:** follow the questions and choose **Yes, it worked**, **No, it didn't** or **Not tested**, then **Next check**. Test controller input in Steam and the TV trigger while Linux is awake first. For the default trigger, reconnect the controller and press and release **Xbox** alone: all screens should go dark for two seconds and return, and HDMI audio may briefly pause. **Launch Steam Big Picture**, **Test screen refresh** and **Try suspend** run the requested actions in the app. Display refresh and suspend require confirmation. The guide separately asks whether the selected controller woke the PC, whether the picture returned after resume and whether sound returned. Failed checks show next steps, and **Previous check** lets you correct an answer.
+1. [Install Button Buddy ’95](getting-started/install.md), open the launcher, and choose **Set up a controller** on Home, or **My controllers → Add a controller**.
+2. **Your controller:** choose its photo, or **Another controller / I’m not sure**. Search by model or edition when similar controllers look alike. Give it a name, label color, and optional preferred player, then choose **Save & connect**. Pictures identify models; neither the picture nor the label determines hardware settings or establishes support.
+3. **Connect:** plug in the receiver or data-capable cable and turn on the controller. Choose **Look again**, select its detected connection card, and choose **Use this connection**. Each card has **Connection details**; **Show all USB devices** includes other devices. This saves the exact USB port/ID or Bluetooth address/adapter link without changing hardware settings.
+4. **USB wake:** choose whether to **Keep this wake setting after reconnects and restarts** and whether to **Include supported external USB hubs**. Choose **Review wake settings**, read the listed connection and changes, then **Apply wake settings**. Your desktop may ask for administrator approval. Button Buddy reads back the live flags and saved policy; physical wake is tested later. Hubs are included only when selected, and other devices on those hubs may also wake the PC. **Skip USB wake** makes no further change and does not undo an earlier attempt. **Continue to TV & Steam** only navigates.
+5. **TV & Steam:** review the checks, changes, and any blockers. **Review the complete plan** shows the full local summary. Choose **Apply reviewed setup**, review the confirmation, then apply. The app rechecks the exact connection and plan before supported package, driver, service, trigger, or login-recovery changes. Changed conditions require a new review. A Bluetooth adapter or unsupported connection is never replaced with a different receiver. The optional TV shortcut appears in a separate disclosure. **Continue to testing** makes no hidden changes.
+6. **Test & finish:** first check input in Steam and the controller shortcut while Linux is awake. **Open Steam Big Picture**, **Open Steam controller settings**, **Test display refresh**, **Test saved resume routine**, and **Test sleep & wake** perform only the selected trial. Display and sleep trials require a specific confirmation. Save open work and keep a keyboard or power-button fallback before sleep. For each of controller input, controller shortcut, wake, picture, and audio, choose **Worked**, **Didn’t work**, or **Not tested**, then **Save my observations**.
+7. **Finish setup** shows the saved label and latest recorded observations. Finish does not save unanswered drafts as a pass or apply remaining setup changes. **Open Steam** starts a new input trial; **Back home** returns to your controller cards.
 
-Changes apply when you choose their buttons; **Continue** and **Finish setup** do not apply hidden changes. Finish keeps unanswered checks marked **Not tested** and shows your actual answers. Dated answers are saved privately for that exact connection. Switching controllers shows its own history. Relevant settings, kernel or app build changes mark affected checks for retesting; names and colors do not. Starting a new trial keeps the older history and marks its current checks untested. Reopening Home reads current devices and preferences. Use **Customize** for individual controls later. See [what setup changes, preserves and how to undo it](quick-setup.md).
+The default receiver trigger performs one TV refresh per connection after a press and release of **Xbox** alone. Every display briefly goes dark for two seconds, and HDMI audio may pause. Testing display refresh directly checks the display action; it does not prove that the controller trigger worked. Likewise, a keyboard or power button waking the PC does not count as successful controller wake.
 
-The in-app guide performs supported commands for you; it does not require copying a preview into a terminal. You still handle physical steps such as reconnecting the controller, choosing its hardware mode, changing BIOS/UEFI USB wake settings if required, or mapping the optional Xbox + X chord in Steam. **Test screen refresh** verifies the display action only, not the controller trigger. A keyboard or power button waking the PC does not count as a successful controller wake. These saved answers are your observations, not an automatically published compatibility report. **Save selected diagnostics** creates a local file containing that connection’s history and bounded diagnostic details. Review it before sharing; the app uploads nothing.
+Saved observations belong to the exact connection and include their date and setup context. Relevant settings, kernel, app build, wake-policy, or service changes mark affected results for rechecking. Names and label colors do not. Starting another trial preserves older history and marks its affected current checks **Not tested** before the action begins. A command finishing successfully never creates a **Worked** observation.
+
+The interface performs supported commands for you. You still handle physical steps such as connecting the controller, choosing its hardware mode, accepting the desktop’s administrator prompt, checking firmware wake settings, or mapping the optional Steam chord. See [what setup changes and preserves](quick-setup.md).
 
 ## Your saved controllers
 
-Home shows the saved controller cards when you return. **Edit** changes a name,
-color or preferred player. Colors are app labels, not controller LED settings.
-**Set up connection** starts a fresh hardware choice; USB links identify a
-receiver at a port, not a unique physical controller. **Save for later** returns
-to your cards. **Remove controller label** leaves hardware settings intact.
+**Home** and **My controllers** show saved controller cards. Open a card to revisit connection and setup. **Edit** changes its name, label color, or preferred player, then **Save label** commits those choices. Label colors do not change controller LEDs, and a preferred player does not assign Steam’s player order.
 
-**Steam player** guides you to check the controller in Steam. Choose its observed
-player and **I checked this in Steam** to record a dated, manual observation.
-The app does not read or change Steam's live order. Preferred player is only
-your preference. Changing the model, linked connection or preferred player
-clears a previous check; names and colors do not. See the [label and player
-reference](quick-setup.md#names-colors-and-steam-players).
+In **Edit → Steam player & connection**, choose the player you actually checked in Steam and **Record my Steam check**. The result is a dated manual observation. Button Buddy does not read or change Steam’s live order. Changing model, linked connection, or preferred player clears an older Steam observation; changing name or color preserves it. Select **Not checked / clear check** to remove a previous observation.
+
+**Forget linked connection** removes the label’s connection link. **Remove this label**, followed by its confirmation, removes the personal label while preserving hardware settings and test history. A USB link identifies a receiver at a port, not a unique controller behind that receiver. To change the model, open the controller’s setup and go **Back** to **Your controller**. See the [label and player reference](quick-setup.md#names-colors-and-steam-players).
 
 ## Choose USB wake for each device
 
-Home guides you through enabling wake for the selected adapter. A cancelled prompt, a failed change or an unconfirmed saved setting keeps you on the USB wake step with an explanation. Reconnect an adapter that disappeared and choose **Refresh devices** before trying again. Recovery errors show **Restore previous settings** when the selected device has a saved choice that must be restored first.
+Open the saved controller’s setup, select the exact detected connection, and continue to **USB wake**. This screen displays the current wake setting and whether a policy was saved. A failed or cancelled administrator prompt leaves the result unconfirmed. Reconnect a missing device and use **Connect → Look again** before retrying. If a saved USB receiver is absent, **Connect → Review saved wake policy restore** still lets you review removing its previous policy. This does not enable wake or unlock physical tests for missing hardware.
 
-For individual changes later, open **Customize → USB & receiver** and select a device. **Guided setup** starts Home with that exact selection after checking that it is still connected. **USB wake** shows its current kernel setting; **Preference** on Home shows whether Button Buddy has saved an on/off choice. Use **Turn USB wake on** or **Turn USB wake off**. **Save current choice** remembers an already-enabled or already-disabled setting without toggling it first. Clear **Remember after restart** for a temporary trial.
+**Review wake settings** enables wake for the reviewed USB connection. Leaving **Keep this wake setting after reconnects and restarts** checked saves the policy for the exact path and device; clearing it makes a temporary trial. Enabling a currently enabled setting can save that existing choice without a deliberate off/on toggle.
 
-In Customize, **Also enable the external USB hubs shown above** lets you choose the hub scope manually. Turning one controller off leaves hubs enabled while another saved controller policy still needs them. **Restore previous settings** removes that device's managed choice and restores its earlier flags on matching hardware. It is different from deliberately keeping wake off.
+**Include supported external USB hubs** adds only the capable external hubs shown in the review. Under **Disable or restore USB wake**, **Review disable wake** deliberately turns the selected device’s wake permission off. **Review restore policy** removes Button Buddy’s managed choice and restores its prior settings on matching hardware. Turning one controller off leaves hubs enabled if another saved policy still needs them. Root hubs and host controllers remain observational.
 
-When Linux identifies a Bluetooth controller's USB adapter, selecting that controller targets its matching adapter and shows the adapter's USB port. A Bluetooth pad has no separate USB wake switch, and changing its adapter can affect every device using it. An unmatched or non-USB radio needs a different wake method; the app offers **Skip USB wake**. Devices without a usable kernel wake flag stay visible with their actual status and guidance. Root hubs and the host controller are shown for diagnosis in Customize and remain unchanged by setup.
+A Bluetooth controller can use the USB wake path of its exact detected adapter. That radio is shared by its Bluetooth devices, so changing its wake setting can affect them all. A non-USB or unmatched radio has no separate USB wake control; continue without this step and retain another wake method. Devices without a usable wake flag remain visible with their reported state and guidance.
 
-The desktop may request administrator approval. A home or Setup AppImage installation can request an additional approval on first use to install the system wake helper. Button Buddy does not collect your password.
+A home or Setup AppImage installation can request an additional approval on first use to install the narrow system wake helper. The browser never collects your administrator password. An **enabled** flag is a configured permission, not a successful wake test. See [USB wake, persistence, and recovery](wake.md).
 
-An **On** flag is a configured permission, not a completed wake test. If an upstream flag remains off, review that path and the PC's BIOS/UEFI wake settings before relying on suspend. See [USB wake, persistence and recovery](wake.md).
-
-**Power on after shutdown** is a separate automatic check beside the wake
-controls. It reads your motherboard and BIOS details and shows whether the
-manufacturer documents USB power-on for that model, explicitly excludes it,
-or leaves the result unknown. Choose **Show power-on guidance** for available
-firmware steps and a separate receiver test. You do not need to identify the
-board or search for its manual yourself. The check does not change firmware
-settings, shut down the PC or claim that the selected receiver has passed.
-Unknown shutdown support does not prevent setting up wake from sleep.
-[What the power-on assessment can establish](power-on.md).
+**Help & recovery → Starting the PC from full shutdown → Read this PC’s motherboard guidance** reports the existing motherboard and firmware assessment. It can show documented manufacturer support, an explicit exclusion, or an unknown result, with available firmware steps. It does not edit firmware, shut down the PC, or establish that this receiver has passed a power-on test. Unknown shutdown support does not prevent sleep-wake setup. [What the assessment can establish](power-on.md).
 
 ## Find a screen
 
-Choose **User guide** at the top right or press **F1** to open offline help for the current screen. Pick a topic with the mouse or arrow keys. The **Open** button takes you to that screen. **Esc** closes the guide and leaves your work in place.
+Use the navigation bar or **F1** for offline **Help & recovery**. The F1 panel can be closed with **Close help**, **Esc**, or the controller’s **B** button. Opening help does not apply an action.
 
 | I want to… | Open |
 | --- | --- |
-| Find connected controllers, configure wake and test setup | **Home** |
-| Change a device's wake choice or the TV trigger later | **Customize → USB & receiver** |
-| Pair or reconnect a Bluetooth controller | **Customize → Bluetooth** |
-| Change or test resume actions and check their status | **Customize → After resume** |
-| Save or restore a working setup | **Customize → Recovery** |
-| Set up a repeatable Xbox + X refresh | **Customize → Shortcut** |
-| Check a blank TV or a missing controller | **Troubleshoot → Overview** |
-| Review missing tools or the optional Decky integration | **Troubleshoot → System checks** |
+| Identify a controller, link its connection, configure wake, and test it | **Home → Set up a controller**, or a card in **My controllers** |
+| Change a saved controller’s name, color, or manually observed Steam player | **My controllers → Edit** |
+| Pair or reconnect a Bluetooth controller | **Bluetooth** |
+| Change Steam, delay, or display preferences | **Settings → Steam / After resume / Display / Display mode** |
+| Change the resume helper or the receiver trigger | **Settings → Background helpers & recovery** |
+| Save or restore a working setup | **Settings** or **Help & recovery → Background helpers & recovery** |
+| Register the optional TV shortcut | **Settings → TV refresh shortcut** |
+| Review observations and export a selected report | **Test history** |
+| Check prerequisites, motherboard guidance, or an interrupted action | **Help & recovery** |
 
 ## TV controls
 
 ![Power on the controller, wait for the receiver to connect and tap the center Xbox button.](../assets/8bitdo-linux-xbox-steps.png)
 
-The default gives you **one successful refresh per connection**. Steam may also open Guide. Further taps leave the display alone until the next connection. No Steam binding is required for this trigger.
+The default gives you **one successful refresh per connection**. Steam may also open its Guide interface. Further taps leave the display alone until the next connection. This trigger requires no Steam Input binding.
 
-To change it, select your physical controller under **Customize → USB & receiver**. Under **Refresh TV when**, choose **First Xbox tap after connection** or **Controller reconnects**, then **Apply trigger**. Reconnect mode requires the gamepad input to disappear when you turn the pad off and reappear when it connects. **Turn off controller refresh** removes the trigger. [Check which mode works for your receiver](reconnect.md).
+To change it deliberately, open **Settings → Background helpers & recovery → Choose the receiver shortcut manually**. Select the exact receiver and choose **When the Xbox button is pressed** or **When the controller connects**, then **Review receiver shortcut**. The confirmation identifies the receiver and explains the brief display/audio interruption. Reconnect mode requires gamepad input to disappear when the pad turns off and reappear on connection. **Stop shortcut** stops the controller monitor while preserving its wake settings and personal label. [Trigger details](reconnect.md).
 
-**Before trying suspend**, save your game and keep a keyboard handy. Use **Home** to enable wake for your chosen receiver. Inspect its detailed USB path and upstream flags in **Customize → USB & receiver**. A lit receiver only confirms the wireless link. If the PC stays asleep, [check USB wake in firmware and Linux](wake.md) or [use Wake-on-LAN](wake-on-lan.md). The TV refresh runs once Linux is awake and leaves the TV input selection alone.
+Before trying sleep, save your game and keep a keyboard or the PC’s power button available. A lit receiver confirms a wireless link; it does not prove Linux resumed. If the PC stays asleep, [check hardware wake](wake.md) or consider [Wake-on-LAN](wake-on-lan.md). The TV refresh runs once Linux is awake and does not change the TV’s selected input.
 
 ## Big Picture
 
-1. Under **Customize → After resume**, select your Steam client. Start with **auto** and a five-second delay.
-2. Check **Open Steam Big Picture**. Leave Steam running or check **Allow starting Steam when closed**. If a [sleep hook already opens Big Picture](display.md#keep-an-existing-big-picture-hook), let that hook handle Steam and clear the app’s Big Picture checkbox.
-3. Choose **Leave screens unchanged** if the controller handles the refresh. Select **Save settings**. Saving a mode change validates the selected output and timings. Switching resolution can cause loud HDMI audio noise.
-4. Choose **Check status**, then turn on **Run actions after resume** if Button Buddy should handle resume. **Test resume actions** performs the saved actions immediately, including any enabled display changes.
+1. In **Settings → Steam**, choose **Steam installation**. Start with **auto**. In **After resume**, a five-second **Resume delay** is a useful starting value.
+2. Enable **Open Steam Big Picture** and, if desired, **Start Steam if closed**. If an [existing sleep hook opens Big Picture](display.md#keep-an-existing-big-picture-hook), let it own that action and turn off the duplicate Button Buddy preference.
+3. Review the **Display** choices. If the controller trigger already handles recovery and no automatic display action is wanted, turn all display actions off. Screen-power refresh cannot combine with power-on or display-mode cycling. Choose **Review & save preferences**, review the changes, then **Save preferences**.
+4. Under **Background helpers & recovery**, use **Enable helper** when Button Buddy should run its saved routine after resume. The controller wizard’s **Test saved resume routine** performs a revision-checked copy of those saved actions immediately.
+
+Display mode cycling is an advanced fallback. The app requires a supported active output, a different listed temporary timing, a fresh review, and explicit HDMI-risk acceptance. **Display modes & a temporary test → Review temporary mode test** previews the exact change and restoration. HDMI changes can cause loud soundbar noise even while muted; disconnect affected audio equipment before accepting that option. Check picture, audio, HDR, VRR, color, refresh rate, and other displays afterward. Saving preferences alone does not run a display test.
 
 ## Login repair
 
-**New setup** includes login repair in the proposed plan. **Already set up?** Choose **Customize → Recovery → Save setup for login** once while everything works. This replaces the saved reference, so use **Repair now** instead if an update already broke things.
+Guided setup includes login repair in its reviewed plan when applicable. For an existing working setup, choose **Settings → Background helpers & recovery → Save setup for login**. This saves the current managed reference. If a later update already broke the setup, inspect **Saved setup details** and use **Restore saved setup** instead of replacing the reference with the broken state.
 
-At desktop login, Button Buddy checks your saved preferences, enabled services, controller trigger and managed Plasma shortcut. Your controller can be off. Repair leaves Steam and the TV alone. Edits made in the app update the saved copy. Save again after intentional manual edits or login repair may undo them.
+At login, Button Buddy checks the saved managed preferences, services, trigger, and Plasma shortcut. The controller can be off, and login repair does not itself open Steam or refresh the TV. Managed edits keep the recovery copy in sync. Save again after intentional manual edits if they should become the new reference.
 
-**Turn off login repair** clears the recovery copy and keeps your current settings. To stop automatic resume actions, clear **After resume → Run actions after resume** separately. [See backups, exclusions and terminal commands](customization/settings.md#repair-settings-at-login).
+**Disable login recovery** stops automatic repair and clears the recovery copy while preserving current settings. **Stop helper** independently stops automatic resume actions; **Stop shortcut** stops the controller TV monitor. [Backups, exclusions, and terminal commands](customization/settings.md#repair-settings-at-login).
 
 ## Repeat the refresh with Xbox + X
 
-Use this optional fallback if the TV loses the picture again while you’re still connected.
+Use this optional fallback when the picture is lost again while the controller remains connected.
 
-1. Expand **Optional Xbox + X shortcut** in **Home → TV & Steam**, or use **Customize → Shortcut** later. On Plasma 6 Wayland, choose **Check shortcut**. Create an available shortcut or keep an existing one. Test the keys with the PC awake.
-2. In Steam, open **Settings → Controller → Guide Button Chord Layout → Edit Layout → Buttons**. Check whether X already has an action you want to keep.
-3. For the default shortcut, assign **Ctrl** to X. Use **Add Sub Command** for **Alt**, **Shift** and **R**. Leave **Cycle Commands** off and save. If you picked another letter, use it instead of R.
-4. With Steam running, hold **Xbox** and tap **X**. This repeats the two-second refresh. If only the keyboard works, [review the Steam mapping](display.md#map-a-controller-shortcut).
+1. Expand **Optional: a couch-friendly TV shortcut** in the wizard’s **TV & Steam** step, or open **Settings → TV refresh shortcut**. Choose a keyboard shortcut and **Check availability**, then review **Install desktop shortcut**. Existing conflicting or modified assignments are preserved.
+2. Choose **Open Steam controller settings**. In Steam, open **Settings → Controller → Guide Button Chord Layout → Edit Layout → Buttons** and check whether X already has an action you want to keep. Steam’s wording may vary.
+3. For the default shortcut, assign **Ctrl** to X and add **Alt**, **Shift**, and **R** with **Add Sub Command**. Leave **Cycle Commands** off and save. Use the selected letter if you chose another shortcut.
+4. With Steam running, hold **Xbox** and tap **X**. Check the physical refresh and record the controller-shortcut observation. [Steam mapping details](display.md#map-a-controller-shortcut).
 
 ![Hold Xbox and tap X to repeat the TV refresh after configuring the optional Steam shortcut.](../assets/8bitdo-linux-xbox-x-comic.png)
 
+Button Buddy registers the managed Plasma shortcut and does not edit Steam Input layouts. **Remove shortcut** removes that managed desktop assignment; any Steam chord you created remains yours to edit in Steam.
+
 ## Bluetooth and missing tools
 
-For Bluetooth, enable the PC radio, put your controller into pairing mode and open **Customize → Bluetooth → Scan for 10 seconds**. Verify the name and address before choosing **Pair & connect**. For a paired pad choose **Known devices → Reconnect**. [Bluetooth pairing](controllers.md) alone does not provide the USB receiver’s one-tap refresh.
+Turn on the PC radio, put the controller in pairing mode, and open **Bluetooth**. Verify the selected radio, then choose **Look for controllers** for a ten-second scan. Check the device name, address, and adapter before **Pair & connect**; use **Connect** for an already paired device. **Trust the controller I choose** is an explicit optional choice to allow later reconnection. An existing trust setting is preserved when this choice is off.
 
-For missing software, open **Troubleshoot → System checks**. Select the features you need, choose **Check again**, review the packages and choose **Install missing packages**. Check again afterward to verify the result. **Check Decky** runs the separate optional Loader/plugin check when you need it. [More installation options](dependencies.md).
+Scanning and new connection initiation use the desktop’s default radio. To use another one, make it the default in desktop Bluetooth settings first. Already connected devices can still be managed on their exact radio. A paired name does not establish controller input or wake support. After pairing, choose **Set up a controller** and link its Bluetooth connection. [Bluetooth reference](controllers.md).
+
+For missing software, open **Help & recovery → Check the tools this PC needs**. Select the feature groups, choose **Check selected tools**, and read the package summary. **Review & install tools** requires a fresh review and desktop administrator approval where needed. [Dependency reference](dependencies.md). Use **Help & recovery → Optional: Decky companion → Check Decky** to inspect an existing Loader/plugin installation only when you request it. The optional [Decky companion](decky.md) remains separate and is not required for this browser interface; this check does not install Loader.
 
 ## Troubleshooting
 
-On **Troubleshoot → Overview**, choose **Check again**. Check the PC, picture and Steam separately.
+Choose **Help & recovery → Run checks again** and treat PC wake, picture, sound, and Steam input separately.
 
 | Symptom | Try this first |
 | --- | --- |
-| No gamepad input | Check XInput mode, connect the pad, then choose **USB & receiver → Refresh devices**. [USB checks](usb.md) |
-| Receiver lights up but PC stays asleep | Wake with a keyboard or the power button. [Check hardware wake](wake.md) |
-| Linux is awake but the TV is blank | Check the TV input. When you can see the app, use **Test TV refresh**. It briefly blanks every screen. [Display help](display.md) |
-| TV refreshes twice | Under **After resume**, choose **Leave screens unchanged** and save. Check for other refresh scripts. |
-| Steam stays closed | Check the selected client, **Allow starting Steam when closed** and **Run actions after resume** under **After resume**. |
-| Update changed the setup | Open **Recovery → Check status**. If a saved profile exists, choose **Repair now**. Reinstall missing tools separately. |
+| No gamepad input | Check the controller mode and data-capable cable; open its setup and **Connect → Look again**. [USB checks](usb.md) |
+| Receiver lights up but the PC stays asleep | Wake with a keyboard or the power button, then inspect the exact USB wake path and firmware settings. [Wake help](wake.md) |
+| Linux is awake but the TV is blank | Check the TV input. Use the controller setup’s reviewed **Test display refresh** when the app is visible. [Display help](display.md) |
+| TV refreshes twice | Review **Settings → Display** and other existing refresh scripts; keep one intended owner for each automatic action. |
+| Steam stays closed | Check **Steam installation**, **Start Steam if closed**, and the **Resume helper** in Settings. |
+| An update changed the setup | Inspect **Saved setup details**, then review **Restore saved setup**. Check missing tools separately. |
+| This tab says its session ended | Reopen Button Buddy from the desktop launcher. The launch link is temporary; bookmarking it does not replace the launcher. |
+| An action disconnected or the app restarted | Use **Check request status**. The service retains request identities across restarts and browser origins. It does not automatically replay work. |
 
-**New test report** creates a local draft. Review it before sharing. [More troubleshooting](troubleshooting/README.md) · [Back to Button Buddy](../README.md)
+For an unknown outcome, inspect the actual current state before choosing **I reviewed the current setup**. That button only acknowledges the uncertain receipt; it does not retry or cancel an action. A queued or running request cannot be dismissed this way. Current-state reads and recovery guidance remain available while new changes are blocked.
+
+**Test history** lets you choose one linked controller and **Download support report**. The same export is available in **Help & recovery** and at the end of setup. It contains allowlisted selected-connection diagnostics and observations; review the JSON before sharing. The app uploads nothing. Closing the browser tab does not stop background helpers or cancel a submitted change.
+
+[More troubleshooting](troubleshooting/README.md) · [Back to Button Buddy](../README.md)

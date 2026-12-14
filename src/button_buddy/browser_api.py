@@ -1,0 +1,783 @@
+"""Bounded browser requests over the existing normal-user application modules.
+
+The local HTTP service runs one request per child process. This module owns no
+socket, authentication, worker lifetime or arbitrary command dispatcher. Reviewed
+plans are rebuilt from live state; a browser never supplies executable plans.
+"""
+from argparse import Namespace
+from contextlib import redirect_stdout
+from dataclasses import asdict, is_dataclass
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+from uuid import UUID
+
+from . import (VERSION, api, bluetooth, config, controller_catalog, controller_profiles, decky,
+               dependencies, display, doctor, operations, power_on, quicksetup,
+               reconnect, session, shortcut, startup, steam, usb, verification, wake)
+
+API_VERSION = 1
+MAX_REQUEST = 16384
+READ_ACTIONS = frozenset({
+    "status", "operation_status", "operation_list", "catalog", "profiles", "devices", "bluetooth_devices",
+    "settings_get", "display_modes", "display_cycle_preview", "setup_check", "wake_preview",
+    "dependencies_check", "shortcut_inspect", "verification_history", "support_report",
+    "system_checks", "decky_check", "power_on", "recovery_status",
+})
+MUTATION_ACTIONS = frozenset({
+    "settings", "listener", "receiver", "startup", "refresh_display", "open_desktop",
+    "profile_save", "profile_delete", "profile_steam_player", "setup_apply", "wake_apply",
+    "settings_save", "display_cycle", "bluetooth_scan", "bluetooth_connect",
+    "shortcut_install", "shortcut_remove", "steam_launch", "steam_controller_settings",
+    "suspend", "resume_test", "verification_record", "dependencies_install",
+})
+BOOKKEEPING_ACTIONS = frozenset({"operation_ack"})
+ACTIONS = READ_ACTIONS | MUTATION_ACTIONS | BOOKKEEPING_ACTIONS
+_ERRORS = (OSError, ValueError, RuntimeError, subprocess.SubprocessError)
+_HASH = re.compile(r"[0-9a-f]{64}")
+_ADAPTER = re.compile(r"hci[0-9]{1,8}")
+_FEATURES = frozenset({"core", "gui", "bluetooth", "usb", "display", "native-gui"})
+RequestError = api.RequestError
+_keys = api._keys
+_boolean = api._boolean
+_confirm = api._confirm
+
+
+def _error(code, message):
+    return {"api_version": API_VERSION, "ok": False,
+            "error": {"code": code, "message": str(message)[:2000]}}
+
+
+def _text(value, name, maximum=128, *, empty=False):
+    if (not isinstance(value, str) or len(value) > maximum
+            or (not value and not empty) or (value and not value.isprintable())):
+        raise RequestError("invalid_request", f"Provide a valid {name}.")
+    return value
+
+
+def _revision(value):
+    if not isinstance(value, str) or not _HASH.fullmatch(value):
+        raise RequestError("invalid_request", "Reload the current revision before saving.")
+    return value
+
+
+def _identifier(value):
+    try:
+        if not isinstance(value, str) or str(UUID(value)) != value:
+            raise ValueError
+    except (ValueError, AttributeError):
+        raise RequestError("invalid_request", "Choose a valid controller label ID.") from None
+    return value
+
+
+def _normal_user():
+    if os.geteuid() == 0 or os.getuid() != os.geteuid():
+        raise RequestError("wrong_user", "Run Button Buddy as your normal desktop user, without sudo.")
+
+
+def _json(value):
+    """Normalize trusted backend tuples, dataclasses and paths for hashing."""
+    def convert(item):
+        if isinstance(item, Path):
+            return str(item)
+        if isinstance(item, bytes):
+            # Wake records carry the exact owned rule bytes. Include their
+            # digest in a review without exposing rule contents to the client.
+            return {"sha256": hashlib.sha256(item).hexdigest()}
+        if is_dataclass(item):
+            return asdict(item)
+        raise TypeError("Unsupported backend response value.")
+    return json.loads(json.dumps(value, sort_keys=True, ensure_ascii=True, allow_nan=False,
+                                default=convert))
+
+
+def _environment():
+    return {"version": VERSION, "uid": os.geteuid(), "desktop": doctor._desktop(),
+            "session": {key: os.environ.get(key, "") for key in (
+                "XDG_SESSION_ID", "XDG_SESSION_TYPE", "DISPLAY", "WAYLAND_DISPLAY")}}
+
+
+def _fingerprint(action, value):
+    data = {"api_version": API_VERSION, "action": action, "environment": _environment(), "value": value}
+    return hashlib.sha256(json.dumps(_json(data), sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def _review(actual, reviewed):
+    if not isinstance(reviewed, str) or not _HASH.fullmatch(reviewed):
+        raise RequestError("review_required", "Check and review this action before applying it.")
+    if actual != reviewed:
+        raise RequestError("review_changed", "The selected device, settings or proposed changes changed. Check again and review the new plan.")
+
+
+def _binding(value):
+    try:
+        result = controller_profiles._binding(value)
+    except controller_profiles.ProfileError as exc:
+        raise RequestError("invalid_request", str(exc)) from None
+    if result is None:
+        raise RequestError("invalid_request", "Choose one exact detected connection.")
+    return result
+
+
+def _usb_device(binding):
+    if binding["kind"] != "usb":
+        raise RequestError("invalid_request", "Choose the USB receiver or matched Bluetooth USB adapter for this action.")
+    try:
+        device = usb.selected(binding["port"], all_devices=True)
+    except ValueError:
+        raise RequestError("device_changed", "The selected USB connection is no longer available. Refresh devices.") from None
+    if device["id"] != binding["id"]:
+        raise RequestError("device_changed", "A different device is now on this USB port. Refresh devices and select it explicitly.")
+    return dict(device, wake_policy=wake.status(device), target=binding)
+
+
+def _resolve_target(value):
+    """Re-derive the native verification target, never trust client metadata."""
+    binding = _binding(value)
+    if binding["kind"] == "usb":
+        device = _usb_device(binding)
+        adapter = device
+        key = device["port"]
+        kind = device.get("kind", "usb")
+        port, identity, radio = device["port"], device["id"], ""
+    else:
+        device = next((item for item in bluetooth.connected_controllers()
+                       if item["adapter"] == binding["adapter"] and item["address"] == binding["address"]), None)
+        if device is None:
+            raise RequestError("device_changed", "The selected Bluetooth controller is no longer connected on this adapter. Refresh devices.")
+        key = "bluetooth:" + binding["adapter"] + ":" + binding["address"]
+        kind, radio = "bluetooth-controller", binding["adapter"]
+        port, identity = device.get("usb_port", ""), device.get("usb_id", "")
+        adapter = None
+        if port and identity:
+            adapter = _usb_device({"kind": "usb", "port": port, "id": identity})
+            if adapter.get("kind") != "bluetooth":
+                raise RequestError("device_changed", "The controller's USB radio changed. Refresh devices.")
+    hubs = [(parent["port"], parent["id"]) for parent in
+            (adapter["wake_policy"].get("parents", adapter.get("parents", [])) if adapter else [])
+            if parent.get("kind") == "hub" and parent.get("editable", True)
+            and parent.get("wakeup") in ("enabled", "disabled")]
+    return {"key": key, "kind": kind, "port": port, "id": identity, "adapter": radio,
+            "name": device.get("name") or "USB device", "hubs": hubs}
+
+
+def _devices(all_devices=False):
+    result = {"usb": [], "bluetooth": [], "problems": []}
+    try:
+        for device in usb.discover(all_devices=all_devices):
+            binding = {"kind": "usb", "port": device["port"], "id": device["id"]}
+            result["usb"].append(dict(device, target=binding, wake_policy=wake.status(device)))
+    except _ERRORS as exc:
+        result["problems"].append("USB devices could not be read: " + str(exc))
+    try:
+        for device in bluetooth.connected_controllers():
+            binding = {"kind": "bluetooth", "adapter": device["adapter"], "address": device["address"]}
+            radio = next((item for item in result["usb"] if item["port"] == device.get("usb_port")
+                          and item["id"] == device.get("usb_id") and item.get("kind") == "bluetooth"), None)
+            result["bluetooth"].append(dict(device, target=binding, kind="bluetooth-controller",
+                                             wake_target=radio["target"] if radio else None))
+    except _ERRORS as exc:
+        result["problems"].append("Bluetooth controllers could not be read: " + str(exc))
+    return result
+
+
+def _catalog(query):
+    def record(item):
+        return {**item, "image": "/" + item["image"] if item["image"] else None}
+    return {"controllers": [record(item) for item in controller_catalog.search(query)],
+            "unknown": record(controller_catalog.get("unknown")), "colors": controller_profiles.COLORS}
+
+
+def _profiles():
+    profiles, revision = controller_profiles.snapshot()
+    return {"profiles": profiles, "revision": revision}
+
+
+def _profile_save(parameters):
+    _keys(parameters, ("changes", "revision"), ("id",))
+    changes = parameters["changes"]
+    if not isinstance(changes, dict) or not changes or set(changes) - controller_profiles.EDITABLE:
+        raise RequestError("invalid_request", "Choose supported controller label fields.")
+    if "id" in parameters:
+        _identifier(parameters["id"])
+    _revision(parameters["revision"])
+    if "model_id" in changes and controller_catalog.get(changes["model_id"])["id"] != changes["model_id"]:
+        raise RequestError("invalid_request", "Choose a catalog model or the unknown model.")
+    if changes.get("binding") is not None:
+        _resolve_target(changes["binding"])
+    profile, revision = controller_profiles.save(changes, profile_id=parameters.get("id"),
+                                                expected_revision=parameters["revision"])
+    return {"profile": profile, "revision": revision, "message": "Controller label saved."}
+
+
+def _setup_plan(target):
+    binding = _binding(target)
+    selected = _resolve_target(binding)
+    if binding["kind"] != "usb" or selected["kind"] == "bluetooth" or not selected["id"].startswith("2dc8:"):
+        plan = quicksetup.Plan(port=selected["port"], expected_id=selected["id"], blockers=[
+            "Automatic TV setup needs an 8BitDo USB receiver with physical gamepad input. "
+            "Keep this device's USB wake choice and test its supported functions; the manual shortcut is available separately."])
+    else:
+        plan = quicksetup.check(binding["port"], expected_id=binding["id"])
+        if plan.identity and (plan.port, plan.identity) != (binding["port"], binding["id"]):
+            raise RequestError("device_changed", "Setup did not match the selected USB connection. Refresh devices.")
+    review = _fingerprint("setup", {"target": binding, "selected": selected, "plan": asdict(plan)})
+    return plan, {"target": binding, "review": review, "ready": plan.ready, "checks": plan.checks,
+                  "actions": plan.actions, "blockers": plan.blockers, "summary": plan.summary(),
+                  "instruction": plan.instruction}
+
+
+def _wake_plan(parameters):
+    binding = _binding(parameters["target"])
+    if binding["kind"] != "usb":
+        raise RequestError("invalid_request", "Choose the matched USB adapter to review wake settings.")
+    undo = parameters.get("undo", False)
+    if type(undo) is not bool:
+        raise RequestError("invalid_request", "undo must be true or false.")
+    state = parameters["state"]
+    if state not in ("enabled", "disabled"):
+        raise RequestError("invalid_request", "Choose enabled or disabled USB wake.")
+    persistent, parents = _boolean(parameters, "persistent"), _boolean(parameters, "parents")
+    if (undo and (persistent or parents)) or (state == "disabled" and parents):
+        raise RequestError("invalid_request", "Restore uses no persistence or hub choices; hubs can only be enabled with the device.")
+    device = None if undo else _usb_device(binding)
+    args = Namespace(port=binding["port"], identity=binding["id"], undo=undo,
+                     state=None if undo else state, persist=persistent, parents=parents, graphical=True, apply=True)
+    request = wake._request(args)
+    plan = wake.helper.plan(request)
+    actual = {"state": device.get("wakeup"), "parents": device.get("parents"),
+              "policy": device.get("wake_policy")} if device else None
+    review = _fingerprint("wake", {"plan": plan, "observed": actual})
+    public = {"action": request["action"], "port": request["port"], "id": request["identity"],
+              "state": request["state"], "persistent": request["persistent"], "parents": request["parents"],
+              "topology": request["topology"], "recovery": bool(plan.get("recovery")),
+              "changes": [{"port": node.port, "id": node.identity, "state": state}
+                          for node, state in plan["changes"]]}
+    return args, request, plan, {"target": binding, "review": review, "summary": wake.helper.describe(plan), "plan": public}
+
+
+def _wake_apply(parameters):
+    _keys(parameters, ("target", "state", "persistent", "parents", "review", "confirm"), ("undo",))
+    _confirm(parameters)
+    api._require_graphical()
+    _args, request, plan, reviewed = _wake_plan(parameters)
+    _review(reviewed["review"], parameters["review"])
+    if request["action"] != "undo" or plan["old"]:
+        installed = wake._installed_helper(True)
+        # The privileged helper independently checks identity, hub topology,
+        # ownership, interruption journal and transaction state before writing.
+        wake._authorize([wake._binary("python3"), "-I", "-S", str(installed)], True,
+                        json.dumps(request, sort_keys=True).encode("ascii"))
+    observed = None
+    problem = ""
+    try:
+        observed = _usb_device(parameters["target"])
+        policy = observed["wake_policy"]
+        if request["action"] == "set":
+            matched = (observed["wakeup"] == request["state"] and not policy.get("reason")
+                       and policy.get("managed") and policy.get("managed_identity") == request["identity"]
+                       and policy.get("saved_state") == request["state"]
+                       and policy.get("persistent") == request["persistent"])
+            if request["parents"]:
+                hubs = [node for node in policy.get("parents", []) if node.get("editable")]
+                matched = (matched and policy.get("include_parents")
+                           and [[node["port"], node["id"]] for node in hubs] == request["topology"]
+                           and all(node["wakeup"] == "enabled" for node in hubs))
+            if not matched:
+                problem = "The saved USB wake settings could not be verified. Refresh devices and review the selected path."
+        elif policy.get("managed"):
+            problem = "A managed wake policy remains. Refresh and review recovery before retrying."
+    except _ERRORS as exc:
+        # Restore can legitimately remove an unplugged or replaced device's
+        # old policy. It must never write to a replacement device to verify it.
+        if request["action"] == "set":
+            problem = str(exc)
+        elif (wake.helper.read_journal(request["port"])
+              or any(record.nodes[0].port == request["port"] for record in wake.helper.records())):
+            problem = "The saved policy could not be confirmed removed. Refresh before retrying."
+    return {"message": problem or "USB wake settings checked. Physical controller wake still needs a separate test.",
+            "verified": not bool(problem), "device": observed, "plan": reviewed["plan"]}
+
+
+def _require_display():
+    api._require_graphical()
+    if not api._display_available():
+        raise RequestError("display_unavailable", "Display controls need Plasma Wayland and kscreen-doctor.")
+
+
+def _display_modes():
+    _require_display()
+    return {"outputs": [{"name": name, "current": current, "current_timing": modes[current],
+                         "modes": [{"id": identity, "timing": timing} for identity, timing in modes.items()]}
+                        for name, (current, modes) in display.snapshot().items()]}
+
+
+def _display_plan(parameters):
+    _require_display()
+    output = _text(parameters["output"], "display output", 80)
+    temporary = _text(parameters["temporary"], "temporary timing", 80)
+    expected = _text(parameters.get("expected", ""), "expected timing", 80, empty=True)
+    if not re.fullmatch(config.FIELDS["KSCREEN_OUTPUT"], output):
+        raise RequestError("invalid_request", "Choose a listed display output.")
+    screens = display.snapshot()
+    if output not in screens:
+        raise RequestError("review_changed", "The selected display is no longer active. Refresh display modes.")
+    current, modes = screens[output]
+    target = display._mode_id(modes, temporary)
+    if expected and display._mode_id(modes, expected) != current:
+        raise RequestError("review_changed", "The current display mode changed. Refresh display modes.")
+    if modes[target] == modes[current]:
+        raise RequestError("invalid_request", "Choose a temporary timing different from the active timing.")
+    plan = {"output": output, "temporary": temporary, "expected": expected,
+            "current_timing": modes[current], "temporary_timing": modes[target], "screens": screens}
+    return {"review": _fingerprint("display", plan), "output": output,
+            "temporary": modes[target], "expected": modes[current],
+            "summary": f"{output}: {modes[current]} → {modes[target]} for 2 seconds → {modes[current]}.\n{config.WARNING}"}
+
+
+def _settings():
+    values, revision = config.snapshot()
+    labels = {
+        "RESUME_DELAY": ("Resume delay (seconds)", "After resume", "integer"),
+        "OPEN_STEAM_BIG_PICTURE": ("Open Steam Big Picture", "Steam", "boolean"),
+        "STEAM_CLIENT": ("Steam installation", "Steam", "select"),
+        "START_STEAM": ("Start Steam if closed", "Steam", "boolean"),
+        "WAKE_DISPLAY": ("Request screen power on", "Display", "boolean"),
+        "REFRESH_DISPLAY_DPMS": ("Refresh screen power for two seconds", "Display", "boolean"),
+        "REFRESH_DISPLAY_MODE": ("Cycle display resolution (HDMI risk)", "Display", "boolean"),
+        "KSCREEN_OUTPUT": ("Display output", "Display mode", "text"),
+        "KSCREEN_TEMP_MODE": ("Temporary timing", "Display mode", "text"),
+        "KSCREEN_RETURN_MODE": ("Expected current timing", "Display mode", "text"),
+    }
+    fields = []
+    for key in config.FIELDS:
+        label, group, kind = labels[key]
+        field = {"key": key, "label": label, "group": group, "type": kind}
+        if kind == "boolean":
+            field["options"] = [{"value": "0", "label": "Off"}, {"value": "1", "label": "On"}]
+        elif key == "STEAM_CLIENT":
+            field["options"] = [{"value": value, "label": value.title()} for value in ("auto", "native", "flatpak")]
+        elif kind == "integer":
+            field.update(minimum=0, maximum=60)
+        fields.append(field)
+    return {"settings": values, "settings_revision": revision, "revision": revision,
+            "fields": fields, "hdmi_warning": config.WARNING}
+
+
+def _validate_changes(changes):
+    if (not isinstance(changes, dict) or not changes or set(changes) - set(config.FIELDS)
+            or any(not isinstance(value, str) for value in changes.values())):
+        raise RequestError("invalid_request", "Choose supported settings with string values.")
+
+
+def _check_display_settings(values, parameters):
+    if "accept_hdmi_risk" in parameters:
+        _boolean(parameters, "accept_hdmi_risk")
+    if values["REFRESH_DISPLAY_MODE"] != "1":
+        return
+    if parameters.get("accept_hdmi_risk") is not True:
+        raise RequestError("confirmation_required", config.WARNING + " Explicitly accept this risk before continuing.")
+    options = {"output": values["KSCREEN_OUTPUT"], "temporary": values["KSCREEN_TEMP_MODE"],
+               "expected": values["KSCREEN_RETURN_MODE"]}
+    reviewed = _display_plan(options)
+    _review(reviewed["review"], parameters.get("display_review"))
+    # Preview through the existing display lock and validator as native Save
+    # does. This does not perform a modeset.
+    display.cycle(options["output"], options["temporary"], expected=reviewed["expected"])
+
+
+def _settings_save(parameters):
+    _keys(parameters, ("changes", "revision"), ("accept_hdmi_risk", "display_review"))
+    _validate_changes(parameters["changes"])
+    _revision(parameters["revision"])
+    with config.transaction():
+        values, revision = config.snapshot()
+        if revision != parameters["revision"]:
+            raise config.SettingsConflict("Settings changed in another window. Reload settings and try again.")
+        values.update(parameters["changes"])
+        config.validate(values)
+        _check_display_settings(values, parameters)
+        config.save(parameters["changes"], accept_risk=parameters.get("accept_hdmi_risk", False),
+                    expected_revision=revision)
+        return {**_settings(), "message": "Settings saved. They take effect on the next resume."}
+
+
+def _selected_features(value=None):
+    value = list(dependencies.features()) if value is None else value
+    if (not isinstance(value, list) or not value or len(value) > len(_FEATURES)
+            or any(not isinstance(item, str) or item not in _FEATURES for item in value)
+            or len(set(value)) != len(value)):
+        raise RequestError("invalid_request", "Choose supported prerequisite groups.")
+    return sorted(value)
+
+
+def _dependency_plan(features):
+    report = dependencies.check(features)
+    # Do not return a shell command for the client to execute or modify.
+    result = {key: report[key] for key in ("ready", "can_install", "packages", "summary")}
+    return {**result, "features": features, "review": _fingerprint("dependencies", {"features": features, **result})}
+
+
+def _adapter_name(value):
+    if not isinstance(value, str) or not _ADAPTER.fullmatch(value):
+        raise RequestError("invalid_request", "Choose a detected Bluetooth adapter.")
+    return value
+
+
+def _bluetooth_devices(adapter=None):
+    if adapter is not None:
+        _adapter_name(adapter)
+    paths = [path for path in bluetooth._paths() if re.fullmatch(r"/org/bluez/hci[0-9]+", path)]
+    if adapter and "/org/bluez/" + adapter not in paths:
+        raise RequestError("device_changed", "The selected Bluetooth adapter is no longer available.")
+    try:
+        default = bluetooth._adapter()
+    except RuntimeError:
+        default = None
+    adapters, devices = [], []
+    for path in paths:
+        name = path.rsplit("/", 1)[-1]
+        props = bluetooth._properties(path, bluetooth.ADAPTER, "Address", "Alias", "Powered", "Discovering")
+        adapters.append({"adapter": name, "address": props["Address"],
+                         "name": "".join(c for c in props["Alias"] if c.isprintable()),
+                         "powered": props["Powered"], "discovering": props["Discovering"],
+                         "is_default": path == default})
+        if adapter and name != adapter:
+            continue
+        for _path, device in bluetooth._devices(path):
+            devices.append({**device, "adapter": name,
+                            "target": {"kind": "bluetooth", "adapter": name, "address": device["address"]}})
+    return {"adapters": adapters, "devices": devices,
+            "default_adapter": default.rsplit("/", 1)[-1] if default else None}
+
+
+def _discovery_adapter(adapter=None):
+    default = bluetooth._adapter()
+    if adapter is not None and default != "/org/bluez/" + _adapter_name(adapter):
+        raise RequestError("adapter_changed", "Bluetooth discovery uses the desktop's default radio. Select this adapter in desktop Bluetooth settings, then refresh before scanning or pairing.")
+    return default
+
+
+def _bluetooth_scan(parameters):
+    _keys(parameters, (), ("adapter", "seconds"))
+    api._require_graphical()
+    seconds = parameters.get("seconds", 10)
+    if type(seconds) is not int or not 1 <= seconds <= 60:
+        raise RequestError("invalid_request", "Scan for 1 through 60 seconds.")
+    path = _discovery_adapter(parameters.get("adapter"))
+    with bluetooth._discovery(path, seconds):
+        time.sleep(seconds)
+        # A default-radio change cannot return a different adapter's results.
+        _discovery_adapter(path.rsplit("/", 1)[-1])
+        return _bluetooth_devices(path.rsplit("/", 1)[-1])
+
+
+def _bluetooth_connect(parameters):
+    _keys(parameters, ("adapter", "address", "pair", "trust", "confirm"))
+    _confirm(parameters)
+    api._require_graphical()
+    adapter = _adapter_name(parameters["adapter"])
+    address = _text(parameters["address"], "Bluetooth address", 17)
+    if not re.fullmatch(r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}", address):
+        raise RequestError("invalid_request", "Use the exact uppercase Bluetooth address from discovery.")
+    pair, trust = _boolean(parameters, "pair"), _boolean(parameters, "trust")
+    path = "/org/bluez/" + adapter
+    target = bluetooth._find(path, address)
+    if target and target[1]["paired"] and target[1]["connected"]:
+        device_path, state = target
+    else:
+        _discovery_adapter(adapter)
+        with bluetooth._discovery(path, 100):
+            time.sleep(2)
+            deadline = time.monotonic() + 6
+            while True:
+                target = bluetooth._find(path, address)
+                if target:
+                    device_path, state = target
+                    break
+                if time.monotonic() >= deadline:
+                    raise RequestError("device_changed", "This address is no longer listed on the selected radio. Scan again.")
+                time.sleep(0.6)
+            if not state["paired"]:
+                if not pair:
+                    raise RequestError("pairing_required", "Choose Pair and connect for this unpaired device.")
+                state = bluetooth._apply(device_path, "Pair", "paired", 55)
+            if not state["connected"]:
+                state = bluetooth._apply(device_path, "Connect", "connected", 20)
+    if trust and not state["trusted"]:
+        state = bluetooth._apply(device_path, "Trust", "trusted", 5)
+    observed = bluetooth._find(path, address)
+    if not observed or not observed[1]["paired"] or not observed[1]["connected"]:
+        raise RuntimeError("Bluetooth connection did not persist. Refresh the selected adapter before retrying.")
+    if trust and not observed[1]["trusted"]:
+        raise RuntimeError("Bluetooth trust was not confirmed. Refresh the selected device before retrying.")
+    return {"device": {**observed[1], "adapter": adapter,
+                       "target": {"kind": "bluetooth", "adapter": adapter, "address": address}},
+            "message": "Bluetooth connection verified. Test controller input separately."}
+
+
+def _shortcut_key(parameters):
+    key = parameters.get("key", shortcut.DEFAULT_KEY)
+    if not isinstance(key, str) or key not in shortcut.KEYS:
+        raise RequestError("invalid_request", "Choose Ctrl+Alt+Shift and one uppercase letter A–Z.")
+    return key
+
+
+def _invalidate_trial(parameters, checks):
+    if "target" in parameters:
+        target = _resolve_target(parameters["target"])
+        verification.record_many(target, dict.fromkeys(checks, "skip"))
+
+
+def _verification_history(target):
+    selected = _resolve_target(target)
+    return {"checks": list(verification.CHECKS), "history": verification.history(selected),
+            "latest": verification.latest(selected)}
+
+
+def dispatch(request):
+    """Dispatch a validated envelope with its transport operation ID removed."""
+    action, parameters = request["action"], request["parameters"]
+    if action == "operation_list":
+        _keys(parameters, (), ("limit", "cursor"))
+        return operations.browser_list(limit=parameters.get("limit", 100), cursor=parameters.get("cursor"))
+    if action == "operation_ack":
+        _keys(parameters, ("id", "confirm"))
+        _confirm(parameters)
+        return operations.browser_ack(parameters["id"])
+    if action in api.ACTIONS and action != "refresh_display":
+        return api.dispatch(request)
+    if action == "refresh_display":
+        _keys(parameters, ("confirm",), ("target",))
+        _confirm(parameters)
+        _require_display()
+        _invalidate_trial(parameters, ("trigger", "picture", "audio"))
+        return api.dispatch({**request, "parameters": {"confirm": True}})
+    if action == "catalog":
+        _keys(parameters, (), ("query",))
+        return _catalog(_text(parameters.get("query", ""), "catalog query", 100, empty=True))
+    if action == "profiles":
+        _keys(parameters, ())
+        return _profiles()
+    if action == "profile_save":
+        return _profile_save(parameters)
+    if action in {"profile_delete", "profile_steam_player"}:
+        required = ("id", "revision", "confirm") + (("player",) if action == "profile_steam_player" else ())
+        _keys(parameters, required)
+        _confirm(parameters)
+        profile_id, revision = _identifier(parameters["id"]), _revision(parameters["revision"])
+        if action == "profile_delete":
+            revision = controller_profiles.delete(profile_id, expected_revision=revision)
+            return {"revision": revision, "message": "Controller label removed. Device setup remains available."}
+        profile, revision = controller_profiles.confirm_steam_player(profile_id, parameters["player"], expected_revision=revision)
+        return {"profile": profile, "revision": revision, "message": "Saved your manual Steam player observation."}
+    if action == "devices":
+        _keys(parameters, (), ("all",))
+        return _devices(_boolean(parameters, "all") if "all" in parameters else False)
+    if action in {"setup_check", "setup_apply"}:
+        _keys(parameters, ("target",) if action == "setup_check" else ("target", "review", "confirm"))
+        if action == "setup_apply":
+            _confirm(parameters)
+            api._require_graphical()
+        plan, result = _setup_plan(parameters["target"])
+        if action == "setup_apply":
+            _review(result["review"], parameters["review"])
+            quicksetup.apply(plan)
+            _plan, result = _setup_plan(parameters["target"])
+        return result
+    if action == "wake_preview":
+        _keys(parameters, ("target", "state", "persistent", "parents"), ("undo",))
+        return _wake_plan(parameters)[3]
+    if action == "wake_apply":
+        return _wake_apply(parameters)
+    if action == "settings_get":
+        _keys(parameters, ())
+        return _settings()
+    if action == "settings_save":
+        return _settings_save(parameters)
+    if action == "display_modes":
+        _keys(parameters, ())
+        return _display_modes()
+    if action in {"display_cycle_preview", "display_cycle"}:
+        required = ("output", "temporary") + (("review", "confirm", "accept_hdmi_risk") if action == "display_cycle" else ())
+        _keys(parameters, required, ("expected", "target") if action == "display_cycle" else ("expected",))
+        if action == "display_cycle":
+            _confirm(parameters)
+            if not _boolean(parameters, "accept_hdmi_risk"):
+                raise RequestError("confirmation_required", config.WARNING)
+        result = _display_plan(parameters)
+        if action == "display_cycle":
+            _review(result["review"], parameters["review"])
+            _invalidate_trial(parameters, ("trigger", "picture", "audio"))
+            display.cycle(result["output"], result["temporary"], apply=True, expected=result["expected"])
+            return {"message": "Temporary display mode completed and restoration checked.", **_display_modes()}
+        return result
+    if action == "bluetooth_devices":
+        _keys(parameters, (), ("adapter",))
+        return _bluetooth_devices(parameters.get("adapter"))
+    if action == "bluetooth_scan":
+        return _bluetooth_scan(parameters)
+    if action == "bluetooth_connect":
+        return _bluetooth_connect(parameters)
+    if action in {"dependencies_check", "dependencies_install"}:
+        _keys(parameters, () if action == "dependencies_check" else ("features", "review", "confirm"),
+              ("features",) if action == "dependencies_check" else ())
+        if action == "dependencies_install":
+            _confirm(parameters)
+            api._require_graphical()
+        features = _selected_features(parameters.get("features"))
+        result = _dependency_plan(features)
+        if action == "dependencies_install":
+            _review(result["review"], parameters["review"])
+            if not result["ready"]:
+                if not result["can_install"] or not result["packages"]:
+                    raise RequestError("installation_unavailable", "Automatic installation is unavailable. Review the prerequisite report.")
+                dependencies.install(features, result["packages"])
+                result = _dependency_plan(features)
+        return result
+    if action in {"shortcut_inspect", "shortcut_install", "shortcut_remove"}:
+        _keys(parameters, () if action == "shortcut_inspect" else ("confirm",),
+              ("key",) if action != "shortcut_remove" else ())
+        if action == "shortcut_inspect":
+            return {**shortcut.inspect(_shortcut_key(parameters)), "keys": list(shortcut.KEYS)}
+        _confirm(parameters)
+        api._require_graphical()
+        return shortcut.remove() if action == "shortcut_remove" else shortcut.install(_shortcut_key(parameters))
+    if action in {"steam_launch", "steam_controller_settings"}:
+        _keys(parameters, (), ("target",))
+        api._require_graphical()
+        _invalidate_trial(parameters, ("input",))
+        if action == "steam_controller_settings":
+            return {"message": shortcut.open_steam()}
+        steam.launch_now()
+        return {"message": "Steam Big Picture requested. Test your selected controller's input in Steam."}
+    if action == "suspend":
+        _keys(parameters, ("confirm",), ("target",))
+        _confirm(parameters)
+        api._require_graphical()
+        _invalidate_trial(parameters, ("wake", "picture", "audio"))
+        subprocess.run(["systemctl", "suspend"], check=True, timeout=30, stdin=subprocess.DEVNULL)
+        return {"message": "Suspend requested. Record wake, picture and audio separately after returning."}
+    if action == "resume_test":
+        _keys(parameters, ("confirm", "revision"), ("target", "accept_hdmi_risk", "display_review"))
+        _confirm(parameters)
+        api._require_graphical()
+        _revision(parameters["revision"])
+        values, revision = config.snapshot()
+        if revision != parameters["revision"]:
+            raise config.SettingsConflict("Saved resume actions changed. Reload settings and review the test again.")
+        _check_display_settings(values, parameters)
+        _invalidate_trial(parameters, ("picture", "audio"))
+        session.resume(settings=values)
+        return {"message": "Reviewed resume actions requested. Saved preferences are unchanged."}
+    if action == "verification_history":
+        _keys(parameters, ("target",))
+        return _verification_history(parameters["target"])
+    if action == "verification_record":
+        _keys(parameters, ("target", "answers"))
+        answers = parameters["answers"]
+        if (not isinstance(answers, dict) or not answers or set(answers) - set(verification.CHECKS)
+                or any(value not in ("yes", "no", "skip") for value in answers.values())):
+            raise RequestError("invalid_request", "Answer supported checks with yes, no or skip.")
+        selected = _resolve_target(parameters["target"])
+        items = verification.record_many(selected, answers)
+        return {"observations": items, "latest": verification.latest(selected), "message": "Your observations were saved."}
+    if action == "support_report":
+        _keys(parameters, ("target",))
+        return {"report": verification.support_report(_resolve_target(parameters["target"]))}
+    if action == "system_checks":
+        _keys(parameters, ())
+        report = doctor.report(include_decky=False)
+        return {"report": report, "repairs": [{"label": label, "page": page} for label, page in doctor.repairs(report)]}
+    if action == "decky_check":
+        _keys(parameters, ())
+        report = decky.report()
+        return {"report": report, "summary": decky.describe(report)}
+    if action == "power_on":
+        _keys(parameters, ())
+        result = power_on.report()
+        return {**result, "guidance": power_on.describe(result)}
+    if action == "recovery_status":
+        _keys(parameters, ())
+        return {"summary": startup.status()}
+    raise RequestError("invalid_request", "Unknown browser action.")
+
+
+def _respond(request):
+    try:
+        with redirect_stdout(sys.stderr):
+            result = dispatch(request)
+        return {"api_version": API_VERSION, "ok": True, "result": _json(result)}
+    except (RequestError, operations.OperationError) as exc:
+        return _error(exc.code, exc)
+    except config.SettingsConflict as exc:
+        return _error("settings_conflict", exc)
+    except _ERRORS as exc:
+        return _error("action_failed", exc)
+
+
+def respond(request):
+    """Validate the local boundary and persist every browser mutation receipt."""
+    try:
+        _normal_user()
+        if not isinstance(request, dict) or set(request) != {"api_version", "action", "parameters"}:
+            raise RequestError("invalid_request", "Provide api_version, action and parameters.")
+        if type(request["api_version"]) is not int or request["api_version"] != API_VERSION:
+            raise RequestError("unsupported_api", "Update the browser app and local service to compatible versions.")
+        action, parameters = request["action"], request["parameters"]
+        if not isinstance(action, str) or action not in ACTIONS or not isinstance(parameters, dict):
+            raise RequestError("invalid_request", "Unknown action or invalid parameters.")
+        try:
+            raw = json.dumps(request, ensure_ascii=True, allow_nan=False)
+            if len(raw.encode()) > MAX_REQUEST:
+                raise ValueError
+        except (TypeError, ValueError, RecursionError):
+            raise RequestError("invalid_request", "Provide one JSON request of at most 16 KiB.") from None
+        if action in READ_ACTIONS | BOOKKEEPING_ACTIONS:
+            if "operation_id" in parameters:
+                raise RequestError("invalid_request", "Read and acknowledgement actions do not accept their own operation IDs.")
+            return _respond(request)
+        if "operation_id" not in parameters:
+            raise RequestError("operation_id_required", "Create a new operation UUID before requesting a change.")
+        clean = {**request, "parameters": {key: value for key, value in parameters.items() if key != "operation_id"}}
+        record = operations.execute(parameters["operation_id"], clean, lambda: _respond(clean))
+        metadata = {"id": record["operation_id"], "state": record["state"]}
+        if record["state"] == "completed":
+            return {**record["result"], "operation": metadata}
+        error = record.get("error", {"code": "operation_running", "message": "This operation is still running. Query its status instead of repeating it."})
+        return {"api_version": API_VERSION, "ok": False, "error": error, "operation": metadata}
+    except (RequestError, operations.OperationError) as exc:
+        return _error(exc.code, exc)
+
+
+def _unique_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON field.")
+        result[key] = value
+    return result
+
+
+def _constant(_value):
+    raise ValueError("Non-finite JSON value.")
+
+
+def main(args=None):
+    """Read exactly one bounded JSON document and write exactly one envelope."""
+    try:
+        raw = sys.stdin.read(MAX_REQUEST + 1)
+        if len(raw.encode("utf-8")) > MAX_REQUEST:
+            raise ValueError("Request too large.")
+        request = json.loads(raw, object_pairs_hook=_unique_keys, parse_constant=_constant)
+    except (ValueError, UnicodeError, RecursionError):
+        reply = _error("invalid_request", "Provide one JSON request of at most 16 KiB without duplicate fields.")
+    else:
+        reply = respond(request)
+    print(json.dumps(reply, ensure_ascii=True, allow_nan=False))
+    return 0 if reply["ok"] else 1

@@ -32,26 +32,35 @@ class HomeRecoveryTests(unittest.TestCase):
                     "XDG_CONFIG_HOME": str(self.home / "custom-config"),
                     "XDG_STATE_HOME": str(self.home / "custom-state"),
                     "XDG_DATA_HOME": str(self.home / "custom-data")}
-        for name in ("packaging/home.py", "install.sh", "systemd/user/resume-display.service.in",
+        for name in ("packaging/home.py", "packaging/install-web.py", "install.sh", "systemd/user/resume-display.service.in",
                      "desktop/launcher.py", "desktop/8bitdo-linux.desktop", "VERSION",
-                     "LICENSE", "config/resume-display.conf.example", "assets/8bitdo-linux-icon.png", "assets/mascot/dad.png"):
+                     "LICENSE", "requirements-web.txt", "config/resume-display.conf.example", "assets/8bitdo-linux-icon.png", "assets/mascot/dad.png"):
             dest = self.checkout / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, dest)
         shutil.copytree(ROOT / "assets/controllers", self.checkout / "assets/controllers")
+        shutil.copytree(ROOT / "vendor/python", self.checkout / "vendor/python")
+        for name in ("index.html", "assets/app.js", "assets/app.css", "THIRD_PARTY_LICENSES.txt"):
+            path = self.checkout / "web/dist" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("fixture " + name)
         # Use the actual launcher with the checkout's Python modules.
         for package in ("bitdo", "src"):
             if (ROOT / package).is_dir():
                 (self.checkout / package).symlink_to(ROOT / package)
         (self.checkout / "bin").mkdir()
         (self.checkout / "packaging/install-python.sh").write_text(
-            'echo complete > "$1/module"\n')
+            'echo complete > "$1/module"\nmkdir -p "$1/src/button_buddy"\n'
+            'echo browser-fixture > "$1/src/button_buddy/browser_launch.py"\n')
         self.program(self.checkout / "bin/8bitdo-linux", """
             if [ "$1" = enable ]; then
               systemctl --user enable resume-display.service || exit 1
               systemctl --user restart resume-display.service || exit 1
             elif [ "$1" = shortcut ]; then
               exit 7
+            elif [ "$1" = web-stop ] && [ -e "$HOME/browser-busy" ]; then
+              echo "Button Buddy is still working" >&2
+              exit 8
             fi
         """)
         self.program(self.checkout / "bin/dependencies", "exit 0")
@@ -193,6 +202,8 @@ home.main(sys.argv[2])
 
     def test_success_preserves_settings_and_removes_only_owned_paths(self):
         self.invoke()
+        self.assertEqual((self.app / "web/dist/index.html").read_text(), "fixture index.html")
+        self.assertTrue(self.desktop.is_file())
         self.config.write_text("# private note\nRESUME_DELAY=4\n")
         self.assertEqual(os.readlink(self.alias), "8bitdo-linux")
         (self.checkout / "VERSION").write_text("0.17.0\n")
@@ -226,6 +237,44 @@ home.main(sys.argv[2])
         self.assertIn("rolled-back", self.log.read_text())
         self.assertEqual((self.home / "actions").read_text().count(" restart "), 3)
         self.assertTrue(self.alias.is_file())
+
+    def test_browser_work_blocks_upgrade_and_removal_before_any_replacement(self):
+        self.invoke()
+        expected = self.installed_files()
+        runtime = self.home / "runtime"
+        (runtime / "button-buddy").mkdir(parents=True)
+        (runtime / "button-buddy/service.json").write_text("private runtime fixture")
+        self.env["XDG_RUNTIME_DIR"] = str(runtime)
+        (self.home / "browser-busy").touch()
+        actions = (self.home / "actions").read_bytes()
+        for action in ("install", "remove"):
+            with self.subTest(action=action):
+                result = self.invoke(action, success=False)
+                self.assertIn("still working", result.stderr)
+                self.assertEqual(self.installed_files(), expected)
+                self.assertEqual((self.home / "actions").read_bytes(), actions)
+                self.assertFalse(self.journal.exists())
+        (self.home / "browser-busy").unlink()
+        self.invoke("remove")
+        self.assertFalse(self.app.exists())
+
+    def test_incomplete_browser_bundle_cannot_replace_an_installed_app(self):
+        self.invoke()
+        expected = self.installed_files()
+        (self.checkout / "web/dist/assets/app.js").unlink()
+        result = self.invoke(success=False)
+        self.assertIn("Incomplete browser bundle", result.stderr)
+        self.assertEqual(self.installed_files(), expected)
+        self.assertFalse(self.journal.exists())
+
+    def test_browser_bundle_changes_roll_back_with_the_rest_of_the_app(self):
+        self.invoke()
+        expected = self.installed_files()
+        (self.checkout / "web/dist/assets/app.js").write_text("next application")
+        (self.home / "fail-once").touch()
+        self.invoke(success=False)
+        self.assertEqual(self.installed_files(), expected)
+        self.assertFalse(self.journal.exists())
 
     def test_controller_photos_and_provenance_follow_home_upgrades(self):
         self.invoke()

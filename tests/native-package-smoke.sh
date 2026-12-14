@@ -72,6 +72,14 @@ check_candidate() {
     test -x /usr/libexec/button-buddy-wake-helper
     owns_file /usr/bin/button-buddy
     owns_file /usr/libexec/button-buddy-wake-helper
+    for asset in index.html assets/app.js assets/app.css THIRD_PARTY_LICENSES.txt; do
+        test -s "/usr/lib/8bitdo-linux/web/dist/$asset"
+        owns_file "/usr/lib/8bitdo-linux/web/dist/$asset"
+    done
+    as_user /usr/bin/button-buddy gui --help | grep -q -- --native
+    as_user /usr/bin/button-buddy web-service --help
+    as_user /usr/bin/button-buddy web-api --help
+    as_user python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/8bitdo-linux/src"); from button_buddy.web_dependency import load_waitress; module = load_waitress(); assert "/usr/lib/8bitdo-linux/vendor/python/" in module.__file__; assert callable(module.create_server)'
 }
 install_package "$candidate"
 check_candidate

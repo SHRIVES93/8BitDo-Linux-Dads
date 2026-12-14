@@ -1,0 +1,81 @@
+name: Browser app
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  user-service:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check the real user service and update lifecycle
+        run: |
+          bb_smoke_uid="$(id -u)"
+          sudo loginctl enable-linger "$(id -un)"
+          sudo systemctl start "user@${bb_smoke_uid}.service"
+          test -S "/run/user/${bb_smoke_uid}/bus"
+          DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/${bb_smoke_uid}/bus" \
+            python3 -B tests/user-service-smoke.py
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Check and reproduce the shipped offline interface
+        working-directory: web
+        run: |
+          npm ci
+          npm run check
+          npm test
+          npm run build
+          git diff --exit-code -- dist
+      - name: Install test browsers
+        working-directory: web
+        run: npx playwright install --with-deps chromium firefox
+      - name: Exercise Chromium and Firefox with the real local transport
+        env:
+          BUTTON_BUDDY_REAL_SERVER: http://127.0.0.1:4174
+          BUTTON_BUDDY_TEST_TOKEN: disposable-browser-ci-token-with-no-user-access
+        run: |
+          python3 -B tests/browser_server.py --port 4174 > "$RUNNER_TEMP/browser-server.log" 2>&1 &
+          bb_fixture_pid=$!
+          trap 'kill "$bb_fixture_pid" 2>/dev/null || true; wait "$bb_fixture_pid" 2>/dev/null || true' EXIT
+          python3 - <<'PY'
+          import time, urllib.request
+          for attempt in range(100):
+              try:
+                  with urllib.request.urlopen('http://127.0.0.1:4174/', timeout=1) as response:
+                      assert response.status == 200
+                  break
+              except OSError:
+                  time.sleep(.1)
+          else:
+              raise SystemExit('Browser test service did not become ready.')
+          PY
+          npm --prefix web run test:e2e
+      - name: Keep browser screenshots and traces for review
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: browser-review
+          path: |
+            web/test-results/
+            web/playwright-report/
+            ${{ runner.temp }}/browser-server.log
+          retention-days: 7
+          if-no-files-found: warn

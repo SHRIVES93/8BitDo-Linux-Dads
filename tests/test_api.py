@@ -367,12 +367,15 @@ class ApiTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         call = self.run.call_args
         argv = call.args[0]
-        self.assertEqual(argv[:6], ["systemd-run", "--user", "--quiet", "--collect", "--property=Type=exec", "--setenv=DISPLAY=:7"])
-        self.assertEqual(argv[-4:], ["--", sys.executable, str(api.ROOT / "bin/8bitdo-linux"), "gui"])
-        self.assertIn("--setenv=WAYLAND_DISPLAY=wayland-test", argv)
-        self.assertIn("--setenv=XAUTHORITY=/home/chris/auth file", argv)
-        self.assertIn("--setenv=XDG_CONFIG_HOME=" + str(self.home / "config space"), argv)
-        self.assertFalse(any("PYTHONPATH" in value for value in argv))
+        self.assertEqual(Path(argv[0]).name, "systemd-run")
+        self.assertEqual(argv[1:5], ["--user", "--quiet", "--collect", "--property=Type=exec"])
+        self.assertEqual(argv[-4:], [sys.executable, "-I", str(api.ROOT / "bin/8bitdo-linux"), "gui"])
+        self.assertIn("-i", argv)
+        self.assertIn("WAYLAND_DISPLAY=wayland-test", argv)
+        self.assertIn("XAUTHORITY=/home/chris/auth file", argv)
+        self.assertIn("XDG_CONFIG_HOME=" + str(self.home / "config space"), argv)
+        self.assertNotIn("PYTHONPATH", call.kwargs["env"])
+        self.assertFalse(any(value.startswith("PYTHONPATH=") for value in argv))
         self.assertNotIn("shell", call.kwargs)
         self.assertEqual(call.kwargs["timeout"], 15)
 

@@ -5,9 +5,10 @@ pkgrel=1
 pkgdesc='Button Buddy ’95 for 8BitDo controller setup, USB wake and TV refresh'
 arch=('any')
 url='https://github.com/SHRIVES93/button-buddy-95'
-license=('MIT')
-depends=('bash' 'coreutils' 'grep' 'sed' 'python>=3.9' 'glib2' 'systemd' 'tk' 'bluez' 'bluez-utils' 'kmod' 'polkit')
+license=('MIT' 'ZPL-2.1')
+depends=('bash' 'coreutils' 'grep' 'sed' 'python>=3.9' 'glib2' 'systemd' 'xdg-utils' 'bluez' 'bluez-utils' 'kmod' 'polkit')
 optdepends=(
+    'tk: optional native interface (button-buddy gui --native)'
     'libkscreen: KDE display controls'
     'steam: native Big Picture support'
     'flatpak: support for Flatpak Steam'
