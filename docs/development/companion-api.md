@@ -25,10 +25,17 @@ parse progress messages or retry mutations automatically after a timeout.
 | `settings` | `changes`, `revision` | Save a patch to `OPEN_STEAM_BIG_PICTURE`, `START_STEAM`, or `RESUME_DELAY`. Values are strings in the existing config format. |
 | `refresh_display` | `confirm: true` | Run the existing two-second display power refresh with restoration safeguards. |
 | `listener` | `enabled: boolean` | Enable or disable the installed resume listener and record that preference. |
-| `receiver` | `enabled: true`, `id`, `trigger` | Enable the selected `2dc8:xxxx` receiver with `xbox` or `connect` behavior. |
+| `receiver` | `enabled: true`, `id`, `trigger`, optional `port` | Enable the selected physical `2dc8:xxxx` receiver with `xbox` or `connect` behavior. |
 | `receiver` | `enabled: false` | Disable the managed controller watcher. |
 | `startup` | `operation`, `confirm: true` | `enable` snapshots the current setup; `restore` repairs it; `disable` opts out. |
 | `open_desktop` | `{}` | Request the existing desktop application through the user's systemd manager. |
+
+USB diagnostics and the managed receiver include their `port`. Pass it back when
+enabling a receiver; a shared vendor/product ID is insufficient to distinguish
+two identical receivers. Old clients may omit the port only when it resolves to
+one connected device or an existing exact saved connection. Ambiguity is an error,
+never permission to monitor every matching device. The CLI revalidates the port
+again inside its settings transaction before changing the unit.
 
 The API rejects unknown fields and unsupported actions. Additional privileged
 setup, package installation and advanced HDMI mode changes stay in the desktop

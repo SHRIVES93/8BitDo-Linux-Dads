@@ -181,3 +181,14 @@ test("partial health remains readable without editable default settings", async 
   assert.throws(() => parseStatus({ ...partial, health: undefined }), CompanionError);
   assert.throws(() => parseStatus({ ...partial, settings: status().settings }), CompanionError);
 });
+
+
+test("identical receivers remain distinct choices by physical port", () => {
+  const value = status();
+  value.diagnostics.usb = [
+    { id: "2dc8:2031", port: "1-2", gamepad: true, xpad: true, wake: "enabled" },
+    { id: "2dc8:2031", port: "1-3", gamepad: true, xpad: true, wake: "enabled" },
+  ];
+  value.receiver.port = "1-2";
+  assert.deepEqual(receiverOptions(value).map(item => item.data), ["2dc8:2031|1-2", "2dc8:2031|1-3"]);
+});

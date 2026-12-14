@@ -14,14 +14,14 @@ export interface Status {
     distribution: string;
     desktop: string;
     session: string;
-    usb: { id: string; gamepad: boolean; xpad: boolean; wake: string }[] | null;
+    usb: { id: string; port?: string; gamepad: boolean; xpad: boolean; wake: string }[] | null;
     guidance: string[];
   };
   services: {
     listener: { enabled: boolean; active: boolean; state?: string };
     receiver: { enabled: boolean; active: boolean; state?: string };
   };
-  receiver: { id: string | null; trigger: "xbox" | "connect" | "legacy" | null };
+  receiver: { id: string | null; port?: string | null; trigger: "xbox" | "connect" | "legacy" | null };
   startup: { enabled: boolean; saved: boolean; error: string | null };
   capabilities: { refresh_display: boolean; open_desktop: boolean; receiver: boolean; settings?: boolean; listener?: boolean; startup?: boolean };
   health?: { settings: { state: "available" | "unavailable"; reason: string | null } };
@@ -83,6 +83,7 @@ export function parseStatus(value: Record<string, unknown>): Status {
     object(pad) && typeof pad.id === "string" && typeof pad.gamepad === "boolean"
       && typeof pad.xpad === "boolean" && typeof pad.wake === "string"))) throw incompatible();
   if ((receiver.id !== null && (typeof receiver.id !== "string" || !/^2dc8:[a-f0-9]{4}$/.test(receiver.id)))
+      || (receiver.port != null && (typeof receiver.port !== "string" || !/^[0-9]+-[0-9]+(?:\.[0-9]+)*$/.test(receiver.port)))
       || ![null, "xbox", "connect", "legacy"].includes(receiver.trigger as string | null)
       || typeof startup.enabled !== "boolean" || typeof startup.saved !== "boolean"
       || (startup.error !== null && typeof startup.error !== "string")
@@ -92,11 +93,20 @@ export function parseStatus(value: Record<string, unknown>): Status {
   return value as unknown as Status;
 }
 
+export function receiverKey(id: string | null, port?: string | null): string {
+  return id ? id + (port ? "|" + port : "") : "";
+}
+
 export function receiverOptions(status: Status): { data: string; label: string }[] {
-  const ids = new Set((status.diagnostics.usb ?? []).map((pad) => pad.id).filter((id) => /^2dc8:[a-f0-9]{4}$/.test(id)));
-  if (status.receiver.id) ids.add(status.receiver.id);
-  return [...ids].map((id) => ({
-    data: id,
-    label: `${id}${status.diagnostics.usb?.some((pad) => pad.id === id && pad.gamepad) ? " · connected" : " · no controller input"}`,
-  }));
+  const pads = (status.diagnostics.usb ?? []).filter((pad) => /^2dc8:[a-f0-9]{4}$/.test(pad.id));
+  const options = new Map<string, { data: string; label: string }>();
+  for (const pad of pads) {
+    const data = receiverKey(pad.id, pad.port);
+    options.set(data, { data, label: `${pad.id}${pad.port ? " · USB " + pad.port : ""}${pad.gamepad ? " · connected" : " · no controller input"}` });
+  }
+  const saved = receiverKey(status.receiver.id, status.receiver.port);
+  if (saved && !options.has(saved)) {
+    options.set(saved, { data: saved, label: `${status.receiver.id}${status.receiver.port ? " · USB " + status.receiver.port : " · older unscoped setup"} · no controller input` });
+  }
+  return [...options.values()];
 }

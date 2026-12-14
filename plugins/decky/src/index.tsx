@@ -6,7 +6,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { FaGamepad } from "react-icons/fa";
 import { CompanionClient } from "./client.js";
-import { type Envelope, type Parameters, receiverOptions } from "./protocol.js";
+import { type Envelope, type Parameters, receiverKey, receiverOptions } from "./protocol.js";
 
 const request = callable<[action: string, parameters: Parameters], Envelope>("request");
 const textStyle = { fontSize: "13px", lineHeight: 1.5, overflowWrap: "anywhere" as const };
@@ -31,7 +31,7 @@ function Content() {
   useEffect(() => {
     if (!state.status) return;
     const options = receiverOptions(state.status);
-    setReceiver(state.status.receiver.id ?? options[0]?.data ?? "");
+    setReceiver(receiverKey(state.status.receiver.id, state.status.receiver.port) || options[0]?.data || "");
     setTrigger(state.status.receiver.trigger === "connect" ? "connect" : "xbox");
   }, [state.status]);
 
@@ -41,8 +41,10 @@ function Content() {
   const receivers = status ? receiverOptions(status) : [];
   const delayOptions = status && status.capabilities.settings !== false ? [...new Set([0, 1, 2, 3, 5, 10, 15, 30, 60, Number(status.settings.RESUME_DELAY)])]
     .sort((a, b) => a - b).map((seconds) => ({ data: String(seconds), label: `${seconds} seconds` })) : [];
-  const changeReceiver = (enabled: boolean) => void client.run("receiver",
-    enabled ? { enabled, id: receiver, trigger } : { enabled });
+  const changeReceiver = (enabled: boolean) => {
+    const [id, port] = receiver.split("|");
+    void client.run("receiver", enabled ? { enabled, id, trigger, ...(port ? { port } : {}) } : { enabled });
+  };
   const startup = (operation: "enable" | "disable" | "restore") => {
     const descriptions = {
       enable: "Save the current preferences, services, and shortcut for repair at login? This replaces the previous saved setup.",

@@ -130,7 +130,8 @@ def status():
         "diagnostics": report, "health": health,
         "services": services,
         "receiver": {"id": receiver[0] if receiver else None,
-                     "trigger": receiver[1] if receiver else None},
+                     "trigger": receiver[1] if receiver else None,
+                     "port": receiver[2] if receiver and len(receiver) == 3 else None},
         "startup": repair,
         "capabilities": {"refresh_display": display_available,
                          "open_desktop": graphical and _desktop_available(),
@@ -215,19 +216,24 @@ def dispatch(request):
         _command("enable" if enabled else "disable")
         return {"message": "Resume listener enabled." if enabled else "Resume listener disabled."}
     if action == "receiver":
-        _keys(parameters, ("enabled",), ("id", "trigger"))
+        _keys(parameters, ("enabled",), ("id", "trigger", "port"))
         enabled = _boolean(parameters, "enabled")
         # Reject custom units rather than rewriting a managed-looking prefix.
         reconnect.managed_receiver()
         if enabled:
-            _keys(parameters, ("enabled", "id", "trigger"))
+            _keys(parameters, ("enabled", "id", "trigger"), ("port",))
             if (not isinstance(parameters["id"], str)
                     or parameters["trigger"] not in ("xbox", "connect")):
                 raise RequestError("invalid_request", "Select a receiver and a supported trigger.")
             receiver = reconnect.device_id(parameters["id"])
             if not _display_available():
                 raise RequestError("display_unavailable", "Controller TV refresh needs Plasma Wayland and kscreen-doctor.")
-            _command("reconnect", "enable", "--id", receiver, "--trigger", parameters["trigger"], "--apply")
+            port = parameters.get("port")
+            if port is not None and not isinstance(port, str):
+                raise RequestError("invalid_request", "Choose a specific receiver USB port.")
+            port = reconnect.resolve_port(receiver, port)
+            _command("reconnect", "enable", "--id", receiver, "--port", port,
+                     "--trigger", parameters["trigger"], "--apply")
         else:
             _keys(parameters, ("enabled",))
             _command("reconnect", "disable", "--apply")
