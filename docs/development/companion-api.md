@@ -75,7 +75,7 @@ start a second watcher or stop installed services.
 Display, desktop and service actions require one identifiable active local
 graphical session whose reported desktop and session type match the supplied
 environment. Ambiguous logins and stale KDE/Gaming Mode environments fail
-closed. Settings-only changes remain available without a live display.
+closed. Background resume and receiver actions use the same session selector. Settings-only changes remain available without a live display.
 Desktop launch reports that the request was accepted, not that a window was
 visually verified. It does not leave Big Picture or switch login sessions.
 
