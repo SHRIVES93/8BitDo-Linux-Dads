@@ -42,8 +42,58 @@ def identity(target):
     return _digest({key: target.get(key) for key in ("key", "kind", "id", "port", "adapter")})
 
 
-def context(target, check):
-    from . import doctor, reconnect
+def _usb_context(target):
+    """Read only the selected port and its actual ancestors, never input nodes."""
+    from . import usb, wake
+    unknown = {"complete": False, "state": "unavailable"}
+    port, expected = target.get("port"), target.get("id")
+    if (not isinstance(port, str) or not usb.PORT.fullmatch(port)
+            or not isinstance(expected, str) or not usb.USB_ID.fullmatch(expected)):
+        return unknown
+    try:
+        path = (usb.USB / port).resolve(strict=True)
+        actual = usb.device_id(path)
+        if actual != expected:
+            return unknown
+        device = {"port": port, "id": actual, "kind": target.get("kind"),
+                  "wakeup": usb.wake_state(path), "parents": list(usb._parents(path))}
+        policy = wake.status(device)
+        if usb.device_id(path) != expected:
+            return unknown  # Unplugged or replaced while the policy was read.
+        # Keep no product names, other devices' policy owners or error text.
+        parents = [{key: parent.get(key) for key in ("kind", "port", "id", "wakeup")}
+                   for parent in device["parents"]]
+        complete = (device["wakeup"] in ("enabled", "disabled") and not policy.get("reason")
+                    and policy.get("managed_identity") in (None, expected)
+                    and all(parent["wakeup"] in ("enabled", "disabled", "unsupported") for parent in parents))
+        return {"complete": complete, "state": device["wakeup"], "path": _digest(parents),
+                "saved_state": policy.get("saved_state"), "managed": bool(policy.get("managed")),
+                "persistent": bool(policy.get("persistent")), "include_parents": bool(policy.get("include_parents")),
+                "identity_matches": policy.get("managed_identity") in (None, expected)}
+    except (OSError, ValueError, RuntimeError):
+        return unknown
+
+
+def _service_context(name):
+    from . import systemd
+    values = systemd.unit_state(name, user=True, properties=("LoadState", "ActiveState", "UnitFileState")) or {}
+    load, active, enabled = (values.get(key) for key in ("LoadState", "ActiveState", "UnitFileState"))
+    if load == "not-found":
+        return {"complete": True, "load": "missing", "active": "inactive", "enabled": "missing"}
+    loads = ("loaded", "masked")
+    states = ("active", "inactive", "failed")
+    modes = ("enabled", "disabled", "enabled-runtime", "masked", "masked-runtime", "static", "indirect",
+             "linked", "linked-runtime", "alias", "generated", "transient")
+    return {"complete": load in loads and active in states and enabled in modes,
+            "load": load if load in loads else "unknown", "active": active if active in states else "unknown",
+            "enabled": enabled if enabled in modes else "unknown"}
+
+
+def contexts(target, checks):
+    """One bounded probe shared by the requested checks; run outside the Tk thread."""
+    from . import doctor, reconnect, session
+    if not set(checks) <= set(CHECKS):
+        raise ValueError("Choose supported verification checks.")
     settings = config.load()
     source = None
     try:
@@ -56,16 +106,46 @@ def context(target, check):
     kernel_fingerprint = _digest(kernel)
     # Kernel builds can contain arbitrary private suffixes; export the numeric version.
     kernel = re.match(r"[0-9]+(?:\.[0-9]+){1,3}", kernel)
-    facts = {"version": VERSION, "source_commit": source,
+    common = {"context_version": 2, "version": VERSION, "source_commit": source,
              "kernel": kernel[0] if kernel else "unknown", "kernel_fingerprint": kernel_fingerprint, "desktop": doctor._desktop(),
-             "session": "wayland" if os.getenv("WAYLAND_DISPLAY") else "x11" if os.getenv("DISPLAY") else "unknown",
-             "settings": {key: settings[key] for key in RELEVANT[check]}}
-    if check in {"trigger", "picture", "audio"}:
+             "session": "wayland" if os.getenv("WAYLAND_DISPLAY") else "x11" if os.getenv("DISPLAY") else "unknown"}
+    services = {}
+    watcher = None
+    watcher_readable = True
+    if set(checks) & {"trigger", "picture", "audio"}:
+        services["watcher"] = _service_context(reconnect.UNIT)
         path = reconnect.DIRECTORY / reconnect.UNIT
-        facts["watcher"] = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
-    if check in {"wake", "picture", "audio"}:
-        facts["wake_path"] = _digest(target.get("hubs"))
-    return facts
+        try:
+            if path.is_symlink() or (path.exists() and not path.is_file()):
+                watcher_readable = False
+            elif path.is_file():
+                with path.open("rb") as stream:
+                    contents = stream.read(65537)
+                watcher_readable = len(contents) <= 65536
+                watcher = hashlib.sha256(contents).hexdigest() if watcher_readable else None
+        except OSError:
+            watcher_readable = False
+    if set(checks) & {"picture", "audio"}:
+        services["listener"] = _service_context(session.UNIT)
+    wake = _usb_context(target) if set(checks) & {"wake", "picture", "audio"} else None
+    result = {}
+    for check in checks:
+        facts = {**common, "settings": {key: settings[key] for key in RELEVANT[check]}, "complete": True}
+        if check in {"trigger", "picture", "audio"}:
+            facts.update(watcher=watcher, services={"watcher": services["watcher"]})
+            facts["complete"] &= services["watcher"]["complete"] and watcher_readable
+        if check in {"picture", "audio"}:
+            facts["services"]["listener"] = services["listener"]
+            facts["complete"] &= services["listener"]["complete"]
+        if check in {"wake", "picture", "audio"}:
+            facts["usb_wake"] = wake
+            facts["complete"] &= wake["complete"]
+        result[check] = facts
+    return result
+
+
+def context(target, check):
+    return contexts(target, (check,))[check]
 
 
 def _read():
@@ -101,16 +181,23 @@ def _lock():
 
 
 def record(target, check, answer):
-    if check not in CHECKS or answer not in ("yes", "no", "skip"):
+    return record_many(target, {check: answer})[0]
+
+
+def record_many(target, answers):
+    """Persist one answer or a trial's invalidations in one atomic write."""
+    if not answers or any(check not in CHECKS or answer not in ("yes", "no", "skip") for check, answer in answers.items()):
         raise ValueError("Choose a supported check and Yes, No or Not tested.")
-    facts = context(target, check)
-    item = {"id": str(uuid.uuid4()), "device": identity(target), "check": check, "answer": answer,
-            "date": datetime.now(timezone.utc).isoformat(), "context": facts, "fingerprint": _digest(facts)}
+    selected = identity(target)
+    captured = contexts(target, answers)
+    items = [{"id": str(uuid.uuid4()), "device": selected, "check": check, "answer": answer,
+              "date": datetime.now(timezone.utc).isoformat(), "context": captured[check],
+              "fingerprint": _digest(captured[check])} for check, answer in answers.items()]
     with _lock():
         data = _read()
-        if len(data["observations"]) >= LIMIT:
+        if len(data["observations"]) + len(items) > LIMIT:
             raise ValueError("Verification history is full. Export and archive it before recording more tests.")
-        data["observations"].append(item)
+        data["observations"].extend(items)
         raw = json.dumps(data, indent=2) + "\n"
         if len(raw.encode()) > MAX_BYTES:
             raise ValueError("Verification history is full. The previous history was preserved.")
@@ -128,7 +215,7 @@ def record(target, check, answer):
                     os.close(directory)
             finally:
                 temporary.unlink(missing_ok=True)
-    return item
+    return items
 
 
 def history(target):
@@ -139,11 +226,15 @@ def history(target):
 def latest(target):
     result = {}
     last = {item["check"]: item for item in history(target)}
+    if not last:
+        return result
+    try:
+        current = contexts(target, last)
+    except (OSError, ValueError, RuntimeError):
+        current = {}
     for item in last.values():
-        try:
-            stale = item["fingerprint"] != _digest(context(target, item["check"]))
-        except (OSError, ValueError):
-            stale = True
+        facts = current.get(item["check"])
+        stale = not facts or not facts["complete"] or item["fingerprint"] != _digest(facts)
         result[item["check"]] = {**item, "stale": stale}
     return result
 

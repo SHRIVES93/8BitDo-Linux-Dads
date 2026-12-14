@@ -180,7 +180,15 @@ Answers are saved privately with UTC dates for the exact selected connection.
 Earlier successes, failures and untested answers remain in history when you
 correct an answer or start a new trial. Relevant settings, kernel or app build
 changes mark affected checks for a retest; controller names and app colors do
-not. Cancelling a trial confirmation preserves the prior current answers.
+not. The app also checks the selected USB port's current wake switch, saved
+wake policy and actual upstream path, plus the enabled/running states of the
+watcher and resume listener where they affect that check. Changed or unreadable
+context keeps the older observation in history and asks for another test.
+
+These checks run in the background when you select a connection, re-enter its
+test screen or record a new trial. They do not continuously monitor firmware,
+GPU/Steam versions or an already-open screen. The dated answer remains a user
+observation. Cancelling a trial confirmation preserves the prior current answers.
 Closing and reopening the app retains the history. Unsupported or malformed
 history files are preserved and reported, never silently reset.
 

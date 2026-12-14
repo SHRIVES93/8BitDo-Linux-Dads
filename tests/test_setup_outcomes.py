@@ -1,5 +1,6 @@
 """Setup answers describe observations, never command status or another device."""
 import unittest
+from concurrent.futures import Future
 from unittest.mock import Mock, patch
 
 
@@ -13,26 +14,109 @@ class OutcomeCallbacks(unittest.TestCase):
             raise
         from src.button_buddy import verification
         latest = patch.object(verification, "latest", return_value={})
-        record = patch.object(verification, "record", return_value={"date": "2026-12-14T00:00:00+00:00"})
+        record = patch.object(verification, "record_many", side_effect=lambda _target, answers: [
+            {"check": key, "answer": value, "date": "2026-12-14T00:00:00+00:00", "context": {"complete": True}}
+            for key, value in answers.items()])
         self.addCleanup(latest.stop)
         self.addCleanup(record.stop)
-        latest.start()
-        record.start()
+        self.latest = latest.start()
+        self.record = record.start()
         self.keys = tuple(key for key, *_ in CHECKS)
         self.view = SetupOutcomes.__new__(SetupOutcomes)
         for name in ("quick", "context", "progress", "question", "instructions", "feedback", "summary",
-                     "play", "refresh_button", "suspend_button", "yes", "no", "untested", "previous", "next", "pane"):
+                     "play", "refresh_button", "suspend_button", "yes", "no", "untested", "previous", "next", "pane", "export_button"):
             setattr(self.view, name, Mock())
         self.view.app = self.view.quick.app
         self.view.app.busy = False
         self.view.quick.plan = None
         self.view.quick.wake_failure = ""
         self.view._poll = None
+        self.view._history_poll = None
+        self.view._history_job = None
+        self.view._history_mutation = False
+        self.view._generation = 0
+        self.view._unsaved = set()
+        def submit(work):
+            result = Future()
+            try:
+                result.set_result(work())
+            except Exception as exc:
+                result.set_exception(exc)
+            return result
+        self.view.app.worker.submit.side_effect = submit
         self.target = {"key": "1-11.2", "name": "Selected controller", "kind": "receiver",
                        "port": "1-11.2", "id": "2dc8:2031"}
         self.view.quick.target = self.target
         self.view.quick.target_connected = True
         self.view.reset(self.target)
+
+    def test_redraw_does_not_probe_and_entry_rechecks_cached_success(self):
+        self.view.answer("yes")
+        self.latest.reset_mock()
+        self.view.refresh()
+        self.view.refresh()
+        self.latest.assert_not_called()
+        self.latest.return_value = {"input": {"date": "2026-12-14T00:00:00+00:00", "answer": "yes", "stale": True}}
+        self.view._shown(Mock(widget=self.view.pane))
+        self.latest.assert_called_once_with(self.target)
+        self.assertIsNone(self.view.answers["input"])
+        self.assertIn("could not be verified", self.text("feedback"))
+
+    def test_context_probe_runs_on_worker_and_does_not_block_or_adopt_an_old_target(self):
+        pending = Future()
+        pending.set_running_or_notify_cancel()
+        self.view.app.worker.submit.side_effect = lambda _work: pending
+        self.latest.reset_mock()
+        self.view.recheck()
+        self.latest.assert_not_called()
+        self.view.yes.state.assert_called_with(["disabled"])
+        self.view.export_button.state.assert_called_with(["disabled"])
+        finish = self.view.app.root.after.call_args.args[1]
+        self.view.app.worker = None
+        self.view.reset({**self.target, "key": "1-12", "port": "1-12"})
+        pending.set_result({"input": {"date": "2026-12-14T00:00:00+00:00", "answer": "yes", "stale": False}})
+        finish()
+        self.assertEqual(self.view.target["port"], "1-12")
+        self.assertFalse(any(self.view.answers.values()))
+
+    def test_changing_selection_does_not_cancel_an_accepted_answer_write(self):
+        pending = Future()
+        self.view.app.worker.submit.side_effect = lambda _work: pending
+        self.view.answer("yes")
+        work = self.view.app.worker.submit.call_args.args[0]
+        finish = self.view.app.root.after.call_args.args[1]
+        self.view.app.worker = None
+        self.view.reset({**self.target, "key": "1-12", "port": "1-12"})
+        self.assertFalse(pending.cancelled())
+        pending.set_result(work())
+        finish()
+        self.record.assert_called_once_with(self.target, {"input": "yes"})
+        self.assertFalse(any(self.view.answers.values()))
+
+    def test_new_trial_records_one_atomic_batch_without_creating_passes(self):
+        self.view.app.try_suspend.return_value = True
+        self.view.run_action("suspend")
+        self.record.assert_called_once_with(self.target, {"wake": "skip", "picture": "skip", "audio": "skip"})
+        self.assertTrue(all(self.view.answers[key] is None for key in ("wake", "picture", "audio")))
+
+    def test_export_control_disables_when_busy_or_without_a_selection(self):
+        self.view.export_button.state.assert_called_with(["!disabled"])
+        self.view.app.busy = True
+        self.view.refresh()
+        self.view.export_button.state.assert_called_with(["disabled"])
+        self.view.app.busy = False
+        self.view.reset(None)
+        self.view.export_button.state.assert_called_with(["disabled"])
+
+    def test_passive_widgets_have_no_host_probes_or_history_writes(self):
+        self.view.app.worker = None
+        self.latest.reset_mock()
+        self.record.reset_mock()
+        self.view.reset(self.target)
+        self.view.answer("yes")
+        self.latest.assert_not_called()
+        self.record.assert_not_called()
+        self.assertIn("not saved", self.view.storage_notice)
 
     def text(self, label):
         return getattr(self.view, label).configure.call_args.kwargs["text"]

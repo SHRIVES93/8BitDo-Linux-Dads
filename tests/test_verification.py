@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from src.button_buddy import config, reconnect, verification
+from src.button_buddy import config, reconnect, session, verification
 
 
 class VerificationTests(unittest.TestCase):
@@ -17,6 +17,14 @@ class VerificationTests(unittest.TestCase):
         stack.enter_context(patch.object(reconnect, "DIRECTORY", self.root / "units"))
         self.settings = config._read(config.EXAMPLE)
         stack.enter_context(patch.object(config, "load", side_effect=lambda: self.settings.copy()))
+        self.wake_context = {"complete": True, "state": "enabled", "saved_state": "enabled", "persistent": True}
+        self.service_context = {
+            reconnect.UNIT: {"complete": True, "load": "loaded", "active": "active", "enabled": "enabled"},
+            session.UNIT: {"complete": True, "load": "loaded", "active": "active", "enabled": "enabled"}}
+        self.read_usb = verification._usb_context
+        self.read_service = verification._service_context
+        self.usb_probe = stack.enter_context(patch.object(verification, "_usb_context", side_effect=lambda _: self.wake_context.copy()))
+        self.service_probe = stack.enter_context(patch.object(verification, "_service_context", side_effect=lambda name: self.service_context[name].copy()))
         self.target = {"key": "1-2", "id": "2dc8:2031", "kind": "receiver", "port": "1-2", "name": "Private name"}
 
     def test_explicit_results_survive_reload_and_keep_failed_history(self):
@@ -69,3 +77,101 @@ class VerificationTests(unittest.TestCase):
         self.assertEqual(len(report["observations"]), 1)
         self.assertNotIn("device", report["observations"][0])
         self.assertNotIn("Private name", json.dumps(report))
+
+    def test_wake_live_and_saved_policy_changes_require_retesting(self):
+        verification.record(self.target, "wake", "yes")
+        verification.record(self.target, "input", "yes")
+        for key, value in (("state", "disabled"), ("saved_state", "disabled"), ("persistent", False)):
+            with self.subTest(key=key):
+                previous = self.wake_context[key]
+                self.wake_context[key] = value
+                latest = verification.latest(self.target)
+                self.assertTrue(latest["wake"]["stale"])
+                self.assertFalse(latest["input"]["stale"])
+                self.wake_context[key] = previous
+        self.assertEqual(len(verification.history(self.target)), 2)
+
+    def test_watcher_and_listener_live_states_only_invalidate_relevant_checks(self):
+        verification.record_many(self.target, {check: "yes" for check in verification.CHECKS})
+        for unit, field, value, affected in (
+                (reconnect.UNIT, "active", "inactive", {"trigger", "picture", "audio"}),
+                (reconnect.UNIT, "enabled", "disabled", {"trigger", "picture", "audio"}),
+                (session.UNIT, "active", "inactive", {"picture", "audio"}),
+                (session.UNIT, "enabled", "disabled", {"picture", "audio"})):
+            with self.subTest(unit=unit, field=field):
+                previous = self.service_context[unit][field]
+                self.service_context[unit][field] = value
+                latest = verification.latest(self.target)
+                self.assertEqual({key for key, item in latest.items() if item["stale"]}, affected)
+                self.service_context[unit][field] = previous
+
+    def test_repeated_unknown_context_never_makes_an_old_pass_fresh(self):
+        self.wake_context = {"complete": False, "state": "unavailable"}
+        self.service_context[reconnect.UNIT]["complete"] = False
+        verification.record_many(self.target, {"wake": "yes", "trigger": "yes", "input": "yes"})
+        latest = verification.latest(self.target)
+        self.assertTrue(latest["wake"]["stale"])
+        self.assertTrue(latest["trigger"]["stale"])
+        self.assertFalse(latest["input"]["stale"])
+        self.assertEqual([item["answer"] for item in verification.history(self.target)], ["yes"] * 3)
+
+    def test_a_trial_uses_one_probe_and_one_atomic_history_update(self):
+        verification.record_many(self.target, {"wake": "skip", "picture": "skip", "audio": "skip"})
+        self.assertEqual(self.usb_probe.call_count, 1)
+        self.assertEqual(self.service_probe.call_count, 2)
+        self.usb_probe.reset_mock()
+        self.service_probe.reset_mock()
+        verification.latest(self.target)
+        self.assertEqual(self.usb_probe.call_count, 1)
+        self.assertEqual(self.service_probe.call_count, 2)
+
+    def test_selected_sysfs_probe_checks_id_and_actual_path_without_enumerating_devices(self):
+        from src.button_buddy import usb, wake
+        host = self.root / "sys/devices/pci0000:00/0000:00:14.0"
+        root_hub = host / "usb1"
+        hub = root_hub / "1-2"
+        selected = hub / "1-2.3"
+        for path, identity, kind in ((root_hub, "1d6b:0002", "09"), (hub, "1234:5678", "09"),
+                                     (selected, "2dc8:2031", "00")):
+            (path / "power").mkdir(parents=True, exist_ok=True)
+            (path / "idVendor").write_text(identity[:4])
+            (path / "idProduct").write_text(identity[5:])
+            (path / "bDeviceClass").write_text(kind)
+            (path / "power/wakeup").write_text("enabled")
+        (host / "power").mkdir()
+        (host / "power/wakeup").write_text("enabled")
+        bus = self.root / "sys/bus/usb/devices"
+        bus.mkdir(parents=True)
+        (bus / "1-2.3").symlink_to(selected, target_is_directory=True)
+        target = {**self.target, "port": "1-2.3", "key": "1-2.3"}
+        with patch.object(usb, "USB", bus), patch.object(usb, "discover", side_effect=AssertionError("No broad scan")), \
+                patch.object(wake, "status", return_value={"managed": True, "managed_identity": target["id"],
+                             "saved_state": "enabled", "persistent": True, "include_parents": True, "reason": ""}):
+            original = self.read_usb(target)
+            self.assertTrue(original["complete"])
+            (selected / "power/wakeup").write_text("disabled")
+            self.assertEqual(self.read_usb(target)["state"], "disabled")
+            (hub / "power/wakeup").write_text("disabled")
+            self.assertNotEqual(self.read_usb(target)["path"], original["path"])
+            (selected / "idProduct").write_text("6009")
+            self.assertFalse(self.read_usb(target)["complete"])
+            self.assertFalse(self.read_usb({**target, "port": "../../outside"})["complete"])
+            (selected / "idProduct").write_text("2031")
+            def swapped(_device):
+                (selected / "idProduct").write_text("6009")
+                return {}
+            with patch.object(wake, "status", side_effect=swapped):
+                self.assertFalse(self.read_usb(target)["complete"])
+
+    def test_manager_failure_is_unknown_and_only_bounded_public_properties_are_kept(self):
+        from src.button_buddy import systemd
+        with patch.object(systemd, "unit_state", return_value=None) as state:
+            self.assertFalse(self.read_service(reconnect.UNIT)["complete"])
+            state.assert_called_once_with(reconnect.UNIT, user=True,
+                                          properties=("LoadState", "ActiveState", "UnitFileState"))
+        with patch.object(systemd, "unit_state", return_value={"LoadState": "loaded", "ActiveState": "active",
+                          "UnitFileState": "disabled", "FragmentPath": "/private/home/personal.service"}):
+            observed = self.read_service(reconnect.UNIT)
+        self.assertTrue(observed["complete"])
+        self.assertEqual(observed["enabled"], "disabled")
+        self.assertNotIn("private", json.dumps(observed))
