@@ -33,6 +33,8 @@ The [hardware notes](docs/hardware-notes.md) say exactly what worked, what faile
 
 Install the [package for your distribution](docs/getting-started/install.md) or use the [x86-64 Setup AppImage](docs/appimage.md), then follow the **[illustrated first-game guide](docs/user-guide.md#first-setup)**. Home reviews the setup plan and offers **Set everything up for me**. The guide covers testing, [saving your working setup](docs/user-guide.md#login-repair) and optional controls.
 
+Want a terminal command that stays current? Use the **[stable and nightly installation commands](docs/release-channels.md)**. `nightly-latest` follows the newest published development snapshot after its builds pass. `stable-latest` is reserved for an approved stable release; no stable release has been published yet. Existing versioned previews remain available.
+
 Need a hand in the app? Choose **User guide** or press **F1** for offline help about the current screen.
 
 Steam is optional. Leave it running for Big Picture on resume unless you enable starting it when closed.

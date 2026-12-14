@@ -16,6 +16,34 @@ Use the [release plan](releases.md) for feature boundaries, rollback and field r
 
 Never replace the source archive underneath a published PKGBUILD. Ship an updated version if any bytes change.
 
+## Maintain release channels
+
+The [channel guide](release-channels.md) owns user-facing installation commands and channel selection. Fixed `vX.Y.Z` releases and `nightly-YYYYMMDD-HHMMSS-COMMIT` snapshots retain their original tags and assets. The only moving tags are `stable-latest` and `nightly-latest`; they are annotated discovery pointers, with no separate release assets attached to them.
+
+The **Release channels** workflow runs daily at 06:17 UTC and supports manual dispatch. Its publication job has `contents: write` and `actions: read`; existing package and AppImage build jobs remain read-only. It runs trusted publisher code from main, never pull-request code with a publishing token. One concurrency group serializes channel updates and queues pending requests so a nightly cannot replace a waiting stable refresh.
+
+For a nightly, the publisher selects main once and requires successful **push** runs of both `packages.yml` and `portable.yml` for that exact SHA. It verifies artifact archive digests, internal checksums, the source commit and host/plugin/API pairing. It copies the source, AppImage and plugin from those successful builds into a draft, adds checksums and `channel.json`, and verifies uploaded digests before publication. The prerelease is explicitly excluded from GitHub's stable Latest selection. Only a complete published snapshot may advance `nightly-latest`; unchanged code is skipped, and an older run cannot move the channel backward. If a build is incomplete or unsuccessful, fix or finish that build and run the channel workflow again.
+
+Nightlies include the current version's reviewed release overview and feature cards, pinned to the dated snapshot tag. They announce an automated build with pending physical validation, without inventing new feature or hardware claims. Release-channel infrastructure changes do not introduce a new application feature or change the host's numeric version. Keep the normal infographic requirements for new application features and versioned release announcements.
+
+Nightly native packages and AUR metadata are deliberately excluded: the current numeric version and package revision would otherwise assign different code the same package identity. Continue testing those formats. Implement and verify distinct package-version ordering before adding them as nightly downloads. Never change a versioned release's archive or point an AUR source URL at a moving channel alias.
+
+To refresh nightly manually from an authenticated maintainer checkout:
+
+```sh
+gh workflow run channels.yml --ref main -f channel=nightly
+```
+
+Stable remains a human release decision. Complete the [field validation](releases.md#field-validation), versioned release checks, notes and artwork, and publish the selected `vX.Y.Z` release as **non-prerelease**. The release event verifies the payloads against the matching CI artifacts, marks that approved release as GitHub's Latest, and refreshes `stable-latest`. It does not rebuild the candidate, change a preview's classification, or bypass those release requirements. For releases that predate this workflow, or to retry the pointer update, specify an already-published stable tag:
+
+```sh
+gh workflow run channels.yml --ref main -f channel=stable -f release_tag=v1.0.0
+```
+
+The stable publisher refuses drafts, prereleases, incomplete assets, commits outside main and backward pointer movement. Complete the first synchronization while the exact CI artifacts are retained; expired or mismatched artifacts block synchronization rather than causing a rebuild or replacement of published bytes. A stable release published by another workflow using `GITHUB_TOKEN` does not trigger a second release workflow; invoke this synchronization explicitly in that case.
+
+Do not create `stable-latest` merely to make a download command succeed. Until a stable candidate is approved, leave that channel unavailable. A failure after creating a draft leaves the previous latest pointer intact; inspect the workflow log and retry instead of replacing an existing published snapshot.
+
 ## Distribution channels
 
 | Channel | Path to users |

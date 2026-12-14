@@ -4,6 +4,8 @@ The optional **Button Buddy** Decky plugin brings common controls into Steam's Q
 
 **Available in preview: host 0.30.0 and plugin 0.1.0.** The first validation target is **CachyOS, KDE Plasma on Wayland, and native Steam Big Picture**. Automated checks exercise the command interface, adapter, frontend state and package. Physical controller navigation, suspend/resume and TV behavior still need testing on that setup. Steam Deck Gaming Mode, Armada OS, other desktops and Flatpak Steam need separate plugin validation. The host application's support for Flatpak Steam is unchanged.
 
+Following a [stable or nightly channel](release-channels.md)? Use the host and Decky ZIP from that channel's **same fixed release**. The instructions below pin the versioned v0.30.0 preview. Channel updates do not automatically replace the plugin in Decky.
+
 ![Button Buddy preview: install host 0.30.0, add plugin 0.1.0 through Decky, and open Button Buddy. Physical validation is still pending.](https://raw.githubusercontent.com/SHRIVES93/button-buddy-95/v0.30.0/assets/releases/v0.30.0/decky-companion.png)
 
 ## Install the preview

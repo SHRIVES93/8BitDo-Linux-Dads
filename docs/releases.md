@@ -6,7 +6,7 @@
 
 This page owns release acceptance, field validation and rollback. Planned features live in the [roadmap](roadmap.md); completed changes live in the [changelog](../CHANGELOG.md). The [historical milestone table](#historical-preview-milestones) is retained below for context.
 
-Each preview tag is a separately installable source checkpoint. Use the newest preview for packaged builds. Use the previous tag to go back one step. Until physical compatibility is documented, these are preview releases. GitHub builds and reports from real hardware are separate sources of evidence.
+Each fixed preview tag is a separately installable source checkpoint. Use a versioned preview for native packages or follow the [nightly channel](release-channels.md) for development snapshots. The moving `stable-latest` and `nightly-latest` aliases select fixed releases; they are not rollback checkpoints. Until physical compatibility is documented, these are preview releases. GitHub builds and reports from real hardware are separate sources of evidence.
 
 The [configuration guide](configurations.md) distinguishes candidate setups, automated checks and community hardware reports. The validation targets below are work still to do, not a list of configurations already tested.
 

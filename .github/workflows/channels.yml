@@ -1,0 +1,61 @@
+name: Release channels
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Channel to refresh
+        required: true
+        type: choice
+        options: [nightly, stable]
+        default: nightly
+      release_tag:
+        description: Existing published stable tag (required for stable)
+        required: false
+        type: string
+  release:
+    types: [released]
+
+permissions:
+  contents: read
+
+# Publish complete snapshots before advancing either alias. Never interrupt an
+# upload or let concurrent jobs move a channel pointer out of order.
+concurrency:
+  group: release-channels
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'SHRIVES93/button-buddy-95' &&
+      ((github.event_name == 'release' && !github.event.release.prerelease) ||
+       (github.event_name != 'release' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Publish a verified snapshot or refresh stable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REQUESTED_CHANNEL: ${{ inputs.channel || 'nightly' }}
+          REQUESTED_TAG: ${{ inputs.release_tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [[ "$EVENT_NAME" == release ]]; then
+            python3 tools/publish_channels.py stable --tag "$RELEASE_TAG"
+          elif [[ "$REQUESTED_CHANNEL" == stable ]]; then
+            python3 tools/publish_channels.py stable --tag "$REQUESTED_TAG"
+          else
+            python3 tools/publish_channels.py nightly
+          fi
