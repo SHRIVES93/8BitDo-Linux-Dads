@@ -1,6 +1,6 @@
 """Setup answers describe observations, never command status or another device."""
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 
 class OutcomeCallbacks(unittest.TestCase):
@@ -11,6 +11,13 @@ class OutcomeCallbacks(unittest.TestCase):
             if exc.name in ("tkinter", "_tkinter"):
                 self.skipTest("Tk unavailable")
             raise
+        from src.button_buddy import verification
+        latest = patch.object(verification, "latest", return_value={})
+        record = patch.object(verification, "record", return_value={"date": "2026-12-14T00:00:00+00:00"})
+        self.addCleanup(latest.stop)
+        self.addCleanup(record.stop)
+        latest.start()
+        record.start()
         self.keys = tuple(key for key, *_ in CHECKS)
         self.view = SetupOutcomes.__new__(SetupOutcomes)
         for name in ("quick", "context", "progress", "question", "instructions", "feedback", "summary",

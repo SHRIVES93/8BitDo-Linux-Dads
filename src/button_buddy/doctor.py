@@ -63,7 +63,7 @@ def _devices():
         devices = usb.discover()
     except (OSError, RuntimeError, ValueError):
         return None
-    return [{"id": d["id"], "gamepad": bool(d["gamepads"]), "xpad": "xpad" in d["drivers"],
+    return [{"id": d["id"], "port": d["port"], "gamepad": bool(d["gamepads"]), "xpad": "xpad" in d["drivers"],
              "wake": d["wakeup"]} for d in devices]
 
 

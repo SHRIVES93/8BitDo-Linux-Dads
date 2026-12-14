@@ -45,7 +45,7 @@ TOPICS = {
          "and sound after resume. The guide explains what to try after a failure. Launch Steam Big "
          "Picture opens Steam now; Test screen refresh only tests the display command. Save work "
          "before Try suspend. If a keyboard or power button woke the PC, do not count it as controller "
-         "wake. Answers last for this app session and reset when the chosen device or setup changes. "
+         "wake. Dated answers are saved privately per connection; relevant setup changes require a retest. "
          "Finish setup preserves your answers and applies no extra changes."),
         ("Read it from the couch",
          "The desktop starts in TV mode. Ctrl+Shift+plus enlarges tables, headings, controls and "

@@ -1,10 +1,12 @@
 """Ask what happened on the chosen hardware without inferring physical results."""
-from tkinter import ttk
+from tkinter import filedialog, ttk
+
+from .. import verification
 
 from .components import CYAN, INK, MINT, WARN, button, message, row
 
 
-# These are observations during this app session, not journal-backed field reports.
+# These are dated user observations, not journal-proven wake-source reports.
 CHECKS = (
     ("input", "Controller input", "Can you control Steam with your selected controller?",
      "Choose Launch Steam Big Picture, then try the controller's buttons and sticks in Steam. "
@@ -45,6 +47,8 @@ class SetupOutcomes:
     def __init__(self, quick, parent):
         self.quick, self.app = quick, quick.app
         self.target = None
+        self.saved = {}
+        self.storage_notice = ""
         self.answers = dict.fromkeys(key for key, *_ in CHECKS)
         self.index = 0
         self.completed = False
@@ -59,6 +63,7 @@ class SetupOutcomes:
         self.play = button(actions, "Launch Steam Big Picture", lambda: self.run_action("input"), True)
         self.refresh_button = button(actions, "Test screen refresh", lambda: self.run_action("display"))
         self.suspend_button = button(actions, "Try suspend", lambda: self.run_action("suspend"))
+        self.export_button = button(row(self.pane), "Save selected diagnostics", self.export_report)
         self.progress = self._label(CYAN)
         self.question = self._label(INK)
         self.question.configure(font=("sans", 13, "bold"))
@@ -72,8 +77,8 @@ class SetupOutcomes:
         self.previous = button(navigation, "Previous check", lambda: self.move(-1))
         self.next = button(navigation, "Next check", lambda: self.move(1))
         self.summary = self._label(CYAN)
-        message(self.pane, "These are your observations for this setup session. Closing the app clears them. "
-                "They are separate from a formal hardware report and do not certify a firmware wake source.")
+        message(self.pane, "Your dated observations are saved privately on this PC. Relevant setup changes require a retest. "
+                "These are separate from a formal hardware report and do not certify a firmware wake source.")
         self.refresh()
 
     def _label(self, color):
@@ -87,6 +92,16 @@ class SetupOutcomes:
         self.answers = dict.fromkeys(key for key, *_ in CHECKS)
         self.index = 0
         self.completed = False
+        self.storage_notice = ""
+        self.saved = {}
+        if target:
+            try:
+                self.saved = verification.latest(target).copy()
+                for key, item in self.saved.items():
+                    if not item["stale"]:
+                        self.answers[key] = item["answer"]
+            except (OSError, ValueError) as exc:
+                self.storage_notice = str(exc)
         self.refresh()
 
     def refresh(self):
@@ -117,6 +132,13 @@ class SetupOutcomes:
             feedback += "\n\n" + advice
         elif key == "wake" and answer == "yes":
             feedback += " This records your observation; it does not identify the wake source in system logs."
+        saved = self.saved.get(key)
+        if saved:
+            feedback += "\nRecorded " + saved["date"][:19].replace("T", " ") + " UTC."
+            if saved["stale"]:
+                feedback += " Relevant setup changed; retest this check. The earlier result remains in history."
+        if self.storage_notice:
+            feedback += "\nHistory: " + self.storage_notice
         self.feedback.configure(text=feedback, foreground=WARN if answer == "no" else MINT)
         lines = ["Setup guide finished. Your observations:" if self.completed else "Your observations so far:"]
         lines.extend(f"{title}: {ANSWERS[self.answers[key]]}" for key, title, *_ in CHECKS)
@@ -143,9 +165,29 @@ class SetupOutcomes:
             return
         if value not in ("yes", "no", "skip"):
             raise ValueError("Choose Yes, No or Not tested.")
-        self.answers[CHECKS[self.index][0]] = value
+        key = CHECKS[self.index][0]
+        self.answers[key] = value
+        self._save_answer(key, value)
         self.completed = False
         self.refresh()
+
+    def _save_answer(self, key, value):
+        try:
+            item = verification.record(self.target, key, value)
+            self.saved[key] = {**item, "stale": False}
+            self.storage_notice = ""
+        except (OSError, ValueError) as exc:
+            self.storage_notice = "This answer was not saved: " + str(exc)
+
+    def export_report(self):
+        if self.app.busy or not self.target:
+            return
+        path = filedialog.asksaveasfilename(parent=self.app.root, title="Save selected diagnostics for review",
+                                           initialfile="button-buddy-support.json", defaultextension=".json")
+        if path:
+            target = self.target.copy()
+            self.app.run("Saving selected diagnostics", lambda: verification.write_report(target, path),
+                         lambda _: self.app.notice("Saved locally. Review the file before sharing; nothing was uploaded."))
 
     def move(self, offset):
         if self.app.busy or not self._available():
@@ -170,6 +212,7 @@ class SetupOutcomes:
                 "suspend": ("wake", "picture", "audio")}[action]
         for key in keys:
             self.answers[key] = None
+            self._save_answer(key, "skip")
         self.completed = False
         self.refresh()
         if self._poll is not None:
