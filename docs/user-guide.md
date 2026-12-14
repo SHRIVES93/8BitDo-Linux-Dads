@@ -1,26 +1,38 @@
 # Button Buddy ’95 user guide
 
-**Got ten minutes before bedtime?** Set up the receiver, test one Xbox tap with the PC awake, then launch a game. The other settings can wait.
+**Got ten minutes before bedtime?** Home walks through your connected controllers, USB wake choices, optional TV controls and a real-world test.
 
-These instructions cover **v0.30.1**, including the Recovery and System checks introduced in v0.30.0. The [release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.1) records its current release status; the [acceptance guide](release-acceptance-0.30.1.md) describes the stable candidate. If you are still using **v0.29.0**, use the [guide at that release tag](https://github.com/SHRIVES93/button-buddy-95/blob/v0.29.0/docs/user-guide.md). Press **F1** for help that matches your installed build.
+These instructions describe the **current source preview**, including guided USB wake and TV sizing. For an installed **v0.30.1**, use the [guide at that release tag](https://github.com/SHRIVES93/button-buddy-95/blob/v0.30.1/docs/user-guide.md). Press **F1** for help that matches your installed build.
 
-[First setup](#first-setup) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox + X](#repeat-the-refresh-with-xbox--x) · [Troubleshooting](#troubleshooting)
+[First setup](#first-setup) · [TV sizing](#reading-from-the-couch) · [USB wake](#choose-usb-wake-for-each-device) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox + X](#repeat-the-refresh-with-xbox--x) · [Troubleshooting](#troubleshooting)
 
-## Reading from the couch (unreleased)
+## Reading from the couch
 
 The desktop app starts maximized in TV mode. The initial size takes screen height and desktop scaling into account. Use **Ctrl+Shift++** (hold Ctrl and Shift and press the **=** key on a US keyboard) to enlarge the main window’s contents. **Ctrl+-** shrinks them and **Ctrl+0** restores TV mode. Use the percentage button at the top to switch between desktop size and TV mode. Scrollbars appear when the controls need more room. Zoom changes last until you close the app.
 
 ## First setup
 
-This walkthrough targets KDE Plasma on Wayland with a USB receiver. See [my tested hardware](hardware-notes.md) for the actual recorded results and [adjacent configurations](configurations.md) for other distributions or desktops. Those starting points have not been personally tested by the maintainer.
+USB wake controls use the Linux settings exposed by your devices. The optional TV setup targets an 8BitDo USB receiver in a local KDE Plasma Wayland session. See [my tested hardware](hardware-notes.md) for recorded results and [adjacent configurations](configurations.md) for other distributions or desktops. Those starting points have not been personally tested by the maintainer.
 
 1. [Install Button Buddy ’95](getting-started/install.md) and open it from the Linux applications menu or run `button-buddy gui`.
-2. Sign in to KDE Plasma on Wayland. Plug in your 2.4 GHz USB receiver and turn on your 8BitDo controller in XInput mode. Wait for it to connect. Using Bluetooth instead? [Pair your pad](#bluetooth-and-missing-tools).
-3. On **Home**, select your receiver if prompted. Read **Proposed changes**. If you see a blocker, fix the issue shown and choose **Check again**.
-4. Choose **Set everything up for me**. Approve any required packages and leave the controller connected until verification finishes. If Home already says you’re good to go, skip to the test.
-5. **Keep Linux awake.** Press and release the center **Xbox** button alone. All screens should go dark for two seconds, then return. HDMI audio may briefly pause. Choose **Launch Steam Big Picture** to play now if Steam is installed.
+2. **Devices:** plug in your receivers and turn on your controllers. Choose **Refresh devices**. The list includes detected USB gamepads, known receivers, USB Bluetooth adapters and connected Bluetooth controllers reported by BlueZ. Two identical receivers have separate rows by USB port. Use **Show other USB devices too** if a receiver is not identified automatically; confirm its name and ID before changing it.
+3. **USB wake:** select a USB row. Keep **Remember after restart** selected to save your choice, and review the external hubs before optionally including them. Then choose **Turn USB wake on** or **Turn USB wake off** and approve the desktop administrator prompt. Repeat for each device, then continue. No terminal command is required.
+4. **TV & Steam:** optionally select an 8BitDo receiver, read the proposed changes and choose **Apply TV & Steam setup**. Fix any blocker shown and choose **Check again**. The optional **Xbox + X shortcut** opens within this step. You can skip TV setup and retain your current settings.
+5. **Test & finish:** keep Linux awake for the first TV-trigger check. After the controller connects, press and release **Xbox** alone if that is the configured trigger. All screens should go dark for two seconds, then return; HDMI audio may briefly pause. Use **Launch Steam Big Picture** to play. **Try suspend** asks for confirmation before sleeping the PC. Record PC wake, controller input, TV picture and audio separately. **Finish setup** ends the guide without claiming that hardware passed a test.
 
-Use **Customize** for individual controls. See [what setup changes, preserves and how to undo it](quick-setup.md).
+Changes apply when you choose their buttons; **Continue** and **Finish setup** do not apply hidden changes. Reopening Home reads the current devices and preferences. Use **Customize** for individual controls later. See [what setup changes, preserves and how to undo it](quick-setup.md).
+
+## Choose USB wake for each device
+
+On **Home → USB wake**, or later **Customize → USB & receiver**, select the device you want to change. **USB wake** shows its current kernel setting; **Preference** shows whether Button Buddy has saved an on/off choice. **Save current choice** lets you remember an already-enabled or already-disabled setting without toggling it first. Clear **Remember after restart** for a temporary trial.
+
+**Also enable the external USB hubs shown above** is optional and can affect other devices connected through those hubs. Turning one controller off leaves hubs enabled while another saved controller policy still needs them. **Restore previous settings** removes that device's managed choice and restores its earlier flags on matching hardware. It is different from deliberately keeping wake off.
+
+Bluetooth controller rows point to their adapter because a Bluetooth pad has no separate USB wake switch. Changing a USB Bluetooth adapter can affect every device using it. Devices without a usable kernel wake flag stay visible with their actual status and unavailable controls. Root hubs and the host controller are shown for diagnosis.
+
+The desktop may request administrator approval. A home or Setup AppImage installation can request an additional approval on first use to install the system wake helper. Button Buddy does not collect your password.
+
+An **On** flag is a configured permission, not a completed wake test. If an upstream flag remains off, review that path and the PC's BIOS/UEFI wake settings before relying on suspend. See [USB wake, persistence and recovery](wake.md).
 
 ## Find a screen
 
@@ -28,8 +40,8 @@ Choose **User guide** at the top right or press **F1** to open offline help for 
 
 | I want to… | Open |
 | --- | --- |
-| Check my setup or launch Steam now | **Home** |
-| Change the TV trigger or inspect USB wake | **Customize → USB & receiver** |
+| Find connected controllers, configure wake and test setup | **Home** |
+| Change a device's wake choice or the TV trigger later | **Customize → USB & receiver** |
 | Pair or reconnect a Bluetooth controller | **Customize → Bluetooth** |
 | Change or test resume actions and check their status | **Customize → After resume** |
 | Save or restore a working setup | **Customize → Recovery** |
@@ -45,7 +57,7 @@ The default gives you **one successful refresh per connection**. Steam may also 
 
 To change it, select your physical controller under **Customize → USB & receiver**. Under **Refresh TV when**, choose **First Xbox tap after connection** or **Controller reconnects**, then **Apply trigger**. Reconnect mode requires the gamepad input to disappear when you turn the pad off and reappear when it connects. **Turn off controller refresh** removes the trigger. [Check which mode works for your receiver](reconnect.md).
 
-**Before trying suspend**, save your game and keep a keyboard handy. On Home, choose **Check wake settings**, select the receiver and choose **Preview wake path**. A lit receiver only confirms the wireless link. If the PC stays asleep, [check USB wake in firmware and Linux](wake.md) or [use Wake-on-LAN](wake-on-lan.md). The TV refresh runs once Linux is awake and leaves the TV input selection alone.
+**Before trying suspend**, save your game and keep a keyboard handy. Review your receiver and its upstream flags in **Home → USB wake**. A lit receiver only confirms the wireless link. If the PC stays asleep, [check USB wake in firmware and Linux](wake.md) or [use Wake-on-LAN](wake-on-lan.md). The TV refresh runs once Linux is awake and leaves the TV input selection alone.
 
 ## Big Picture
 
@@ -66,7 +78,7 @@ At desktop login, Button Buddy checks your saved preferences, enabled services, 
 
 Use this optional fallback if the TV loses the picture again while you’re still connected.
 
-1. Under **Customize → Shortcut** on Plasma 6 Wayland, choose **Check shortcut**. Create an available shortcut or keep an existing one. Test the keys with the PC awake.
+1. Expand **Optional Xbox + X shortcut** in **Home → TV & Steam**, or use **Customize → Shortcut** later. On Plasma 6 Wayland, choose **Check shortcut**. Create an available shortcut or keep an existing one. Test the keys with the PC awake.
 2. In Steam, open **Settings → Controller → Guide Button Chord Layout → Edit Layout → Buttons**. Check whether X already has an action you want to keep.
 3. For the default shortcut, assign **Ctrl** to X. Use **Add Sub Command** for **Alt**, **Shift** and **R**. Leave **Cycle Commands** off and save. If you picked another letter, use it instead of R.
 4. With Steam running, hold **Xbox** and tap **X**. This repeats the two-second refresh. If only the keyboard works, [review the Steam mapping](display.md#map-a-controller-shortcut).

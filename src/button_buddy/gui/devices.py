@@ -8,6 +8,7 @@ from tkinter.scrolledtext import ScrolledText
 from .. import compatibility, reconnect
 from .commands import TOOL, command
 from .components import INK, PANEL, button, checkbox, message, row, table
+from .usb_wake import WakeControls
 
 TRIGGERS = {"First Xbox tap after connection": "xbox", "Controller reconnects": "connect"}
 
@@ -18,12 +19,17 @@ class DevicePages:
         bar = row(pane)
         button(bar, "Refresh devices", self.scan_usb, True)
         button(bar, "Preview wake path", self.preview)
-        button(bar, "Copy command", self.copy_plan)
         button(bar, "Check USB tools", lambda: self.open_system_checks("usb"))
+        self.all_usb = tk.StringVar(value="0")
+        other = checkbox(row(pane), "Show other USB devices too", self.all_usb)
+        other.configure(command=self.scan_usb)
+        other.pack(anchor="w")
         message(pane, "Connect a USB data cable or receiver. Select a device to see Linux input nodes and upstream hubs.")
         self.usb = table(row(pane), [("port", "Port", 80), ("name", "Device", 235),
                          ("id", "USB ID", 110), ("driver", "Driver", 110), ("wake", "Wake", 105)], 4)
         self.usb.bind("<<TreeviewSelect>>", self.show_usb)
+        self.wake_controls = WakeControls(self, pane, self.scan_usb)
+        self.wake_controls.pane.pack(fill="x")
         self.report = ScrolledText(pane, height=6, bg=PANEL, fg=INK, relief="flat",
                                    padx=10, pady=8, font=("monospace", 10), wrap="word")
         self.report.pack(fill="both", expand=True, pady=5)
@@ -95,10 +101,12 @@ class DevicePages:
         self.report.configure(state="disabled")
 
     def scan_usb(self, notice=None):
+        flags = ("--all",) if self.all_usb.get() == "1" else ()
+
         def read():
             problems = []
             try:
-                devices = command("devices", "--json", as_json=True)
+                devices = command("devices", *flags, "--json", as_json=True)
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
                 devices = None
                 problems.append(f"USB device refresh: {exc}")
@@ -122,6 +130,7 @@ class DevicePages:
                 self.usb.selection_set(previous[0] if previous and previous[0] in self.usb_data else devices[0]["port"])
                 self.show_usb(None)
             else:
+                self.wake_controls.show(None)
                 self.refresh_trigger.set("Choose a trigger")
                 self.trigger_apply.state(["disabled"])
                 self.report_text("No matching USB devices found. Check the cable and controller mode, "
@@ -157,6 +166,7 @@ class DevicePages:
         if port not in self.usb_data:
             return
         item = self.usb_data[port]
+        self.wake_controls.show(item)
         unit = self.controller_unit
         trigger = unit["trigger"] if unit["state"] == "pristine" and unit["id"] == item["id"] else None
         self.refresh_trigger.set(next((name for name, value in TRIGGERS.items() if value == trigger),

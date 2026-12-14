@@ -67,6 +67,7 @@ class HomeTests(unittest.TestCase):
 
         quick = self.app.quick
         self.app.run = lambda label, work, done: done(work())
+        quick.go(2, check=False)
         plan = quicksetup.Plan(port="1-9", choices=(("1-9", "2dc8:2031"),), actions=["Install KScreen"])
         with patch.object(quicksetup, "check", return_value=plan), \
                 patch.object(quicksetup, "apply", return_value=quicksetup.Plan()) as apply:
@@ -78,3 +79,54 @@ class HomeTests(unittest.TestCase):
             self.assertTrue(quick.submit.instate(["disabled"]))
             self.assertFalse(self.settings.exists())
             self.assertFalse(self.settings.with_name("setup-seen").exists())
+
+    def test_wizard_keeps_wake_controls_in_home_and_finish_does_not_claim_a_test(self):
+        quick = self.app.quick
+        with patch.object(quick, "check"), patch.object(self.app, "run") as run:
+            quick.forward()
+            self.root.update()
+            self.assertEqual(quick.step, 1)
+            self.assertTrue(quick.wake.pane.winfo_ismapped())
+            self.assertEqual(self.app.hub.select(), str(self.app.home))
+            quick.forward()
+            quick.forward()
+            self.assertEqual(quick.step, 3)
+            quick.forward()
+            self.assertTrue(quick.finished)
+            self.assertIn("still need your test results", quick.test_summary.cget("text"))
+            run.assert_not_called()
+        self.assertFalse(self.settings.exists())
+
+    def test_tv_zoom_preserves_selected_device_options_and_applies_only_that_port(self):
+        from src.button_buddy.gui import quick_setup, usb_wake
+        from tests.test_usb_wake_gui import device
+
+        quick = self.app.quick
+        self.app.run = lambda label, work, done: done(work())
+        selected = device("1-9.2")
+        quick.go(1, check=False)
+        with patch.object(quick_setup, "command", return_value=[device("1-9.1"), selected]), \
+                patch.object(quick_setup.bluetooth, "connected_controllers", return_value=[]), \
+                patch.object(usb_wake, "command") as write:
+            quick.scan_devices()
+            quick.device_table.selection_set("1-9.2")
+            quick.select_device()
+            quick.wake.remember.set("0")
+            quick.wake.parents.set("1")
+            for percent in (100, max(125, self.app.zoom.tv), 200):
+                with self.subTest(zoom=percent):
+                    self.app.zoom.set_percent(percent)
+                    self.root.update()
+                    self.assertEqual(quick.device_table.selection(), ("1-9.2",))
+                    self.assertEqual(quick.wake.remember.get(), "0")
+                    self.assertEqual(quick.wake.parents.get(), "1")
+                    quick.content.reveal(quick.wake.toggle)
+                    self.root.update()
+                    viewport = quick.content.canvas
+                    y = quick.wake.toggle.winfo_rooty() - viewport.winfo_rooty()
+                    self.assertGreaterEqual(y, 0)
+                    self.assertLessEqual(y + quick.wake.toggle.winfo_height(), viewport.winfo_height())
+            quick.wake.toggle.invoke()
+            write.assert_called_once_with("wake", "1-9.2", "--state", "enabled", "--id", "2dc8:2031",
+                                          "--graphical", "--apply", "--parents")
+        self.assertFalse(self.settings.exists())

@@ -71,9 +71,32 @@ class LayoutTests(unittest.TestCase):
                     "Check status", "Test resume actions", "Find displays", "Save settings", "Reload settings"))
 
     def test_controller_and_recovery_actions_remain_reachable(self):
-        for title, labels in (("USB & receiver", ("Apply trigger", "Turn off controller refresh")),
+        for title, labels in (("USB & receiver", ("Turn USB wake on", "Save current choice", "Restore previous settings",
+                                                 "Apply trigger", "Turn off controller refresh")),
                               ("Recovery", ("Save setup for login", "Repair now", "Turn off login repair"))):
             self.app.open_settings(title)
             self.root.geometry("760x610")
             self.root.update()
             self.assert_reachable(self.app.pages[title], labels)
+
+    def test_guided_wake_and_tv_actions_fit_or_scroll_into_view(self):
+        self.app.zoom.set_percent(100)
+        for width, height in ((900, 690), (760, 610)):
+            self.root.geometry(f"{width}x{height}")
+            for step, labels in ((1, ("Turn USB wake on", "Save current choice", "Restore previous settings")),
+                                 (2, ("Apply TV & Steam setup", "Optional Xbox + X shortcut")),
+                                 (3, ("Try suspend", "Launch Steam Big Picture"))):
+                with self.subTest(size=(width, height), step=step):
+                    self.app.quick.go(step, check=False)
+                    self.root.update()
+                    # Disabled controls still need to be visible, so reveal
+                    # directly rather than relying on focus to enter them.
+                    for label in labels:
+                        button = self.buttons(self.app.quick.content)[label]
+                        self.app.quick.content.reveal(button)
+                        self.root.update()
+                        viewport = self.app.quick.content.canvas
+                        y = button.winfo_rooty() - viewport.winfo_rooty()
+                        self.assertGreaterEqual(y, 0)
+                        self.assertLessEqual(y + button.winfo_height(), viewport.winfo_height())
+                    self.assertTrue(self.app.quick.next.winfo_ismapped())
