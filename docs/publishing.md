@@ -24,7 +24,7 @@ Do not prepare new candidate or staged stable artwork. The previously
 committed v0.30.1 images are historical assets; retain them without making
 them promotion prerequisites.
 
-Test the published candidate, then record the exact tag, full commit, tested package and results in the human field report. Add the report and acceptance decision through a focused documentation PR and link them from the release notes. This later evidence commit does not move the candidate tag or require rebuilding its files. Complete the existing release checks and resolve the acceptance decision before promotion.
+Test the published candidate, then record the exact tag, full commit, tested package and results in the human field report. Add the report and a [structured acceptance record](acceptance/README.md) through a focused documentation PR and link them from the release notes. The publisher requires `docs/acceptance/vX.Y.Z.json` on reviewed main to identify the exact files, reviewer, evidence and accepted feature/environment scopes. Failed, uncertain and untested outcomes remain in that record. This later evidence commit does not move the candidate tag or require rebuilding its files. Complete the existing release checks and resolve the acceptance decision before promotion.
 
 Once accepted, edit only the existing release's title, notes and prerelease classification. Preserve the source archive, packages, AppImage, plugin ZIP, checksums and tag. The stable-channel workflow verifies those payloads against the retained CI artifacts before updating GitHub's Latest selection and `stable-latest`. If any packaged bytes must change, prepare a new version and validate that candidate instead.
 
@@ -64,7 +64,7 @@ Stable remains a human release decision. Complete the [field validation](release
 gh workflow run channels.yml --ref main -f channel=stable -f release_tag=v1.0.0
 ```
 
-The stable publisher refuses drafts, prereleases, incomplete assets, commits outside main and backward pointer movement. Complete the first synchronization while the exact CI artifacts are retained; expired or mismatched artifacts block synchronization rather than causing a rebuild or replacement of published bytes. A stable release published by another workflow using `GITHUB_TOKEN` does not trigger a second release workflow; invoke this synchronization explicitly in that case.
+The stable publisher refuses drafts, prereleases, incomplete assets, missing or pending acceptance, commits outside main and backward pointer movement. Complete the first synchronization while the exact CI artifacts are retained; expired or mismatched artifacts block synchronization rather than causing a rebuild or replacement of published bytes. A stable release published by another workflow using `GITHUB_TOKEN` does not trigger a second release workflow; invoke this synchronization explicitly in that case.
 
 Do not create `stable-latest` merely to make a download command succeed. Until a stable candidate is approved, leave that channel unavailable. A failure after creating a draft leaves the previous latest pointer intact; inspect the workflow log and retry instead of replacing an existing published snapshot.
 

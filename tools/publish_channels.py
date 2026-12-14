@@ -6,6 +6,7 @@ their programs are executed in this process, which has a publishing token.
 """
 import argparse
 import ast
+import base64
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -18,6 +19,7 @@ import subprocess
 import tarfile
 import tempfile
 import zipfile
+from urllib.parse import urlsplit
 
 
 REPOSITORY = "SHRIVES93/button-buddy-95"
@@ -28,6 +30,9 @@ SHA = re.compile(r"[0-9a-f]{40}")
 DIGEST = re.compile(r"sha256:([0-9a-f]{64})")
 MAX_FILE = 256 * 1024 * 1024
 MAX_ARCHIVE = 1024 * 1024 * 1024
+MAX_ACCEPTANCE = 256 * 1024
+OUTCOMES = ("installation", "upgrade", "removal", "controller_connection", "controller_wake",
+            "controller_input", "big_picture", "tv_refresh", "picture", "audio", "decky")
 JOBS = {
     "packages.yml": {"source", "decky / decky", "package (deb)",
                      "package (rpm)", "package (arch)", "bundle"},
@@ -50,6 +55,93 @@ def digest(path):
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             result.update(chunk)
     return result.hexdigest()
+
+
+def payloads(directory):
+    return {path.name: digest(path) for path in sorted(directory.iterdir())
+            if path.is_file() and path.name != "SHA256SUMS" and not path.name.endswith(".sha256")}
+
+
+def acceptance_draft(tag, sha, directory):
+    """Describe candidate bytes without inventing a review or hardware result."""
+    return {"schema_version": 1, "release_tag": tag, "source_commit": sha,
+            "decision": "pending", "reviewed_by": None, "reviewed_at": None,
+            "review_url": None, "assets": payloads(directory), "scopes": []}
+
+
+def unique_json(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, "Duplicate acceptance field: " + key)
+        result[key] = value
+    return result
+
+
+def evidence_url(value):
+    require(isinstance(value, str) and len(value) <= 2048, "Missing evidence URL")
+    parsed = urlsplit(value)
+    require(parsed.scheme == "https" and parsed.hostname and not parsed.username
+            and not parsed.password, "Evidence must have an HTTPS URL without credentials")
+
+
+def acceptance(github, tag, sha, directory):
+    """Read a later, reviewed record from protected main, not from the candidate."""
+    record_commit = ref_commit(github, "heads/main")
+    path = "docs/acceptance/" + tag + ".json"
+    item = github.api(f"contents/{path}?ref={record_commit}", missing=True)
+    require(item is not None, "Stable requires a reviewed acceptance record: " + path)
+    require(item.get("type") == "file" and item.get("encoding") == "base64"
+            and isinstance(item.get("size"), int) and 0 < item["size"] <= MAX_ACCEPTANCE,
+            "Invalid acceptance record file")
+    raw = base64.b64decode("".join(item["content"].split()), validate=True)
+    require(len(raw) == item["size"], "Acceptance record size mismatch")
+    record = json.loads(raw, object_pairs_hook=unique_json)
+    expected = set(acceptance_draft(tag, sha, directory))
+    require(isinstance(record, dict) and set(record) == expected
+            and record.get("schema_version") == 1, "Unsupported acceptance record structure")
+    require(record["release_tag"] == tag and record["source_commit"] == sha,
+            "Acceptance must identify the exact release tag and source commit")
+    require(record["assets"] == payloads(directory), "Acceptance artifact digests differ from the release")
+    require(record["decision"] == "accepted", "Hardware acceptance is still pending")
+    require(isinstance(record["reviewed_by"], str) and record["reviewed_by"].strip()
+            and len(record["reviewed_by"]) <= 200, "Acceptance needs an identified reviewer")
+    require(isinstance(record["reviewed_at"], str), "Acceptance needs a review timestamp")
+    reviewed = datetime.fromisoformat(record["reviewed_at"].replace("Z", "+00:00"))
+    require(reviewed.tzinfo is not None, "Review timestamp needs an explicit timezone")
+    evidence_url(record["review_url"])
+    scopes = record["scopes"]
+    require(isinstance(scopes, list) and 1 <= len(scopes) <= 30, "Acceptance needs explicit tested scopes")
+    accepted_any = False
+    for scope in scopes:
+        require(isinstance(scope, dict) and set(scope) == {
+            "environment", "tested_artifacts", "report_url", "accepted_features", "outcomes", "limitations"},
+            "Invalid acceptance scope")
+        require(isinstance(scope["environment"], str) and scope["environment"].strip()
+                and len(scope["environment"]) <= 2000, "Acceptance needs the actual environment")
+        evidence_url(scope["report_url"])
+        tested = scope["tested_artifacts"]
+        require(isinstance(tested, list) and tested and all(isinstance(name, str) for name in tested)
+                and len(set(tested)) == len(tested) and set(tested) <= set(record["assets"]),
+                "Tested artifacts must identify actual candidate downloads")
+        outcomes = scope["outcomes"]
+        require(isinstance(outcomes, dict) and set(outcomes) == set(OUTCOMES)
+                and all(value in ("pass", "fail", "uncertain", "untested") for value in outcomes.values()),
+                "Record every outcome separately, including failed and untested cases")
+        features = scope["accepted_features"]
+        require(isinstance(features, list) and all(isinstance(feature, str) for feature in features)
+                and len(set(features)) == len(features) and set(features) <= set(OUTCOMES),
+                "Invalid accepted features")
+        require(all(outcomes[feature] == "pass" for feature in features),
+                "Failed, uncertain or untested features cannot be accepted")
+        require(not features or outcomes["installation"] == "pass",
+                "An accepted scope needs a successful installation")
+        require(isinstance(scope["limitations"], str) and scope["limitations"].strip()
+                and len(scope["limitations"]) <= 12000, "Record limitations and untested configurations")
+        accepted_any = accepted_any or bool(features)
+    require(accepted_any, "Acceptance must identify at least one supported feature and environment")
+    return {"record_commit": record_commit,
+            "record_url": f"https://github.com/{REPOSITORY}/blob/{record_commit}/{path}",
+            "review_url": record["review_url"], "scopes": scopes}
 
 
 def file_name(value):
@@ -473,6 +565,7 @@ def stable(github, directory, tag, dry_run=False):
         published = directory / "published" / path.name
         require(published.is_file() and digest(published) == digest(path),
                 "Stable release payload differs from its exact-commit CI build: " + path.name)
+    metadata["acceptance"] = acceptance(github, tag, sha, directory / "published")
     check_pointer(github, "stable", sha)
     if not dry_run:
         github.api(f"releases/{release['id']}", "PATCH", {"make_latest": "true"})
@@ -483,17 +576,27 @@ def stable(github, directory, tag, dry_run=False):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("channel", choices=("nightly", "stable"))
+    parser.add_argument("channel", choices=("nightly", "stable", "acceptance"))
     parser.add_argument("--tag", help="Existing published non-prerelease vX.Y.Z for stable")
     parser.add_argument("--dry-run", action="store_true", help="Verify candidates without any GitHub writes")
     args = parser.parse_args(argv)
     try:
-        require(args.channel == "stable" or args.tag is None, "Nightly tags are selected automatically")
+        require(args.channel != "nightly" or args.tag is None, "Nightly tags are selected automatically")
         github = GitHub()
         with tempfile.TemporaryDirectory(prefix="button-buddy-channels-") as temporary:
             directory = Path(temporary)
-            result = (nightly(github, directory, args.dry_run) if args.channel == "nightly"
-                      else stable(github, directory, args.tag, args.dry_run))
+            if args.channel == "acceptance":
+                require(isinstance(args.tag, str) and re.fullmatch("v" + VERSION, args.tag),
+                        "Select an existing vX.Y.Z candidate")
+                release = github.api("releases/tags/" + args.tag)
+                require(release.get("draft") is False, "Test an already published candidate")
+                sha = ref_commit(github, "tags/" + args.tag)
+                release_assets(github, release, directory / "published")
+                inspect(directory / "published", sha, args.tag, native=True)
+                result = acceptance_draft(args.tag, sha, directory / "published")
+            else:
+                result = (nightly(github, directory, args.dry_run) if args.channel == "nightly"
+                          else stable(github, directory, args.tag, args.dry_run))
         print(json.dumps(result, indent=2))
     except (InvalidChannel, OSError, ValueError, KeyError, SyntaxError, tarfile.TarError,
             zipfile.BadZipFile, subprocess.SubprocessError) as exc:

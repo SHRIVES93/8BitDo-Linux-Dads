@@ -1,5 +1,6 @@
 """Publication tests: no external network, real tokens, installs or releases."""
 import copy
+import base64
 from datetime import datetime, timezone
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -100,6 +101,21 @@ class FakeGitHub:
         self.jobs = {10: ["source", "decky / decky", "package (deb)", "package (rpm)",
                           "package (arch)", "bundle"], 20: ["appimage"]}
         self.reset_artifacts()
+        self.acceptance_record = {
+            "schema_version": 1, "release_tag": "v0.30.0", "source_commit": HEAD,
+            "decision": "accepted", "reviewed_by": "Fixture reviewer",
+            "reviewed_at": "2026-12-14T06:00:00Z", "review_url": "https://example.test/review",
+            "assets": {name: checksum(data) for name, data in {**self.linux, **self.portable}.items()
+                       if name != "SHA256SUMS" and not name.endswith(".sha256")},
+            "scopes": [{"environment": "Synthetic test fixture; not a hardware observation",
+                        "tested_artifacts": [SOURCE], "report_url": "https://example.test/report",
+                        "accepted_features": ["tv_refresh"],
+                        "outcomes": {key: ("pass" if key in ("installation", "tv_refresh") else
+                                           "fail" if key == "controller_wake" else "untested")
+                                     for key in channels.OUTCOMES},
+                        "limitations": "Fixture only. Wake failed; all other outcomes remain untested."}],
+        }
+        self.acceptance_reads = []
 
     def reset_artifacts(self):
         self.artifacts = {}
@@ -149,6 +165,14 @@ class FakeGitHub:
     def api(self, path, method="GET", body=None, missing=False):
         if method != "GET":
             self.mutations.append((method, path, copy.deepcopy(body)))
+        if method == "GET" and path.startswith("contents/docs/acceptance/"):
+            self.acceptance_reads.append(path)
+            if self.acceptance_record is None:
+                return None
+            raw = (self.acceptance_record if isinstance(self.acceptance_record, bytes)
+                   else json.dumps(self.acceptance_record).encode())
+            return {"type": "file", "encoding": "base64", "size": len(raw),
+                    "content": base64.b64encode(raw).decode()}
         if method == "GET" and path.startswith("git/ref/"):
             value = self.refs.get(path.removeprefix("git/ref/"))
             if value:
@@ -408,6 +432,61 @@ class PublicationTests(unittest.TestCase):
         result = self.execute(github, "stable", dry_run=True)
         self.assertTrue(result["dry_run"])
         self.assertEqual(github.mutations, [])
+
+    def test_stable_requires_reviewed_record_for_exact_candidate(self):
+        for defect in ("missing", "pending", "wrong_commit", "wrong_digest", "no_review", "no_scopes",
+                       "failed_feature", "untested_feature", "missing_outcome", "duplicate_key"):
+            with self.subTest(defect=defect):
+                github = FakeGitHub()
+                github.add_release("v0.30.0", {**github.linux, **github.portable})
+                record = github.acceptance_record
+                if defect == "missing":
+                    github.acceptance_record = None
+                elif defect == "pending":
+                    record["decision"] = "pending"
+                elif defect == "wrong_commit":
+                    record["source_commit"] = OLD
+                elif defect == "wrong_digest":
+                    record["assets"][SOURCE] = "0" * 64
+                elif defect == "no_review":
+                    record["reviewed_by"] = None
+                elif defect == "no_scopes":
+                    record["scopes"] = []
+                elif defect == "failed_feature":
+                    record["scopes"][0]["accepted_features"].append("controller_wake")
+                elif defect == "untested_feature":
+                    record["scopes"][0]["accepted_features"].append("decky")
+                elif defect == "missing_outcome":
+                    del record["scopes"][0]["outcomes"]["audio"]
+                else:
+                    github.acceptance_record = b'{"decision":"pending","decision":"accepted"}'
+                with self.assertRaises(channels.InvalidChannel):
+                    self.execute(github, "stable")
+                self.assertEqual(github.mutations, [])
+
+    def test_acceptance_can_be_later_than_candidate_and_preserves_limits(self):
+        github = FakeGitHub()
+        github.add_release("v0.30.0", {**github.linux, **github.portable})
+        github.refs["heads/main"]["sha"] = NEW
+        result = self.execute(github, "stable", dry_run=True)
+        self.assertEqual(github.acceptance_reads, [f"contents/docs/acceptance/v0.30.0.json?ref={NEW}"])
+        self.assertEqual(result["acceptance"]["record_commit"], NEW)
+        scope = result["acceptance"]["scopes"][0]
+        self.assertEqual(scope["outcomes"]["controller_wake"], "fail")
+        self.assertEqual(scope["outcomes"]["decky"], "untested")
+        self.assertEqual(scope["accepted_features"], ["tv_refresh"])
+
+    def test_acceptance_draft_does_not_invent_human_results(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            (directory / SOURCE).write_bytes(b"fixture")
+            draft = channels.acceptance_draft("v0.30.0", HEAD, directory)
+        self.assertEqual(draft["decision"], "pending")
+        self.assertIsNone(draft["reviewed_by"])
+        self.assertIsNone(draft["reviewed_at"])
+        self.assertIsNone(draft["review_url"])
+        self.assertEqual(draft["scopes"], [])
+        self.assertEqual(draft["assets"], {SOURCE: checksum(b"fixture")})
 
     def test_write_transport_requires_canonical_repository_environment(self):
         with patch.dict(os.environ, {"GITHUB_REPOSITORY": "someone/else"}):
