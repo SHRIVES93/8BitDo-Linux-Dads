@@ -496,6 +496,14 @@ class FullWidgetScalingTests(unittest.TestCase):
         target.focus_force()
         self.root.update()
         rendered = font.Font(root=self.root, font=self.zoom.style.lookup("Primary.TButton", "font"))
+        self.checkpoint(f"long action button={target.winfo_geometry()} "
+                        f"requested={target.winfo_reqwidth()}x{target.winfo_reqheight()} "
+                        f"font={rendered.actual()} viewport={self.zoom.canvas.winfo_geometry()} "
+                        f"content={self.zoom.body.winfo_geometry()} "
+                        f"region={self.zoom.canvas.cget('scrollregion')} "
+                        f"views={self.zoom.canvas.xview()},{self.zoom.canvas.yview()} "
+                        f"relative={target.winfo_rootx() - self.zoom.canvas.winfo_rootx()},"
+                        f"{target.winfo_rooty() - self.zoom.canvas.winfo_rooty()}")
         self.assertGreater(target.winfo_reqheight(), 2 * rendered.metrics("linespace"))
         for axis, size in (("x", "width"), ("y", "height")):
             start = getattr(target, "winfo_root" + axis)() - getattr(self.zoom.canvas, "winfo_root" + axis)()
@@ -523,6 +531,13 @@ class FullWidgetScalingTests(unittest.TestCase):
                         self.root.update()
                     rendered = font.Font(root=self.root, font=self.root.tk.call(dialog + ".msg", "cget", "-font"))
                     readings.append((rendered.actual("size"), self.root.tk.call("winfo", "reqheight", dialog + ".no")))
+                    geometry = {path: tuple(self.root.tk.call("winfo", key, path)
+                                           for key in ("rootx", "rooty", "width", "height", "reqwidth", "reqheight"))
+                                for path in (dialog, dialog + ".msg", dialog + ".no")}
+                    self.checkpoint(f"dialog {percent}% screen={self.root.winfo_screenwidth()}x"
+                                    f"{self.root.winfo_screenheight()} font={rendered.actual()} "
+                                    f"wrap={self.root.tk.call(dialog + '.msg', 'cget', '-wraplength')} "
+                                    f"geometry(rootx,rooty,width,height,reqwidth,reqheight)={geometry}")
                     for axis, size in (("x", "width"), ("y", "height")):
                         start = int(self.root.tk.call("winfo", "root" + axis, dialog + ".no"))
                         end = start + int(self.root.tk.call("winfo", size, dialog + ".no"))
@@ -530,6 +545,8 @@ class FullWidgetScalingTests(unittest.TestCase):
                         self.assertLessEqual(end, getattr(self.root, "winfo_screen" + size)(),
                                              f"{percent}% dialog {axis} end")
                 except Exception as exc:
+                    import traceback
+                    traceback.print_exc()
                     errors.append(exc)
                 finally:
                     self.root.tk.call("destroy", dialog)
