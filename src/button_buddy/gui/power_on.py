@@ -2,7 +2,7 @@
 from tkinter import ttk
 
 from .. import power_on
-from .components import CYAN, MINT, MUTED, WARN, button, row
+from .components import CYAN, MINT, MUTED, WARN, ScrollablePage, button, row
 
 
 def hardware_label(identity):
@@ -67,6 +67,17 @@ def guidance(data):
     return "\n\n".join(line for line in lines if line)
 
 
+def _relayout(widget):
+    # Canvas windows have explicit dimensions. A disclosure can change the
+    # content's requested height without resizing that window or emitting its
+    # Configure event; tell each containing viewport to recompute the extent.
+    ancestor = widget.master
+    while ancestor is not None:
+        if isinstance(ancestor, ScrollablePage):
+            ancestor.schedule_layout()
+        ancestor = getattr(ancestor, "master", None)
+
+
 def _label(parent, text, color=MUTED):
     label = ttk.Label(parent, text=text, foreground=color, wraplength=650, justify="left")
     label.pack(fill="x", pady=(3, 5))
@@ -80,6 +91,7 @@ def _label(parent, text, color=MUTED):
         width = max(160, label.winfo_width() - 4)
         if float(label.cget("wraplength")) != width:
             label.configure(wraplength=width)
+        _relayout(label)
 
     def schedule(_event):
         nonlocal pending
@@ -110,6 +122,7 @@ class PowerOnCard:
         self.expanded = False
         self.pane = ttk.Frame(parent)
         self.pane.pack(fill="x", pady=(8, 4))
+        self.pane.bind("<Configure>", lambda _event: _relayout(self.pane))
         ttk.Separator(self.pane).pack(fill="x", pady=(0, 5))
         self.heading = _label(self.pane, "Power on after shutdown", CYAN)
         color = {"documented": MINT, "unsupported": WARN}.get(self.data["status"], CYAN)
@@ -136,3 +149,4 @@ class PowerOnCard:
         else:
             self.body.pack_forget()
         self.toggle.configure(text="Hide power-on guidance" if self.expanded else "Show power-on guidance")
+        _relayout(self.pane)

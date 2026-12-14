@@ -91,7 +91,8 @@ class PowerOnGuidanceTests(unittest.TestCase):
         with ExitStack() as stack:
             report = stack.enter_context(patch.object(module.power_on, "report", return_value=assessment()))
             for name in ("Frame", "Label", "Separator"):
-                stack.enter_context(patch.object(module.ttk, name))
+                factory = stack.enter_context(patch.object(module.ttk, name))
+                factory.return_value.master = None
             stack.enter_context(patch.object(module, "button", return_value=Mock()))
             stack.enter_context(patch.object(module, "row", return_value=Mock()))
             run = stack.enter_context(patch("subprocess.run"))
@@ -148,6 +149,7 @@ class PowerOnCardTests(unittest.TestCase):
 
         canvas = self.app.quick.content.canvas
         return {"expanded": card.expanded, "body": geometry(card.body), "pane": geometry(card.pane),
+                "detail": geometry(card.detail), "wrap": card.detail.cget("wraplength"),
                 "toggle": geometry(card.toggle), "toggle_state": card.toggle.state(),
                 "wake_pane": geometry(self.app.quick.wake.pane),
                 "content": geometry(self.app.quick.content.content),
@@ -168,9 +170,19 @@ class PowerOnCardTests(unittest.TestCase):
 
     def assert_guidance_reflowed(self, card):
         self.assertTrue(card.body.winfo_ismapped(), self.layout_state(card))
+        self.assertGreaterEqual(card.detail.winfo_height(), card.detail.winfo_reqheight(), self.layout_state(card))
         self.assertAlmostEqual(float(card.detail.cget("wraplength")),
                                max(160, card.detail.winfo_width() - 4), delta=1,
                                msg=self.layout_state(card))
+
+    def assert_guidance_bottom_reachable(self, card):
+        self.app.quick.content.canvas.yview_moveto(1)
+        self.app.zoom.canvas.yview_moveto(1)
+        self.root.update()
+        for viewport in (self.app.quick.content.canvas, self.app.zoom.canvas):
+            bottom = card.detail.winfo_rooty() + card.detail.winfo_height() - viewport.winfo_rooty()
+            self.assertGreater(bottom, 0, self.layout_state(card))
+            self.assertLessEqual(bottom, viewport.winfo_height(), self.layout_state(card))
 
     def test_automatic_guidance_keeps_selected_sleep_wake_action_available_for_every_verdict(self):
         from src.button_buddy.gui.power_on import PowerOnCard
@@ -229,7 +241,7 @@ class PowerOnCardTests(unittest.TestCase):
                 self.assertEqual(card.detail.cget("text"), original)
                 self.assertIn("1-9.2", card.receiver.cget("text"))
                 self.assertEqual(card.toggle.cget("text"), "Hide power-on guidance")
-                self.assertGreater(card.detail.winfo_height(), card.verdict.winfo_height())
+                self.assertGreater(card.detail.winfo_height(), card.verdict.winfo_height(), self.layout_state(card))
                 actual_font = card.detail.cget("font") or ttk.Style(self.root).lookup("TLabel", "font")
                 size = font.Font(root=self.root, font=actual_font).actual("size")
                 self.assertEqual(size, sizes.setdefault(percent, size))
@@ -240,6 +252,7 @@ class PowerOnCardTests(unittest.TestCase):
                 card.toggle.invoke()
                 self.root.update()
                 self.assert_guidance_reflowed(card)
+                self.assert_guidance_bottom_reachable(card)
         self.assertLess(sizes[100], sizes[200])
         self.assertLess(sizes[200], sizes[400])
         self.assertFalse(self.settings.exists())

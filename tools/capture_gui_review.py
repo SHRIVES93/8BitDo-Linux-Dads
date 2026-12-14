@@ -380,6 +380,32 @@ def capture(output):
                                 for key in tree.cget("columns")}} for tree in
                                (app.quick.device_table, app.usb, app.bt)]})
                 checkpoint(f"completed {percent}% views and table measurements")
+            # Exercise the unchanged-width disclosure case at the smallest
+            # desktop size. Its requested height must enlarge the scroll region.
+            checkpoint("reviewing narrow shutdown guidance")
+            app.zoom.set_percent(100)
+            root.geometry("760x610+0+0")
+            app.hub.select(app.home)
+            app.quick.go(1, check=False)
+            card = app.quick.wake.power_on
+            if not card.expanded:
+                card.toggle.invoke()
+            root.update()
+            focused("home-shutdown-narrow-guidance", card.detail)
+            app.quick.content.canvas.yview_moveto(1)
+            app.zoom.canvas.yview_moveto(1)
+            root.update()
+            take("home-shutdown-narrow-bottom")
+            narrow = {"window": root.winfo_geometry(), "expanded": card.expanded,
+                      "guidance_bounds": card.detail.winfo_geometry(),
+                      "guidance_requested": [card.detail.winfo_reqwidth(), card.detail.winfo_reqheight()],
+                      "wraplength": card.detail.cget("wraplength"),
+                      "canvas_bounds": app.quick.content.canvas.winfo_geometry(),
+                      "scrollregion": app.quick.content.canvas.cget("scrollregion"),
+                      "canvas_view": app.quick.content.canvas.yview()}
+            (output / "power-on-narrow.json").write_text(json.dumps(narrow, indent=2) + "\n", encoding="utf-8")
+            if card.detail.winfo_height() < card.detail.winfo_reqheight():
+                raise AssertionError("Narrow shutdown guidance is clipped: " + json.dumps(narrow))
             if config_path.exists():
                 raise AssertionError("GUI capture unexpectedly wrote application settings.")
             metadata = {"fixture_only": True, "hardware_tested": False, "source_commit": os.getenv("GITHUB_SHA"),
