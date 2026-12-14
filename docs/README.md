@@ -5,6 +5,7 @@
 | I need to… | Guide |
 | --- | --- |
 | Install, update or remove Button Buddy | [Installation](getting-started/install.md) |
+| Follow stable or nightly with a copy/paste command | [Release channels](release-channels.md) |
 | Compare my setup with the tested hardware and other distro starting points | [Recorded hardware](hardware-notes.md) and [adjacent configurations](configurations.md) |
 | Understand what automatic setup changes | [Setup reference](quick-setup.md) |
 | Fix a missing controller, blank TV or changed setup | [Troubleshooting](troubleshooting/README.md) |

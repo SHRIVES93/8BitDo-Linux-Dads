@@ -24,6 +24,7 @@ Keep changes reversible and report the hardware you actually tried.
 | Detailed hardware evidence | [Hardware notes and reports](../hardware-notes.md) |
 | Distro starting configurations and automated testing limits | [Adjacent configurations](../configurations.md); keep CI coverage aligned with the linked workflow and smoke tests |
 | Future scope, completed changes and release gates | [Roadmap](../roadmap.md), [changelog](../../CHANGELOG.md) and [release criteria](../releases.md) respectively |
+| Stable/nightly selection and terminal commands | [Release channels](../release-channels.md); maintainer workflow in [publishing](../publishing.md#maintain-release-channels) |
 
 Link to the owner instead of copying its procedure into another page. Keep README and section indexes short. When a label changes, update the user guide and its matching F1 topic together; capture current screenshots before embedding them. Distinguish unreleased source behavior from the guide at the installed release tag.
 

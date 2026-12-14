@@ -8,7 +8,9 @@ The [current user guide](../user-guide.md) follows the **v0.30.0 preview**, incl
 
 Upgrading from 8BitDo Linux? Look for **Button Buddy ’95** in the applications menu. Use `button-buddy` for new commands. The `8bitdo-linux` package and original command still work. Existing settings and TV shortcuts keep working.
 
-Replace VERSION with the number on your download. Choose the newest [GitHub prerelease](https://github.com/SHRIVES93/button-buddy-95/releases) or use the home installer below. Use one installation method per machine. For a package, download the matching file and use its actual path in place of the example.
+For a copy/paste command without a version number, choose a [stable or nightly channel](../release-channels.md). Nightly uses the home installer from `nightly-latest`; stable will use `stable-latest` after the first stable release is approved. The channel command installs the host, and the optional Decky ZIP must come from the same fixed release.
+
+For native packages, choose a fixed `vX.Y.Z` release from the [downloads](https://github.com/SHRIVES93/button-buddy-95/releases) and replace VERSION with its number. Nightly builds use the home installer or Setup AppImage. Use one installation method per machine. Download the matching package file and use its actual path in place of the example.
 
 | System | Install a downloaded package |
 | --- | --- |

@@ -1,0 +1,444 @@
+"""Publication boundary tests: no network, tokens, package installs or releases."""
+import copy
+from datetime import datetime, timezone
+import hashlib
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import struct
+import tarfile
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+import zlib
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("publish_channels", ROOT / "tools/publish_channels.py")
+channels = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(channels)
+HEAD, OLD, NEW = "a" * 40, "b" * 40, "c" * 40
+NOW = datetime(2026, 12, 14, 6, 17, tzinfo=timezone.utc)
+TAG = "nightly-20261214-061700-" + HEAD[:12]
+SOURCE = "8bitdo-linux-0.30.0.tar.gz"
+PLUGIN = "button-buddy-decky-0.1.0.zip"
+APPIMAGE = "ButtonBuddy-Setup-0.30.0-x86_64.AppImage"
+
+
+def checksum(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def sums(files):
+    return "".join(f"{checksum(data)}  {name}\n" for name, data in files.items()).encode()
+
+
+def zipped(files):
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, data in files.items():
+            entry = zipfile.ZipInfo(name)
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, data)
+    return output.getvalue()
+
+
+def png():
+    def chunk(name, data):
+        return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 256, 256, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(b"\0" * (256 * 3 + 1) * 256)) + chunk(b"IEND", b""))
+
+
+def fixtures(source_sha=HEAD, plugin_api=1):
+    plugin = {"LICENSE": b"MIT copyright fixture\n",
+              "main.py": f"API_VERSION = {plugin_api}\n".encode(),
+              "package.json": b'{"name":"button-buddy-decky","version":"0.1.0"}',
+              "plugin.json": b'{"name":"Button Buddy","flags":[],"api_version":1}',
+              "dist/index.js": b"export default {};\n"}
+    files = {"VERSION": b"0.30.0\n", "src/button_buddy/api.py": b"API_VERSION = 1\n"}
+    files.update({"plugins/decky/" + name: data for name, data in plugin.items() if name != "dist/index.js"})
+    directory = "assets/releases/v0.30.0/"
+    cards = [{"kind": "release", "image": "release.png", "copy": "release.md",
+              "alt": "A penguin presents the preview."},
+             {"kind": "feature", "feature": "decky", "image": "decky.png", "copy": "decky.md",
+              "alt": "A penguin opens the plugin."}]
+    files[directory + "manifest.json"] = json.dumps({"schema_version": 1,
+        "template": "button-buddy-release-v1", "version": "0.30.0", "new_features": ["decky"],
+        "cards": cards}).encode()
+    for card in cards:
+        files[directory + card["image"]] = png()
+        files[directory + card["copy"]] = (
+            "Available in preview. Install matching host and plugin before testing.\n\n"
+            f"[Guide](https://github.com/{channels.REPOSITORY}/blob/v0.30.0/docs/decky.md)\n\n"
+            "## Image alt text\n\nA penguin presents the preview.\n").encode()
+    source = io.BytesIO()
+    with tarfile.open(fileobj=source, mode="w:gz", format=tarfile.PAX_FORMAT,
+                      pax_headers={"comment": source_sha}) as archive:
+        base = tarfile.TarInfo("8bitdo-linux-0.30.0")
+        base.type = tarfile.DIRTYPE
+        archive.addfile(base)
+        for name, data in files.items():
+            member = tarfile.TarInfo("8bitdo-linux-0.30.0/" + name)
+            member.size = len(data)
+            archive.addfile(member, io.BytesIO(data))
+    linux = {SOURCE: source.getvalue(), PLUGIN: zipped({"ButtonBuddy/" + k: v for k, v in plugin.items()}),
+             "8bitdo-linux_0.30.0-1_all.deb": b"Debian fixture",
+             "8bitdo-linux-0.30.0-1-any.pkg.tar.zst": b"Arch fixture",
+             "8bitdo-linux-0.30.0-1.fc45.noarch.rpm": b"Fedora fixture",
+             "8bitdo-linux-0.30.0-1.fc45.src.rpm": b"Source RPM fixture",
+             "8bitdo-linux-0.30.0-aur.tar.gz": b"AUR fixture"}
+    linux["SHA256SUMS"] = sums(linux)
+    linux[PLUGIN + ".sha256"] = sums({PLUGIN: linux[PLUGIN]})
+    portable = {APPIMAGE: b"AppImage fixture: must never be executed"}
+    portable[APPIMAGE + ".sha256"] = sums(portable)
+    return linux, portable
+
+
+class FakeGitHub:
+    """Data-level fake exercising the real publisher, checksums and archives."""
+
+    def __init__(self, source_sha=HEAD, plugin_api=1):
+        self.linux, self.portable = fixtures(source_sha, plugin_api)
+        self.refs = {"heads/main": {"type": "commit", "sha": HEAD}}
+        self.tags, self.releases, self.downloads = {}, {}, {}
+        self.mutations, self.uploads = [], []
+        self.partial_upload = False
+        self.bad_upload_digest = False
+        self.on_publish = None
+        self.next_id = 200
+        self.runs = {
+            "packages.yml": {"id": 10, "head_sha": HEAD, "head_branch": "main", "event": "push",
+                             "status": "completed", "conclusion": "success"},
+            "portable.yml": {"id": 20, "head_sha": HEAD, "head_branch": "main", "event": "push",
+                             "status": "completed", "conclusion": "success"},
+        }
+        self.jobs = {10: ["source", "decky / decky", "package (deb)", "package (rpm)",
+                          "package (arch)", "bundle"], 20: ["appimage"]}
+        self.reset_artifacts()
+
+    def reset_artifacts(self):
+        self.artifacts = {}
+        for run, identifier, name, files in ((10, 101, "linux-release", self.linux),
+                                             (20, 102, "setup-appimage", self.portable)):
+            data = zipped(files)
+            self.downloads[f"actions/artifacts/{identifier}/zip"] = data
+            self.artifacts[run] = [{"id": identifier, "name": name, "expired": False,
+                                    "size_in_bytes": len(data), "digest": "sha256:" + checksum(data)}]
+
+    def add_release(self, tag, files, prerelease=False, draft=False):
+        release = {"id": 90, "tag_name": tag, "target_commitish": HEAD,
+                   "draft": draft, "prerelease": prerelease, "assets": []}
+        self.releases[90] = release
+        if not draft:
+            self.refs["tags/" + tag] = {"type": "commit", "sha": HEAD}
+        for name, data in files.items():
+            self.add_asset(release, name, data)
+        return release
+
+    def add_asset(self, release, name, data):
+        self.next_id += 1
+        self.downloads[f"releases/assets/{self.next_id}"] = data
+        release["assets"].append({"id": self.next_id, "name": name, "state": "uploaded",
+                                  "size": len(data), "digest": "sha256:" + checksum(data)})
+
+    def point(self, channel, sha=OLD, release_tag="older-snapshot"):
+        identifier = "e" * 40
+        self.tags[identifier] = {"sha": identifier, "object": {"type": "commit", "sha": sha},
+                                 "message": json.dumps({"release_tag": release_tag})}
+        self.refs["tags/" + channel + "-latest"] = {"type": "tag", "sha": identifier}
+
+    def pages(self, path, field=None):
+        if path == "releases":
+            return iter(copy.deepcopy(list(self.releases.values())))
+        if path.startswith("actions/workflows/"):
+            workflow = path.split("/")[2]
+            return iter([copy.deepcopy(self.runs[workflow])] if workflow in self.runs else [])
+        run = int(path.split("/")[2])
+        if "/jobs" in path:
+            return iter({"name": name, "status": "completed", "conclusion": "success"}
+                        for name in self.jobs[run])
+        if path.endswith("/artifacts"):
+            return iter(copy.deepcopy(self.artifacts[run]))
+        raise AssertionError(path)
+
+    def api(self, path, method="GET", body=None, missing=False):
+        if method != "GET":
+            self.mutations.append((method, path, copy.deepcopy(body)))
+        if method == "GET" and path.startswith("git/ref/"):
+            value = self.refs.get(path.removeprefix("git/ref/"))
+            if value:
+                return {"object": copy.deepcopy(value)}
+            if missing:
+                return None
+            raise channels.InvalidChannel("Missing fake reference")
+        if path.startswith("git/tags/"):
+            return copy.deepcopy(self.tags[path.split("/")[-1]])
+        if path.startswith("compare/"):
+            left, right = path.removeprefix("compare/").split("...")
+            order = {OLD: 0, HEAD: 1, NEW: 2}
+            return {"status": "ahead" if order[right] > order[left] else "behind"}
+        if method == "GET" and path.startswith("releases/tags/"):
+            tag = path.removeprefix("releases/tags/")
+            result = next((release for release in self.releases.values() if release["tag_name"] == tag), None)
+            if result:
+                return copy.deepcopy(result)
+            if missing:
+                return None
+            raise channels.InvalidChannel("Missing fake release")
+        if path.startswith("releases/") and path.split("/")[1].isdigit():
+            release = self.releases[int(path.split("/")[1])]
+            if method == "PATCH":
+                release.update(body)
+                if body.get("draft") is False:
+                    self.refs["tags/" + release["tag_name"]] = {"type": "commit", "sha": HEAD}
+                    if self.on_publish:
+                        self.on_publish()
+            return copy.deepcopy(release)
+        if path == "releases" and method == "POST":
+            release = {"id": 90, "assets": [], **body}
+            self.releases[90] = release
+            return copy.deepcopy(release)
+        if path == "git/tags" and method == "POST":
+            identifier = f"{len(self.tags) + 1:040x}"
+            result = {"sha": identifier, "object": {"type": body["type"], "sha": body["object"]},
+                      "message": body["message"]}
+            self.tags[identifier] = result
+            return copy.deepcopy(result)
+        if path == "git/refs" and method == "POST":
+            self.refs[body["ref"].removeprefix("refs/")] = {"type": "tag", "sha": body["sha"]}
+            return {}
+        if path.startswith("git/refs/") and method == "PATCH":
+            self.refs[path.removeprefix("git/refs/")] = {"type": "tag", "sha": body["sha"]}
+            return {}
+        raise AssertionError((method, path, body))
+
+    def download(self, path, destination):
+        Path(destination).write_bytes(self.downloads[path])
+
+    def upload(self, tag, paths):
+        self.uploads.append((tag, [path.name for path in paths]))
+        release = next(item for item in self.releases.values() if item["tag_name"] == tag)
+        for path in (paths[:-1] if self.partial_upload else paths):
+            self.add_asset(release, path.name, path.read_bytes())
+        if self.bad_upload_digest:
+            release["assets"][0]["digest"] = "sha256:" + "0" * 64
+
+
+class PublicationTests(unittest.TestCase):
+    def execute(self, github, channel="nightly", **kwargs):
+        with tempfile.TemporaryDirectory() as temporary:
+            if channel == "nightly":
+                return channels.nightly(github, Path(temporary), now=NOW, **kwargs)
+            return channels.stable(github, Path(temporary), "v0.30.0", **kwargs)
+
+    def test_nightly_publishes_verified_snapshot_then_moves_annotated_alias(self):
+        github = FakeGitHub()
+        github.point("nightly")
+        result = self.execute(github)
+        self.assertEqual(result["source_commit"], HEAD)
+        self.assertEqual(result["build_runs"], {"packages": 10, "appimage": 20})
+        release = github.releases[90]
+        self.assertFalse(release["draft"])
+        self.assertTrue(release["prerelease"])
+        self.assertEqual(release["make_latest"], "false")
+        self.assertEqual({item["name"] for item in release["assets"]},
+                         {SOURCE, PLUGIN, APPIMAGE, PLUGIN + ".sha256", APPIMAGE + ".sha256",
+                          "SHA256SUMS", "channel.json"})
+        self.assertIn(f"/{TAG}/assets/releases/v0.30.0/release.png", release["body"])
+        self.assertIn(f"/{TAG}/assets/releases/v0.30.0/decky.png", release["body"])
+        self.assertIn(f"/blob/{TAG}/docs/decky.md", release["body"])
+        self.assertNotIn("## Image alt text", release["body"])
+        self.assertEqual(channels.ref_commit(github, "tags/nightly-latest"), HEAD)
+        self.assertEqual(github.mutations[-1][1], "git/refs/tags/nightly-latest")
+        self.assertLess(next(i for i, item in enumerate(github.mutations)
+                             if item[1] == "releases/90" and item[0] == "PATCH"), len(github.mutations) - 1)
+        self.assertTrue(all(not path.startswith("git/refs/tags/nightly-2026")
+                            for _, path, _ in github.mutations))
+
+    def test_dry_run_performs_no_github_writes(self):
+        github = FakeGitHub()
+        result = self.execute(github, dry_run=True)
+        self.assertTrue(result["dry_run"])
+        self.assertEqual(github.mutations, [])
+        self.assertEqual(github.uploads, [])
+        self.assertNotIn("tags/nightly-latest", github.refs)
+
+    def test_complete_snapshot_is_idempotent_without_replacing_assets(self):
+        github = FakeGitHub()
+        self.execute(github)
+        previous = copy.deepcopy(github.mutations)
+        uploads = copy.deepcopy(github.uploads)
+        result = self.execute(github)
+        self.assertEqual(result["result"], "verified existing snapshot")
+        self.assertEqual(github.mutations, previous)
+        self.assertEqual(github.uploads, uploads)
+
+    def test_missing_appimage_build_blocks_publication(self):
+        github = FakeGitHub()
+        del github.runs["portable.yml"]
+        with self.assertRaisesRegex(channels.InvalidChannel, "portable.yml"):
+            self.execute(github)
+        self.assertEqual(github.mutations, [])
+
+    def test_run_sha_and_required_jobs_must_match(self):
+        for defect in ("sha", "job", "failure"):
+            with self.subTest(defect=defect):
+                github = FakeGitHub()
+                if defect == "sha":
+                    github.runs["packages.yml"]["head_sha"] = OLD
+                elif defect == "job":
+                    github.jobs[10].remove("decky / decky")
+                else:
+                    github.runs["packages.yml"]["conclusion"] = "failure"
+                with self.assertRaises(channels.InvalidChannel):
+                    self.execute(github)
+                self.assertEqual(github.mutations, [])
+
+    def test_outer_and_inner_checksum_failures_block_publication(self):
+        for outer in (True, False):
+            with self.subTest(outer=outer):
+                github = FakeGitHub()
+                if outer:
+                    github.artifacts[10][0]["digest"] = "sha256:" + "0" * 64
+                else:
+                    github.linux[PLUGIN + ".sha256"] = ("0" * 64 + "  " + PLUGIN + "\n").encode()
+                    github.reset_artifacts()
+                with self.assertRaisesRegex(channels.InvalidChannel, "[Dd]igest|checksum"):
+                    self.execute(github)
+                self.assertEqual(github.mutations, [])
+
+    def test_source_commit_and_host_plugin_api_must_match(self):
+        for github in (FakeGitHub(source_sha=OLD), FakeGitHub(plugin_api=2)):
+            with self.assertRaisesRegex(channels.InvalidChannel, "commit|API"):
+                self.execute(github)
+            self.assertEqual(github.mutations, [])
+
+    def test_safe_extraction_rejects_paths_and_symlinks(self):
+        for name, mode in (("../escape", 0o100644), ("folder/file", 0o100644),
+                           ("safe-name", 0o120777)):
+            with self.subTest(name=name, mode=mode), tempfile.TemporaryDirectory() as temporary:
+                archive = Path(temporary) / "artifact.zip"
+                with zipfile.ZipFile(archive, "w") as zipped_file:
+                    entry = zipfile.ZipInfo(name)
+                    entry.external_attr = mode << 16
+                    zipped_file.writestr(entry, b"outside")
+                with self.assertRaises(channels.InvalidChannel):
+                    channels.flat_extract(archive, Path(temporary) / "extracted")
+                self.assertFalse((Path(temporary) / "escape").exists())
+
+    def test_partial_or_bad_upload_never_publishes_or_moves_pointer(self):
+        for defect in ("partial_upload", "bad_upload_digest"):
+            with self.subTest(defect=defect):
+                github = FakeGitHub()
+                github.point("nightly")
+                setattr(github, defect, True)
+                with self.assertRaisesRegex(channels.InvalidChannel, "upload|digest"):
+                    self.execute(github)
+                self.assertTrue(github.releases[90]["draft"])
+                self.assertEqual(channels.ref_commit(github, "tags/nightly-latest"), OLD)
+                self.assertFalse(any(path.startswith("git/refs") for _, path, _ in github.mutations))
+
+    def test_stale_pointer_is_rejected_before_writes(self):
+        github = FakeGitHub()
+        github.point("nightly", NEW)
+        with self.assertRaisesRegex(channels.InvalidChannel, "backward"):
+            self.execute(github)
+        self.assertEqual(github.mutations, [])
+
+    def test_pointer_is_rechecked_after_snapshot_publication(self):
+        github = FakeGitHub()
+        github.point("nightly")
+        def advance():
+            github.refs["heads/main"] = {"type": "commit", "sha": NEW}
+            github.point("nightly", NEW)
+        github.on_publish = advance
+        with self.assertRaisesRegex(channels.InvalidChannel, "backward"):
+            self.execute(github)
+        self.assertFalse(github.releases[90]["draft"])
+        self.assertEqual(channels.ref_commit(github, "tags/nightly-latest"), NEW)
+
+    def test_stable_never_recategorizes_a_preview(self):
+        github = FakeGitHub()
+        github.add_release("v0.30.0", {**github.linux, **github.portable}, prerelease=True)
+        with self.assertRaisesRegex(channels.InvalidChannel, "already published full release"):
+            self.execute(github, "stable")
+        self.assertEqual(github.mutations, [])
+
+    def test_stable_only_moves_its_alias_after_full_payload_verification(self):
+        github = FakeGitHub()
+        github.add_release("v0.30.0", {**github.linux, **github.portable})
+        github.point("stable", OLD, "v0.29.0")
+        canonical = copy.deepcopy(github.refs["tags/v0.30.0"])
+        release_before = copy.deepcopy(github.releases[90])
+        result = self.execute(github, "stable")
+        self.assertEqual(result["host_version"], "0.30.0")
+        self.assertEqual(github.refs["tags/v0.30.0"], canonical)
+        self.assertEqual(github.releases[90], {**release_before, "make_latest": "true"})
+        self.assertEqual([path for _, path, _ in github.mutations],
+                         ["releases/90", "git/tags", "git/refs/tags/stable-latest"])
+        self.assertEqual(github.mutations[0], ("PATCH", "releases/90", {"make_latest": "true"}))
+
+    def test_stable_same_version_wrong_commit_appimage_is_rejected(self):
+        github = FakeGitHub()
+        files = {**github.linux, **github.portable}
+        files[APPIMAGE] = b"Different AppImage built from another commit with the same version"
+        files[APPIMAGE + ".sha256"] = sums({APPIMAGE: files[APPIMAGE]})
+        github.add_release("v0.30.0", files)
+        with self.assertRaisesRegex(channels.InvalidChannel, "exact-commit CI build"):
+            self.execute(github, "stable")
+        self.assertEqual(github.mutations, [])
+
+    def test_stable_expired_ci_evidence_prevents_alias_or_latest_changes(self):
+        github = FakeGitHub()
+        github.add_release("v0.30.0", {**github.linux, **github.portable})
+        github.artifacts[20][0]["expired"] = True
+        with self.assertRaisesRegex(channels.InvalidChannel, "expired"):
+            self.execute(github, "stable")
+        self.assertEqual(github.mutations, [])
+
+    def test_missing_digest_is_a_clear_validation_error(self):
+        github = FakeGitHub()
+        github.artifacts[10][0]["digest"] = None
+        with self.assertRaisesRegex(channels.InvalidChannel, "digest mismatch"):
+            self.execute(github)
+        self.assertEqual(github.mutations, [])
+
+    def test_truncated_or_corrupted_artwork_fails_validation(self):
+        for data in (png()[:24], png()[:-5], png()[:-1] + b"x"):
+            with self.assertRaises(channels.InvalidChannel):
+                channels.valid_png(data)
+
+    def test_stable_missing_native_asset_and_corrupted_asset_fail_closed(self):
+        for defect in ("missing", "corrupt"):
+            with self.subTest(defect=defect):
+                github = FakeGitHub()
+                files = {**github.linux, **github.portable}
+                if defect == "missing":
+                    del files["8bitdo-linux_0.30.0-1_all.deb"]
+                release = github.add_release("v0.30.0", files)
+                if defect == "corrupt":
+                    asset = release["assets"][0]
+                    github.downloads[f"releases/assets/{asset['id']}"] += b"corruption"
+                with self.assertRaises(channels.InvalidChannel):
+                    self.execute(github, "stable")
+                self.assertEqual(github.mutations, [])
+
+    def test_stable_dry_run_keeps_alias_absent(self):
+        github = FakeGitHub()
+        github.add_release("v0.30.0", {**github.linux, **github.portable})
+        result = self.execute(github, "stable", dry_run=True)
+        self.assertTrue(result["dry_run"])
+        self.assertEqual(github.mutations, [])
+
+    def test_write_transport_requires_canonical_repository_environment(self):
+        with patch.dict(os.environ, {"GITHUB_REPOSITORY": "someone/else"}):
+            with self.assertRaisesRegex(channels.InvalidChannel, "GITHUB_REPOSITORY"):
+                channels.GitHub()
+
+
+if __name__ == "__main__":
+    unittest.main()
