@@ -217,6 +217,33 @@ def capture(output):
                     root.update()
                     take(name + "-bottom")
 
+            def guidance_bottom(name, widget):
+                # The outer page's bottom includes navigation/footer content.
+                # Reveal this text's last line instead of scrolling past it.
+                pages = list(viewports(widget))
+                rendered = widget.cget("font") or ttk.Style(root).lookup("TLabel", "font")
+                line_height = font.Font(root=root, font=rendered).metrics("linespace")
+                pages[0].canvas.yview_moveto(1)
+                root.update()
+                for page in pages[1:]:
+                    canvas = page.canvas
+                    end = widget.winfo_rooty() + widget.winfo_height() - canvas.winfo_rooty()
+                    start = end - line_height
+                    movement = start - 8 if start < 8 else max(0, end - canvas.winfo_height() + 8)
+                    region = tuple(map(float, root.tk.splitlist(canvas.cget("scrollregion"))))
+                    canvas.yview_moveto((canvas.canvasy(0) + movement - region[1]) / (region[3] - region[1]))
+                    root.update()
+                positions = []
+                for page in pages:
+                    canvas = page.canvas
+                    end = widget.winfo_rooty() + widget.winfo_height() - canvas.winfo_rooty()
+                    positions.append({"last_line": [end - line_height, end],
+                                      "viewport_height": canvas.winfo_height(), "view": canvas.yview()})
+                    if end - line_height < 0 or end > canvas.winfo_height():
+                        raise AssertionError("Guidance last line is unreachable: " + json.dumps(positions))
+                take(name)
+                captures[-1]["last_line_visibility"] = positions
+
             def confirmation():
                 # Exercise the Tk-owned dialog without invoking a real app action.
                 checkpoint(f"opening fixture confirmation at {app.zoom.percent}%")
@@ -280,6 +307,7 @@ def capture(output):
                 focused("home-shutdown-power-on", app.quick.wake.power_on.toggle)
                 app.quick.wake.power_on.toggle.invoke()
                 focused("home-shutdown-power-on-guidance", app.quick.wake.power_on.detail)
+                guidance_bottom("home-shutdown-power-on-bottom", app.quick.wake.power_on.detail)
                 app.quick.wake.power_on.toggle.invoke()
 
                 for title, page in app.pages.items():
@@ -392,10 +420,7 @@ def capture(output):
                 card.toggle.invoke()
             root.update()
             focused("home-shutdown-narrow-guidance", card.detail)
-            app.quick.content.canvas.yview_moveto(1)
-            app.zoom.canvas.yview_moveto(1)
-            root.update()
-            take("home-shutdown-narrow-bottom")
+            guidance_bottom("home-shutdown-narrow-bottom", card.detail)
             narrow = {"window": root.winfo_geometry(), "expanded": card.expanded,
                       "guidance_bounds": card.detail.winfo_geometry(),
                       "guidance_requested": [card.detail.winfo_reqwidth(), card.detail.winfo_reqheight()],

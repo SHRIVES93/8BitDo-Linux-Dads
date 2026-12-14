@@ -176,12 +176,25 @@ class PowerOnCardTests(unittest.TestCase):
                                msg=self.layout_state(card))
 
     def assert_guidance_bottom_reachable(self, card):
+        from tkinter import font, ttk
+
+        actual_font = card.detail.cget("font") or ttk.Style(self.root).lookup("TLabel", "font")
+        line_height = font.Font(root=self.root, font=actual_font).metrics("linespace")
         self.app.quick.content.canvas.yview_moveto(1)
-        self.app.zoom.canvas.yview_moveto(1)
+        self.root.update()
+        # At large zoom the outer footer extends below the inner viewport.
+        # Its maximum scroll position can pass the guidance entirely. Move
+        # only far enough to reveal the last line, using the existing extent.
+        outer = self.app.zoom.canvas
+        bottom = card.detail.winfo_rooty() + card.detail.winfo_height() - outer.winfo_rooty()
+        top = bottom - line_height
+        movement = top - 8 if top < 8 else max(0, bottom - outer.winfo_height() + 8)
+        region = tuple(map(float, self.root.tk.splitlist(outer.cget("scrollregion"))))
+        outer.yview_moveto((outer.canvasy(0) + movement - region[1]) / (region[3] - region[1]))
         self.root.update()
         for viewport in (self.app.quick.content.canvas, self.app.zoom.canvas):
             bottom = card.detail.winfo_rooty() + card.detail.winfo_height() - viewport.winfo_rooty()
-            self.assertGreater(bottom, 0, self.layout_state(card))
+            self.assertGreaterEqual(bottom - line_height, 0, self.layout_state(card))
             self.assertLessEqual(bottom, viewport.winfo_height(), self.layout_state(card))
 
     def test_automatic_guidance_keeps_selected_sleep_wake_action_available_for_every_verdict(self):
