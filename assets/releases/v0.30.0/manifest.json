@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "template": "button-buddy-release-v1",
+  "version": "0.30.0",
+  "new_features": [
+    "decky-companion",
+    "decky-prerequisites"
+  ],
+  "cards": [
+    {
+      "kind": "release",
+      "image": "release.png",
+      "copy": "release.md",
+      "alt": "Button Buddy’s penguin relaxes with a controller beside the v0.30.0 preview highlights: Decky controls, local Decky checks, and one Home setup path. The card identifies host 0.30.0, plugin 0.1.0, and pending hardware testing."
+    },
+    {
+      "kind": "feature",
+      "feature": "decky-companion",
+      "image": "decky-companion.png",
+      "copy": "decky-companion.md",
+      "alt": "The Button Buddy penguin holds a controller beside a television. The experimental companion card shows installing the host and plugin ZIP, opening Button Buddy in Decky, and reviewing status and shared settings."
+    },
+    {
+      "kind": "feature",
+      "feature": "decky-prerequisites",
+      "image": "decky-prerequisites.png",
+      "copy": "decky-prerequisites.md",
+      "alt": "The Button Buddy penguin inspects a desktop screen. The v0.30.0 card directs players to Troubleshoot and System checks, then Check Decky, and finally verification in Steam; the local check is read-only."
+    }
+  ]
+}

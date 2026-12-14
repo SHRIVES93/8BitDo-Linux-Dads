@@ -2,15 +2,17 @@
 
 The optional **Button Buddy** Decky plugin brings common controls into Steam's Quick Access Menu. The full **Button Buddy ’95** desktop app remains available from your application launcher. Both interfaces use the same installed core and preferences.
 
-This is a preview. The first validation target is **CachyOS, KDE Plasma on Wayland, and native Steam Big Picture**. Automated checks exercise the command interface, adapter, frontend state and package. Physical controller navigation, suspend/resume and TV behavior still need testing on that setup. Steam Deck Gaming Mode, other desktops and Flatpak Steam need separate validation.
+**Available in preview: host 0.30.0 and plugin 0.1.0.** The first validation target is **CachyOS, KDE Plasma on Wayland, and native Steam Big Picture**. Automated checks exercise the command interface, adapter, frontend state and package. Physical controller navigation, suspend/resume and TV behavior still need testing on that setup. Steam Deck Gaming Mode, Armada OS, other desktops and Flatpak Steam need separate plugin validation. The host application's support for Flatpak Steam is unchanged.
+
+![Button Buddy preview: install host 0.30.0, add plugin 0.1.0 through Decky, and open Button Buddy. Physical validation is still pending.](https://raw.githubusercontent.com/SHRIVES93/button-buddy-95/v0.30.0/assets/releases/v0.30.0/decky-companion.png)
 
 ## Install the preview
 
-1. Install the Button Buddy host application using the [installation guide](getting-started/install.md). For this unreleased preview, use a build or source checkout from the **same revision as the plugin**. Older released host packages do not include the plugin command interface.
+1. Install **Button Buddy host 0.30.0** from the [v0.30.0 release](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.0) using the [installation guide](getting-started/install.md). The plugin requires this release's host API version 1. **v0.29.0 and older host packages are incompatible.** For development builds, use a host and plugin from the same source revision.
 2. Open the desktop application and follow the [first-setup guide](user-guide.md#first-setup). Try controller input and TV refresh there first.
 3. Open **Troubleshoot → System checks → Optional: Button Buddy in Steam** and choose **Check Decky**. If needed, choose **Decky install / recovery** and follow the [upstream installation instructions](https://github.com/SteamDeckHomebrew/decky-loader), then check again. Open Steam Big Picture and check that the Decky tab is available in the Quick Access Menu.
-4. Download the **decky-plugin** artifact from a successful [Linux packages workflow](https://github.com/SHRIVES93/button-buddy-95/actions/workflows/packages.yml) for that revision. Extract GitHub's artifact download to find `button-buddy-decky-0.1.0.zip` and its `.sha256` file. The inner ZIP is the plugin; do not extract it.
-5. In Decky's settings, enable Developer Mode and use its ZIP installation option to select the plugin ZIP. If your Decky version offers URL installation instead, use a URL to the exact plugin ZIP from a release you trust. This preview has not been submitted to the Plugin Store.
+4. Download [button-buddy-decky-0.1.0.zip](https://github.com/SHRIVES93/button-buddy-95/releases/download/v0.30.0/button-buddy-decky-0.1.0.zip) and its [SHA-256 file](https://github.com/SHRIVES93/button-buddy-95/releases/download/v0.30.0/button-buddy-decky-0.1.0.zip.sha256). Verify the download with the command below and keep the plugin ZIP intact.
+5. In Decky's settings, enable Developer Mode and use its ZIP installation option to select the plugin ZIP. If your Decky version offers URL installation instead, use the exact plugin ZIP link above. This is a direct GitHub download; it has not been submitted to the official Plugin Store or Armada Store.
 6. Open **Quick Access Menu → Decky → Button Buddy**. Check the displayed core version and use **Refresh status** after changing the desktop setup.
 
 To verify a downloaded ZIP from its directory:
@@ -23,7 +25,9 @@ Use the matching filenames when the plugin version changes. Its version is indep
 
 ## Check Decky from the desktop
 
-The unreleased source preview includes a local, read-only check under **Troubleshoot → System checks → Optional: Button Buddy in Steam**. **Check Decky** refreshes the optional report separately from package checks. `button-buddy doctor` includes the same local service and file information.
+![Optional Decky checks: open System checks under Troubleshoot, choose Check Decky, and verify the Button Buddy panel in Steam.](https://raw.githubusercontent.com/SHRIVES93/button-buddy-95/v0.30.0/assets/releases/v0.30.0/decky-prerequisites.png)
+
+The 0.30.0 preview includes a local, read-only check under **Troubleshoot → System checks → Optional: Button Buddy in Steam**. **Check Decky** refreshes the optional report separately from package checks. `button-buddy doctor` includes the same local service and file information.
 
 | Result | What it means and what to do |
 | --- | --- |

@@ -4,7 +4,7 @@ Check the [changelog](../../CHANGELOG.md) for recent changes and the [roadmap](.
 
 Package availability describes an installation path. For personal hardware results, adjacent distro starting points and the limits of automated checks, see [tested hardware](../hardware-notes.md) and [configurations](../configurations.md). Choose the path for your desktop before configuring TV actions.
 
-The [current user guide](../user-guide.md) follows the source preview. Downloaded **v0.29.0** packages use [that release's guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.29.0/docs/user-guide.md); the source preview's Recovery and System checks navigation has not been released in a new tagged package. **F1** opens help for your installed build.
+The [current user guide](../user-guide.md) follows the **v0.30.0 preview**, including Recovery and System checks. If you are still using **v0.29.0**, use [that release's guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.29.0/docs/user-guide.md). **F1** opens help for your installed build. The optional [Decky plugin 0.1.0](../decky.md) requires the **0.30.0 host** from the same release; installing the plugin ZIP does not install the host application.
 
 Upgrading from 8BitDo Linux? Look for **Button Buddy ’95** in the applications menu. Use `button-buddy` for new commands. The `8bitdo-linux` package and original command still work. Existing settings and TV shortcuts keep working.
 

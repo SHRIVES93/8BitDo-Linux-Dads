@@ -1,10 +1,12 @@
 # Button Buddy ’95 changes
 
-## Unreleased — Big Picture companion and simpler setup
+## 0.30.0 — Big Picture companion
+
+**Available in preview.** This release pairs the **Button Buddy host 0.30.0** with the optional **Decky plugin 0.1.0** for manual ZIP installation. Install the host from this release first; v0.29.0 packages do not include the command interface required by the plugin. [Release downloads](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.0) include the matching host packages, plugin ZIP and checksums.
 
 An optional Decky plugin exposes common Button Buddy controls inside Steam Big Picture while retaining the full desktop application. Both interfaces use the installed core and shared settings; loading or removing the plugin does not own the background services. The preview includes a versioned local command interface, controller-friendly status and settings, TV refresh after confirmation, login repair and desktop launching. A reproducible plugin ZIP and checksum are tested alongside the host build, and both must pass before the required release bundle succeeds. Physical controller and Steam session validation is still required; see the [Decky guide](docs/decky.md).
 
-The source preview also adds **Optional: Button Buddy in Steam** under **Troubleshoot → System checks**. **Check Decky** inspects Loader service status and Button Buddy plugin files, shows the plugin version when available, and links to installation and recovery guidance. It shares the read-only report with `button-buddy deps --check --with-decky` and doctor. Ordinary desktop/package checks do not wait for a Decky scan. Missing Decky does not block core setup, and the checker does not install or restart anything. Confirm the Decky tab and plugin in Steam separately; see [check results and limits](docs/decky.md#check-decky-from-the-desktop).
+The preview also adds **Optional: Button Buddy in Steam** under **Troubleshoot → System checks**. **Check Decky** inspects Loader service status and Button Buddy plugin files, shows the plugin version when available, and links to installation and recovery guidance. It shares the read-only report with `button-buddy deps --check --with-decky` and doctor. Ordinary desktop/package checks do not wait for a Decky scan. Missing Decky does not block core setup, and the checker does not install or restart anything. Confirm the Decky tab and plugin in Steam separately; see [check results and limits](docs/decky.md#check-decky-from-the-desktop).
 
 ### Consolidation and maintenance
 
@@ -17,7 +19,7 @@ The source preview also adds **Optional: Button Buddy in Steam** under **Trouble
 - Manual resume tests use the reviewed settings snapshot, even when another interface saves changes during confirmation.
 - Login repair validates and stages saved intent before live changes, reports partial success accurately, and preserves older profiles when supported settings are added. New settings join saved intent only when explicitly saved.
 
-These changes are in the source preview. They do not change the published v0.29.0 packages or announce a new release.
+This is a direct GitHub preview. The Decky plugin has not been submitted to the official Plugin Store or Armada Store. CachyOS with Plasma Wayland and native Steam Big Picture is the first validation target; physical Decky, controller, suspend/resume and TV trials are still pending. Steam Deck Gaming Mode, Armada, other desktops and Flatpak Steam require separate plugin validation. Existing hardware observations apply only to their recorded builds and configurations.
 
 ## 0.29.0 — Player’s Guide
 
