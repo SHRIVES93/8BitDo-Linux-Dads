@@ -196,6 +196,12 @@ history files are preserved and reported, never silently reset.
 includes that connection's observations and bounded diagnostics, omits other
 controllers and raw journals, and never uploads anything. These observations
 do not identify the firmware wake source or establish hardware certification.
+The export includes only approved public fields and checked value formats.
+Arbitrary display names, local comparison hashes, raw DMI identity text and
+unknown future metadata stay out of the shared copy; the original history is
+preserved. The app keeps known motherboard catalog references, numeric display
+modes and relevant service/wake states when available. Review the file before
+sharing and add any additional hardware details deliberately.
 
 **Launch Steam Big Picture** opens the selected client now, even when the
 resume preference normally leaves Steam closed. The CLI equivalent is

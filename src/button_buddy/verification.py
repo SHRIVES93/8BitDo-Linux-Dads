@@ -239,17 +239,128 @@ def latest(target):
     return result
 
 
+PUBLIC_DESKTOPS = {"Plasma", "GNOME", "Xfce", "Cinnamon", "MATE", "LXQt", "Sway", "Hyprland", "other", "unknown"}
+PUBLIC_SESSIONS = {"wayland", "x11", "tty", "unknown"}
+PUBLIC_STATES = {"active", "inactive", "failed", "activating", "deactivating", "missing", "unknown",
+                 "active, disabled at login", "active, disabled at boot"}
+PUBLIC_WAKE = {"enabled", "disabled", "unsupported", "unavailable", "unreadable"}
+PUBLIC_ENABLEMENT = {"enabled", "disabled", "enabled-runtime", "masked", "masked-runtime", "static", "indirect",
+                     "linked", "linked-runtime", "alias", "generated", "transient", "missing", "unknown"}
+
+
+def _matches(value, pattern):
+    return isinstance(value, str) and len(value) <= 128 and re.fullmatch(pattern, value) is not None
+
+
+def _choice(value, choices):
+    return isinstance(value, str) and value in choices
+
+
+def _public_context(facts, check):
+    """An export schema, deliberately independent of the local history schema."""
+    result = {}
+    for field, pattern in (("version", r"[0-9]+\.[0-9]+\.[0-9]+"),
+                           ("kernel", r"[0-9]+(?:\.[0-9]+){1,3}"), ("source_commit", r"[0-9a-f]{40}")):
+        if _matches(facts.get(field), pattern):
+            result[field] = facts[field]
+    for field, choices in (("desktop", PUBLIC_DESKTOPS), ("session", PUBLIC_SESSIONS)):
+        if _choice(facts.get(field), choices):
+            result[field] = facts[field]
+    if type(facts.get("complete")) is bool:
+        result["complete"] = facts["complete"]
+    values = facts.get("settings")
+    if isinstance(values, dict):
+        # A display output identifier may be an arbitrary user-chosen label.
+        # Numeric modes and fixed preference values remain useful for support.
+        result["settings"] = {key: values[key] for key in RELEVANT[check] if key != "KSCREEN_OUTPUT"
+                              and _matches(values.get(key), config.FIELDS[key])}
+    services = facts.get("services")
+    if isinstance(services, dict):
+        result["services"] = {}
+        for name in ("watcher", "listener"):
+            item = services.get(name)
+            if not isinstance(item, dict):
+                continue
+            public = {field: item[field] for field, choices in (
+                ("load", {"loaded", "masked", "missing", "unknown"}),
+                ("active", {"active", "inactive", "failed", "unknown"}), ("enabled", PUBLIC_ENABLEMENT))
+                if _choice(item.get(field), choices)}
+            if type(item.get("complete")) is bool:
+                public["complete"] = item["complete"]
+            result["services"][name] = public
+    wake = facts.get("usb_wake")
+    if isinstance(wake, dict):
+        public = {field: wake[field] for field in ("complete", "managed", "persistent", "include_parents", "identity_matches")
+                  if type(wake.get(field)) is bool}
+        for field in ("state", "saved_state"):
+            if _choice(wake.get(field), PUBLIC_WAKE):
+                public[field] = wake[field]
+        result["usb_wake"] = public
+    return result
+
+
+def _public_observation(item):
+    result = {"check": item["check"], "answer": item["answer"],
+              "context": _public_context(item["context"], item["check"])}
+    if _matches(item["date"], r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?(?:Z|\+00:00)"):
+        try:
+            result["date"] = datetime.fromisoformat(item["date"].replace("Z", "+00:00")).isoformat()
+        except ValueError:
+            pass
+    return result
+
+
+def _public_diagnostics(report, target):
+    from . import power_on_catalog, usb
+    result = {"schema": 1, "usb": []}
+    if _matches(report.get("version"), r"[0-9]+\.[0-9]+\.[0-9]+"):
+        result["version"] = report["version"]
+    distribution = report.get("distribution")
+    names = r"(?:arch|cachyos|manjaro|debian|ubuntu|linuxmint|fedora|bazzite|steamos|chimeraos|opensuse-tumbleweed|opensuse-leap|other|unknown)"
+    if _matches(distribution, names + r"(?: [0-9]{1,4}(?:\.[0-9]{1,3}){0,2})?"):
+        result["distribution"] = distribution
+    for field, choices in (("desktop", PUBLIC_DESKTOPS), ("session", PUBLIC_SESSIONS),
+                           ("bluez", PUBLIC_STATES), ("watcher", PUBLIC_STATES), ("listener", PUBLIC_STATES)):
+        if _choice(report.get(field), choices):
+            result[field] = report[field]
+    for field in ("kscreen", "bluetoothctl", "native_steam", "flatpak_steam", "steam_hook", "big_picture"):
+        if type(report.get(field)) is bool or (field in report and report[field] is None):
+            result[field] = report[field]
+    selected = report.get("usb")
+    if isinstance(selected, list):
+        for device in selected:
+            if (not isinstance(device, dict) or device.get("id") != target.get("id")
+                    or device.get("port") != target.get("port") or not _matches(device.get("id"), usb.USB_ID.pattern)
+                    or not _matches(device.get("port"), usb.PORT.pattern)):
+                continue
+            public = {"id": device["id"], "port": device["port"]}
+            for field in ("gamepad", "xpad"):
+                if type(device.get(field)) is bool:
+                    public[field] = device[field]
+            if _choice(device.get("wake"), PUBLIC_WAKE):
+                public["wake"] = device["wake"]
+            result["usb"].append(public)
+    power = report.get("power_on")
+    if isinstance(power, dict):
+        public = {}
+        if _choice(power.get("status"), {"unknown", "documented", "unsupported"}):
+            public["status"] = power["status"]
+        if _choice(power.get("profile"), {item.key for item in power_on_catalog.CATALOG}):
+            public["profile"] = power["profile"]
+        for field, expected in (("firmware_settings", "not_checked"), ("receiver", "unverified")):
+            if power.get(field) == expected:
+                public[field] = expected
+        result["power_on"] = public
+    return result
+
+
 def support_report(target):
     """Return an explicit local export; never send it or include other devices/logs."""
-    from . import doctor
-    report = doctor.report(include_decky=False)
-    report["usb"] = [item for item in report.get("usb") or []
-                     if item.get("id") == target.get("id") and item.get("port") == target.get("port")]
-    observations = history(target)
-    # The local selection hash is unnecessary in a shareable report.
-    observations = [{key: value for key, value in item.items() if key != "device"} for item in observations]
+    from . import doctor, usb
+    observations = [_public_observation(item) for item in history(target)]
+    report = _public_diagnostics(doctor.report(include_decky=False), target)
     return {"schema": 1, "created": datetime.now(timezone.utc).isoformat(),
-            "selected_usb_id": target.get("id") or None, "diagnostics": report,
+            "selected_usb_id": target["id"] if _matches(target.get("id"), usb.USB_ID.pattern) else None, "diagnostics": report,
             "observations": observations,
             "notice": "User observations, not hardware certification. Review before sharing; nothing was uploaded."}
 

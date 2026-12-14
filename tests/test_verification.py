@@ -175,3 +175,64 @@ class VerificationTests(unittest.TestCase):
         self.assertTrue(observed["complete"])
         self.assertEqual(observed["enabled"], "disabled")
         self.assertNotIn("private", json.dumps(observed))
+
+    def test_export_uses_a_value_checked_allowlist_for_edited_and_future_metadata(self):
+        from src.button_buddy import doctor
+        verification.record(self.target, "picture", "yes")
+        private = "private-home-device-serial"
+        data = json.loads(verification._path().read_text())
+        item = data["observations"][0]
+        item.update(id=private, date=private, fingerprint=private, future_note=private)
+        item["context"].update(version=private, source_commit=private, kernel=private, desktop=private,
+                               session=private, kernel_fingerprint=private, watcher=private,
+                               future_metadata={"address": private}, complete=private,
+                               settings={"KSCREEN_OUTPUT": private, "KSCREEN_TEMP_MODE": "1920x1080@60",
+                                         "REFRESH_DISPLAY_MODE": private, "FUTURE_SETTING": private},
+                               services={"watcher": {"load": "loaded", "active": private, "enabled": "disabled",
+                                                      "complete": private, "future": private}, "extra": private},
+                               usb_wake={"state": private, "saved_state": private, "complete": private,
+                                         "managed": True, "path": private, "future": private})
+        original = json.dumps(data)
+        verification._path().write_text(original)
+        diagnostics = {"version": private, "distribution": private, "desktop": private, "session": private,
+                       "native_steam": private, "guidance": [private], "future_raw_log": private,
+                       "usb": [{"id": self.target["id"], "port": self.target["port"], "name": private,
+                                "serial": private, "gamepad": private, "xpad": True, "wake": private},
+                               {"id": "2dc8:6009", "port": "1-3", "name": private}],
+                       "power_on": {"identity": {"product_name": private}, "profile": private,
+                                    "status": "unknown", "sources": [{"url": private}], "future": private}}
+        with patch.object(doctor, "report", return_value=diagnostics):
+            report = verification.support_report(self.target)
+        self.assertNotIn(private, json.dumps(report))
+        public = report["observations"][0]
+        self.assertEqual(set(public), {"check", "answer", "context"})
+        self.assertEqual(public["context"]["settings"], {"KSCREEN_TEMP_MODE": "1920x1080@60"})
+        self.assertEqual(public["context"]["services"], {"watcher": {"load": "loaded", "enabled": "disabled"}})
+        self.assertEqual(report["diagnostics"]["usb"], [{"id": self.target["id"], "port": self.target["port"], "xpad": True}])
+        self.assertEqual(report["diagnostics"]["power_on"], {"status": "unknown"})
+        self.assertEqual(verification._path().read_text(), original)
+
+    def test_export_keeps_public_context_and_writes_a_private_new_file(self):
+        from src.button_buddy import doctor, power_on_catalog
+        verification.record(self.target, "wake", "no")
+        destination = self.root / "selected-support.json"
+        diagnostic = {"version": "0.30.1", "distribution": "debian 13", "desktop": "Plasma", "session": "wayland",
+                      "native_steam": True, "flatpak_steam": None, "watcher": "active", "listener": "inactive",
+                      "usb": [{"id": self.target["id"], "port": self.target["port"], "gamepad": True,
+                               "xpad": True, "wake": "enabled"}],
+                      "power_on": {"status": "documented", "profile": power_on_catalog.CATALOG[0].key,
+                                   "firmware_settings": "not_checked", "receiver": "unverified"}}
+        with patch.object(doctor, "report", return_value=diagnostic):
+            report = verification.write_report(self.target, destination)
+            with self.assertRaises(FileExistsError):
+                verification.write_report(self.target, destination)
+        self.assertEqual(report["diagnostics"]["distribution"], "debian 13")
+        self.assertEqual(report["diagnostics"]["power_on"]["profile"], power_on_catalog.CATALOG[0].key)
+        item = report["observations"][0]
+        self.assertEqual(item["answer"], "no")
+        self.assertIn("+00:00", item["date"])
+        self.assertEqual(item["context"]["usb_wake"]["state"], "enabled")
+        self.assertNotIn("fingerprint", item)
+        self.assertNotIn("kernel_fingerprint", item["context"])
+        self.assertEqual(destination.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(json.loads(destination.read_text()), report)
