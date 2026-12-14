@@ -20,7 +20,8 @@ its capable external hubs and persistence. An already-enabled adapter offers
 **Use this adapter and save wake**. A successful command alone does not advance
 the guide: the live flag, saved on choice, device identity and included hubs
 must be read back successfully. Cancellation, removal and errors keep the
-wake step open. **Skip USB wake** explicitly continues without applying it.
+wake step open. **Skip USB wake** makes no further changes and does not undo an
+earlier attempt.
 **Apply TV & Steam setup** approves that step's reviewed plan. You can skip
 TV setup and keep existing services.
 Reopening Home reads current state rather than treating a remembered wizard
