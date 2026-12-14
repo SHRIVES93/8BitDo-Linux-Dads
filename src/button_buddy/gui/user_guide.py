@@ -8,37 +8,55 @@ from .components import BG, CYAN, INK, MINT, MUTED, PANEL, row
 
 # Keys are the exact destination names used by the desktop notebooks.
 TOPICS = {
-    "Home": ("setup", "First game tonight?", (
-        ("1   Connect",
-         "Use a local KDE Plasma Wayland session. Plug in your 2.4 GHz receiver and turn on "
-         "your 8BitDo controller in XInput mode. Wait for it to connect."),
-        ("2   Review the plan",
-         "Select your receiver on Home. Read the proposed changes, then choose Set everything up "
-         "for me. Approve any required packages. If setup stops, fix the item shown and choose "
-         "Check again. Use Customize for individual settings or Bluetooth pairing."),
-        ("3   Test while Linux is awake",
-         "After connection, tap Xbox alone once. All screens go dark for two seconds. HDMI audio "
-         "may briefly drop out. Later taps work normally until you reconnect. Steam may open Guide."),
-        ("Ready to play",
-         "Launch Steam Big Picture opens Steam now. Save your game before Try suspend. "
-         "Keep a keyboard handy in case the receiver cannot wake your PC."),
+    "Home": ("setup", "Set up your controllers", (
+        ("1   Devices",
+         "Plug in your receivers and turn on your controllers. Refresh devices lists detected USB "
+         "controllers, receivers and Bluetooth adapters, plus connected Bluetooth controllers. "
+         "Show other USB devices too helps find an unidentified receiver. Check its name and ID."),
+        ("2   USB wake",
+         "Select a USB row. Remember after restart saves your choice; clear it for a temporary test. "
+         "Review the optional external hubs, then choose Turn USB wake on or Turn USB wake off and "
+         "approve the desktop administrator prompt. Repeat for each device. No terminal is needed."),
+        ("3   TV & Steam",
+         "For an 8BitDo USB receiver on Plasma Wayland, review the proposed changes and choose "
+         "Apply TV & Steam setup. Check again after fixing a blocker. Optional Xbox + X shortcut "
+         "opens here too. You can skip this step and keep your existing TV settings."),
+        ("4   Test & finish",
+         "Test the TV trigger while Linux is awake first. Launch Steam Big Picture opens Steam now. "
+         "Save work before Try suspend and keep a keyboard or power button available. Check PC wake, "
+         "controller input, picture and sound separately. Finish setup does not mark a physical test as passed."),
+        ("Read it from the couch",
+         "The main window starts in TV mode. Ctrl+Shift+plus enlarges it, Ctrl+minus makes it smaller, "
+         "and Ctrl+0 restores the default TV size. The percentage button switches to desktop size. "
+         "These size choices last until you close the app."),
     )),
-    "USB & receiver": ("play", "Pick your TV trigger", (
-        ("Find your controller",
-         "Choose Refresh devices with the controller connected. Select the physical 8BitDo pad "
-         "and check for gamepad input. The watcher covers pads sharing that USB ID."),
+    "USB & receiver": ("play", "Choose wake and TV controls", (
+        ("Choose one connected USB device",
+         "Refresh devices and select a row. USB ports distinguish receivers with the same ID. "
+         "Show other USB devices too includes unidentified devices without claiming controller support. "
+         "Bluetooth wake belongs to the adapter and can affect its paired devices together."),
+        ("USB wake on or off",
+         "Use Turn USB wake on or Turn USB wake off for this device. Remember after restart saves "
+         "the choice; Save current choice can remember an already-enabled setting. Including external "
+         "hubs is optional and can affect other devices. Root hubs and the host are observe-only. "
+         "An On flag still needs a physical wake test and compatible BIOS/UEFI settings."),
+        ("Restore the earlier wake policy",
+         "Restore previous settings removes the managed choice and restores the original flags "
+         "on matching hardware. Hubs needed by another saved controller remain enabled. This is "
+         "different from deliberately saving wake Off. Administrator approval uses the desktop prompt."),
         ("Refresh TV when",
          "Choose First Xbox tap after connection or Controller reconnects, then Apply trigger. "
-         "The selector shows recognized saved settings; choosing a value alone changes nothing."),
+         "The selector shows recognized saved settings; choosing a value alone changes nothing. "
+         "The TV watcher requires an 8BitDo USB gamepad and covers pads sharing that USB ID."),
         ("First Xbox tap after connection  •  Default",
          "Press and release Xbox by itself after connecting. One successful tap refreshes all "
          "screens per connection. HDMI audio may pause for a moment."),
         ("Controller reconnects",
          "This replaces the tap. It needs a receiver whose gamepad input disappears and returns "
          "as you power the controller off and on. Reconnect after enabling it to test."),
-        ("Stop or inspect",
-         "Turn off controller refresh removes the trigger. Preview wake path shows the USB device "
-         "and hubs. Waking Linux itself depends on your firmware and hardware."),
+        ("Stop the TV trigger",
+         "Turn off controller refresh removes the TV watcher. It does not turn off USB wake. "
+         "Waking Linux and refreshing its displays are separate actions."),
     )),
     "Bluetooth": ("inspect", "Pair over Bluetooth", (
         ("Before you scan",
@@ -94,8 +112,8 @@ TOPICS = {
     )),
     "Troubleshoot": ("inspect", "What went wrong?", (
         ("Receiver lights up, PC stays asleep",
-         "Try the keyboard or power button. Check USB wake in firmware and Preview wake path "
-         "under USB & receiver. A connection light alone cannot confirm Linux woke up."),
+         "Try the keyboard or power button. Review the device and its upstream flags in Home → USB wake "
+         "and check BIOS/UEFI wake support. A connection light alone cannot confirm Linux woke up."),
         ("PC awake, TV blank",
          "Check the TV input. Choose Check again and review TV refresh. Test TV refresh "
          "briefly blanks every display and can interrupt HDMI audio. If it works, check the "

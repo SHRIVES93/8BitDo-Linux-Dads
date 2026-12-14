@@ -1,5 +1,40 @@
 # Button Buddy ’95 changes
 
+## 0.31.0 — Setup from the couch
+
+**Available in preview.** Home now guides you through **Devices → USB wake →
+TV & Steam → Test & finish**, with the controls in the guide itself. The
+desktop starts maximized in TV mode and supports keyboard zoom. This release
+pairs **host 0.31.0**, the unchanged **Decky plugin 0.1.0**, and **host API 1**.
+
+- See detected USB gamepads, known receivers, USB Bluetooth adapters and
+  connected Bluetooth controllers together. Identical receivers remain
+  separate by port. Use the explicit all-USB view for unfamiliar receivers;
+  unrelated USB devices and hubs are not called controllers.
+- Turn a selected device's USB wake on or off, remember the choice after
+  restart, save an existing state or restore its original settings. Include
+  external hubs explicitly. Shared hub requirements survive turning one
+  controller off; root hubs and host controllers remain observe-only.
+- The operating system handles administrator authentication. A small
+  root-owned helper validates and applies each transaction, preserves rollback
+  information and handles interrupted changes. Native packages include it;
+  home/AppImage installations can request an additional first-use approval.
+  Existing canonical wake records remain readable and can be updated.
+- Optional TV/Steam setup and the existing Xbox + X shortcut stay within the
+  guided flow. The broader inventory does not extend the 8BitDo TV watcher to
+  every controller. Finishing the guide makes no physical test claim.
+- **Ctrl+Shift+plus** enlarges the main desktop window, **Ctrl+minus** reduces
+  it, and **Ctrl+0** restores the initial TV size. The percentage button
+  switches to desktop sizing. These changes last for the current session.
+
+The [user guide](docs/user-guide.md), F1 help and [wake reference](docs/wake.md)
+follow the new flow. The release includes an overview and separate guided-wake
+and TV-mode infographics. Real administrator dialogs, hardware wake,
+reconnect/reboot persistence and couch readability still need testing on the
+packaged build. The Decky companion remains experimental; Armada and the
+official Decky marketplace remain separate validation and submission work.
+The published v0.30.0 and v0.30.1 releases keep their original tags and files.
+
 ## 0.30.1 — A candidate for the couch
 
 **Stable candidate; initially available in preview.** This patch release prepares a consistent package for the [candidate acceptance pass](docs/release-acceptance-0.30.1.md). It pairs **host 0.30.1**, the unchanged **Decky plugin 0.1.0**, and **host API 1**. There are no new application features or changes to controller, display, service or plugin behavior. The [release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.1) records the current classification and the exact published build.

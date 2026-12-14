@@ -1,6 +1,7 @@
 """Exercise the installed CLI away from the source tree."""
 import os
 from pathlib import Path
+import stat
 import subprocess
 import tempfile
 import unittest
@@ -18,6 +19,10 @@ class PackageLayoutTests(unittest.TestCase):
                            check=True, stdout=subprocess.DEVNULL)
             usr = Path(tmp) / "usr"
             app = usr / "lib/8bitdo-linux"
+            helper = usr / "libexec/button-buddy-wake-helper"
+            self.assertFalse(helper.is_symlink())
+            self.assertEqual(stat.S_IMODE(helper.stat().st_mode), 0o755)
+            self.assertEqual(helper.read_bytes(), (ROOT / "src/button_buddy/wake_helper.py").read_bytes())
             modules = {p.relative_to(ROOT) for p in (ROOT / "src/button_buddy").rglob("*.py")}
             self.assertTrue(modules)
             self.assertEqual(modules, {p.relative_to(app) for p in (app / "src").rglob("*.py")})

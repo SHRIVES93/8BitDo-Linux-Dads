@@ -13,7 +13,9 @@ button-buddy devices
 button-buddy devices --json
 ```
 
-The scan reads Linux sysfs. It never opens the input events or captures button presses. It lists USB products with vendor ID `2dc8` and the Steam Controller puck `28de:1304`. This can include non-controller 8BitDo products. A pad presenting another vendor's ID or connected over Bluetooth may be absent.
+The scan reads Linux sysfs. It never opens the input events or captures button presses. It identifies devices that expose gamepad input, known controller receivers and USB Bluetooth adapters. A powered receiver can appear even while its controller is off. An unfamiliar receiver without active gamepad input may need the explicit **Show other USB devices too** option in the app, or `button-buddy devices --all`. Those additional rows are labeled as other USB devices; their presence is not a claim of controller support. External hubs are identified separately and are not offered as standalone wake targets.
+
+**Home → Devices** also lists connected Bluetooth controllers reported by BlueZ. Their USB wake setting, when available, belongs to the USB Bluetooth adapter. The command above is a USB inventory; use the app's Bluetooth controls for pairing. See the [guided wake controls](user-guide.md#choose-usb-wake-for-each-device).
 
 | Field | How to use it |
 | --- | --- |
@@ -23,6 +25,7 @@ The scan reads Linux sysfs. It never opens the input events or captures button p
 | Input events | Linux created these event nodes. A keyboard, mouse or receiver control can have one too. |
 | Gamepad events | These nodes advertise the standard Linux gamepad button. Older drivers can use other mappings. |
 | Wake | Read from receiver through any hubs to the host. Missing or unsupported flags cannot be enabled here. |
+| Saved preference | A separate per-port on/off choice, temporary or persistent. An enabled flag is not evidence of a successful hardware wake. |
 
 On the reference PC the receiver appeared as `2dc8:3109` with a HID interface. A separate observation showed `2dc8:310b` with `xpad` bound. Product strings on that system reported “Pro 3 Receiver”. The tool uses the active interface descriptors because IDs alone cannot tell you the physical model or driver mode.
 

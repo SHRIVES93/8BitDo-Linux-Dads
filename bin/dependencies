@@ -89,6 +89,7 @@ package() {
         pacman:python3) name=python ;;
         pacman:gdbus|dnf:gdbus) name=glib2 ;;
         pacman:udev) name=systemd ;;
+        pacman:pkexec|dnf:pkexec) name=polkit ;;
         pacman:bluetoothctl) name=bluez-utils ;;
         apt-get:tk) name=python3-tk ;;
         apt-get:gdbus) name=libglib2.0-bin ;;
@@ -153,6 +154,13 @@ probe() {
         need kmod modprobe
         need udev udevadm
         need sudo sudo
+        need pkexec pkexec
+        # The privileged wake helper uses the system interpreter, even when
+        # the desktop application runs in a user's Python environment.
+        if ! has python3 || ! python3 -I -S -c 'import sys; sys.exit(sys.version_info < (3,9))' 2>/dev/null; then
+            missing+=("System Python 3.9+")
+            package python3
+        fi
     fi
     if selected display; then need display kscreen-doctor; fi
     if ! has_steam && ((steam)); then

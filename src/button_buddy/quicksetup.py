@@ -95,11 +95,12 @@ def _controller(plan, port):
     if pad["wakeup"] in ("unsupported", "unavailable", "unreadable"):
         plan.checks.append("No readable USB wake switch for this receiver. Wake Linux first with a keyboard or power button.")
     elif pad["wakeup"] == "disabled":
-        plan.checks.append("USB wake is off. Preview the wake path under Customize → USB & receiver.")
+        plan.checks.append("USB wake is off. Use the USB wake step on Home to change it.")
     else:
         plan.checks.append("Test suspend separately. A USB wake flag alone cannot confirm a hardware wake.")
     if any(p["wakeup"] == "disabled" for p in pad["parents"]):
-        plan.checks.append("An upstream wake flag is disabled. Review the wake path in Customize → USB & receiver.")
+        plan.checks.append("An upstream wake flag is disabled. Review the path in the USB wake step on Home. "
+                           "Root hubs and the host controller are observe only.")
     if pad["xpad_candidate"] and not pad["gamepads"]:
         plan.driver = True
         plan.actions.append("Load the system xpad driver. This may bind other Xbox controllers too.")

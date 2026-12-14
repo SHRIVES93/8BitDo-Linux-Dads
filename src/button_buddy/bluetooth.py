@@ -92,6 +92,46 @@ def _devices(adapter):
                     raise
 
 
+def _is_controller(path):
+    """Use advertised device categories, never names, to identify game inputs."""
+    # Icon, Class and Appearance are optional BlueZ Device1 properties. GAP
+    # appearance 0x03c3/0x03c4 and peripheral minor class 1/2 identify
+    # joysticks/gamepads; keyboards, mice and generic HID do not suffice.
+    for key in ("Icon", "Class", "Appearance"):
+        try:
+            value = _properties(path, DEVICE, key)[key]
+        except RuntimeError:
+            continue
+        if key == "Icon" and value == "input-gaming":
+            return True
+        if key == "Class" and isinstance(value, int) and value & 0x1f00 == 0x0500 and value & 0x3c in (4, 8):
+            return True
+        if key == "Appearance" and value in (0x03c3, 0x03c4):
+            return True
+    return False
+
+
+def connected_controllers():
+    """Read connected controllers on every adapter without starting discovery."""
+    devices = []
+    paths = _paths()
+    for path in paths:
+        match = re.fullmatch(rf"/org/bluez/(hci[0-9]+)/dev_(?:[0-9A-Fa-f]{{2}}_){{5}}[0-9A-Fa-f]{{2}}", path)
+        if not match:
+            continue
+        try:
+            device = _device(path)
+            if device["connected"] and _is_controller(path):
+                # Do not present a stale cached device if it disconnected
+                # during the optional category queries.
+                if _properties(path, DEVICE, "Connected")["Connected"]:
+                    devices.append({**device, "adapter": match[1]})
+        except RuntimeError:
+            if path in _paths():
+                raise
+    return sorted(devices, key=lambda device: (device["name"], device["adapter"], device["address"]))
+
+
 @contextmanager
 def _discovery(adapter, seconds):
     """Hold an active BlueZ discovery session while reading or pairing LE devices."""

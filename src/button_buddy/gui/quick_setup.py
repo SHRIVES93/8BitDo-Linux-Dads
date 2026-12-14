@@ -1,11 +1,17 @@
-"""Home setup: review changes once, then keep manual controls in Customize."""
+"""Guided Home setup with device discovery, USB wake and optional TV controls."""
+import tkinter as tk
 from tkinter import ttk
 from tkinter.scrolledtext import ScrolledText
 
-from .. import config, quicksetup
+from .. import bluetooth, config, quicksetup
 from .commands import command
-from .components import CYAN, INK, MINT, PANEL, WARN, button, message, row
+from .components import CYAN, INK, MINT, PANEL, WARN, ScrollablePage, button, checkbox, message, row, table
 from .settings import DISPLAY_ACTIONS, DISPLAY_KEYS
+from .shortcut_wizard import ShortcutWizard
+from .usb_wake import KINDS, WakeControls, policy_label, wake_label
+
+
+STEPS = ("Devices", "USB wake", "TV & Steam", "Test & finish")
 
 
 class QuickSetup:
@@ -13,38 +19,247 @@ class QuickSetup:
         self.app = app
         self.plan = None
         self.ports = []
+        self.devices = {}
+        self.step = 0
+        self.finished = False
+        self.shortcut_setup = None
         self.pane = ttk.Frame(app.home)
         header = row(self.pane)
         self.portrait = ttk.Label(header, image=self.app.poses["setup"])
         self.portrait.pack(side="left", padx=(0, 12))
-        self.welcome = ttk.Label(header, text="Hey, champ. Let’s get you gaming.",
+        self.welcome = ttk.Label(header, text="Let’s set up your controllers.",
                                  font=("sans", 15, "bold"), foreground="#fff1d6")
         self.welcome.pack(side="left")
-        message(self.pane, "Automatic setup   /   Plug in your USB receiver and turn on the controller. "
-                "We’ll check your desktop before changing anything.")
-        message(self.pane, "For Bluetooth pairing or individual settings, open Customize. Press F1 for help.")
-        devices = row(self.pane)
-        ttk.Label(devices, text="Receiver", foreground=CYAN).pack(side="left", padx=(0, 10))
+        self.progress = ttk.Label(self.pane, foreground=CYAN, wraplength=640)
+        self.progress.pack(fill="x", pady=(0, 5))
+        self.progress.bind("<Configure>", lambda event: self.progress.configure(wraplength=max(160, event.width - 4)))
+        navigation = ttk.Frame(self.pane)
+        navigation.pack(side="bottom", fill="x", pady=(8, 0))
+        self.back = button(navigation, "Back", lambda: self.go(self.step - 1))
+        self.next = button(navigation, "Continue to USB wake", self.forward, True)
+        self.skip = ttk.Button(navigation, text="Customize", command=lambda: app.open_settings("USB & receiver"))
+        self.skip.pack(side="right")
+        self.content = ScrollablePage(self.pane)
+        self.content.pack(fill="both", expand=True)
+        self.device_page = ttk.Frame(self.content.content)
+        self.tv_page = ttk.Frame(self.content.content)
+        self.test_page = ttk.Frame(self.content.content)
+        self._devices_page()
+        self._tv_page()
+        self._test_page()
+        self.go(0, check=False)
+
+    def _devices_page(self):
+        message(self.device_page, "Plug in your receivers and turn on your controllers. Each USB port has its own "
+                "wake setting, even when two receivers have the same model. Select a row to see its details.")
+        bar = row(self.device_page)
+        self.device_retry = button(bar, "Refresh devices", self.scan_devices, True)
+        self.all_usb = tk.StringVar(value="0")
+        other = checkbox(bar, "Show other USB devices too", self.all_usb)
+        other.configure(command=self.scan_devices)
+        other.pack(side="left")
+        self.device_table = table(row(self.device_page), [("name", "Device", 190), ("kind", "Connection", 140),
+                                  ("port", "Port / adapter", 100), ("wake", "USB wake", 100),
+                                  ("saved", "Preference", 125)], 5)
+        self.device_table.bind("<<TreeviewSelect>>", self.select_device)
+        self.device_info = ttk.Label(self.device_page, wraplength=650, justify="left", foreground=CYAN)
+        self.device_info.pack(fill="x", pady=6)
+        self.device_info.bind("<Configure>", lambda event: self.device_info.configure(wraplength=max(160, event.width - 4)))
+        self.wake = WakeControls(self.app, self.device_page, self.scan_devices)
+        self.device_status = ttk.Label(self.device_page, wraplength=650, justify="left", foreground=MINT)
+        self.device_status.pack(fill="x", pady=5)
+        self.device_status.bind("<Configure>", lambda event: self.device_status.configure(wraplength=max(160, event.width - 4)))
+
+    def _tv_page(self):
+        message(self.tv_page, "Optional: set up TV refresh for an 8BitDo USB receiver and Steam after resume. "
+                "These controls are separate from USB wake. You can skip this step and keep your existing setup.")
+        devices = row(self.tv_page)
+        ttk.Label(devices, text="TV controller", foreground=CYAN).pack(side="left", padx=(0, 10))
         self.choice = ttk.Combobox(devices, width=28, state="readonly")
         self.choice.pack(side="left", padx=(0, 10))
-        self.choice.bind("<<ComboboxSelected>>", lambda _: self.check())
-        self.retry = button(devices, "Check again", self.check)
-        actions = ttk.Frame(self.pane)
-        actions.pack(side="bottom", fill="x", pady=(10, 0))
-        self.submit = button(actions, "Set everything up for me", self.apply, True)
-        self.submit.state(["disabled"])
-        self.hint = ttk.Label(actions, text="Checking your desktop…", wraplength=285, foreground=MINT)
-        self.hint.pack(side="left")
-        self.skip = ttk.Button(actions, text="Customize", command=lambda: app.open_settings("USB & receiver"))
-        self.skip.pack(side="right")
-        self.play_bar = ttk.Frame(self.pane)
-        self.play = button(self.play_bar, "Launch Steam Big Picture", self.launch, True)
-        button(self.play_bar, "Check wake settings", lambda: self.app.open_settings("USB & receiver"))
-        button(self.play_bar, "Try suspend", self.app.try_suspend)
-        self.report = ScrolledText(self.pane, height=8, width=50, bg=PANEL, fg=INK,
+        self.choice.bind("<<ComboboxSelected>>", lambda _: self.check_tv())
+        self.retry = button(devices, "Check again", self.check_tv)
+        self.report = ScrolledText(self.tv_page, height=8, width=50, bg=PANEL, fg=INK,
                                    font=("sans", 11), relief="flat", padx=12, pady=10,
                                    wrap="word", state="disabled")
         self.report.pack(fill="both", expand=True)
+        self.submit = button(row(self.tv_page), "Apply TV & Steam setup", self.apply, True)
+        self.submit.state(["disabled"])
+        self.hint = ttk.Label(self.tv_page, text="Check the proposed changes before applying.",
+                             wraplength=650, foreground=MINT, justify="left")
+        self.hint.pack(fill="x", pady=5)
+        self.hint.bind("<Configure>", lambda event: self.hint.configure(wraplength=max(160, event.width - 4)))
+        self.shortcut_button = button(row(self.tv_page), "Optional Xbox + X shortcut", self.toggle_shortcut)
+        self.shortcut_pane = ttk.Frame(self.tv_page)
+
+    def _test_page(self):
+        message(self.test_page, "Your selected settings are applied individually as you go. Finishing this guide "
+                "does not run another installation or mark the hardware as tested.")
+        message(self.test_page, "Save your work and keep a keyboard or power button available. USB wake also depends "
+                "on your controller, USB path and BIOS/UEFI settings. A receiver light or an enabled flag cannot prove "
+                "that the PC woke up.", WARN)
+        bar = row(self.test_page)
+        button(bar, "Try suspend", self.app.try_suspend, True)
+        self.play = button(bar, "Launch Steam Big Picture", self.launch)
+        message(self.test_page, "After suspending, turn on the controller and let it reconnect. Use its wake control "
+                "if it has one. After the PC wakes, test the configured TV trigger or Xbox + X shortcut separately.")
+        message(self.test_page, "Check these outcomes separately:", INK)
+        for text in ("The PC resumed from suspend.", "The controller works in Steam.",
+                     "The TV picture returned.", "Sound returned through the expected output."):
+            message(self.test_page, "• " + text, INK)
+        self.test_summary = ttk.Label(self.test_page, wraplength=650, justify="left", foreground=CYAN)
+        self.test_summary.pack(fill="x", pady=8)
+        self.test_summary.bind("<Configure>", lambda event: self.test_summary.configure(wraplength=max(160, event.width - 4)))
+
+    def navigation(self):
+        self.progress.configure(text=f"Step {self.step + 1} of {len(STEPS)} · {STEPS[self.step]}")
+        self.back.state(["disabled" if self.step == 0 or self.app.busy else "!disabled"])
+        labels = ("Continue to USB wake", "Continue to TV & Steam", "Continue to testing", "Finish setup")
+        label = "Review devices" if self.finished else labels[self.step]
+        if self.step == 2 and (not self.plan or not self.plan.ready):
+            label = "Skip TV setup & continue"
+        self.next.configure(text=label)
+        self.next.state(["disabled" if self.app.busy else "!disabled"])
+        self.skip.state(["disabled" if self.app.busy else "!disabled"])
+
+    def go(self, step, check=True):
+        if self.app.busy or not 0 <= step < len(STEPS):
+            return
+        self.step = step
+        self.finished = False
+        for page in (self.device_page, self.tv_page, self.test_page):
+            page.pack_forget()
+        page = self.device_page if step < 2 else self.tv_page if step == 2 else self.test_page
+        page.pack(fill="both", expand=True)
+        if step == 1:
+            self.wake.pane.pack(fill="x", before=self.device_status)
+        else:
+            self.wake.pane.pack_forget()
+        self.welcome.configure(text=("Let’s find your controllers.", "Choose which devices can wake your PC.",
+                                     "Set up your TV controls.", "Ready for a real-world test.")[step])
+        self.portrait.configure(image=self.app.poses["setup" if step < 3 else "inspect"])
+        self.content.canvas.yview_moveto(0)
+        self.navigation()
+        if step == 3:
+            self.show_test_summary()
+        if check:
+            self.check()
+
+    def forward(self):
+        if self.app.busy:
+            return
+        if self.finished:
+            self.go(0)
+        elif self.step < 3:
+            self.go(self.step + 1)
+        else:
+            self.finished = True
+            self.welcome.configure(text="Setup guide complete.")
+            self.test_summary.configure(text="Your choices are unchanged. Physical wake, TV recovery, audio and controller "
+                                        "input still need your test results. You can review any step again.")
+            self.navigation()
+
+    def check(self):
+        if self.app.busy:
+            self.app.root.bell()
+            return
+        if self.step == 2:
+            self.check_tv()
+        else:
+            self.scan_devices()
+
+    def scan_devices(self, notice=None):
+        if self.app.busy:
+            return
+        flags = ("--all",) if self.all_usb.get() == "1" else ()
+
+        def work():
+            problems = []
+            try:
+                devices = command("devices", *flags, "--json", as_json=True)
+            except quicksetup.ERRORS as exc:
+                devices = []
+                problems.append(f"USB devices could not be read: {exc}")
+            try:
+                controllers = bluetooth.connected_controllers()
+            except quicksetup.ERRORS as exc:
+                controllers = []
+                problems.append(f"Bluetooth controller list unavailable: {exc}")
+            return devices, controllers, problems
+
+        def done(result):
+            devices, controllers, problems = result
+            previous = self.device_table.selection()
+            self.devices = {device["port"]: device for device in devices}
+            self.device_table.delete(*self.device_table.get_children())
+            for device in devices:
+                self.device_table.insert("", "end", iid=device["port"], values=(device["name"] or "USB device",
+                                         KINDS.get(device.get("kind"), "USB device"), device["port"],
+                                         wake_label(device["wakeup"]), policy_label(device)))
+            for device in controllers:
+                key = "bluetooth:" + device["adapter"] + ":" + device["address"]
+                self.devices[key] = {**device, "kind": "bluetooth-controller"}
+                self.device_table.insert("", "end", iid=key, values=(device["name"], "Bluetooth controller",
+                                         device["adapter"], "Use adapter", "Read only"))
+            if self.devices:
+                selected = previous[0] if previous and previous[0] in self.devices else next(iter(self.devices))
+                self.device_table.selection_set(selected)
+                self.select_device()
+            else:
+                self.wake.show(None)
+                self.device_info.configure(text="No connected controllers or receivers identified. Check the cable and "
+                                           "controller mode, or show other USB devices to find an unidentified receiver.")
+            self.device_status.configure(text="\n".join(filter(None, (notice, *problems))) or
+                                         f"Found {len(devices)} USB devices and {len(controllers)} connected Bluetooth controllers.",
+                                         foreground=WARN if problems else MINT)
+            summary = notice or ("Device list incomplete. Refresh devices to try again." if problems else
+                                 "Device list refreshed. Select a device to review its wake policy.")
+            if notice and problems:
+                summary += " Some device details could not be refreshed."
+            self.app.notice(summary)
+            self.app.usb_data = {}
+            self.show_test_summary()
+            self.navigation()
+
+        self.app.run("Reading connected devices", work, done)
+
+    def select_device(self, _event=None):
+        selected = self.device_table.selection()
+        device = self.devices.get(selected[0]) if selected else None
+        if not device:
+            self.wake.show(None)
+            return
+        if device.get("kind") == "bluetooth-controller":
+            self.wake.show(None)
+            self.device_info.configure(text=f"{device['name']} is connected through {device['adapter']}. "
+                                       "Bluetooth wake is managed by the adapter. Select its USB adapter above when "
+                                       "available; changing that adapter can affect every device paired with it.")
+        else:
+            self.wake.show(device)
+            inputs = ", ".join(device.get("gamepads", ())) or "No gamepad input yet"
+            hint = "Choose on or off below." if self.step == 1 else "Continue to USB wake to turn this device on or off."
+            self.device_info.configure(text=f"{device['id']} on USB {device['port']} · {inputs}. {hint}")
+
+    def show_test_summary(self):
+        states = [f"{device.get('name') or 'USB device'} ({device['port']}): USB wake "
+                  f"{wake_label(device['wakeup']).lower()}, {policy_label(device).lower()}"
+                  for device in self.devices.values() if device.get("kind") != "bluetooth-controller"]
+        self.test_summary.configure(text="\n".join(states) or "No USB wake settings were read. You can still finish the guide.")
+
+    def toggle_shortcut(self):
+        if self.app.busy:
+            return
+        if self.shortcut_pane.winfo_ismapped():
+            self.shortcut_pane.pack_forget()
+            self.shortcut_button.configure(text="Optional Xbox + X shortcut")
+            return
+        if self.shortcut_setup is None:
+            self.shortcut_setup = ShortcutWizard(self.app, self.shortcut_pane)
+            self.app.zoom.collect(self.shortcut_pane)
+            self.app.zoom.set_percent(self.app.zoom.percent)
+        self.shortcut_pane.pack(fill="x", pady=8)
+        self.shortcut_button.configure(text="Hide shortcut setup")
+        self.shortcut_setup.check()
 
     def launch(self):
         self.app.run("Opening Big Picture", lambda: command("play"),
@@ -58,11 +273,9 @@ class QuickSetup:
 
     def _run(self, label, work, done):
         self.portrait.configure(image=self.app.poses["coffee"])
-        self.play_bar.pack_forget()
         self.plan = None
         self.submit.state(["disabled"])
         self.choice.state(["disabled"])
-        self.skip.state(["disabled"])
         self.hint.configure(text=label + "…", foreground=CYAN)
 
         def wrapped():
@@ -73,58 +286,52 @@ class QuickSetup:
 
         def finished(result):
             self.choice.state(["!disabled", "readonly"])
-            self.skip.state(["!disabled"])
+            self.navigation()
             if isinstance(result, str):
                 self.portrait.configure(image=self.app.poses["inspect"])
                 self._text(result)
                 self.hint.configure(text="Check again before retrying.", foreground=WARN)
-                self.app.notice("Setup incomplete. Installed packages and drivers may remain.")
+                self.app.notice("TV setup incomplete. Installed packages and drivers may remain.")
                 return
             done(result)
 
         self.app.run(label, wrapped, finished)
 
-    def check(self):
+    def check_tv(self):
         if self.app.busy:
             self.app.root.bell()
             return
         index = self.choice.current()
         port = self.ports[index] if 0 <= index < len(self.ports) else ""
-        self._run("Checking your desktop", lambda: quicksetup.check(port), self.show)
+        if not port:
+            selection = self.device_table.selection()
+            device = self.devices.get(selection[0], {}) if selection else {}
+            if device.get("id", "").startswith("2dc8:"):
+                port = device["port"]
+        self._run("Checking TV & Steam setup", lambda: quicksetup.check(port), self.show)
 
     def show(self, plan):
         self.plan = plan
-        self.play_bar.pack_forget()
-        if plan.ready:
-            self.play_bar.pack(side="bottom", fill="x", pady=6, before=self.report)
-            self.play.state(["!disabled" if plan.steam_available else "disabled"])
-        if plan.blockers:
-            title, pose = "Let’s check a few things.", "inspect"
-        elif plan.ready:
-            title, pose = "You’re good to go, Player 1.", "ready"
-        else:
-            title, pose = "Let’s get you gaming.", "setup"
-        self.portrait.configure(image=self.app.poses[pose])
-        self.welcome.configure(text=title)
+        self.portrait.configure(image=self.app.poses["inspect" if plan.blockers else "setup"])
         self.ports = [port for port, _ in plan.choices]
         self.choice.configure(values=[f"{identity}   ·   {port}" for port, identity in plan.choices])
         if plan.port in self.ports:
             self.choice.current(self.ports.index(plan.port))
         else:
-            self.choice.set("Choose a receiver" if self.ports else "No receiver detected")
+            self.choice.set("Choose an 8BitDo receiver" if self.ports else "No 8BitDo receiver detected")
         if plan.actions and not plan.blockers:
             self._text("\n".join(["Proposed changes", *plan.actions, "", "Checks", *plan.checks]))
         else:
             self._text("\n".join([*plan.blockers, "", *plan.checks]) if plan.blockers else plan.summary())
         self.submit.state(["disabled"])
         if plan.blockers:
-            self.hint.configure(text="Resolve the items above, then check again.", foreground=WARN)
+            self.hint.configure(text="Resolve the items above and check again, or skip this optional step.", foreground=WARN)
         elif plan.ready:
-            self.hint.configure(text="Try reconnecting." if plan.trigger == "connect" else "Connected? Tap Xbox once.", foreground=MINT)
+            self.hint.configure(text="TV setup is configured. Continue to test it on your hardware.", foreground=MINT)
         else:
-            self.hint.configure(text="Review the changes above. Linux may ask for your password.",
-                                foreground=CYAN)
+            self.hint.configure(text="Review the changes above. Linux may ask for your password.", foreground=CYAN)
             self.submit.state(["!disabled"])
+        self.navigation()
 
     def apply(self):
         plan = self.plan
@@ -133,19 +340,16 @@ class QuickSetup:
 
         def done(result):
             self.show(result)
-            # Setup is a writer too: advance the desktop's revision and retain
-            # unrelated edits the user left in Customize before returning Home.
             pending = {key: value.get() for key, value in self.app.values.items()
                        if key not in plan.changes and value.get() != self.app.loaded_settings[key]}
             if any(key in pending for key in DISPLAY_KEYS):
-                pending.update({key: self.app.values[key].get() for key in DISPLAY_KEYS
-                                if key not in plan.changes})
+                pending.update({key: self.app.values[key].get() for key in DISPLAY_KEYS if key not in plan.changes})
             self.app.set_settings(*config.snapshot())
             for key, value in pending.items():
                 self.app.values[key].set(value)
             flags = tuple(self.app.values[key].get() for key in DISPLAY_KEYS)
             self.app.action.set(next(name for name, options in DISPLAY_ACTIONS.items() if options == flags))
             self.app.display_options()
-            self.app.notice("Setup verified. " + result.instruction)
+            self.app.notice("TV setup configured. " + result.instruction)
 
-        self._run("Applying and verifying setup", lambda: quicksetup.apply(plan), done)
+        self._run("Applying and verifying TV setup", lambda: quicksetup.apply(plan), done)

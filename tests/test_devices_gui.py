@@ -13,8 +13,10 @@ class ReceiverCallbacks(unittest.TestCase):
             raise
         self.module = devices
         self.view = devices.DevicePages.__new__(devices.DevicePages)
-        for name in ("root", "usb", "refresh_trigger", "trigger_apply", "report_text", "notice", "run", "scan_usb"):
+        for name in ("root", "usb", "refresh_trigger", "trigger_apply", "report_text", "notice", "run", "scan_usb",
+                     "all_usb", "wake_controls"):
             setattr(self.view, name, Mock())
+        self.view.all_usb.get.return_value = "0"
         self.view.busy = False
         self.view.usb.selection.return_value = ("1-9",)
         self.view.usb_data = {"1-9": {"id": "2dc8:2031", "gamepads": ["js0"], "inputs": ["event1"],

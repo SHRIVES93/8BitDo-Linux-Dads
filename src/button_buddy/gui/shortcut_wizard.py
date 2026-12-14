@@ -9,9 +9,9 @@ from .settings import REFRESH_NOTICE
 class ShortcutWizard:
     """Connect a Plasma command to Steam's Guide button without editing Steam files."""
 
-    def __init__(self, app):
+    def __init__(self, app, parent=None):
         self.app = app
-        pane = app.page("Shortcut")
+        pane = app.page("Shortcut") if parent is None else parent
         steps = row(pane)
         self.labels, self.pages = [], []
         for name in ("1   Keyboard", "2   Steam Input", "3   Test"):
