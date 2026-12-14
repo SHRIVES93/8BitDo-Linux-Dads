@@ -110,7 +110,9 @@ published_app = reserved_app = fault_raised = False
 def stop(point):
     if event == point:
         os._exit(91)
-rename = os.rename
+# Wrap pathlib itself: Python 3.9 caches os.rename/os.mkdir in its accessor,
+# so patching os alone would miss the actual operations and never kill here.
+rename = Path.rename
 def crash_rename(source, target, *args, **kwargs):
     global published_app, reserved_app
     result = rename(source, target, *args, **kwargs)
@@ -124,7 +126,7 @@ def crash_rename(source, target, *args, **kwargs):
     if Path(source).name == "app" and Path(target).name == "replacement":
         stop("prepared-app")
     return result
-os.rename = crash_rename
+Path.rename = crash_rename
 fsync = os.fsync
 def fail_sync(fd):
     global fault_raised
@@ -136,13 +138,13 @@ def fail_sync(fd):
         raise OSError(errno.ENOSPC, "Simulated full filesystem")
     return fsync(fd)
 os.fsync = fail_sync
-mkdir = os.mkdir
+mkdir = Path.mkdir
 def crash_mkdir(path, *args, **kwargs):
     result = mkdir(path, *args, **kwargs)
     if Path(path).name.startswith(".button-buddy-"):
         stop("created-store")
     return result
-os.mkdir = crash_mkdir
+Path.mkdir = crash_mkdir
 save = home.Changes.save
 def crash_save(self):
     result = save(self)
