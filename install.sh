@@ -4,8 +4,10 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then
   echo "Usage: ./install.sh [--check | --no-deps | --yes] [--minimal | --features LIST] [--with-steam]"
+  echo "       ./install.sh --recover"
   echo "Without --check the installer also copies the app and enables the user service."
   echo "--no-deps checks core requirements only and never installs packages."
+  echo "--recover finishes an interrupted home installation without installing a new version."
   exec ./bin/dependencies --help
 fi
 if [[ $(uname -s) != Linux || $EUID == 0 ]]; then
@@ -18,8 +20,8 @@ selection=
 extra=()
 while (($#)); do
   case $1 in
-    --no-deps|--check)
-      [[ $mode == install ]] || { echo "Choose --check or --no-deps." >&2; exit 1; }
+    --no-deps|--check|--recover)
+      [[ $mode == install ]] || { echo "Choose --check, --no-deps or --recover." >&2; exit 1; }
       mode=$1 ;;
     --minimal|--features)
       [[ -z $selection ]] || { echo "Choose either --minimal or --features once." >&2; exit 1; }
@@ -35,6 +37,10 @@ while (($#)); do
   esac
   shift
 done
+if [[ $mode == --recover ]]; then
+  [[ ${#extra[@]} == 0 && -z $selection ]] || { echo "Use --recover on its own." >&2; exit 1; }
+  exec python3 -IB packaging/home.py recover
+fi
 if [[ $mode == --check ]]; then
   exec ./bin/dependencies --check --features "$features" "${extra[@]}"
 fi

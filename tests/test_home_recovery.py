@@ -1,5 +1,6 @@
 """Exercise private home installs with a fake desktop manager and staged CLI."""
 import os
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -25,12 +26,13 @@ class HomeRecoveryTests(unittest.TestCase):
         self.unit = self.home / "custom-config/systemd/user/resume-display.service"
         self.desktop = self.home / "custom-data/applications/8bitdo-linux.desktop"
         self.log = self.home / "custom-state/button-buddy/install.log"
+        self.journal = self.log.with_name("install-transaction.json")
         self.cmd.parent.mkdir(parents=True)
         self.env = {"PATH": f"{self.cmd.parent}:{os.environ['PATH']}", "HOME": str(self.home),
                     "XDG_CONFIG_HOME": str(self.home / "custom-config"),
                     "XDG_STATE_HOME": str(self.home / "custom-state"),
                     "XDG_DATA_HOME": str(self.home / "custom-data")}
-        for name in ("packaging/home.py", "systemd/user/resume-display.service.in",
+        for name in ("packaging/home.py", "install.sh", "systemd/user/resume-display.service.in",
                      "desktop/launcher.py", "desktop/8bitdo-linux.desktop", "VERSION",
                      "LICENSE", "config/resume-display.conf.example", "assets/8bitdo-linux-icon.png", "assets/mascot/dad.png"):
             dest = self.checkout / name
@@ -54,9 +56,25 @@ class HomeRecoveryTests(unittest.TestCase):
         self.program(self.checkout / "bin/dependencies", "exit 0")
         self.program(self.cmd.parent / "systemctl", """
             echo "$*" >> "$HOME/actions"
+            if [ -e "$HOME/manager-offline" ]; then exit 69; fi
             case "$2" in
-              restart) if [ -e "$HOME/fail-once" ]; then rm "$HOME/fail-once"; exit 11; fi ;;
-              is-active|is-enabled) test ! -e "$HOME/disabled" ;;
+              restart)
+                if [ -e "$HOME/fail-once" ]; then rm "$HOME/fail-once"; exit 11; fi
+                rm -f "$HOME/inactive" ;;
+              stop) touch "$HOME/inactive" ;;
+              enable) rm -f "$HOME/disabled" ;;
+              disable)
+                test -f "$XDG_CONFIG_HOME/systemd/user/resume-display.service" || exit 5
+                touch "$HOME/disabled"
+                if [ "$3" = --now ]; then touch "$HOME/inactive"; fi ;;
+              is-active) test ! -e "$HOME/inactive" ;;
+              is-enabled) test ! -e "$HOME/disabled" ;;
+              show)
+                if [ "$4" = --property=LoadState,ActiveState,UnitFileState ]; then
+                  echo LoadState=loaded
+                  if [ -e "$HOME/inactive" ]; then echo ActiveState=inactive; else echo ActiveState=active; fi
+                  if [ -e "$HOME/disabled" ]; then echo UnitFileState=disabled; else echo UnitFileState=enabled; fi
+                fi ;;
             esac
         """)
 
@@ -71,6 +89,104 @@ class HomeRecoveryTests(unittest.TestCase):
                               capture_output=True, text=True)
         self.assertEqual(proc.returncode == 0, success, proc.stderr + proc.stdout)
         return proc
+
+    def crash(self, event, action="install", *, expected=91):
+        # Kill the real installer process after actual filesystem/service calls.
+        # No exception handler or TemporaryDirectory cleanup gets to run.
+        driver = r'''
+import importlib.util
+import errno
+import os
+from pathlib import Path
+import shutil
+import sys
+
+spec = importlib.util.spec_from_file_location("home_installer", "packaging/home.py")
+home = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(home)
+event = sys.argv[1]
+published_app = reserved_app = fault_raised = False
+def stop(point):
+    if event == point:
+        os._exit(91)
+rename = os.rename
+def crash_rename(source, target, *args, **kwargs):
+    global published_app, reserved_app
+    result = rename(source, target, *args, **kwargs)
+    published_app |= Path(target) == home.APP
+    reserved_app |= Path(source) == home.APP
+    for name, path in home.TARGETS.items():
+        if Path(source) == path:
+            stop("reserved-" + name)
+        if Path(target) == path:
+            stop("published-" + name)
+    if Path(source).name == "app" and Path(target).name == "replacement":
+        stop("prepared-app")
+    return result
+os.rename = crash_rename
+fsync = os.fsync
+def fail_sync(fd):
+    global fault_raised
+    path = os.readlink("/proc/self/fd/" + str(fd))
+    if not fault_raised and ((event == "fail-journal-sync" and published_app
+                             and path == str(home.STATE / (home.JOURNAL + ".next")))
+                            or (event == "fail-backup-sync" and reserved_app)):
+        fault_raised = True
+        raise OSError(errno.ENOSPC, "Simulated full filesystem")
+    return fsync(fd)
+os.fsync = fail_sync
+mkdir = os.mkdir
+def crash_mkdir(path, *args, **kwargs):
+    result = mkdir(path, *args, **kwargs)
+    if Path(path).name.startswith(".button-buddy-"):
+        stop("created-store")
+    return result
+os.mkdir = crash_mkdir
+save = home.Changes.save
+def crash_save(self):
+    result = save(self)
+    stop("phase-" + self.data["phase"])
+    if self.data["activation"]:
+        stop("activation-recorded")
+    return result
+home.Changes.save = crash_save
+systemctl = home.systemctl
+def crash_service(*args, **kwargs):
+    result = systemctl(*args, **kwargs)
+    stop("service-" + args[0])
+    return result
+home.systemctl = crash_service
+rmtree = shutil.rmtree
+def crash_cleanup(path, *args, **kwargs):
+    result = rmtree(path, *args, **kwargs)
+    if Path(path).name.startswith(".button-buddy-"):
+        stop("cleaned-store")
+    return result
+shutil.rmtree = crash_cleanup
+home.main(sys.argv[2])
+'''
+        proc = subprocess.run([sys.executable, "-IB", "-c", driver, event, action],
+                              cwd=self.checkout, env=self.env, timeout=30,
+                              capture_output=True, text=True)
+        self.assertEqual(proc.returncode, expected, proc.stderr + proc.stdout)
+        if expected == 91:
+            self.assertTrue(self.journal.is_file())
+            self.assertEqual(self.journal.stat().st_mode & 0o777, 0o600)
+            self.assertLessEqual(self.journal.stat().st_size, 32768)
+        return proc
+
+    def installed_files(self):
+        paths = [self.cmd, self.alias, self.unit, self.desktop, self.config]
+        if self.app.exists():
+            paths.extend(path for path in self.app.rglob("*") if path.is_file())
+        return {str(path): (os.readlink(path) if path.is_symlink() else path.read_bytes())
+                for path in paths if os.path.lexists(path)}
+
+    def assert_recovered(self, expected):
+        self.assertEqual(self.installed_files(), expected)
+        self.assertFalse(self.journal.exists())
+        self.assertFalse(self.journal.with_name(self.journal.name + ".next").exists())
+        self.assertFalse([path for path in self.home.rglob(".button-buddy-*") if path.is_dir()])
 
     def test_success_preserves_settings_and_removes_only_owned_paths(self):
         self.invoke()
@@ -114,6 +230,7 @@ class HomeRecoveryTests(unittest.TestCase):
     def test_disabled_listener_stays_disabled_on_upgrade(self):
         self.invoke()
         (self.home / "disabled").touch()
+        (self.home / "inactive").touch()
         (self.home / "actions").write_text("")
         self.invoke()
         actions = (self.home / "actions").read_text()
@@ -176,3 +293,258 @@ class HomeRecoveryTests(unittest.TestCase):
         self.assertIn("daemon-reload", actions)
         self.assertNotIn("--user enable", actions)
         self.assertNotIn("--user restart", actions)
+
+    def test_abrupt_upgrade_death_recovers_every_kind_of_file_boundary(self):
+        self.invoke()
+        self.config.write_text("# keep this comment\nRESUME_DELAY=4\n")
+        original = self.installed_files()
+        (self.checkout / "VERSION").write_text("next-build\n")
+        for event in ("phase-changing", "created-store", "prepared-app", "reserved-command",
+                      "published-alias", "reserved-unit", "published-unit", "reserved-desktop",
+                      "reserved-app", "published-app", "activation-recorded", "service-restart"):
+            with self.subTest(event=event):
+                self.crash(event)
+                self.invoke("recover")
+                self.assert_recovered(original)
+
+    def test_abrupt_first_install_removes_new_files_and_pending_enable(self):
+        for event in ("published-command", "published-config", "service-restart"):
+            with self.subTest(event=event):
+                self.crash(event)
+                self.invoke("recover")
+                self.assert_recovered({})
+        self.assertTrue((self.home / "disabled").exists())
+        self.assertTrue((self.home / "inactive").exists())
+
+    def test_interrupted_recovery_can_itself_be_replayed(self):
+        self.invoke()
+        original = self.installed_files()
+        (self.checkout / "VERSION").write_text("next-build\n")
+        self.crash("service-restart")
+        self.crash("published-app", "recover")
+        self.crash("phase-files-restored", "recover")
+        self.crash("phase-restored", "recover")
+        self.invoke("recover")
+        self.assert_recovered(original)
+
+    def test_committed_upgrade_only_cleans_backups_after_abrupt_death(self):
+        self.invoke()
+        for event, version in (("phase-committed", "committed-build\n"), ("cleaned-store", "newer-build\n")):
+            with self.subTest(event=event):
+                (self.checkout / "VERSION").write_text(version)
+                self.crash(event)
+                committed = self.installed_files()
+                self.assertEqual((self.app / "VERSION").read_text(), version)
+                (self.home / "actions").write_text("")
+                self.invoke("recover")
+                self.assert_recovered(committed)
+                self.assertEqual((self.home / "actions").read_text(), "")
+
+    def test_next_install_recovers_before_inspecting_incomplete_paths(self):
+        self.invoke()
+        (self.checkout / "VERSION").write_text("next-build\n")
+        self.crash("reserved-app")
+        self.assertFalse(self.app.exists())
+        self.invoke()
+        self.assertEqual((self.app / "VERSION").read_text(), "next-build\n")
+        self.assertFalse(self.journal.exists())
+        self.assertIn("recovery-complete", self.log.read_text())
+
+    def test_abrupt_remove_restores_original_files_and_listener_preferences(self):
+        self.invoke()
+        original = self.installed_files()
+        for enabled, active in ((True, True), (False, False), (True, False), (False, True)):
+            with self.subTest(enabled=enabled, active=active):
+                for marker, present in (("disabled", not enabled), ("inactive", not active)):
+                    path = self.home / marker
+                    path.touch() if present else path.unlink(missing_ok=True)
+                self.crash("reserved-app", "remove")
+                self.invoke("recover")
+                self.assert_recovered(original)
+                self.assertEqual((self.home / "disabled").exists(), not enabled)
+                self.assertEqual((self.home / "inactive").exists(), not active)
+
+    def test_files_recover_offline_and_service_recovery_stays_pending(self):
+        self.invoke()
+        original = self.installed_files()
+        (self.checkout / "VERSION").write_text("next-build\n")
+        self.crash("service-restart")
+        (self.home / "manager-offline").touch()
+        self.invoke("recover", success=False)
+        self.assertEqual(self.installed_files(), original)
+        self.assertEqual(json.loads(self.journal.read_text())["phase"], "files-restored")
+        (self.home / "manager-offline").unlink()
+        self.invoke("recover")
+        self.assert_recovered(original)
+
+    def test_unavailable_or_ambiguous_listener_state_does_not_start_a_transaction(self):
+        self.invoke()
+        original = self.installed_files()
+        (self.home / "manager-offline").touch()
+        self.invoke(success=False)
+        self.assert_recovered(original)
+        (self.home / "manager-offline").unlink()
+        self.program(self.cmd.parent / "systemctl", """
+            echo LoadState=loaded
+            echo ActiveState=activating
+            echo UnitFileState=enabled-runtime
+        """)
+        self.invoke(success=False)
+        self.assert_recovered(original)
+
+    def test_first_install_offline_recovery_can_disable_after_unit_was_restored(self):
+        self.crash("service-restart")
+        (self.home / "manager-offline").touch()
+        self.invoke("recover", success=False)
+        self.assertEqual(self.installed_files(), {})
+        self.assertTrue(self.journal.exists())
+        (self.home / "manager-offline").unlink()
+        self.crash("published-unit", "recover")
+        self.invoke("recover")
+        self.assert_recovered({})
+        self.assertTrue((self.home / "disabled").exists())
+        self.assertTrue((self.home / "inactive").exists())
+
+    def test_edited_replacement_and_backup_are_preserved_for_manual_review(self):
+        self.invoke()
+        self.crash("service-restart")
+        journal = json.loads(self.journal.read_text())
+        backup = self.unit.parent / f".button-buddy-{journal['id']}-unit" / self.unit.name
+        for path in (self.unit, backup):
+            with self.subTest(path=path):
+                original = path.read_bytes()
+                path.write_text("manual edit after interruption")
+                (self.home / "actions").write_text("")
+                self.invoke("recover", success=False)
+                self.assertEqual(path.read_text(), "manual edit after interruption")
+                self.assertTrue(self.journal.exists())
+                self.assertEqual((self.home / "actions").read_text(), "")
+                path.write_bytes(original)
+        self.invoke("recover")
+
+    def test_unknown_corrupt_and_out_of_scope_journals_do_not_mutate_files(self):
+        self.invoke()
+        self.crash("reserved-app")
+        original = self.journal.read_text()
+        valid = json.loads(original)
+        candidates = ["{", " " * 32769, original.replace('"version": 1', '"version": 99'),
+                      original.replace('"name": "command"', '"name": "../../outside"'),
+                      original.replace('"version": 1', '"version": 1, "version": 1')]
+        wrong_roots = json.loads(original)
+        wrong_roots["roots"]["config"] = str(self.home / "elsewhere")
+        candidates.append(json.dumps(wrong_roots))
+        snapshot = self.installed_files()
+        for content in candidates:
+            with self.subTest(content=content[:60]):
+                self.journal.write_text(content)
+                (self.home / "actions").write_text("")
+                self.invoke("recover", success=False)
+                self.assertEqual(self.installed_files(), snapshot)
+                self.assertEqual(self.journal.read_text(), content)
+                self.assertEqual((self.home / "actions").read_text(), "")
+        self.journal.write_text(json.dumps(valid))
+        self.invoke("recover")
+
+    def test_symlinked_backup_is_never_followed(self):
+        self.invoke()
+        self.crash("reserved-app")
+        journal = json.loads(self.journal.read_text())
+        store = self.app.parent / f".button-buddy-{journal['id']}-app"
+        original = store.with_name("kept-original")
+        store.rename(original)
+        outside = self.home / "outside"
+        outside.mkdir()
+        note = outside / "keep-me"
+        note.write_text("unrelated")
+        store.symlink_to(outside, target_is_directory=True)
+        self.invoke("recover", success=False)
+        self.assertEqual(note.read_text(), "unrelated")
+        self.assertTrue(store.is_symlink())
+        self.assertTrue(self.journal.exists())
+        store.unlink()
+        original.rename(store)
+        self.invoke("recover")
+
+    def test_journal_and_lock_must_be_private_regular_files(self):
+        self.invoke()
+        self.crash("reserved-app")
+        self.journal.chmod(0o644)
+        self.invoke("recover", success=False)
+        self.assertEqual(self.journal.stat().st_mode & 0o777, 0o644)
+        self.journal.chmod(0o600)
+        original = self.journal.with_name("kept-journal")
+        self.journal.rename(original)
+        self.journal.symlink_to(original)
+        self.invoke("recover", success=False)
+        self.assertTrue(self.journal.is_symlink())
+        self.journal.unlink()
+        original.rename(self.journal)
+        self.invoke("recover")
+        lock = self.log.with_name("install.lock")
+        lock.unlink()
+        lock.symlink_to(self.config)
+        settings = self.config.read_bytes()
+        self.invoke(success=False)
+        self.assertEqual(self.config.read_bytes(), settings)
+
+    def test_binary_install_does_not_rewrite_saved_login_preferences(self):
+        self.invoke()
+        profile = self.config.with_name("startup.json")
+        contents = '{"version": 99, "future-setting": "keep exactly"}\n'
+        profile.write_text(contents)
+        # The old installer used the CLI enable command, which tracks and writes
+        # saved preferences. Activation now only changes the listener state.
+        self.program(self.checkout / "bin/8bitdo-linux", """
+            if [ "$1" = enable ]; then
+              echo changed > "$XDG_CONFIG_HOME/resume-display/startup.json"
+              exit 9
+            fi
+        """)
+        self.invoke()
+        self.assertEqual(profile.read_text(), contents)
+        self.crash("service-restart")
+        self.invoke("recover")
+        self.assertEqual(profile.read_text(), contents)
+
+    def test_journal_and_backup_flush_failures_restore_the_previous_install(self):
+        self.invoke()
+        original = self.installed_files()
+        (self.checkout / "VERSION").write_text("next-build\n")
+        for event in ("fail-journal-sync", "fail-backup-sync"):
+            with self.subTest(event=event):
+                result = self.crash(event, expected=1)
+                self.assertIn("Simulated full filesystem", result.stderr)
+                self.assert_recovered(original)
+
+    def test_actual_staged_cli_rejects_future_settings_without_replacing_files(self):
+        for name in ("bin/8bitdo-linux", "packaging/install-python.sh"):
+            shutil.copy(ROOT / name, self.checkout / name)
+        self.invoke()
+        self.config.write_text("# preserve newer values\nUNKNOWN_FUTURE_SETTING=1\n")
+        original = self.installed_files()
+        result = self.invoke(success=False)
+        self.assertIn("UNKNOWN_FUTURE_SETTING", result.stderr)
+        self.assert_recovered(original)
+
+    def test_recover_shell_option_needs_no_dependency_setup_or_valid_config(self):
+        self.invoke()
+        self.crash("reserved-app")
+        self.config.write_text("UNKNOWN_FUTURE_SETTING=1\n")
+        self.program(self.checkout / "bin/dependencies", "exit 9")
+        result = subprocess.run(["bash", "install.sh", "--recover"], cwd=self.checkout,
+                                env=self.env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.config.read_text(), "UNKNOWN_FUTURE_SETTING=1\n")
+        self.assertFalse(self.journal.exists())
+
+    def test_build_commit_is_optional_and_validated_before_replacement(self):
+        self.invoke()
+        self.assertFalse((self.app / "BUILD_COMMIT").exists())
+        source = self.checkout / "BUILD_COMMIT"
+        source.write_text("a" * 40 + "\n")
+        self.invoke()
+        self.assertEqual((self.app / "BUILD_COMMIT").read_text(), source.read_text())
+        installed = self.installed_files()
+        source.write_text("not-a-commit\n")
+        self.invoke(success=False)
+        self.assert_recovered(installed)
