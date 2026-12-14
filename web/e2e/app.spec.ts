@@ -1,5 +1,37 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { defaultProfile, mockApp, model, target, TOKEN } from './fixture.js';
+
+async function expectReadableNavigation(page: Page): Promise<void> {
+  const labels = page.locator('.sidebar .nav-item > span:not(.nav-count)');
+  await expect(labels).toHaveCount(6);
+  const problems = await labels.evaluateAll((elements) =>
+    elements.flatMap((label) => {
+      const button = label.parentElement!;
+      const box = button.getBoundingClientRect();
+      const style = getComputedStyle(button);
+      const left = box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+      const right = box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+      const failures: string[] = [];
+      const nodes = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      while ((node = nodes.nextNode())) {
+        for (const word of (node.textContent || '').matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          const rects = [...range.getClientRects()].filter((rect) => rect.width && rect.height);
+          if (
+            rects.length !== 1 ||
+            rects.some((rect) => rect.left < left - 1 || rect.right > right + 1)
+          )
+            failures.push(`${label.textContent}: “${word[0]}” wraps, overflows, or is hidden`);
+        }
+      }
+      return failures;
+    }),
+  );
+  expect(problems).toEqual([]);
+}
 
 test('guided controller setup reviews exact changes and records only explicit observations', async ({
   page,
@@ -157,6 +189,7 @@ test('keyboard focus, modal cancellation and mobile TV zoom remain usable', asyn
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(edit).toBeFocused();
+  await expectReadableNavigation(page);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
   ).toBe(true);
@@ -209,6 +242,7 @@ test('TV sizing shortcuts and offline help work at 200 percent on a narrow scree
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Your play routine.' })).toBeVisible();
   await expect(page.getByLabel('Steam installation')).toBeVisible();
+  await expectReadableNavigation(page);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
   ).toBe(true);
