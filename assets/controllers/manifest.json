@@ -1,0 +1,637 @@
+{
+  "schema": 1,
+  "purpose": "Offline model identification. Listing a controller does not establish Linux or wake support.",
+  "rights": "Product images and marks belong to 8BitDo and their respective owners; see README.md.",
+  "assets": [
+    {
+      "id": "ultimate-3-mode-rare",
+      "file": "ultimate-3-mode-rare.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/rare-40th.jpg",
+      "product_url": "https://www.8bitdo.com/ultimate-3-mode-controller-rare-40th/",
+      "source_alt": "Ultimate 3-mode Controller for Xbox - Rare",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "a4ce335c33e8609aae4497378d7609f106c859e46feb28bc1011d40f7078b054",
+      "sha256": "ffc576b8b146f757306b24dc96a60e1182552e32cd700410b8ea5f4313b3fefa",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "ultimate-2-wireless",
+      "file": "ultimate-2-wireless.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/ultimate-2-wireless.gif?0",
+      "product_url": "https://www.8bitdo.com/ultimate-2-wireless-controller/",
+      "source_alt": "Ultimate 2 Wireless Controller",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "6adb0e0a296150936a630a662aceed9154e6355b589df43b39ff5129f6b43299",
+      "sha256": "78279de5dee81434dd5e6468de4ec161c65fc98039141c986ede1c4fa09b219f",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "pro-3",
+      "file": "pro-3.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/pro3.gif?1028",
+      "product_url": "https://www.8bitdo.com/pro3/",
+      "source_alt": "Pro 3 Bluetooth Gamepad",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "cc586319ba1143f6227428bca0eb9967c7694d2934e7b576e52168ec99d805be",
+      "sha256": "427ad8426aa2a489d6c7a7b6548d71f4ac10889cdb47c5c5c62a8cb599a2f61c",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 1,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "pro-2",
+      "file": "pro-2.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/pro2.gif?00",
+      "product_url": "https://support.8bitdo.com/faq/pro2.html",
+      "source_alt": "Pro 2",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "7bfe0d5fc890c7e17fb7b46c0d7820d2a223b6f00c1817c37fbeb8c12061255d",
+      "sha256": "abab01c5003d51c016de710055b504a7f44eb11f79b156a45782bbb5551f40de",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "sn30-pro",
+      "file": "sn30-pro.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/sn30pro.gif?0228",
+      "product_url": "https://support.8bitdo.com/faq/sn30-pro.html",
+      "source_alt": "SN30 Pro G Classic",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "d68f4fed341595721420c2369f0819c8d96c370e20db6a3d59c0b1f3e20561fe",
+      "sha256": "03b839f2ade0f7ea933a19e11d7b81314e7e24c5f1b2fdc996610e8a8b14856a",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "micro",
+      "file": "micro.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/micro.gif",
+      "product_url": "https://www.8bitdo.com/micro/",
+      "source_alt": "Micro",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "58cbb0ef8614dab89b818b09fccc023da8407a93b2a1fefdd48e8e168ad580df",
+      "sha256": "7032795c3396a6f992e1274cca94727de7e4e0a3728e1153193be9cfaafa5b50",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "ultimate-3-mode",
+      "file": "ultimate-3-mode.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/ultimate-3-mode.gif",
+      "product_url": "https://support.8bitdo.com/faq/ultimate-3-mode-controller-xbox.html",
+      "source_alt": "Ultimate 3-mode Controller for Xbox",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "24a8d558f2ebf743ac74663c05406a50d186fe27dfabdb71d2248763b9ab1113",
+      "sha256": "fb7560aa5e62bda8414e487a0465dd2ca4ce5722bdc1bc42c9f15048c64c33b6",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "ultimate-2-bluetooth",
+      "file": "ultimate-2-bluetooth.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/ultimate-2-bluetooth.gif?0",
+      "product_url": "https://www.8bitdo.com/ultimate-2-bluetooth-controller/",
+      "source_alt": "Ultimate 2 Bluetooth Controller",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "38ef7c0609a18244e181bce827b96ac12ac82550e237aab5e36a762e38fbff5d",
+      "sha256": "801e9bd8c1b7da42eefd89e0947c8ceed65a423becde763e6a679466e74ebb1e",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 3,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "ultimate-2c-wireless",
+      "file": "ultimate-2c-wireless.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/ultimate-2c-wireless.gif?000",
+      "product_url": "https://www.8bitdo.com/ultimate-2c-wireless-controller/",
+      "source_alt": "Ultimate 2C Wireless Controller",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "175258cfc9a049864e6b1ab42b5fa6c56c67cf4c61956c2301dd023aa1507c3c",
+      "sha256": "917a02f3679e564463e7fc5526b504201d6e92a2c1c09dd692f54e654363f00c",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 5,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "ultimate-2c-bluetooth",
+      "file": "ultimate-2c-bluetooth.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/ultimate-2c-bluetooth.gif?0",
+      "product_url": "https://support.8bitdo.com/faq/ultimate-2c-bluetooth-controller.html",
+      "source_alt": "Ultimate 2C Bluetooth Controller",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "8b54fe5ff679cc2456ebe96aa66d49b804d89fafd0097d8bbb032139a2b5a57b",
+      "sha256": "501a74968c41578a1ae58c11e4cf16c442976fdb2c789041a3a3e31e7de31d19",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "ultimate-2c-wired",
+      "file": "ultimate-2c-wired.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/ultimate-2c-wired.gif?0",
+      "product_url": "https://www.8bitdo.com/ultimate-2c-wired-controller/",
+      "source_alt": "Ultimate 2C Wired Controller",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "2c06b72963ebadb4044a432ec65d5d1a82a272a05c7b3dfaf5022547c1723fe8",
+      "sha256": "9e35b82c99b2e83c7d933df32aa3e47fb039f7fc31f0f5825788d9c3ae871da9",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 2,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "ultimate-bluetooth",
+      "file": "ultimate-bluetooth.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/ultimate-bluetooth.gif?00",
+      "product_url": "https://support.8bitdo.com/faq/ultimate-bluetooth-controller.html",
+      "source_alt": "Ultimate Bluetooth Controller",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "ea01d4b8a84210b0a17d6b6e85151507a9518431dfa574bd8ca3a755c90d8686",
+      "sha256": "c08730a5f1d2dca37af9f96968077415702d95884d5ac0d97f2d0eb22abe8d1c",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "ultimate-2-4g",
+      "file": "ultimate-2-4g.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/ultimate-2.4g.gif?00",
+      "product_url": "https://support.8bitdo.com/faq/ultimate-2-4g-controller.html",
+      "source_alt": "Ultimate 2.4g wireless Controller",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "d66cf806b6f4c1592efa768d8240e16094a1102862e591e9d5e77c639179449f",
+      "sha256": "2ddb31e6c75c33d1e974dce1f5d1c5e1729fa1a440ba06ed5294394bbec97012",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 4,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "ultimate-c-2-4g",
+      "file": "ultimate-c-2-4g.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/ultimate-c-2.4g-wireless.gif?00",
+      "product_url": "https://support.8bitdo.com/faq/ultimate-c-2.4g-wireless-controller.html",
+      "source_alt": "Ultimate C 2.4G Wireless Controller",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "9c2552fe067abfd669786cb314662ddc4d637d159255162540a98b0a4ba4ffac",
+      "sha256": "62aa00d78415020dd08ac57af5cdd9dbe373d2e005d5321429ae39eef2920770",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "ultimate-c-bluetooth",
+      "file": "ultimate-c-bluetooth.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/ultimate-c-bluetooth.gif",
+      "product_url": "https://support.8bitdo.com/faq/ultimate-c-bluetooth-controller.html",
+      "source_alt": "Ultimate C Bluetooth Controller",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "ad25c9e66397f0937ee2370372aff6b7b76352f1d212b144ecd4b896cd83fef8",
+      "sha256": "51fe5f2d0f9078cf05a4b1ae28aae2628671671c09205138aa827d2642ab7a5b",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "ultimate-c-wired",
+      "file": "ultimate-c-wired.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/ultimate-c-wired.gif",
+      "product_url": "https://support.8bitdo.com/faq/ultimate-c-wired-controller.html",
+      "source_alt": "Ultimate C Wired Controller",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "bd6a382a4626696fde0f6d25078334abf7c77edb766df168b9982ab6edb7c1c8",
+      "sha256": "2377548117663c7c443ec2be19bdff69800deba6e0ca390e1240061c67eba826",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "ultimate-wired",
+      "file": "ultimate-wired.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/ultimate-wired.gif",
+      "product_url": "https://support.8bitdo.com/faq/ultimate-wired-controller.html",
+      "source_alt": "Ultimate Wired Controller",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "f1b55bdd7fdd40c9600a6428a21a57ebb0cc8b7c55444f078977f0d3207577f9",
+      "sha256": "98784876b71fed5918466ecf07e0e9190e30a626a40ad5a753f30c9a36bb6192",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "ultimate-wired-xbox",
+      "file": "ultimate-wired-xbox.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/ultimate-wired-controller-for-xbox-hall.gif?0228",
+      "product_url": "https://support.8bitdo.com/faq/ultimate-wired-controller-for-xbox.html",
+      "source_alt": "Ultimate Wired Controller for Xbox",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "b10e2012ab86b47f9edfd386e5d1cca5479474f38a0a943a60314ba01a23941d",
+      "sha256": "32cb7ec2e88fa35ff8a197c9075bf62c4f7c62ca93c3b05be28823424250d29b",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "ultimate-c-wired-xbox",
+      "file": "ultimate-c-wired-xbox.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/ultimate-c-wired-controller-xbox.gif?00",
+      "product_url": "https://support.8bitdo.com/faq/ultimate-c-wired-controller-xbox.html",
+      "source_alt": "Ultimate C Wired Controller for Xbox",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "f7ebf11434a8a51dc8e2580c6a64451f6a4dd25d741dd1471968fbbbef7f39cf",
+      "sha256": "ab906a5f3d28f51db2d6526bcb1cf73598c28aabecead0c36986a5ba7b26ab6b",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "pro-2-wired",
+      "file": "pro-2-wired.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/pro2-wired.gif",
+      "product_url": "https://support.8bitdo.com/faq/pro2-wired-controller.html",
+      "source_alt": "Pro2-Wired-Controller",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "bf29ec233d54b75982115527a0c71d389f92d2bdf0019ea08a70d867020d4e83",
+      "sha256": "977be20fff725fa7faecd70d879c03b97a3debb203a2873a78dfb58d4717aa09",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "pro-2-wired-xbox",
+      "file": "pro-2-wired-xbox.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/pro2-xbox.gif?00",
+      "product_url": "https://support.8bitdo.com/faq/pro2-wired-controller-xbox.html",
+      "source_alt": "Pro2-Wired-Controller",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "f8f7e4d130930367096b199e5c85e140884891aee8f4d268dc822733ce4f08ff",
+      "sha256": "16824cb1aba6edb91ee3b2674aec304a8cb0afb963573c99ac52a3edc87d2e76",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "sn30-pro-usb",
+      "file": "sn30-pro-usb.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/sn30pro-usb.gif?000",
+      "product_url": "https://support.8bitdo.com/faq/sn30-pro-usb-controller.html",
+      "source_alt": "SN30 Pro USB",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "4f1cf6ea03656091fedbfc56d8bf95b3caec72deaab2ceb92fc2c11805494c4e",
+      "sha256": "c33b89128445d41e19c981f6f81edc58a9118f0e6d09b89bfa28b4a16557fc46",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 2,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "m30",
+      "file": "m30.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/m30.gif",
+      "product_url": "https://support.8bitdo.com/faq/m30-bluetooth-controller.html",
+      "source_alt": "M30",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "74cf69f4e98c6f155ab6614ee00f56bff1c9463fed65380059e540e0f836ea95",
+      "sha256": "3c836e3a1b9570d3bbfb6b31f5f84b8ce579b373ce03deb50ada7d9156aff03a",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "m30-wired-xbox",
+      "file": "m30-wired-xbox.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/m30-xbox.jpg",
+      "product_url": "https://support.8bitdo.com/faq/m30-wired-controller-xbox.html",
+      "source_alt": "M30 Wired Controller for Xbox",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "2d6cc7f0e4e976a468887bd8877524ef3a95546e0fc759d3d9e5c222ebf3e91e",
+      "sha256": "b48acab98fa71c8a49ebfbb5d3999380f25dd6d75eb071c5b21555921de1fca8",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "lite-2",
+      "file": "lite-2.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/lite-2.gif",
+      "product_url": "https://www.8bitdo.com/lite2/",
+      "source_alt": "Lite 2",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "5cc56c15456a288183dafadffa5309dea08a28033914cf6a8b95981f408baaed",
+      "sha256": "c55c35e3e4dfa45e542d9b494d50ee3ce7e73e04fde3026f2c80f771abf41ec7",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "lite-se",
+      "file": "lite-se.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/lite-se.png",
+      "product_url": "https://www.8bitdo.com/lite-se/",
+      "source_alt": "Lite SE Bluetooth",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "692ffd058d70b7cf37fcaf0ff4b7253c8124ef006ed26a28ee4dcbcebed2667d",
+      "sha256": "78ff9e4c4f586d01ab34b1c8d856f7b129b133d63e048eb0f356fbfb6c98db07",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "zero-2",
+      "file": "zero-2.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/zero2.gif",
+      "product_url": "https://support.8bitdo.com/faq/zero2.html",
+      "source_alt": "Zero 2",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "410d21f9a9105d6f8ac94816475783ea3725be35284b3a272ad2e41b567dc321",
+      "sha256": "7b341741207db51b92cc0d0ad840b08813d5d18987612982e919279708493f7c",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "arcade-stick",
+      "file": "arcade-stick.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/arcade-stick.gif?00",
+      "product_url": "https://support.8bitdo.com/faq/arcade-stick.html",
+      "source_alt": "Arcade Stick",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "8841ca83d9e40c606f92e3dcc2deb6d2a12fc92e81b12a34cb0be659c834a135",
+      "sha256": "8d828e0c7296f0f1452ac4bbe97eb31a719e895121e6ab349e2506d82cb3e345",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 1,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "64-2-4g",
+      "file": "64-2-4g.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/64-wireless-controller.jpg?00",
+      "product_url": "https://support.8bitdo.com/faq/64-Wireless-Controller.html",
+      "source_alt": "64 2.4G Wireless Controller",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "22c5089c2e60ef00b9baa9fdd1e50ba9044edefb0983aaaee7d8db4634ef0cb1",
+      "sha256": "fc9c91d972d98059b15989d3e1056a733efa1a3c9877898c5007c7df1fa01940",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "neogeo",
+      "file": "neogeo.png",
+      "source_page_url": "https://support.8bitdo.com/",
+      "source_image_url": "https://support.8bitdo.com/images/support/products/neogeo.jpg?00",
+      "product_url": "https://www.8bitdo.com/neogeo-wireless-controller/",
+      "source_alt": "NEOGEO Wireless Controller",
+      "retrieved_on": "2026-12-14",
+      "source_sha256": "1a5c74ad4a47c6bb96f92a5dcc75be86ec3f6602976bd8176a9a26159009feea",
+      "sha256": "af1b1fda3fc3aa0cd6489b8f1ad33f74edf7e21b498a7588875837ff7c46bebc",
+      "source_dimensions": [
+        400,
+        300
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    }
+  ]
+}
