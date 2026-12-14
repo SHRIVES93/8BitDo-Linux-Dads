@@ -9,6 +9,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 from uuid import UUID, uuid4
@@ -305,6 +306,61 @@ else:
         self.assertEqual(child.returncode, 0, error)
         self.assertEqual(output.strip(), "conflict")
         self.assertEqual(profiles.load(), [saved])
+
+    def test_ui_label_mutations_decline_a_busy_setup_thread_and_retry(self):
+        saved, revision = self.save({"nickname": "Original"})
+        entered = threading.Event()
+        release = threading.Event()
+
+        def hold():
+            with config.transaction():
+                entered.set()
+                release.wait(5)
+
+        worker = threading.Thread(target=hold)
+        worker.start()
+        try:
+            self.assertTrue(entered.wait(2))
+            actions = [lambda: profiles.save({"nickname": "Updated"}, profile_id=saved["id"], expected_revision=revision, blocking=False),
+                       lambda: profiles.delete(saved["id"], expected_revision=revision, blocking=False),
+                       lambda: profiles.confirm_steam_player(saved["id"], 1, expected_revision=revision, blocking=False)]
+            for action in actions:
+                self.assert_rejected_unchanged(action, config.SettingsConflict)
+            self.assertEqual(profiles.load(), [saved])
+        finally:
+            release.set()
+            worker.join(2)
+        updated, revision = profiles.save({"nickname": "Updated"}, profile_id=saved["id"], expected_revision=revision, blocking=False)
+        self.assertEqual(updated["nickname"], "Updated")
+        checked, revision = profiles.confirm_steam_player(saved["id"], 1, expected_revision=revision, blocking=False)
+        self.assertEqual(checked["steam_player"], 1)
+        profiles.delete(saved["id"], expected_revision=revision, blocking=False)
+        self.assertEqual(profiles.load(), [])
+
+    def test_ui_label_mutations_decline_login_repair_in_another_process(self):
+        saved, revision = self.save()
+        script = """
+import sys
+from pathlib import Path
+from src.button_buddy import config
+config.CONFIG = Path(sys.argv[1])
+with config.transaction():
+    print('locked', flush=True)
+    sys.stdin.readline()
+"""
+        process = subprocess.Popen([sys.executable, "-c", script, str(config.CONFIG)], cwd=config.ROOT,
+                                   text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.addCleanup(lambda: process.kill() if process.poll() is None else None)
+        self.assertEqual(process.stdout.readline().strip(), "locked")
+        actions = [lambda: profiles.save({"color": "coral"}, profile_id=saved["id"], expected_revision=revision, blocking=False),
+                   lambda: profiles.delete(saved["id"], expected_revision=revision, blocking=False),
+                   lambda: profiles.confirm_steam_player(saved["id"], 3, expected_revision=revision, blocking=False)]
+        for action in actions:
+            self.assert_rejected_unchanged(action, config.SettingsConflict)
+        output, error = process.communicate("release\n", timeout=5)
+        self.assertEqual(process.returncode, 0, error)
+        updated, _ = profiles.save({"color": "coral"}, profile_id=saved["id"], expected_revision=revision, blocking=False)
+        self.assertEqual(updated["color"], "coral")
 
 
 if __name__ == "__main__":

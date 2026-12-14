@@ -248,11 +248,11 @@ def _index(profiles, profile_id):
     return index
 
 
-def save(changes, *, profile_id=None, expected_revision):
+def save(changes, *, profile_id=None, expected_revision, blocking=True):
     """Save local labels using the revision the caller actually reviewed."""
     if not isinstance(changes, dict) or not set(changes).issubset(EDITABLE):
         raise ProfileError("Only the model, name, color, preferred player and linked connection can be edited here.")
-    with config.transaction():
+    with config.transaction(blocking=blocking):
         profiles = _current(expected_revision)
         if profile_id is None:
             profile = {"id": str(uuid4()), "model_id": "unknown", "nickname": "My controller",
@@ -276,19 +276,19 @@ def save(changes, *, profile_id=None, expected_revision):
         return deepcopy(profile), config.revision(profiles)
 
 
-def delete(profile_id, *, expected_revision):
+def delete(profile_id, *, expected_revision, blocking=True):
     """Remove only the saved label; keep device setup and Steam unchanged."""
-    with config.transaction():
+    with config.transaction(blocking=blocking):
         profiles = _current(expected_revision)
         del profiles[_index(profiles, profile_id)]
         _write(profiles)
         return config.revision(profiles)
 
 
-def confirm_steam_player(profile_id, player_or_None, *, expected_revision):
+def confirm_steam_player(profile_id, player_or_None, *, expected_revision, blocking=True):
     """Record an explicit manual check, never an inferred or live Steam slot."""
     player = _player(player_or_None)
-    with config.transaction():
+    with config.transaction(blocking=blocking):
         profiles = _current(expected_revision)
         index = _index(profiles, profile_id)
         profile = profiles[index]
