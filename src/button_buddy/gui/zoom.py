@@ -1,6 +1,6 @@
 """Scale the existing desktop widgets without discarding form state."""
 import tkinter as tk
-from tkinter import ttk
+from tkinter import font, ttk
 
 from .components import BG
 
@@ -17,6 +17,10 @@ class DesktopZoom:
         self.tv = tv_percent(root.winfo_screenheight(), float(root.tk.call("tk", "scaling")))
         self.percent = 100
         self.originals = []
+        # Tk creates and caches each popup Listbox outside the widget walk.
+        # A named font updates both existing and future dropdown rows.
+        self.dropdown_font = font.Font(root=root, family="sans", size=11)
+        root.option_add("*TCombobox*Listbox.font", str(self.dropdown_font))
         self.canvas = tk.Canvas(root, background=BG, highlightthickness=0)
         self.x = ttk.Scrollbar(root, orient="horizontal", command=self.canvas.xview)
         self.y = ttk.Scrollbar(root, command=self.canvas.yview)
@@ -73,6 +77,7 @@ class DesktopZoom:
         def scaled(n):
             return round(int(n) * scale)
 
+        self.dropdown_font.configure(size=scaled(11))
         self.style.configure(".", font=("sans", scaled(11)))
         self.style.configure("Treeview", rowheight=scaled(31))
         self.style.configure("TButton", padding=(scaled(12), scaled(8)))
