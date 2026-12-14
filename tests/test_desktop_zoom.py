@@ -35,3 +35,38 @@ class DesktopZoomTests(unittest.TestCase):
         zoom.switch()
         self.assertEqual(int(root.tk.splitlist(str(entry.cget("font")))[1]), 12)
         self.assertEqual(entry.get(), "unsaved")
+
+    def test_receiver_popup_tracks_zoom_after_first_open(self):
+        import tkinter as tk
+        from tkinter import font, ttk
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(str(exc))
+        self.addCleanup(root.destroy)
+        zoom = DesktopZoom(root, ttk.Style(root))
+        picker = ttk.Combobox(zoom.body, state="readonly", width=28,
+                              values=("2dc8:2031 · 1-11.2", "2dc8:2031 · 1-11.3"))
+        picker.pack()
+        picker.current(1)
+        zoom.install(zoom.body)
+        root.update()
+        heights = []
+        for percent in (100, 200, 300, 100):
+            zoom.set_percent(percent)
+            root.update()
+            root.tk.call("ttk::combobox::Post", picker)
+            root.update()
+            popup = root.tk.call("ttk::combobox::PopdownWindow", picker)
+            rows = f"{popup}.f.l"
+            try:
+                row_font = root.tk.call(rows, "cget", "-font")
+                self.assertEqual(font.Font(root=root, font=row_font).actual("size"),
+                                 font.Font(root=root, font=picker.cget("font")).actual("size"))
+                heights.append(root.tk.call(rows, "bbox", 0)[3])
+            finally:
+                root.tk.call("ttk::combobox::Unpost", picker)
+            self.assertEqual(picker.current(), 1)
+        self.assertLess(heights[0], heights[1])
+        self.assertLess(heights[1], heights[2])
+        self.assertEqual(heights[0], heights[3])
