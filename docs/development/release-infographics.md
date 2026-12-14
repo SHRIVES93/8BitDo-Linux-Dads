@@ -1,9 +1,29 @@
 # Release and feature infographics
 
-Every newly available user-facing feature gets an infographic. Every new
-release gets an overview using the same template, including previews and
-bug-fix releases. This keeps announcements recognizable and gives players a
-quick explanation of what changed and how to use it.
+Infographics are a selective communication tool, not a development
+deliverable. Generate a new image only in these two situations:
+
+- A user-facing documentation update genuinely needs a visual explanation
+  that existing artwork or a screenshot cannot already provide.
+- One or more fully tested user-facing features have reached an accepted,
+  published stable release (the `stable-latest` channel points to its exact
+  release). Verify the release criteria, required builds, human field
+  evidence and feature-specific acceptance before announcing availability.
+
+Prefer reusing an accurate image. Use one consolidated overview for a stable
+feature release, even if it contains several features. Create additional
+feature cards only when essential for understanding. Do not create
+announcement graphics for previews, nightlies, candidates, experimental or
+planned features, routine fixes, maintenance, version bumps, commits or PRs.
+Do not stage future stable artwork while acceptance is pending. A stable
+fix-only release needs no new graphic. Documentation-only edits do not
+automatically need graphics.
+
+The repository's stable channel is a deliberately promoted fixed release,
+not every merge to `main`. CI cannot establish human hardware acceptance or
+decide that a visual is useful. See [release criteria](../releases.md) and
+[publishing](../publishing.md). Existing graphics and historical releases
+remain intact.
 
 ## Start with the master
 
@@ -69,11 +89,12 @@ Plain-text caption:
 Alt text:
 ```
 
-Keep release status and feature status separate in the brief. An available
-feature in a preview should visibly say **Available in preview**. Show
-**Experimental** when appropriate. A roadmap graphic must say **Planned**,
-use **Read the roadmap**, and stay out of the released new-feature list.
-Do not invent a version, delivery date or hardware-test result.
+For release announcements, use the accepted stable version and only
+validated available features. For documentation graphics, identify the
+actual version or source revision being explained and accurately describe
+any experimental or unverified limitations. Do not generate separate
+preview or planned-feature announcements. Do not invent a version, delivery
+date or hardware-test result.
 
 A pictured control is an instruction. Verify its label and highlight. Keep
 controller connection, waking the PC, refreshing the display, switching the
@@ -108,98 +129,69 @@ hardware details, clipping, readability and mascot consistency. Keep a
 plain-text equivalent and useful alt text. A URL printed inside an image
 is not clickable.
 
-## Commit the release graphics
+## Commit graphics when needed
 
-For a release `X.Y.Z`, use `assets/releases/vX.Y.Z/`:
+Documentation illustrations belong beside the relevant guide, with useful
+alt text and a complete text equivalent. Prefer an existing screenshot or
+illustration before generating a new image.
+
+For a stable feature announcement, use `assets/releases/vX.Y.Z/`:
 
 | File | Purpose |
 | --- | --- |
 | `manifest.json` | Version, template, new-feature list and card references |
-| `release.png` / `release.md` | Overview and its copy/caption |
-| `<feature-slug>.png` / `<feature-slug>.md` | One card and caption per new feature |
+| `release.png` / `release.md` | One consolidated overview and caption |
+| `<feature-slug>.png` / `<feature-slug>.md` | Optional instructional card and caption |
 
-Copy the example manifest and replace its example version, feature slug,
-paths and descriptions. The manifest schema is:
+Copy the example manifest and replace its placeholders. List the fully
+validated features being announced in `new_features`. Use exactly one
+overview and at most one optional card per declared feature. An existing
+manifest with legacy preview or per-feature graphics is still valid.
+If an older candidate already has a manifest, preserve its historical
+artwork and use distinct stable filenames if necessary. Update the active
+manifest only for the new announcement; never move the original release tag.
 
-```json
-{
-  "schema_version": 1,
-  "template": "button-buddy-release-v1",
-  "version": "X.Y.Z",
-  "new_features": ["feature-slug"],
-  "cards": [
-    {
-      "kind": "release",
-      "image": "release.png",
-      "copy": "release.md",
-      "alt": "Describe the overview and its useful visual information."
-    },
-    {
-      "kind": "feature",
-      "feature": "feature-slug",
-      "image": "feature-slug.png",
-      "copy": "feature-slug.md",
-      "alt": "Describe the feature, illustrated action and result."
-    }
-  ]
-}
-```
+Commit announcement art in a documentation PR after stable promotion. Pin
+image URLs to the full merged documentation commit containing the image,
+rather than to a release tag that predates the artwork. The release's
+software tag, payloads and checksums must stay unchanged.
 
-List every newly available user-facing feature in `new_features`, with one
-matching feature card per slug and exactly one overview. A bug-fix-only
-release uses `"new_features": []` and an overview. File paths are relative
-to that version's directory; keep them local and unique. Record actual
-status, sources, requirements and a usable caption in each Markdown file.
-The JSON shown here contains placeholders and is not a finished manifest.
+## Validate committed artwork
 
-For preparatory work that does not make a feature available, explain the
-scope in the PR and complete the graphics with its release. Documentation
-and internal-only changes without a new release need no announcement.
-Historical releases do not need retrospective graphics.
-
-## Required release check
-
-After committing the release assets, run:
+Run:
 
 ```bash
 python3 tools/release_infographics.py check origin/main..HEAD
 ```
 
-The existing required **Commit context / check** job runs this command for
-the proposed commit range. When a commit introduces a new `VERSION`, the
-check requires that version's manifest and validates the committed assets
-at the PR tip. It also validates existing version manifests. A release
-overview and one card per declared new-feature slug must have unique PNG
-and Markdown paths, meaningful copy and useful alt text. Paths must use
-lowercase filenames inside the version directory. PNGs must be at least
-256 pixels on each side, alt text must contain at least four words and
-companion Markdown at least eight. These are minimum checks; reviewers
-still judge readability and usefulness. An unchanged copy of the blank
-master is rejected. Untracked local files do not satisfy the check.
+The required **Commit context / check** job validates existing version
+manifests in the proposed Git tree. Missing manifests and version changes
+do not trigger an artwork requirement. If a manifest is present, validate
+its single overview, optional feature cards, declared feature slugs,
+unique local PNG and Markdown paths, meaningful copy and useful alt text.
+PNGs must be at least 256 pixels on each side; alt text must contain at
+least four words and companion Markdown at least eight. Unchanged copies
+of the blank master, invalid images, placeholders and untracked files
+referenced by manifests are rejected. Historical releases do not need
+backfilling.
 
-This introduction does not require graphics for the existing version.
-Changes without a version update do not trigger historical backfilling.
-Contributors still need to complete feature cards when the feature becomes
-available, even when an implementation is prepared across several PRs.
-Bring older branches up to date with `main` so the master exists at the PR
-head; the check does not borrow files from GitHub's temporary merge checkout.
-
-The check confirms the declared template, files and feature-card coverage.
-Reviewers verify that the actual design follows the master, the declared
-new-feature list is complete, and all behavior and compatibility claims
-match the release. The check cannot judge those visual or product facts.
+Reviewers still check readability, whether artwork adds value, correct
+controller labels and accuracy of hardware and availability claims.
+Automated checks do not certify physical behavior or stable acceptance.
 
 ## Publish with the update
 
-1. Review the release overview, every new-feature card and all companion
-   text against the tested revision. Confirm that the new-feature list is
-   complete and planned capabilities are not presented as available.
-2. Follow the [publishing guide](../publishing.md). Include the cards and
-   their plain-text captions in release notes. Link the relevant user guide.
-3. Pin image URLs to the release tag. For example, after publishing a tag,
-   use the corresponding raw GitHub image URL rather than a `main` URL.
-4. Reuse the same graphics for the feature's documentation and social
-   announcement when those publications are part of the task.
+1. For a documentation illustration, review against the actual guide and
+   reuse it wherever appropriate.
+2. For a stable feature announcement, first verify that the exact tested
+   release has been promoted and `stable-latest` selects it. Confirm the
+   features being announced were fully validated. No preview or nightly
+   announcement graphics are necessary.
+3. Commit the consolidated card, caption, alt text and manifest through a
+   documentation PR. After merging, use the exact artwork commit in image
+   URLs, and link the fixed software release tag and relevant user guide.
+4. Reuse the same reviewed graphic for documentation and social posts when
+   applicable. Leave existing published release graphics and assets intact.
 
 Image generation and publishing are deliberate release steps. The
 repository does not call a paid image API or publish announcements in the

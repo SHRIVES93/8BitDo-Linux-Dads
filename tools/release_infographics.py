@@ -17,7 +17,7 @@ PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
 class InvalidRelease(ValueError):
-    """A proposed release needs an actionable correction."""
+    """Committed artwork needs an actionable correction."""
 
 
 def git(*args):
@@ -52,37 +52,6 @@ class Tree:
         if kind != "blob" or mode not in ("100644", "100755"):
             raise InvalidRelease(f"{path}: use a tracked ordinary file, not a symlink or submodule")
         return git("cat-file", "blob", sha)
-
-
-def version_text(data, context):
-    try:
-        version = data.decode("utf-8").strip()
-    except UnicodeError as exc:
-        raise InvalidRelease(f"{context}: VERSION must be UTF-8 X.Y.Z") from exc
-    if not re.fullmatch(VERSION, version):
-        raise InvalidRelease(f"{context}: expected a three-part version such as 0.30.0")
-    return version
-
-
-def new_versions(base, tip):
-    versions = set()
-    for revision in git("rev-list", "--reverse", "--no-merges",
-                        f"{base}..{tip}").decode().splitlines():
-        changed = git("diff-tree", "--root", "--no-commit-id", "-r",
-                      "--name-only", revision, "--", "VERSION")
-        if changed:
-            value = git("show", f"{revision}:VERSION")
-            version = version_text(value, f"{revision[:12]}:VERSION")
-            parents = git("show", "-s", "--format=%P", revision).decode().split()
-            if parents:
-                previous = Tree(parents[0])
-                entry = previous.files.get("VERSION")
-                if entry and entry[0] in ("100644", "100755"):
-                    old = previous.read("VERSION").decode("utf-8", "replace").strip()
-                    if old == version:
-                        continue
-            versions.add(version)
-    return versions
 
 
 def check_png(data, path):
@@ -178,7 +147,7 @@ def check_manifest(tree, path, expected_version, master):
         raise InvalidRelease(f"{path}: new_features must be a unique list of lowercase feature slugs")
     cards = manifest.get("cards")
     if not isinstance(cards, list) or not cards:
-        raise InvalidRelease(f"{path}: cards must contain a release overview and declared feature cards")
+        raise InvalidRelease(f"{path}: cards must contain a release overview and may contain optional feature cards")
     releases, covered, used_paths = 0, [], set()
     directory = path.rsplit("/", 1)[0] + "/"
     for index, card in enumerate(cards, 1):
@@ -213,8 +182,8 @@ def check_manifest(tree, path, expected_version, master):
         check_text(caption, copy, 8)
     if releases != 1:
         raise InvalidRelease(f"{path}: require exactly one release overview card (found {releases})")
-    if sorted(covered) != sorted(features):
-        raise InvalidRelease(f"{path}: require exactly one feature card for every new_features slug")
+    if len(covered) != len(set(covered)):
+        raise InvalidRelease(f"{path}: allow at most one feature card per declared slug")
 
 
 def check(revision_range):
@@ -223,21 +192,13 @@ def check(revision_range):
     base_ref, tip_ref = revision_range.split("..")
     if not base_ref or not tip_ref:
         raise InvalidRelease("Use nonempty BASE and TIP revisions")
-    base, tip = resolve_revision(base_ref), resolve_revision(tip_ref)
+    resolve_revision(base_ref)
+    tip = resolve_revision(tip_ref)
     tree = Tree(tip)
     master = tree.read(MASTER)
     check_png(master, MASTER)
-    required = new_versions(base, tip)
-    # A merge resolution can introduce VERSION without a non-merge commit.
-    # Compare the common ancestor so stale branches and imported main releases
-    # do not acquire a historical backfill requirement.
-    merge_base = git("merge-base", base, tip).decode().strip()
-    baseline = Tree(merge_base)
-    baseline_version = (baseline.read("VERSION").decode("utf-8", "replace").strip()
-                        if "VERSION" in baseline.files else None)
-    final_version = version_text(tree.read("VERSION"), "TIP:VERSION")
-    if final_version != baseline_version:
-        required.add(final_version)
+    # Artwork is not a version or merge gate. Validate committed manifests
+    # independently of VERSION, including art added after stable promotion.
     manifests = {}
     for path in tree.files:
         match = re.fullmatch(re.escape(ROOT) + r"v([^/]+)/manifest\.json", path)
@@ -246,13 +207,9 @@ def check(revision_range):
             if not re.fullmatch(VERSION, version):
                 raise InvalidRelease(f"{path}: version directory must use vX.Y.Z")
             manifests[version] = path
-    for version in sorted(required):
-        if version not in manifests:
-            raise InvalidRelease(f"Version {version} needs {ROOT}v{version}/manifest.json at TIP; "
-                                 "prepare its release overview and new feature cards before merging")
     for version, path in sorted(manifests.items()):
         check_manifest(tree, path, version, master)
-    return len(required), len(manifests)
+    return len(manifests)
 
 
 def main():
@@ -261,12 +218,11 @@ def main():
     parser.add_argument("revision_range", help="explicit BASE..TIP Git revision range")
     args = parser.parse_args()
     try:
-        required, total = check(args.revision_range)
+        total = check(args.revision_range)
     except InvalidRelease as exc:
         print(f"Release infographics: {exc}", file=sys.stderr)
         return 1
-    print(f"Release infographics OK: {required} new versions covered; "
-          f"template and {total} manifests validated at TIP")
+    print(f"Release infographics OK: template and {total} manifests validated at TIP")
     return 0
 
 

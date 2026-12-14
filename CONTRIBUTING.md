@@ -24,28 +24,28 @@ To add a community-confirmed result, link the human field report and state which
 
 Use a topic branch and open a pull request against `main`, including for maintainer changes. The [main branch rules](https://github.com/SHRIVES93/button-buddy-95/rules/29402164) require the commit context check, Linux source and native builds, the checksum bundle and Setup AppImage. The bundle also requires successful Decky validation. Use a merge commit so the reviewed commits and their notes keep their IDs. When retiring a distribution artifact, remove its obsolete required check only after verifying that every remaining build is still gated.
 
-## Include an infographic with new features and releases
+## Use infographics selectively
 
-Every newly available user-facing feature needs a matching infographic, and
-every release announcement needs an overview using the same design. Follow
-the [release infographic guide](docs/development/release-infographics.md) and
-reuse the checked-in master, including when another person or AI assistant
-prepares the update. Keep the mascot, palette and layout consistent; replace
-the headline, scene, instructions and requirements for the actual feature.
+Follow the [infographic guide](docs/development/release-infographics.md).
+Create a new graphic only when a user-facing documentation update benefits
+from a visual, or when fully tested features have reached the stable channel.
+Reuse existing accurate graphics first. Default to one consolidated overview
+per stable feature release; additional cards are justified by instructional
+need, not the number of features. Do not create graphics for previews,
+nightlies, experimental features, routine fixes, refactors, roadmap items or
+individual commits and PRs. An unrelated documentation edit does not
+justify artwork.
 
-Commit the exported PNG, a plain-text Markdown caption, useful alt text and
-the release manifest alongside the release work. Include a card for each
-new feature listed in the manifest. Review the graphics against the tested
-revision, especially controller buttons, release status and hardware claims.
-Internal, preparatory and documentation-only changes without a release need
-no announcement; explain why in the PR. A bug-fix release still gets an
-overview, with an empty new-feature list when appropriate.
+Review new images against the tested behavior and documented requirements.
+Keep a plain-text equivalent, useful alt text and the applicable release
+manifest. Use the existing template and branding.
 
-Before opening the release PR, run
-`python3 tools/release_infographics.py check origin/main..HEAD` after
-committing the assets. The existing required `check` job enforces the
-manifest and graphics for new version changes. See the guide for what
-automation checks and what reviewers must verify visually.
+The required commit-context job checks the integrity of committed release
+manifests and assets, if present. Version changes and missing manifests are
+not artwork failures. Run
+`python3 tools/release_infographics.py check origin/main..HEAD` to validate
+the assets that are present. Stable acceptance and all required build and
+hardware checks remain unchanged.
 
 ## Make one change per commit
 
