@@ -243,6 +243,7 @@ class QuickSetup:
                 self.devices[key] = {**device, "kind": "bluetooth-controller"}
                 self.device_table.insert("", "end", iid=key, values=(device["name"], "Bluetooth controller",
                                          device["adapter"], "Use adapter", "Read only"))
+            self.app.zoom.fit_columns(self.device_table)
             selected = None
             if setup:
                 selected_device = self.devices.get(setup["port"])

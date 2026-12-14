@@ -316,6 +316,69 @@ class FullWidgetScalingTests(unittest.TestCase):
                     self.assertEqual(tree.selection(), ("scale-probe",))
                     self.assertTrue(tree.cget("xscrollcommand"))
 
+    def test_late_inventory_keeps_identity_and_status_cells_complete_at_every_zoom(self):
+        from tkinter import font
+        from unittest.mock import patch
+        from tests.test_usb_wake_gui import device
+
+        usb = {**device("1-11.2.3.4.5.6", state="unsupported", saved_state="disabled"),
+               "id": "dddd:dddd", "inputs": [], "drivers": ["hid-generic"], "xpad_candidate": False}
+        bluetooth = {"name": "Fixture Bluetooth controller", "address": "DD:DD:DD:DD:DD:DD",
+                     "adapter": "hci12", "paired": False, "connected": True, "trusted": False}
+        app = self.app
+        tables = (
+            (app.quick.device_table, None, app.quick.scan_devices, ([usb], [bluetooth], [])),
+            (app.usb, "USB & receiver", app.scan_usb, ([usb], {"state": "missing"}, [])),
+            (app.bt, "Bluetooth", lambda: app.scan_bt("list"), [bluetooth]),
+        )
+        for tree, _, _, _ in tables:
+            tree.unbind("<<TreeviewSelect>>")
+        self.root.geometry("760x610")
+        baseline = {}
+        for percent in (100, self.zoom.tv, 200, 400, 100):
+            self.zoom.set_percent(percent)
+            for tree, page, refresh, inventory in tables:
+                with self.subTest(percent=percent, page=page):
+                    if page:
+                        app.open_settings(page)
+                    else:
+                        app.hub.select(app.home)
+                        app.quick.go(0, check=False)
+                    self.root.update()
+                    # Populate after the tree is mapped at the requested zoom.
+                    # No hardware/service work is run by this fixture callback.
+                    with patch.object(app, "run", side_effect=lambda label, work, done: done(inventory)):
+                        refresh()
+                    self.root.update()
+                    body = font.Font(root=self.root, font=self.zoom.style.lookup("Treeview", "font"))
+                    minimums = {column: tree.column(column, "minwidth") for column in tree["columns"]}
+                    for row in tree.get_children():
+                        tree.see(row)
+                        self.root.update()
+                        for column in tree["columns"]:
+                            self.assertGreaterEqual(minimums[column],
+                                self.zoom.scaled(self.zoom.originals[tree]["columns"][column]["width"]))
+                            if column != "name":
+                                required = body.measure(tree.set(row, column)) + self.zoom.scaled(18)
+                                self.assertGreaterEqual(minimums[column], required)
+                                self.assertGreaterEqual(tree.bbox(row, column)[2], required)
+                    selected = tree.get_children()[0]
+                    tree.selection_set(selected)
+                    # Re-fitting an unchanged inventory must not compound
+                    # minimums or discard a manually widened name column.
+                    tree.column("name", width=tree.column("name", "width") + 80)
+                    widened = tree.column("name", "width")
+                    for _ in range(2):
+                        self.zoom.fit_columns(tree)
+                    self.assertEqual(tree.column("name", "width"), widened)
+                    self.assertEqual(tree.selection(), (selected,))
+                    self.assertEqual(minimums, {column: tree.column(column, "minwidth") for column in tree["columns"]})
+                    if percent == 100:
+                        if tree in baseline:
+                            self.assertEqual(minimums, baseline[tree])
+                        else:
+                            baseline[tree] = minimums
+
     def test_controls_indicators_scrollbars_and_images_have_scaled_geometry(self):
         import tkinter as tk
         from tkinter import ttk

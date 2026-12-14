@@ -206,12 +206,26 @@ class DesktopZoom:
         for tag, original in record["tags"].items():
             widget.tag_configure(tag, **self._options(original))
         if record["columns"]:
-            heading = font.Font(root=self.root, font=self.style.lookup("Treeview.Heading", "font"))
-            for column, original in record["columns"].items():
-                # A short baseline column must never truncate its scaled title.
-                minimum = max(self.scaled(original["minwidth"]),
-                              heading.measure(widget.heading(column, "text")) + self.scaled(18))
-                widget.column(column, minwidth=minimum, width=max(self.scaled(original["width"]), minimum))
+            self.fit_columns(widget, reset_widths=True)
+
+    def fit_columns(self, widget, reset_widths=False):
+        """Protect identities/status after zoom or a later inventory refresh."""
+        heading = font.Font(root=self.root, font=self.style.lookup("Treeview.Heading", "font"))
+        body = font.Font(root=self.root, font=self.style.lookup("Treeview", "font"))
+        rows = widget.get_children()
+        for column, original in self.originals[widget]["columns"].items():
+            # Keep arbitrary device names bounded and manually widenable. All
+            # other columns contain identities, connection types or status.
+            content = 0
+            if column != "name":
+                content = max((body.measure(widget.set(row, column)) for row in rows), default=0)
+            minimum = max(self.scaled(original["width"]), self.scaled(original["minwidth"]),
+                          heading.measure(widget.heading(column, "text")) + self.scaled(18),
+                          content + self.scaled(18))
+            # Treeview may shrink stretched columns down to minwidth. Protect
+            # their baseline and measured cells, not only the heading text.
+            width = minimum if reset_widths else max(widget.column(column, "width"), minimum)
+            widget.column(column, minwidth=minimum, width=width)
 
     def switch(self):
         self.set_percent(100 if self.percent != 100 else self.tv)
