@@ -35,8 +35,11 @@ class ApiTests(unittest.TestCase):
         mock(config, "CONFIG", self.home / "config space/resume-display/config")
         mock(reconnect, "DIRECTORY", self.home / "config space/systemd/user")
         mock(session, "STEAM_HOOK", self.home / "unrelated-hook")
-        self.euid = mock(api.os, "geteuid", return_value=1000)
-        self.uid = mock(api.os, "getuid", return_value=1000)
+        # The receipt integration uses real private files. Match their actual
+        # non-root owner instead of assuming every developer/runner is UID 1000.
+        user_id = os.geteuid() or 1000
+        self.euid = mock(api.os, "geteuid", return_value=user_id)
+        self.uid = mock(api.os, "getuid", return_value=user_id)
         self.graphical = mock(api, "_graphical", return_value=True)
         self.display_available = mock(api, "_display_available", return_value=True)
         self.desktop_available = mock(api, "_desktop_available", return_value=True)
@@ -148,12 +151,13 @@ class ApiTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.run.assert_not_called()
 
+    @unittest.skipIf(os.geteuid() == 0, "Real operation receipts require a regular account")
     def test_operation_receipt_survives_a_second_request_without_repeating_the_action(self):
         operation_id = "c348a9de-5a33-4763-a662-8a02c4b1cedc"
         payload = request("listener", enabled=False, operation_id=operation_id)
         first, _ = self.invoke(payload)
         second, _ = self.invoke(payload)
-        self.assertTrue(first["ok"])
+        self.assertTrue(first["ok"], first)
         self.assertEqual(first, second)
         self.run.assert_called_once()
         receipt, _ = self.invoke(request("operation_status", id=operation_id))
