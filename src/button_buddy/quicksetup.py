@@ -1,6 +1,6 @@
 """Review, apply and verify a local Plasma controller setup."""
 from argparse import Namespace
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import fcntl
 import os
 from pathlib import Path
@@ -13,6 +13,7 @@ from . import compatibility, config, dependencies, display, doctor, reconnect, s
 
 PROTECT = ("Save your setup and repair it at desktop login. This restores saved preferences, "
            "enabled services and the Button Buddy shortcut after updates.")
+RELOAD = "Reload your desktop service registrations so Button Buddy can start its saved controller service."
 FEATURES = ("gui", "usb", "display")
 DISPLAY_KEYS = ("WAKE_DISPLAY", "REFRESH_DISPLAY_DPMS", "REFRESH_DISPLAY_MODE")
 SYSTEM_PATH = "/usr/sbin:/usr/bin:/sbin:/bin"
@@ -28,6 +29,7 @@ class Plan:
     packages: tuple = ()
     driver: bool = False
     watcher: bool = False
+    reload: bool = False
     previous_trigger: str = ""
     trigger: str = "xbox"
     settings: dict = field(default_factory=dict)
@@ -121,7 +123,8 @@ def _controller(plan, port):
         plan.driver = True
         plan.actions.append("Load the system xpad driver. This may bind other Xbox controllers too.")
         if not shutil.which("pkexec", path=SYSTEM_PATH):
-            plan.blockers.append(f"Use button-buddy driver {port} --apply in a terminal, then check again.")
+            plan.blockers.append("Desktop administrator approval is unavailable. Install or repair your distribution's "
+                                 "polkit tools and authentication agent, reopen Button Buddy, then check again.")
         return
     try:
         paths = reconnect.identities(plan.identity) if pad["gamepads"] else ()
@@ -145,20 +148,30 @@ def _services(plan):
     if not watcher or not listener:
         plan.blockers.append("Sign in to a desktop with a running systemd user manager.")
         return
+    watcher_blocked = False
     if (target.is_symlink() or watcher.get("DropInPaths") or
             watcher.get("FragmentPath") not in (None, "", str(target)) or
             (target.exists() and not plan.previous_trigger)):
         plan.blockers.append("A different reconnect service exists. Review it in Customize → USB & receiver first.")
+        watcher_blocked = True
     elif target.exists() != (watcher.get("LoadState") == "loaded"):
-        plan.blockers.append("Reconnect service changed on disk. Run systemctl --user daemon-reload and check again.")
-    elif plan.previous_trigger != plan.trigger or not _running(watcher):
+        if (target.exists() and plan.previous_trigger and watcher.get("LoadState") == "not-found"
+                and watcher.get("ActiveState") in (None, "", "inactive", "failed")
+                and watcher.get("UnitFileState") in (None, "", "disabled", "enabled")):
+            plan.reload = True
+            plan.actions.append(RELOAD)
+        else:
+            plan.blockers.append("The controller service and its saved file disagree. Review the service in "
+                                 "Customize → USB & receiver before trying this setup again.")
+            watcher_blocked = True
+    if not watcher_blocked and (plan.previous_trigger != plan.trigger or not _running(watcher)):
         plan.watcher = True
         if plan.previous_trigger == "legacy":
             plan.actions.append("Replace the old watcher with the Xbox button default.")
         when = "on reconnect" if plan.trigger == "connect" else "on the first standalone Xbox tap"
         plan.actions.append(f"Start TV refresh at login. All screens turn off for two seconds {when}. "
                             "HDMI audio may briefly cut out.")
-    else:
+    elif not watcher_blocked:
         name = "Automatic reconnect" if plan.trigger == "connect" else "Xbox button"
         plan.checks.append(f"{name} refresh is running and enabled at login.")
 
@@ -228,7 +241,11 @@ def check(port="", *, expected_id=""):
         plan.packages = deps["packages"]
         plan.actions.append("Install system packages: " + ", ".join(plan.packages))
     else:
-        plan.blockers.append(deps["summary"] + "\nTry " + deps["command"])
+        packages = ", ".join(deps.get("packages", ()))
+        plan.blockers.append("Required system tools are missing and automatic installation is unavailable. "
+                             + (f"Install these packages with your distribution's software tools: {packages}. "
+                                if packages else "Check your distribution's required tools. ")
+                             + "Reopen Button Buddy after installation, then check again.")
     plasma = "display" in dependencies.features() and os.getenv("WAYLAND_DISPLAY")
     try:
         active = plasma and session.active_desktop()
@@ -268,7 +285,7 @@ def _load_driver(plan):
         raise RuntimeError("The controller changed. Check again.")
     commands = [shutil.which(name, path=SYSTEM_PATH) for name in ("pkexec", "modprobe")]
     if not all(commands):
-        raise RuntimeError("Missing pkexec or modprobe. Check USB tools in Troubleshoot → System checks.")
+        raise RuntimeError("A required USB tool is now unavailable. Check again to review the setup before retrying.")
     subprocess.run([*commands, "xpad"], check=True, stdin=subprocess.DEVNULL)
     for _ in range(15):
         pad = usb.selected(plan.port)
@@ -281,6 +298,12 @@ def _load_driver(plan):
 
 
 def _restore(name, unit, identity, previous_trigger):
+    if name == reconnect.UNIT:
+        current_unit = _unit(name)
+        target = reconnect.DIRECTORY / name
+        if (not current_unit or current_unit.get("DropInPaths")
+                or current_unit.get("FragmentPath") not in (None, "", str(target))):
+            raise RuntimeError("The controller service registration changed. Review it manually.")
     if unit.get("LoadState") == "not-found":
         if name != reconnect.UNIT:
             raise RuntimeError("A previously missing service changed. Review it manually.")
@@ -291,14 +314,15 @@ def _restore(name, unit, identity, previous_trigger):
         if current["state"] != "missing":
             reconnect.control(Namespace(action="disable", apply=True))
         return
-    if name == reconnect.UNIT and previous_trigger in ("legacy", "connect"):
+    if name == reconnect.UNIT:
         target = reconnect.DIRECTORY / name
         current = reconnect.inspect_unit()
         if (current["state"] != "pristine" or current["id"] != identity
                 or current["trigger"] not in (previous_trigger, "xbox")):
             raise RuntimeError("The controller service changed. Review it manually.")
-        target.write_text(reconnect.unit_text(identity, previous_trigger))
-        reconnect.manager("daemon-reload")
+        if previous_trigger in ("legacy", "connect"):
+            target.write_text(reconnect.unit_text(identity, previous_trigger))
+            reconnect.manager("daemon-reload")
     reconnect.manager("enable" if unit["UnitFileState"] == "enabled" else "disable", name)
     reconnect.manager("restart" if unit["ActiveState"] == "active" else "stop", name)
 
@@ -362,6 +386,35 @@ def _configure(plan):
         raise
 
 
+def _matches_changes(current, reviewed):
+    """Only the actions already reviewed may reach the configuration transaction."""
+    same = ("port", "identity", "expected_id", "reload", "protect", "settings", "trigger", "changes",
+            "listener", "watcher", "units", "previous_trigger")
+    return (not current.blockers and not current.packages and not current.driver
+            and all(getattr(current, key) == getattr(reviewed, key) for key in same)
+            and set(current.actions).issubset(reviewed.actions))
+
+
+def _reload_services(reviewed):
+    """Refresh a known saved watcher, without starting services or adopting edits."""
+    reconnect.manager("daemon-reload")
+    current = check(reviewed.port, expected_id=reviewed.expected_id)
+    watcher = current.units.get(reconnect.UNIT, {})
+    target = reconnect.DIRECTORY / reconnect.UNIT
+    if (watcher.get("LoadState") != "loaded" or watcher.get("FragmentPath") != str(target)
+            or watcher.get("DropInPaths") or watcher.get("UnitFileState") not in ("disabled", "enabled")
+            or watcher.get("ActiveState") not in ("inactive", "failed")):
+        raise RuntimeError("The saved controller service could not be verified after reloading. "
+                           "Check again before retrying.\n" + current.summary())
+    expected = replace(reviewed, reload=False,
+                       actions=[action for action in reviewed.actions if action != RELOAD],
+                       units={**reviewed.units, reconnect.UNIT: watcher})
+    if not _matches_changes(current, expected):
+        raise RuntimeError("The setup changed while service registrations were reloaded. "
+                           "Review it again before applying.\n" + current.summary())
+    return current
+
+
 def apply(reviewed):
     if reviewed.blockers:
         raise ValueError("\n".join(reviewed.blockers))
@@ -378,22 +431,17 @@ def apply(reviewed):
             return reviewed
         if reviewed.packages:
             if not dependencies.install(FEATURES, reviewed.packages)["ready"]:
-                raise RuntimeError("Required packages still missing. Open Troubleshoot → System checks.")
+                raise RuntimeError("Required packages still missing. Check again to review the installation before retrying.")
         if reviewed.driver:
             _load_driver(reviewed)
         # Revalidate, configure and (if needed) roll back as one transaction.
         # Package installation and driver approval above do not hold this lock.
         with config.transaction():
             current = check(reviewed.port, expected_id=reviewed.expected_id)
-            if (current.blockers or current.port != reviewed.port or current.identity != reviewed.identity
-                    or current.expected_id != reviewed.expected_id or current.packages or current.driver
-                    or current.protect != reviewed.protect or current.settings != reviewed.settings
-                    or current.trigger != reviewed.trigger
-                    or current.changes != reviewed.changes or current.listener != reviewed.listener
-                    or current.watcher != reviewed.watcher or current.units != reviewed.units
-                    or current.previous_trigger != reviewed.previous_trigger
-                    or not set(current.actions).issubset(reviewed.actions)):
+            if not _matches_changes(current, reviewed):
                 raise RuntimeError("Checks changed. Review again.\n" + current.summary())
+            if current.reload:
+                current = _reload_services(current)
             return _configure(current)
 
 
