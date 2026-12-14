@@ -8,7 +8,7 @@ from .commands import command
 from .components import CYAN, INK, MINT, PANEL, WARN, ScrollablePage, button, checkbox, message, row, table
 from .settings import DISPLAY_ACTIONS, DISPLAY_KEYS
 from .shortcut_wizard import ShortcutWizard
-from .usb_wake import KINDS, WakeControls, policy_label, wake_label
+from .usb_wake import KINDS, WakeControls, manageable, policy_label, setup_problem, setup_target, wake_label
 
 
 STEPS = ("Devices", "USB wake", "TV & Steam", "Test & finish")
@@ -20,6 +20,7 @@ class QuickSetup:
         self.plan = None
         self.ports = []
         self.devices = {}
+        self.wake_failure = ""
         self.step = 0
         self.finished = False
         self.shortcut_setup = None
@@ -36,7 +37,8 @@ class QuickSetup:
         navigation = ttk.Frame(self.pane)
         navigation.pack(side="bottom", fill="x", pady=(8, 0))
         self.back = button(navigation, "Back", lambda: self.go(self.step - 1))
-        self.next = button(navigation, "Continue to USB wake", self.forward, True)
+        self.next = button(navigation, "Choose an adapter above", self.forward, True)
+        self.skip_wake = button(navigation, "Skip USB wake", self.skip_usb_wake)
         self.skip = ttk.Button(navigation, text="Customize", command=lambda: app.open_settings("USB & receiver"))
         self.skip.pack(side="right")
         self.content = ScrollablePage(self.pane)
@@ -50,14 +52,15 @@ class QuickSetup:
         self.go(0, check=False)
 
     def _devices_page(self):
-        message(self.device_page, "Plug in your receivers and turn on your controllers. Each USB port has its own "
-                "wake setting, even when two receivers have the same model. Select a row to see its details.")
+        message(self.device_page, "Plug in your receivers and turn on your controllers. Select the adapter or receiver "
+                "your controller uses, then choose the highlighted button below to enable USB wake and remember it "
+                "after restart. Selecting a row only shows its details.")
         bar = row(self.device_page)
         self.device_retry = button(bar, "Refresh devices", self.scan_devices, True)
         self.all_usb = tk.StringVar(value="0")
-        other = checkbox(bar, "Show other USB devices too", self.all_usb)
-        other.configure(command=self.scan_devices)
-        other.pack(side="left")
+        self.other_usb = checkbox(bar, "Show other USB devices too", self.all_usb)
+        self.other_usb.configure(command=self.scan_devices)
+        self.other_usb.pack(side="left")
         self.device_table = table(row(self.device_page), [("name", "Device", 190), ("kind", "Connection", 140),
                                   ("port", "Port / adapter", 100), ("wake", "USB wake", 100),
                                   ("saved", "Preference", 125)], 5)
@@ -65,12 +68,15 @@ class QuickSetup:
         self.device_info = ttk.Label(self.device_page, wraplength=650, justify="left", foreground=CYAN)
         self.device_info.pack(fill="x", pady=6)
         self.device_info.bind("<Configure>", lambda event: self.device_info.configure(wraplength=max(160, event.width - 4)))
-        self.wake = WakeControls(self.app, self.device_page, self.scan_devices)
+        self.wake = WakeControls(self.app, self.device_page, self.scan_devices, guided=True)
         self.device_status = ttk.Label(self.device_page, wraplength=650, justify="left", foreground=MINT)
         self.device_status.pack(fill="x", pady=5)
         self.device_status.bind("<Configure>", lambda event: self.device_status.configure(wraplength=max(160, event.width - 4)))
 
     def _tv_page(self):
+        self.wake_summary = ttk.Label(self.tv_page, foreground=MINT, wraplength=650, justify="left")
+        self.wake_summary.pack(fill="x", pady=5)
+        self.wake_summary.bind("<Configure>", lambda event: self.wake_summary.configure(wraplength=max(160, event.width - 4)))
         message(self.tv_page, "Optional: set up TV refresh for an 8BitDo USB receiver and Steam after resume. "
                 "These controls are separate from USB wake. You can skip this step and keep your existing setup.")
         devices = row(self.tv_page)
@@ -114,13 +120,28 @@ class QuickSetup:
     def navigation(self):
         self.progress.configure(text=f"Step {self.step + 1} of {len(STEPS)} · {STEPS[self.step]}")
         self.back.state(["disabled" if self.step == 0 or self.app.busy else "!disabled"])
-        labels = ("Continue to USB wake", "Continue to TV & Steam", "Continue to testing", "Finish setup")
+        labels = ("Choose an adapter above", "Choose an adapter above", "Continue to testing", "Finish setup")
         label = "Review devices" if self.finished else labels[self.step]
+        ready = True
+        if self.step < 2:
+            device = self.wake.device
+            ready = manageable(device)
+            if ready:
+                state = device.get("wake_policy", {}).get("state", device.get("wakeup"))
+                label = "Use this adapter and save wake" if state == "enabled" else "Use this adapter and enable wake"
+            elif device:
+                label = "USB wake needs attention"
+            self.skip_wake.pack(side="left", padx=(0, 8))
+        else:
+            self.skip_wake.pack_forget()
         if self.step == 2 and (not self.plan or not self.plan.ready):
             label = "Skip TV setup & continue"
         self.next.configure(text=label)
-        self.next.state(["disabled" if self.app.busy else "!disabled"])
+        self.next.state(["disabled" if self.app.busy or not ready else "!disabled"])
+        self.skip_wake.state(["disabled" if self.app.busy else "!disabled"])
         self.skip.state(["disabled" if self.app.busy else "!disabled"])
+        for control in (self.device_retry, self.other_usb, self.device_table):
+            control.state(["disabled" if self.app.busy else "!disabled"])
 
     def go(self, step, check=True):
         if self.app.busy or not 0 <= step < len(STEPS):
@@ -131,11 +152,11 @@ class QuickSetup:
             page.pack_forget()
         page = self.device_page if step < 2 else self.tv_page if step == 2 else self.test_page
         page.pack(fill="both", expand=True)
-        if step == 1:
+        if step < 2:
             self.wake.pane.pack(fill="x", before=self.device_status)
         else:
             self.wake.pane.pack_forget()
-        self.welcome.configure(text=("Let’s find your controllers.", "Choose which devices can wake your PC.",
+        self.welcome.configure(text=("Choose the adapter for your controller.", "Let’s enable USB wake for this adapter.",
                                      "Set up your TV controls.", "Ready for a real-world test.")[step])
         self.portrait.configure(image=self.app.poses["setup" if step < 3 else "inspect"])
         self.content.canvas.yview_moveto(0)
@@ -150,6 +171,16 @@ class QuickSetup:
             return
         if self.finished:
             self.go(0)
+        elif self.step < 2:
+            device = self.wake.device
+            if not manageable(device):
+                self.device_info.configure(text="Choose a controller's USB adapter above. "
+                                           "If wake is unavailable, review its message or choose Skip USB wake.")
+                return
+            target = setup_target(device)
+            self.go(1, check=False)
+            self.wake.enable_setup(lambda error, text: self.scan_devices(text, setup=target, action_error=error))
+            self.navigation()
         elif self.step < 3:
             self.go(self.step + 1)
         else:
@@ -158,6 +189,15 @@ class QuickSetup:
             self.test_summary.configure(text="Your choices are unchanged. Physical wake, TV recovery, audio and controller "
                                         "input still need your test results. You can review any step again.")
             self.navigation()
+
+    def skip_usb_wake(self):
+        if self.app.busy:
+            return
+        text = "USB wake setup skipped. Skipping makes no further changes; this step has not verified the wake settings."
+        if self.wake_failure:
+            text += "\nLast wake setup attempt: " + self.wake_failure
+        self.wake_summary.configure(text=text, foreground=WARN if self.wake_failure else CYAN)
+        self.go(2)
 
     def check(self):
         if self.app.busy:
@@ -168,7 +208,7 @@ class QuickSetup:
         else:
             self.scan_devices()
 
-    def scan_devices(self, notice=None):
+    def scan_devices(self, notice=None, *, setup=None, action_error=None):
         if self.app.busy:
             return
         flags = ("--all",) if self.all_usb.get() == "1" else ()
@@ -178,7 +218,7 @@ class QuickSetup:
             try:
                 devices = command("devices", *flags, "--json", as_json=True)
             except quicksetup.ERRORS as exc:
-                devices = []
+                devices = None
                 problems.append(f"USB devices could not be read: {exc}")
             try:
                 controllers = bluetooth.connected_controllers()
@@ -190,9 +230,11 @@ class QuickSetup:
         def done(result):
             devices, controllers, problems = result
             previous = self.device_table.selection()
-            self.devices = {device["port"]: device for device in devices}
+            prior = self.devices.get(previous[0]) if previous else None
+            observed = devices or []
+            self.devices = {device["port"]: device for device in observed}
             self.device_table.delete(*self.device_table.get_children())
-            for device in devices:
+            for device in observed:
                 self.device_table.insert("", "end", iid=device["port"], values=(device["name"] or "USB device",
                                          KINDS.get(device.get("kind"), "USB device"), device["port"],
                                          wake_label(device["wakeup"]), policy_label(device)))
@@ -201,49 +243,87 @@ class QuickSetup:
                 self.devices[key] = {**device, "kind": "bluetooth-controller"}
                 self.device_table.insert("", "end", iid=key, values=(device["name"], "Bluetooth controller",
                                          device["adapter"], "Use adapter", "Read only"))
-            if self.devices:
-                selected = previous[0] if previous and previous[0] in self.devices else next(iter(self.devices))
+            selected = None
+            if setup:
+                selected_device = self.devices.get(setup["port"])
+                if selected_device and selected_device["id"] == setup["id"]:
+                    selected = setup["port"]
+            elif prior and previous[0] in self.devices:
+                current = self.devices[previous[0]]
+                if current.get("id") == prior.get("id"):
+                    selected = previous[0]
+            if selected:
                 self.device_table.selection_set(selected)
                 self.select_device()
             else:
                 self.wake.show(None)
-                self.device_info.configure(text="No connected controllers or receivers identified. Check the cable and "
+                self.device_info.configure(text="Select the adapter or receiver your controller uses from the list above."
+                                           if self.devices else
+                                           "No connected controllers or receivers identified. Check the cable and "
                                            "controller mode, or show other USB devices to find an unidentified receiver.")
-            self.device_status.configure(text="\n".join(filter(None, (notice, *problems))) or
-                                         f"Found {len(devices)} USB devices and {len(controllers)} connected Bluetooth controllers.",
-                                         foreground=WARN if problems else MINT)
-            summary = notice or ("Device list incomplete. Refresh devices to try again." if problems else
-                                 "Device list refreshed. Select a device to review its wake policy.")
-            if notice and problems:
+            verified = False
+            update = notice
+            if setup:
+                failure = action_error or setup_problem(devices, setup)
+                verified = not failure
+                update = (f"Wake setup incomplete for USB {setup['port']}. {failure}" if failure else
+                          f"USB wake is enabled and saved for {setup['name']} on {setup['port']}. "
+                          "The selected external hub settings were checked. Physical wake still needs a test.")
+                self.wake_failure = update if failure else ""
+                self.wake.result.configure(text=update, foreground=MINT if verified else WARN)
+            self.device_status.configure(text="\n".join(filter(None, (update, *problems))) or
+                                         f"Found {len(observed)} USB devices and {len(controllers)} connected Bluetooth controllers.",
+                                         foreground=WARN if problems or (setup and not verified) else MINT)
+            summary = update or ("Device list incomplete. Refresh devices to try again." if problems else
+                                 "Device list refreshed. Choose the adapter your controller uses.")
+            if update and problems:
                 summary += " Some device details could not be refreshed."
             self.app.notice(summary)
             self.app.usb_data = {}
             self.show_test_summary()
             self.navigation()
+            if verified:
+                self.wake_summary.configure(text=update, foreground=MINT)
+                self.go(2)
 
         self.app.run("Reading connected devices", work, done)
+        self.navigation()
 
     def select_device(self, _event=None):
+        if self.app.busy:
+            return
         selected = self.device_table.selection()
         device = self.devices.get(selected[0]) if selected else None
         if not device:
             self.wake.show(None)
+            self.navigation()
             return
         if device.get("kind") == "bluetooth-controller":
-            self.wake.show(None)
-            self.device_info.configure(text=f"{device['name']} is connected through {device['adapter']}. "
-                                       "Bluetooth wake is managed by the adapter. Select its USB adapter above when "
-                                       "available; changing that adapter can affect every device paired with it.")
+            adapter = self.devices.get(device.get("usb_port"))
+            if adapter and adapter.get("kind") == "bluetooth" and adapter["id"] == device.get("usb_id"):
+                self.wake.show(adapter)
+                self.device_info.configure(text=f"{device['name']} uses {device['adapter']}, the USB Bluetooth adapter "
+                                           f"on {adapter['port']}. The action below sets wake for that adapter and all "
+                                           "Bluetooth devices using it.")
+            else:
+                self.wake.show(None)
+                self.device_info.configure(text=f"{device['name']} is connected through {device['adapter']}, but its USB "
+                                           "adapter could not be matched. Refresh devices after checking the adapter. "
+                                           "A built-in radio without a USB connection cannot be configured here. "
+                                           "Choose a known USB adapter or Skip USB wake to continue.")
         else:
             self.wake.show(device)
             inputs = ", ".join(device.get("gamepads", ())) or "No gamepad input yet"
-            hint = "Choose on or off below." if self.step == 1 else "Continue to USB wake to turn this device on or off."
-            self.device_info.configure(text=f"{device['id']} on USB {device['port']} · {inputs}. {hint}")
+            self.device_info.configure(text=f"Selected: {device.get('name') or 'USB device'} · {device['id']} "
+                                       f"on USB {device['port']} · {inputs}.")
+        self.navigation()
 
     def show_test_summary(self):
         states = [f"{device.get('name') or 'USB device'} ({device['port']}): USB wake "
                   f"{wake_label(device['wakeup']).lower()}, {policy_label(device).lower()}"
                   for device in self.devices.values() if device.get("kind") != "bluetooth-controller"]
+        if self.wake_failure:
+            states.insert(0, "Last wake setup attempt: " + self.wake_failure)
         self.test_summary.configure(text="\n".join(states) or "No USB wake settings were read. You can still finish the guide.")
 
     def toggle_shortcut(self):

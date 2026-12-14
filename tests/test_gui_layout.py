@@ -80,13 +80,18 @@ class LayoutTests(unittest.TestCase):
             self.assert_reachable(self.app.pages[title], labels)
 
     def test_guided_wake_and_tv_actions_fit_or_scroll_into_view(self):
+        from tests.test_usb_wake_gui import device
+
         self.app.zoom.set_percent(100)
         for width, height in ((900, 690), (760, 610)):
             self.root.geometry(f"{width}x{height}")
-            for step, labels in ((1, ("Turn USB wake on", "Save current choice", "Restore previous settings")),
+            for step, labels in ((1, ("Refresh devices", "Restore previous settings")),
                                  (2, ("Apply TV & Steam setup", "Optional Xbox + X shortcut")),
                                  (3, ("Try suspend", "Launch Steam Big Picture"))):
                 with self.subTest(size=(width, height), step=step):
+                    if step == 1:
+                        self.app.quick.wake.show(device(managed=True, manageable=False,
+                                                        reason="Restore the interrupted wake change first."))
                     self.app.quick.go(step, check=False)
                     self.root.update()
                     # Disabled controls still need to be visible, so reveal

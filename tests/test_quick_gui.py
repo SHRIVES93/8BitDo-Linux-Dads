@@ -15,7 +15,7 @@ class QuickCallbacks(unittest.TestCase):
             raise
         self.view = QuickSetup.__new__(QuickSetup)
         for key in ("app", "choice", "report", "submit", "hint", "skip", "portrait", "welcome", "play",
-                    "progress", "back", "next", "device_table"):
+                    "progress", "back", "next", "device_table", "skip_wake", "device_retry", "other_usb"):
             setattr(self.view, key, Mock())
         self.view.step = 2
         self.view.finished = False

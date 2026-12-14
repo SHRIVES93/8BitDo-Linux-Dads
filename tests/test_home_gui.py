@@ -84,11 +84,15 @@ class HomeTests(unittest.TestCase):
         quick = self.app.quick
         with patch.object(quick, "check"), patch.object(self.app, "run") as run:
             quick.forward()
+            self.assertEqual(quick.step, 0)
+            self.assertTrue(quick.next.instate(["disabled"]))
+            quick.go(1, check=False)
             self.root.update()
             self.assertEqual(quick.step, 1)
             self.assertTrue(quick.wake.pane.winfo_ismapped())
+            self.assertFalse(quick.wake.options.winfo_ismapped())
             self.assertEqual(self.app.hub.select(), str(self.app.home))
-            quick.forward()
+            quick.skip_wake.invoke()
             quick.forward()
             self.assertEqual(quick.step, 3)
             quick.forward()
@@ -97,36 +101,34 @@ class HomeTests(unittest.TestCase):
             run.assert_not_called()
         self.assertFalse(self.settings.exists())
 
-    def test_tv_zoom_preserves_selected_device_options_and_applies_only_that_port(self):
+    def test_tv_zoom_preserves_selected_adapter_and_enables_only_its_wake_path(self):
         from src.button_buddy.gui import quick_setup, usb_wake
-        from tests.test_usb_wake_gui import device
+        from tests.test_usb_wake_gui import configured, device, hub
 
         quick = self.app.quick
         self.app.run = lambda label, work, done: done(work())
-        selected = device("1-9.2")
+        selected = device("1-9.2", parents=[hub("1-9")])
+        ready = configured("1-9.2", parents=[hub("1-9", state="enabled")], include_parents=True)
         quick.go(1, check=False)
-        with patch.object(quick_setup, "command", return_value=[device("1-9.1"), selected]), \
+        with patch.object(quick_setup, "command", side_effect=[[device("1-9.1"), selected],
+                                                               [device("1-9.1"), ready]]), \
                 patch.object(quick_setup.bluetooth, "connected_controllers", return_value=[]), \
-                patch.object(usb_wake, "command") as write:
+                patch.object(usb_wake, "command") as write, patch.object(quick, "check_tv"):
             quick.scan_devices()
+            self.assertEqual(quick.device_table.selection(), ())
             quick.device_table.selection_set("1-9.2")
             quick.select_device()
-            quick.wake.remember.set("0")
-            quick.wake.parents.set("1")
-            for percent in (100, max(125, self.app.zoom.tv), 200):
+            for percent in (100, max(125, self.app.zoom.tv), 200, 400):
                 with self.subTest(zoom=percent):
                     self.app.zoom.set_percent(percent)
                     self.root.update()
                     self.assertEqual(quick.device_table.selection(), ("1-9.2",))
-                    self.assertEqual(quick.wake.remember.get(), "0")
-                    self.assertEqual(quick.wake.parents.get(), "1")
-                    quick.content.reveal(quick.wake.toggle)
-                    self.root.update()
-                    viewport = quick.content.canvas
-                    y = quick.wake.toggle.winfo_rooty() - viewport.winfo_rooty()
-                    self.assertGreaterEqual(y, 0)
-                    self.assertLessEqual(y + quick.wake.toggle.winfo_height(), viewport.winfo_height())
-            quick.wake.toggle.invoke()
+                    self.assertEqual(quick.next.cget("text"), "Use this adapter and enable wake")
+                    self.assertTrue(quick.next.winfo_ismapped())
+                    self.assertFalse(quick.wake.options.winfo_ismapped())
+            quick.next.invoke()
             write.assert_called_once_with("wake", "1-9.2", "--state", "enabled", "--id", "2dc8:2031",
-                                          "--graphical", "--apply", "--parents")
+                                          "--graphical", "--apply", "--persist", "--parents")
+            self.assertEqual(quick.step, 2)
+            self.assertIn("enabled and saved", quick.wake_summary.cget("text"))
         self.assertFalse(self.settings.exists())

@@ -19,20 +19,23 @@ The PC must receive a hardware wake signal before a desktop action can run. A li
 
 ## Inspect the connection
 
-Open **Home → USB wake** and select a controller or receiver. The same controls
-are available later under **Customize → USB & receiver**. The list shows each
+Open **Home** and select the controller's receiver or adapter. Guided setup
+enables wake and remembers the choice for restart. Individual on/off,
+temporary and restore controls are available under **Customize → USB & receiver**. The list shows each
 USB port separately, including receivers with the same vendor/product ID.
 **Show other USB devices too** exposes unfamiliar devices without calling them
-confirmed controllers. Connected Bluetooth pads point to their USB adapter
-when one exists; that adapter's policy applies to its Bluetooth devices together.
+confirmed controllers. A connected Bluetooth pad targets its USB adapter only
+when Linux's hardware path identifies the matching port and USB ID. The
+adapter's policy applies to its Bluetooth devices together. The app explains
+when that mapping is unavailable or the radio has no USB connection.
 
 The current kernel flag and Button Buddy's saved preference are separate.
 `button-buddy devices` shows the [USB inventory](usb.md) from a terminal.
 
 | State | Meaning |
 | --- | --- |
-| `enabled` | The kernel has enabled wake policy for this device. The receiver still needs to signal a wake event. |
-| `disabled` | Linux exposes a setting that can be changed. |
+| `enabled` | Wake is on now. Choose **Use this adapter and save wake** on Home to remember it for restart and include its capable external hubs. The receiver still needs to signal a wake event. |
+| `disabled` | Wake is off. Select the receiver or adapter on Home, then choose **Use this adapter and enable wake**. Button Buddy handles enabling and saving it. |
 | `unsupported` or `unavailable` | The flag is empty or absent. Check pairing, controller mode, firmware, USB port and standby power. |
 | `unreadable` | The kernel value could not be read. Recheck the device and system permissions. |
 
@@ -42,6 +45,32 @@ missing wake capability. Enabling a parent hub alone cannot supply it. In the
 The 8BitDo receiver did not wake the machine in that recorded configuration.
 
 ## Change wake in the app
+
+### Guided setup
+
+1. Select the receiver or adapter your controller uses on **Home**. No wake
+   settings change just by selecting it.
+2. Review the short description of the selected adapter and any external USB
+   hubs that will be included. Choose **Use this adapter and enable wake**,
+   or **Use this adapter and save wake** when the current flag is already on.
+3. Approve the desktop administrator prompt. The application enables the
+   adapter and its capable external hubs and saves that on choice for restart.
+   Other devices on those hubs may also wake the PC. Root hubs, host-controller
+   flags and BIOS/UEFI settings remain unchanged.
+4. Button Buddy reads the selected port and USB ID again, checks that wake
+   is on, checks the saved restart preference and included hubs, then moves
+   to the optional TV setup. A failed or cancelled change stays on the wake
+   step with a reason and a retry or restoration action. Reconnect missing
+   hardware and refresh before choosing it again. **Skip USB wake** continues
+   without applying a new choice.
+
+This confirms Linux settings only. Test physical wake separately. Home's
+normal setup handles persistence and external hubs automatically; it does
+not ask you to interpret or enable diagnostic root/host flags.
+
+### Individual changes
+
+Under **Customize → USB & receiver**:
 
 1. Select the device and review its current flag, saved preference and path.
    Each row identifies one USB port, even when receivers share the same ID.

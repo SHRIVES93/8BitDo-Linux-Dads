@@ -2,16 +2,20 @@
 
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import time
 from contextlib import contextmanager
+
+from . import usb
 
 
 ADDRESS = r"(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}"
 ADAPTER = "org.bluez.Adapter1"
 DEVICE = "org.bluez.Device1"
 BUS = ("busctl", "--system", "--no-pager")
+ADAPTERS = Path("/sys/class/bluetooth")
 
 
 def _run(*args, timeout=8):
@@ -111,9 +115,26 @@ def _is_controller(path):
     return False
 
 
+def _usb_adapter(adapter):
+    """Match a BlueZ radio to its real USB ancestor, never its name/order."""
+    if not re.fullmatch(r"hci[0-9]+", adapter):
+        return {}
+    try:
+        node = (ADAPTERS / adapter / "device").resolve(strict=True)
+        for parent in (node, *node.parents):
+            if usb.PORT.fullmatch(parent.name):
+                identity = usb.device_id(parent)
+                if usb.USB_ID.fullmatch(identity):
+                    return {"usb_port": parent.name, "usb_id": identity}
+    except OSError:
+        pass  # A disconnected or non-USB radio must remain a read-only row.
+    return {}
+
+
 def connected_controllers():
     """Read connected controllers on every adapter without starting discovery."""
     devices = []
+    adapters = {}
     paths = _paths()
     for path in paths:
         match = re.fullmatch(rf"/org/bluez/(hci[0-9]+)/dev_(?:[0-9A-Fa-f]{{2}}_){{5}}[0-9A-Fa-f]{{2}}", path)
@@ -125,7 +146,10 @@ def connected_controllers():
                 # Do not present a stale cached device if it disconnected
                 # during the optional category queries.
                 if _properties(path, DEVICE, "Connected")["Connected"]:
-                    devices.append({**device, "adapter": match[1]})
+                    adapter = match[1]
+                    if adapter not in adapters:
+                        adapters[adapter] = _usb_adapter(adapter)
+                    devices.append({**device, "adapter": adapter, **adapters[adapter]})
         except RuntimeError:
             if path in _paths():
                 raise

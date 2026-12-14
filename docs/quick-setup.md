@@ -8,23 +8,32 @@ how to undo them.
 
 | Step | What it does |
 | --- | --- |
-| **Devices** | Reads connected USB controllers, known receivers and USB Bluetooth adapters, plus connected Bluetooth controllers from BlueZ. An explicit all-USB option helps identify unfamiliar receivers. |
-| **USB wake** | Shows live flags and saved preferences for each port. On/off, persistence and restore controls apply to the selected device. External hubs are an explicit choice. |
+| **Devices** | Reads connected USB controllers, known receivers and USB Bluetooth adapters, plus connected Bluetooth controllers from BlueZ. You choose the adapter or receiver your controller uses; an explicit all-USB option helps identify unfamiliar receivers. |
+| **USB wake** | One action enables wake for the chosen adapter and its capable external USB hubs, saves it for restart, and checks the observed result before continuing. The included hubs are explained before applying. |
 | **TV & Steam** | Reviews the optional 8BitDo TV trigger, dependencies, resume services and login repair. The optional Xbox + X shortcut opens within the same step. |
 | **Test & finish** | Offers Steam launch and a confirmed suspend test. Describes separate PC, input, picture and audio observations without assuming they passed. |
 
 **Continue**, **Back** and **Finish setup** navigate the guide. They do not
-apply a batch of hidden changes. Device discovery is read-only; wake settings
-change only through their action buttons. **Apply TV & Steam setup** approves
-that step's reviewed plan. You can skip TV setup and keep existing services.
+apply a batch of hidden changes. Device discovery and row selection are
+read-only. **Use this adapter and enable wake** approves the displayed adapter,
+its capable external hubs and persistence. An already-enabled adapter offers
+**Use this adapter and save wake**. A successful command alone does not advance
+the guide: the live flag, saved on choice, device identity and included hubs
+must be read back successfully. Cancellation, removal and errors keep the
+wake step open. **Skip USB wake** explicitly continues without applying it.
+**Apply TV & Steam setup** approves that step's reviewed plan. You can skip
+TV setup and keep existing services.
 Reopening Home reads current state rather than treating a remembered wizard
 completion flag as proof that setup still works.
 
 The USB controls on Home and **Customize → USB & receiver** use the same
-component and backend. See [USB wake](wake.md) for persistence, shared hubs,
+component and backend, with the manual on/off and temporary choices in Customize.
+See [USB wake](wake.md) for persistence, shared hubs,
 administrator authorization and rollback. Bluetooth pairing stays available
 in **Customize → Bluetooth**; connected Bluetooth pads point to the adapter
-that owns their USB wake policy.
+that owns their USB wake policy when Linux supplies a matching USB path and
+identity. Non-USB or unidentifiable radios have explicit guidance and cannot
+silently select another adapter.
 
 ## What TV & Steam setup changes
 

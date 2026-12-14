@@ -9,7 +9,18 @@ def device(port="1-9", state="disabled", **policy):
             "wakeup": state, "gamepads": ["/dev/input/event1"], "parents": [],
             "wake_policy": {"state": state, "saved_state": None, "managed": False,
                             "persistent": False, "manageable": state in ("enabled", "disabled"),
-                            "parents": [], "reason": "", **policy}}
+                            "parents": [], "reason": "", "managed_identity": None,
+                            "include_parents": False, **policy}}
+
+
+def configured(port="1-9", **policy):
+    return device(port, "enabled", managed=True, saved_state="enabled", persistent=True,
+                  managed_identity="2dc8:2031", **policy)
+
+
+def hub(port="1-8", state="disabled", **values):
+    return {"kind": "hub", "port": port, "id": "05e3:0608", "wakeup": state,
+            "editable": True, "managed_by": [], **values}
 
 
 class WakeCallbacks(unittest.TestCase):
@@ -23,8 +34,9 @@ class WakeCallbacks(unittest.TestCase):
         self.module = usb_wake
         self.view = usb_wake.WakeControls.__new__(usb_wake.WakeControls)
         for name in ("app", "refresh", "heading", "details", "result", "toggle", "save", "restore",
-                     "remember_box", "parents_box", "remember", "parents"):
+                     "remember_box", "parents_box", "remember", "parents", "restore_row"):
             setattr(self.view, name, Mock())
+        self.view.guided = False
         self.view.device = None
         self.view.app.busy = False
         self.view.app.run.side_effect = lambda label, work, done: done(work())
@@ -148,6 +160,79 @@ class WakeCallbacks(unittest.TestCase):
             self.view.undo()
         command.assert_called_once_with("wake", "1-9", "--undo", "--id", "045e:02ea", "--graphical", "--apply")
         self.assertIn("saved policy 045e:02ea", self.view.refresh.call_args.args[0])
+
+    def test_guided_action_enables_and_saves_the_adapter_and_external_hubs(self):
+        self.view.guided = True
+        selected = device("1-8.2", parents=[hub(), hub("usb1", kind="root", editable=False)])
+        self.view.show(selected)
+        self.assertIn("USB wake is off", self.view.heading.configure.call_args.kwargs["text"])
+        self.assertIn("restarts", self.view.details.configure.call_args.kwargs["text"])
+        self.assertIn("1-8", self.view.details.configure.call_args.kwargs["text"])
+        self.assertNotIn("Root usb1: Off", self.view.details.configure.call_args.kwargs["text"])
+        self.view.remember.set("0")
+        self.view.parents.set("0")
+        completed = Mock()
+        with patch.object(self.module, "command") as command:
+            self.assertTrue(self.view.enable_setup(completed))
+        command.assert_called_once_with("wake", "1-8.2", "--state", "enabled", "--id", "2dc8:2031",
+                                        "--graphical", "--apply", "--persist", "--parents")
+        self.assertIsNone(completed.call_args.args[0])
+        self.assertIn("Checking saved USB wake", completed.call_args.args[1])
+        self.view.refresh.assert_not_called()
+
+    def test_guided_action_saves_an_already_enabled_adapter_and_never_toggles_off(self):
+        self.view.guided = True
+        self.view.show(device(state="enabled"))
+        with patch.object(self.module, "command") as command:
+            self.view.enable_setup(Mock())
+        command.assert_called_once_with("wake", "1-9", "--state", "enabled", "--id", "2dc8:2031",
+                                        "--graphical", "--apply", "--persist")
+
+    def test_guided_recovery_preserves_inline_restore_and_original_identity(self):
+        self.view.guided = True
+        self.view.show(device(managed=True, manageable=False, managed_identity="045e:02ea",
+                              reason="Saved policy belongs to a different device. Restore it first."))
+        self.view.restore_row.pack.assert_called_once()
+        self.assertIn("Restore previous settings", self.view.details.configure.call_args.kwargs["text"])
+        with patch.object(self.module, "command") as command:
+            self.assertFalse(self.view.enable_setup(Mock()))
+            command.assert_not_called()
+            self.view.undo()
+        self.assertEqual(command.call_args.args[4], "045e:02ea")
+
+    def test_guided_unavailable_adapter_explains_connection_and_skip_choices(self):
+        self.view.guided = True
+        self.view.show(device(state="unavailable"))
+        self.assertIn("Skip USB wake", self.view.details.configure.call_args.kwargs["text"])
+        with patch.object(self.module, "command") as command:
+            self.assertFalse(self.view.enable_setup(Mock()))
+        command.assert_not_called()
+
+
+class SetupVerificationTests(unittest.TestCase):
+    def test_on_saved_for_matching_device_and_hubs_is_required(self):
+        from src.button_buddy.gui.usb_wake import setup_problem, setup_target
+
+        target = setup_target(device("1-8.2", parents=[hub()]))
+        ready = configured("1-8.2", include_parents=True,
+                           parents=[hub(state="enabled"), hub("usb1", kind="root", editable=False)])
+        self.assertEqual(setup_problem([ready], target), "")
+        for changes in ({"saved_state": "disabled"}, {"persistent": False}, {"managed": False},
+                        {"managed_identity": "045e:02ea"}, {"include_parents": False},
+                        {"parents": [hub(state="disabled")]}, {"parents": [hub("1-7", state="enabled")]},
+                        {"reason": "An interrupted wake change needs recovery.", "manageable": False}):
+            with self.subTest(changes=changes):
+                observed = {**ready, "wake_policy": {**ready["wake_policy"], **changes}}
+                self.assertTrue(setup_problem([observed], target))
+
+    def test_unplug_replacement_and_failed_read_never_claim_ready(self):
+        from src.button_buddy.gui.usb_wake import setup_problem, setup_target
+
+        target = setup_target(device())
+        self.assertIn("no longer connected", setup_problem([], target))
+        self.assertIn("could not be read", setup_problem(None, target))
+        self.assertIn("different device", setup_problem([{**configured(), "id": "045e:02ea"}], target))
+        self.assertIn("still off", setup_problem([device()], target))
 
 
 class CommandTimeoutTests(unittest.TestCase):

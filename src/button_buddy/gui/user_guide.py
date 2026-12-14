@@ -12,11 +12,16 @@ TOPICS = {
         ("1   Devices",
          "Plug in your receivers and turn on your controllers. Refresh devices lists detected USB "
          "controllers, receivers and Bluetooth adapters, plus connected Bluetooth controllers. "
-         "Show other USB devices too helps find an unidentified receiver. Check its name and ID."),
+         "Choose the adapter your controller uses. Selecting a row only reviews it. Show other USB "
+         "devices too helps find an unidentified receiver; check its name and ID first. A Bluetooth "
+         "controller can use its USB adapter when the physical connection is known."),
         ("2   USB wake",
-         "Select a USB row. Remember after restart saves your choice; clear it for a temporary test. "
-         "Review the optional external hubs, then choose Turn USB wake on or Turn USB wake off and "
-         "approve the desktop administrator prompt. Repeat for each device. No terminal is needed."),
+         "Off means USB wake is disabled. Choose Use this adapter and enable wake. Button Buddy "
+         "enables this adapter and the external hubs shown, remembers the choice after restart and "
+         "checks the result before continuing. Approve the desktop administrator prompt. If wake "
+         "is already On, choose Use this adapter and save wake. Shared hubs can affect other devices. "
+         "Skip USB wake makes no further changes. Manual off, temporary choices and restoration "
+         "remain in Customize → USB & receiver. No terminal is needed."),
         ("3   TV & Steam",
          "For an 8BitDo USB receiver on Plasma Wayland, review the proposed changes and choose "
          "Apply TV & Steam setup. Check again after fixing a blocker. Optional Xbox + X shortcut "
@@ -112,7 +117,7 @@ TOPICS = {
     )),
     "Troubleshoot": ("inspect", "What went wrong?", (
         ("Receiver lights up, PC stays asleep",
-         "Try the keyboard or power button. Review the device and its upstream flags in Home → USB wake "
+         "Try the keyboard or power button. Review the device and its upstream flags in Customize → USB & receiver "
          "and check BIOS/UEFI wake support. A connection light alone cannot confirm Linux woke up."),
         ("PC awake, TV blank",
          "Check the TV input. Choose Check again and review TV refresh. Test TV refresh "
