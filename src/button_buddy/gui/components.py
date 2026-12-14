@@ -12,55 +12,116 @@ WARN = "#ffbc6c"
 
 
 class ScrollablePage(ttk.Frame):
-    """Keep settings reachable in smaller windows, including keyboard navigation."""
+    """Keep controls reachable in both directions, including keyboard focus."""
 
-    def __init__(self, parent):
+    def __init__(self, parent, padding=(12, 10), minimum=(0, 0)):
         super().__init__(parent)
+        self.minimum = minimum
+        self._layout_job = self._focus_job = None
         self.canvas = tk.Canvas(self, bg=BG, highlightthickness=0, width=1, height=1)
-        scrollbar = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
-        scrollbar.pack(side="right", fill="y")
-        self.canvas.configure(yscrollcommand=scrollbar.set)
-        self.canvas.pack(fill="both", expand=True)
-        self.content = ttk.Frame(self.canvas, padding=(12, 10))
+        self.x = ttk.Scrollbar(self, orient="horizontal", command=self.canvas.xview)
+        self.y = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(xscrollcommand=self.x.set, yscrollcommand=self.y.set)
+        self.canvas.grid(row=0, column=0, sticky="nsew")
+        self.rowconfigure(0, weight=1)
+        self.columnconfigure(0, weight=1)
+        self.content = ttk.Frame(self.canvas, padding=padding)
         self.window = self.canvas.create_window((0, 0), window=self.content, anchor="nw")
-        self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfigure(self.window, width=e.width))
-        self.content.bind("<Configure>", lambda _: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
+        self.canvas.bind("<Configure>", self.layout)
+        self.content.bind("<Configure>", lambda _: self.schedule_layout())
+        self.bind("<Destroy>", self._destroy, add="+")
         root = self.winfo_toplevel()
         root.bind("<FocusIn>", self._focus, add="+")
         for event in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             root.bind(event, self._wheel, add="+")
 
+    def _destroy(self, event):
+        if event.widget is self:
+            for job in (self._layout_job, self._focus_job):
+                if job:
+                    self.after_cancel(job)
+
+    def schedule_layout(self):
+        if self._layout_job is None:
+            self._layout_job = self.after_idle(self.layout)
+
+    def layout(self, _event=None):
+        if self._layout_job:
+            self.after_cancel(self._layout_job)
+            self._layout_job = None
+        width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
+        needed_width = max(self.minimum[0], self.content.winfo_reqwidth())
+        needed_height = max(self.minimum[1], self.content.winfo_reqheight())
+        for bar, needed, row, column in ((self.x, width < needed_width, 1, 0),
+                                         (self.y, height < needed_height, 0, 1)):
+            if needed:
+                bar.grid(row=row, column=column, sticky="nsew")
+            else:
+                bar.grid_remove()
+        size = max(width, needed_width), max(height, needed_height)
+        self.canvas.itemconfigure(self.window, width=size[0], height=size[1])
+        self.canvas.configure(scrollregion=(0, 0, *size))
+
     def _contains(self, widget):
-        return str(widget).startswith(str(self.content) + ".")
+        return str(widget) == str(self.content) or str(widget).startswith(str(self.content) + ".")
 
     def _focus(self, event):
         if self._contains(event.widget):
-            self.after_idle(lambda: self.reveal(event.widget))
+            self._schedule_reveal(event.widget)
+
+    def _schedule_reveal(self, widget):
+        if self._focus_job:
+            self.after_cancel(self._focus_job)
+        self._focus_job = self.after_idle(lambda: self.reveal(widget))
 
     def reveal(self, widget):
+        if self._focus_job:
+            self.after_cancel(self._focus_job)
+            self._focus_job = None
         if not widget.winfo_exists() or not widget.winfo_ismapped():
             return
-        top = widget.winfo_rooty() - self.content.winfo_rooty()
-        bottom = top + widget.winfo_height()
-        visible = self.canvas.canvasy(0)
-        height = self.canvas.winfo_height()
-        if top < visible:
-            offset = top - 8
-        elif bottom > visible + height:
-            offset = bottom - height + 8
-        else:
-            return
-        self.canvas.yview_moveto(max(0, offset) / max(1, self.content.winfo_height()))
+        for axis in ("x", "y"):
+            start = getattr(widget, "winfo_root" + axis)() - getattr(self.content, "winfo_root" + axis)()
+            length = "width" if axis == "x" else "height"
+            end = start + getattr(widget, "winfo_" + length)()
+            visible = getattr(self.canvas, "canvas" + axis)(0)
+            viewport = getattr(self.canvas, "winfo_" + length)()
+            if start < visible or end - start > viewport:
+                offset = start - 8
+            elif end > visible + viewport:
+                offset = end - viewport + 8
+            else:
+                continue
+            getattr(self.canvas, axis + "view_moveto")(
+                max(0, offset) / max(1, getattr(self.content, "winfo_" + length)()))
+        # An inner viewport can move the focused widget after the outer one
+        # handled FocusIn. Reveal it there again after the geometry settles.
+        ancestor = self.master
+        while ancestor is not None:
+            if isinstance(ancestor, ScrollablePage):
+                ancestor._schedule_reveal(widget)
+                break
+            ancestor = getattr(ancestor, "master", None)
 
     def _wheel(self, event):
         if not self._contains(event.widget) or event.widget.winfo_class() in (
                 "Text", "Listbox", "Treeview", "Scrollbar", "TScrollbar", "TCombobox", "TSpinbox"):
             return
-        if self.content.winfo_height() <= self.canvas.winfo_height():
-            return
+        axis = "x" if event.state & 1 else "y"
         direction = -1 if getattr(event, "num", None) == 4 or getattr(event, "delta", 0) > 0 else 1
-        self.canvas.yview_scroll(direction * 3, "units")
-        return "break"
+        # Toplevel bindings run in registration order. Let the nearest page
+        # that can move handle this event, even when an outer page bound first.
+        # At its boundary, continue naturally in the containing viewport.
+        ancestor = event.widget
+        while ancestor is not None:
+            if isinstance(ancestor, ScrollablePage):
+                first, last = getattr(ancestor.canvas, axis + "view")()
+                if (direction < 0 and first > 0) or (direction > 0 and last < 1):
+                    if ancestor is self:
+                        getattr(self.canvas, axis + "view_scroll")(direction * 3, "units")
+                        return "break"
+                    return
+            ancestor = getattr(ancestor, "master", None)
 
 
 def checkbox(parent, label, variable):
@@ -87,13 +148,19 @@ def message(parent, text, color=MUTED):
 
 
 def table(parent, columns, height):
-    tree = ttk.Treeview(parent, show="headings", selectmode="browse",
+    frame = ttk.Frame(parent)
+    frame.pack(fill="both", expand=True)
+    frame.rowconfigure(0, weight=1)
+    frame.columnconfigure(0, weight=1)
+    tree = ttk.Treeview(frame, show="headings", selectmode="browse",
                         columns=[k for k, _, _ in columns], height=height)
     for key, label, width in columns:
         tree.heading(key, text=label)
         tree.column(key, width=width, minwidth=54)
-    scroll = ttk.Scrollbar(parent, command=tree.yview)
-    tree.configure(yscrollcommand=scroll.set)
-    scroll.pack(side="right", fill="y")
-    tree.pack(fill="both", expand=True)
+    vertical = ttk.Scrollbar(frame, command=tree.yview)
+    horizontal = ttk.Scrollbar(frame, orient="horizontal", command=tree.xview)
+    tree.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+    tree.grid(row=0, column=0, sticky="nsew")
+    vertical.grid(row=0, column=1, sticky="ns")
+    horizontal.grid(row=1, column=0, sticky="ew")
     return tree

@@ -70,3 +70,311 @@ class DesktopZoomTests(unittest.TestCase):
         self.assertLess(heights[0], heights[1])
         self.assertLess(heights[1], heights[2])
         self.assertEqual(heights[0], heights[3])
+
+
+class FullWidgetScalingTests(unittest.TestCase):
+    def setUp(self):
+        import os
+        from pathlib import Path
+        import tempfile
+        import tkinter as tk
+        from unittest.mock import patch
+        from src.button_buddy import config, gui
+
+        if not os.environ.get("DISPLAY"):
+            self.skipTest("needs an X display")
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        settings = patch.object(config, "CONFIG", Path(self.tmp.name) / "config")
+        settings.start()
+        self.addCleanup(settings.stop)
+        self.root = tk.Tk()
+        self.addCleanup(self.root.destroy)
+        self.app = gui.App(self.root, None)
+        self.zoom = self.app.zoom
+        self.root.geometry("900x690")
+        self.zoom.set_percent(100)
+        self.root.update()
+
+    def test_every_table_heading_row_and_column_scales_without_losing_selection(self):
+        from tkinter import font
+
+        app = self.app
+        tables = ((app.quick.device_table, None), (app.usb, "USB & receiver"), (app.bt, "Bluetooth"))
+        original_heights = {tree: tree.cget("height") for tree, _ in tables}
+        for tree, _ in tables:
+            tree.unbind("<<TreeviewSelect>>")
+            tree.insert("", "end", iid="scale-probe", values=("Example",) * len(tree["columns"]))
+            tree.selection_set("scale-probe")
+        baseline = {}
+        for percent in (100, self.zoom.tv, 200, 400, 100):
+            self.zoom.set_percent(percent)
+            for tree, page in tables:
+                with self.subTest(percent=percent, page=page):
+                    if page:
+                        app.open_settings(page)
+                    else:
+                        app.hub.select(app.home)
+                        app.quick.go(0, check=False)
+                    self.root.update()
+                    tree.see("scale-probe")
+                    self.root.update()
+                    bounds = tree.bbox("scale-probe")
+                    self.assertTrue(bounds)
+                    heading = font.Font(root=self.root, font=self.zoom.style.lookup("Treeview.Heading", "font"))
+                    body = font.Font(root=self.root, font=self.zoom.style.lookup("Treeview", "font"))
+                    self.assertEqual(heading.actual("size"), round(11 * percent / 100))
+                    self.assertEqual(body.actual("size"), heading.actual("size"))
+                    self.assertGreaterEqual(bounds[3], body.metrics("linespace"))
+                    self.assertEqual(tree.cget("height"), original_heights[tree])
+                    for column in tree["columns"]:
+                        self.assertGreaterEqual(tree.column(column, "width"),
+                                                heading.measure(tree.heading(column, "text")) + round(10 * percent / 100))
+                    sizes = bounds[1], bounds[3]
+                    if percent == 100:
+                        if tree in baseline:
+                            self.assertEqual(sizes, baseline[tree])
+                        else:
+                            baseline[tree] = sizes
+                    else:
+                        self.assertGreater(sizes[0], baseline[tree][0])
+                        self.assertGreater(sizes[1], baseline[tree][1])
+                    self.assertEqual(tree.selection(), ("scale-probe",))
+                    self.assertTrue(tree.cget("xscrollcommand"))
+
+    def test_controls_indicators_scrollbars_and_images_have_scaled_geometry(self):
+        import tkinter as tk
+        from tkinter import ttk
+        from tkinter.scrolledtext import ScrolledText
+
+        pane = ttk.Frame(self.zoom.body)
+        pane.pack()
+        entry = ttk.Entry(pane, width=12)
+        entry.pack()
+        entry.insert(0, "keep this")
+        spin = ttk.Spinbox(pane, width=4, from_=0, to=60)
+        spin.pack()
+        spin.set("23")
+        remember = tk.StringVar(master=pane, value="1")
+        check = ttk.Checkbutton(pane, text="Remember", variable=remember)
+        check.pack()
+        radio = ttk.Radiobutton(pane, text="Choice", value="one")
+        radio.pack()
+        report = ScrolledText(pane, width=20, height=3)
+        report.pack()
+        self.zoom.collect(pane)
+        before = None
+        for percent in (100, self.zoom.tv, 200, 400, 100):
+            with self.subTest(percent=percent):
+                self.zoom.set_percent(percent)
+                self.root.update()
+                def indicator_width(widget):
+                    y = widget.winfo_height() // 2
+                    return sum("indicator" in widget.identify(x, y)
+                               for x in range(widget.winfo_width()))
+                sizes = (entry.winfo_reqheight(), spin.winfo_reqheight(),
+                         indicator_width(check), indicator_width(radio),
+                         self.zoom.y.winfo_reqwidth(), report.vbar.winfo_reqwidth(),
+                         self.app.poses["family"].width())
+                if percent == 100:
+                    if before:
+                        self.assertEqual(sizes, before)
+                    else:
+                        before = sizes
+                        self.assertTrue(all(value > 0 for value in before))
+                else:
+                    for actual, original in zip(sizes, before):
+                        self.assertGreater(actual, original)
+                self.assertEqual(entry.get(), "keep this")
+                self.assertEqual(spin.get(), "23")
+                self.assertEqual(remember.get(), "1")
+                self.assertEqual((entry.cget("width"), spin.cget("width")), (12, 4))
+                self.assertEqual((report.cget("width"), report.cget("height")), (20, 3))
+
+    def test_later_widgets_and_repeated_registration_do_not_compound_scaling(self):
+        from tkinter import font, ttk
+        from tkinter.scrolledtext import ScrolledText
+
+        self.zoom.set_percent(200)
+        pane = ttk.Frame(self.zoom.body, padding=9)
+        pane.pack(pady=8)
+        title = ttk.Label(pane, text="A later widget", font=("sans", -16, "bold"))
+        title.pack(padx=7)
+        report = ScrolledText(pane, width=20, height=3, font=("sans", 11))
+        report.tag_configure("step", font=("sans", 12, "bold"), spacing1=8)
+        report.insert("end", "A tagged heading", "step")
+        report.pack()
+        self.root.update()
+        # Mapping at an existing zoom registers new app-owned controls.
+        self.assertEqual(int(self.root.tk.splitlist(title.cget("font"))[1]), -32)
+        for _ in range(3):
+            self.zoom.collect(pane)
+            self.zoom.set_percent(200)
+        self.assertEqual(int(self.root.tk.splitlist(title.cget("font"))[1]), -32)
+        self.assertEqual(font.Font(root=self.root, font=report.tag_cget("step", "font")).actual("size"), 24)
+        self.assertEqual(int(report.tag_cget("step", "spacing1")), 16)
+        self.assertEqual(tuple(map(int, self.root.tk.splitlist(pane.cget("padding")))), (18,))
+        pane.pack_forget()
+        self.root.update()
+        pane.pack(pady=8)
+        self.root.update()
+        # Reopening a panel with its base padding must keep the current scale.
+        self.assertEqual(int(pane.pack_info()["pady"]), 16)
+        report.tag_configure("later", font=("sans", 10, "italic"))
+        self.zoom.collect(pane)
+        self.assertEqual(font.Font(root=self.root, font=report.tag_cget("later", "font")).actual("size"), 20)
+        self.zoom.set_percent(100)
+        self.assertEqual(int(self.root.tk.splitlist(title.cget("font"))[1]), -16)
+        self.assertEqual(font.Font(root=self.root, font=report.tag_cget("step", "font")).actual("size"), 12)
+        self.assertEqual(int(report.tag_cget("step", "spacing1")), 8)
+        pane.destroy()
+        self.zoom.set_percent(400)
+        self.root.update()
+
+    def test_help_opened_later_tracks_zoom_tags_keys_and_reopens_at_current_size(self):
+        from tkinter import font
+
+        self.zoom.set_percent(200)
+        self.app.show_guide()
+        guide = self.app.user_guide
+        self.root.update()
+        for percent in (200, 400, 100):
+            with self.subTest(percent=percent):
+                self.zoom.set_percent(percent)
+                self.root.update()
+                self.assertEqual(font.Font(root=self.root, font=guide.menu.cget("font")).actual("size"),
+                                 round(12 * percent / 100))
+                self.assertEqual(font.Font(root=self.root, font=guide.text.cget("font")).actual("size"),
+                                 round(11 * percent / 100))
+                self.assertEqual(font.Font(root=self.root, font=guide.text.tag_cget("step", "font")).actual("size"),
+                                 round(11 * percent / 100))
+                self.assertEqual(int(guide.text.tag_cget("step", "spacing1")), round(10 * percent / 100))
+                guide.jump.focus_force()
+                self.root.update()
+                for axis, size in (("x", "width"), ("y", "height")):
+                    start = getattr(guide.jump, "winfo_root" + axis)() - getattr(guide.viewport.canvas, "winfo_root" + axis)()
+                    self.assertGreaterEqual(start, 0)
+                    self.assertLessEqual(start + getattr(guide.jump, "winfo_" + size)(),
+                                         getattr(guide.viewport.canvas, "winfo_" + size)())
+        guide.menu.focus_force()
+        self.root.update()
+        guide.menu.event_generate("<Control-Shift-plus>")
+        self.root.update()
+        self.assertEqual(self.zoom.percent, 125)
+        guide.window.destroy()
+        self.zoom.set_percent(200)
+        self.app.show_guide()
+        self.root.update()
+        self.assertEqual(font.Font(root=self.root, font=self.app.user_guide.text.cget("font")).actual("size"), 22)
+
+    def test_focus_reveals_far_right_and_bottom_controls_in_nested_viewports(self):
+        from tkinter import ttk
+        from src.button_buddy.gui.components import ScrollablePage
+
+        pane = ScrollablePage(self.zoom.body)
+        pane.configure(width=400, height=240)
+        pane.grid_propagate(False)
+        pane.pack(fill="both", expand=True)
+        ttk.Frame(pane.content, width=900, height=700).grid(row=0, column=0)
+        target = ttk.Button(pane.content, text="Reach this")
+        target.grid(row=1, column=1)
+        self.zoom.collect(pane)
+        self.zoom.set_percent(400)
+        self.root.geometry("900x690")
+        self.root.update()
+        target.focus_force()
+        self.root.update()
+        self.root.update_idletasks()
+        for viewport in (pane, self.zoom.viewport):
+            for axis, size in (("x", "width"), ("y", "height")):
+                start = getattr(target, "winfo_root" + axis)() - getattr(viewport.canvas, "winfo_root" + axis)()
+                self.assertGreaterEqual(start, 0)
+                self.assertLessEqual(start + getattr(target, "winfo_" + size)(),
+                                     getattr(viewport.canvas, "winfo_" + size)())
+
+    def test_mouse_wheel_uses_inner_viewport_then_bubbles_at_its_boundary(self):
+        from tkinter import ttk
+        from src.button_buddy.gui.components import ScrollablePage
+
+        pane = ScrollablePage(self.zoom.body, minimum=(5000, 5000))
+        pane.configure(height=260)
+        pane.grid_propagate(False)
+        pane.pack(fill="both", expand=True)
+        target = ttk.Label(pane.content, text="Scroll here")
+        target.pack()
+        self.zoom.set_percent(200)
+        self.root.update()
+        for axis, state in (("y", 0), ("x", 1)):
+            with self.subTest(axis=axis):
+                move = axis + "view_moveto"
+                read = axis + "view"
+                getattr(pane.canvas, move)(0)
+                getattr(self.zoom.canvas, move)(0)
+                before = getattr(self.zoom.canvas, read)()
+                target.event_generate("<Button-5>", state=state)
+                self.root.update()
+                self.assertGreater(getattr(pane.canvas, read)()[0], 0)
+                self.assertEqual(getattr(self.zoom.canvas, read)(), before)
+                getattr(pane.canvas, move)(1)
+                target.event_generate("<Button-5>", state=state)
+                self.root.update()
+                self.assertGreater(getattr(self.zoom.canvas, read)()[0], before[0])
+
+    def test_long_action_wraps_and_is_reachable_at_400_percent(self):
+        from tkinter import font, ttk
+
+        self.root.geometry("760x610")
+        self.zoom.set_percent(400)
+        target = ttk.Button(self.zoom.body, text="Use this adapter and enable wake",
+                            style="Primary.TButton")
+        target.pack()
+        self.root.update()
+        target.focus_force()
+        self.root.update()
+        rendered = font.Font(root=self.root, font=self.zoom.style.lookup("Primary.TButton", "font"))
+        self.assertGreater(target.winfo_reqheight(), 2 * rendered.metrics("linespace"))
+        for axis, size in (("x", "width"), ("y", "height")):
+            start = getattr(target, "winfo_root" + axis)() - getattr(self.zoom.canvas, "winfo_root" + axis)()
+            self.assertGreaterEqual(start, 0)
+            self.assertLessEqual(start + getattr(target, "winfo_" + size)(),
+                                 getattr(self.zoom.canvas, "winfo_" + size)())
+
+    def test_tk_confirmation_fonts_and_buttons_scale_without_changing_the_answer(self):
+        from tkinter import font, messagebox
+
+        readings = []
+        for percent in (100, 200, 400):
+            self.zoom.set_percent(percent)
+            errors = []
+            def inspect_and_close():
+                dialog = ".__tk__messagebox"
+                try:
+                    if percent == 100:
+                        self.zoom.set_percent(200)
+                        self.root.update_idletasks()
+                        self.assertEqual(int(self.root.tk.call(dialog + ".msg", "cget", "-wraplength")),
+                                         min(self.zoom.scaled(self.zoom.dialog_wrap),
+                                             self.root.winfo_screenwidth() - self.zoom.scaled(32)))
+                        self.zoom.set_percent(100)
+                        self.root.update_idletasks()
+                    rendered = font.Font(root=self.root, font=self.root.tk.call(dialog + ".msg", "cget", "-font"))
+                    readings.append((rendered.actual("size"), self.root.tk.call("winfo", "reqheight", dialog + ".no")))
+                    for axis, size in (("x", "width"), ("y", "height")):
+                        start = int(self.root.tk.call("winfo", "root" + axis, dialog + ".no"))
+                        end = start + int(self.root.tk.call("winfo", size, dialog + ".no"))
+                        self.assertGreaterEqual(start, 0)
+                        self.assertLessEqual(end, getattr(self.root, "winfo_screen" + size)())
+                except Exception as exc:
+                    errors.append(exc)
+                finally:
+                    self.root.tk.call("destroy", dialog)
+            self.root.after(100, inspect_and_close)
+            self.assertFalse(messagebox.askyesno("Scaling check",
+                "Refresh the TV automatically when the gamepad input reappears, without pressing Xbox? "
+                "This replaces the current watcher and starts at login. All screens turn off for two seconds. "
+                "HDMI audio may briefly cut out. The PC must already be awake.", parent=self.root, default="no"))
+            if errors:
+                raise errors[0]
+        for smaller, larger in zip(readings, readings[1:]):
+            self.assertGreater(larger[0], smaller[0])
+            self.assertGreater(larger[1], smaller[1])
