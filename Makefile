@@ -11,6 +11,7 @@ source:
 install:
 	install -d "$(BASE)/bin" "$(APP)/bin" "$(APP)/config" "$(APP)/assets"
 	install -m755 bin/8bitdo-linux bin/dependencies "$(APP)/bin/"
+	install -Dm755 src/button_buddy/wake_helper.py "$(BASE)/libexec/button-buddy-wake-helper"
 	ln -sfn ../lib/8bitdo-linux/bin/8bitdo-linux "$(BASE)/bin/8bitdo-linux"
 	ln -sfn 8bitdo-linux "$(BASE)/bin/button-buddy"
 	install -d "$(BASE)/share/metainfo"

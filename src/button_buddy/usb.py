@@ -69,7 +69,10 @@ def _events():
         # BTN_GAMEPAD = BTN_SOUTH = 0x130 in linux/input-event-codes.h.
         words = _read(node / "capabilities/key").split()
         index, offset = divmod(0x130, sys.maxsize.bit_length() + 1)
-        gamepad = len(words) > index and bool(int(words[-1 - index], 16) & (1 << offset))
+        try:
+            gamepad = len(words) > index and bool(int(words[-1 - index], 16) & (1 << offset))
+        except ValueError:
+            continue  # An incomplete capability read must not abort the scan.
         yield node, "/dev/input/" + event.name, gamepad
 
 
@@ -77,24 +80,39 @@ def _describe(path, events):
     record = _node(path)
     drivers = set()
     candidate = False
+    bluetooth = False
     for interface in path.glob(path.name + ":*"):
         descriptor = ":".join(_read(interface / ("bInterface" + part)).lower()
                               for part in ("Class", "SubClass", "Protocol"))
+        bluetooth = bluetooth or descriptor == "e0:01:01"
         driver = interface / "driver"
         if driver.is_symlink():
             drivers.add(driver.resolve().name)
         elif record["id"].startswith("2dc8:") and descriptor in XPAD_INTERFACES:
             candidate = True
-    attached = [(name, pad) for node, name, pad in events if path in node.parents]
+    # An event belongs to its nearest physical USB device, not every hub above
+    # it. Otherwise a receiver behind a hub would make the hub look like a pad.
+    attached = [(name, pad) for node, name, pad in events
+                if path == next((parent for parent in node.parents
+                                 if PORT.fullmatch(parent.name)
+                                 and (parent / "idVendor").is_file()), None)]
     record.update(drivers=sorted(drivers), xpad_candidate=candidate,
                   inputs=[name for name, _ in attached],
                   gamepads=[name for name, pad in attached if pad],
                   parents=list(_parents(path)))
+    known = record["id"].startswith("2dc8:") or record["id"] == "28de:1304"
+    record["kind"] = ("hub" if _read(path / "bDeviceClass") == "09" else
+                      "bluetooth" if bluetooth else "controller" if record["gamepads"]
+                      else "receiver" if known else "usb")
     return record
 
 
-def discover():
-    """Return USB devices with 8BitDo vendor ID or the Steam Controller puck."""
+def discover(all_devices=False):
+    """List gamepad inputs, known receivers and USB Bluetooth adapters.
+
+    Other USB products are available only through an explicit all-devices view;
+    a vendor string alone cannot identify every proprietary receiver.
+    """
     if not USB.is_dir():
         raise RuntimeError("USB sysfs is unavailable. Run on a Linux host with /sys mounted.")
     events = list(_events())
@@ -103,19 +121,19 @@ def discover():
         if not PORT.fullmatch(port.name):
             continue
         identity = device_id(port)
-        if not (identity.startswith("2dc8:") or identity == "28de:1304"):
+        if not USB_ID.fullmatch(identity):
             continue
         try:
             record = _describe(port.resolve(strict=True), events)
         except FileNotFoundError:
             continue
-        if record["id"] == identity and USB_ID.fullmatch(identity):
+        if record["id"] == identity and (all_devices or record["kind"] not in ("usb", "hub")):
             devices.append(record)
     return devices
 
 
-def selected(port):
-    for device in discover():
+def selected(port, all_devices=False):
+    for device in discover(all_devices=all_devices):
         if device["port"] == port:
             return device
     raise ValueError(f"No matching receiver or device at {port!r}. Run 8bitdo-linux devices.")
@@ -138,19 +156,37 @@ def admin(command, *args, data=None):
 
 
 def _list(args):
-    devices = discover()
+    from . import wake
+    devices = discover(all_devices=args.all)
+    for device in devices:
+        device["wake_policy"] = wake.status(device)
     if args.json:
         print(json.dumps(devices, indent=2))
         return 0
     if not devices:
-        print("No USB devices with ID 2dc8:* or 28de:1304. Check the cable, receiver and mode.")
+        print("No USB controllers or known receivers found. Turn on the controller and check its mode.")
+        print("Use devices --all to inspect other USB devices, including unidentified receivers.")
     for device in devices:
         port = device["port"]
         print(f"{port}  {device['id']}  {device['name']}")
+        kinds = {"controller": "USB controller", "receiver": "Known receiver",
+                 "bluetooth": "USB Bluetooth adapter", "hub": "USB hub", "usb": "Other USB device"}
+        print("  Device type:", kinds[device["kind"]])
         print("  USB drivers:", ", ".join(device["drivers"]) or "none bound")
         print("  Input events:", ", ".join(device["inputs"]) or "none")
         print("  Gamepad events:", ", ".join(device["gamepads"]) or "none identified")
         print("  Wake:", device["wakeup"])
+        policy = device["wake_policy"]
+        if policy["saved_state"]:
+            scope = "persistent" if policy["persistent"] else "temporary"
+            if policy["managed_identity"] != device["id"]:
+                scope += "; for " + policy["managed_identity"]
+            saved = f"{policy['saved_state']} ({scope})"
+        else:
+            saved = "recovery needed" if policy["managed"] else "none"
+        print("  Saved wake:", saved)
+        if policy["reason"]:
+            print("  Wake settings:", policy["reason"])
         for parent in device["parents"]:
             print(f"    {parent['kind']} {parent['port']} {parent['id']}  {parent['wakeup']}")
         if device["xpad_candidate"]:
@@ -181,6 +217,7 @@ def _driver(args):
 def register(subparsers):
     devices = subparsers.add_parser("devices", help="List USB controllers, inputs and wake paths")
     devices.add_argument("--json", action="store_true", help="Print machine-readable USB data")
+    devices.add_argument("--all", action="store_true", help="Also show other USB devices, including unidentified receivers")
     devices.set_defaults(handler=_list)
     driver = subparsers.add_parser("driver", help="Preview loading xpad for an unbound Xbox interface")
     driver.add_argument("port", metavar="PORT", help="USB port from devices, such as 1-11.4")

@@ -113,6 +113,36 @@ class DependencyScriptTests(unittest.TestCase):
         self.assertCountEqual(packages.split(), ["systemd", "bluez", "bluez-utils", "libkscreen"])
         self.assertFalse(self.log.exists())
 
+    def test_usb_requires_distribution_pkexec_without_authorizing_a_check(self):
+        self.path("pkexec").unlink()
+        for distro, manager, package in (("cachyos", "pacman", "polkit"),
+                                         ("arch", "pacman", "polkit"),
+                                         ("debian", "apt-get", "pkexec"),
+                                         ("ubuntu", "apt-get", "pkexec"),
+                                         ("fedora", "dnf", "polkit")):
+            with self.subTest(distro=distro):
+                self.release.write_text(f"ID={distro}\n")
+                self.manager(manager)
+                result = self.invoke("--features", "usb", "--report")
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertEqual(result.stdout.splitlines()[0].split("\t"), ["0", "0", package])
+                self.assertIn("Missing: pkexec", result.stdout)
+                self.assertIn("Graphical authorization is unavailable", result.stdout)
+                self.assertFalse(self.log.exists())
+        minimal = self.invoke("--minimal", "--report")
+        self.assertEqual(minimal.returncode, 0, minimal.stdout)
+
+    @unittest.skipIf(os.geteuid() == 0, "Root deliberately ignores the user Python path")
+    def test_usb_checks_system_python_even_when_application_python_works(self):
+        self.tool("python3", "exit 1")
+        self.tool("python3", "exit 0", shadow=True)
+        self.manager("pacman")
+        result = self.invoke("--features", "usb", "--report")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(result.stdout.splitlines()[0].split("\t"), ["0", "1", "python"])
+        self.assertIn("System Python 3.9+", result.stdout)
+        self.assertFalse(self.log.exists())
+
     def test_apt_uses_available_kde_package(self):
         self.release.write_text("ID=ubuntu\n")
         self.manager("apt-get")

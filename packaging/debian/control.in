@@ -5,8 +5,8 @@ Priority: optional
 Architecture: all
 Maintainer: Chris Shriver <75397028+SHRIVES93@users.noreply.github.com>
 Homepage: https://github.com/SHRIVES93/button-buddy-95
-Depends: bash, coreutils, grep, sed, python3 (>= 3.9), python3-tk, libglib2.0-bin, systemd, bluez, kmod, udev
-Suggests: libkscreen-bin | libkf5screen-bin, flatpak, sudo, pkexec
+Depends: bash, coreutils, grep, sed, python3 (>= 3.9), python3-tk, libglib2.0-bin, systemd, bluez, kmod, udev, pkexec
+Suggests: libkscreen-bin | libkf5screen-bin, flatpak, sudo
 Description: Button Buddy ’95 for 8BitDo controller setup and TV refresh
  Inspect USB controller drivers and wake support, connect Bluetooth
  gamepads and configure per-user Steam and KDE actions after resume.
