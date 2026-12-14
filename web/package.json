@@ -1,0 +1,33 @@
+{
+  "name": "button-buddy-browser",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "format": "prettier --write src tests e2e scripts playwright.config.ts package.json tsconfig.json index.html",
+    "format:check": "prettier --check src tests e2e scripts playwright.config.ts package.json tsconfig.json index.html",
+    "check": "tsc --noEmit",
+    "build": "tsc && node scripts/build.mjs",
+    "test": "tsc && node --test .build/tests/*.test.js",
+    "test:e2e": "playwright test",
+    "preview": "node scripts/preview.mjs"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@rollup/plugin-commonjs": "29.1.2",
+    "@rollup/plugin-node-resolve": "16.1.0",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "prettier": "3.10.3",
+    "rollup": "4.71.0",
+    "typescript": "5.9.3"
+  }
+}

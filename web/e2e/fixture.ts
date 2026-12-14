@@ -1,0 +1,499 @@
+import type { Page } from '@playwright/test';
+import type { Data, Profile } from '../src/types.js';
+
+export const TOKEN = 'fixture-launch-token-kept-out-of-storage-123456';
+export const PROOF = 'fixture-csrf-proof-scoped-to-this-origin-123456';
+export const target = { kind: 'usb', port: '1-2', id: '2dc8:3106' };
+export const model = {
+  id: 'ultimate-3-mode-rare',
+  name: '8BitDo Ultimate 3-mode Controller — Rare 40th Anniversary Edition',
+  family: 'Ultimate',
+  image: '/assets/controllers/ultimate-3-mode-rare.png',
+  connections: ['2.4 GHz receiver', 'Bluetooth', 'USB cable'],
+  aliases: ['Rare', '40th', 'anniversary'],
+  connection_note:
+    'PC connection uses its 2.4 GHz receiver or USB. Select the exact detected connection.',
+  evidence: 'Maintainer’s recorded controller',
+  product_url: 'https://www.8bitdo.com/',
+};
+export const defaultProfile: Profile = {
+  id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  model_id: model.id,
+  nickname: 'Living room controller',
+  color: 'mint',
+  preferred_player: 1,
+  binding: target as Profile['binding'],
+  steam_player: null,
+  steam_confirmed_at: null,
+};
+export const initialSettings = {
+  RESUME_DELAY: '5',
+  OPEN_STEAM_BIG_PICTURE: '1',
+  STEAM_CLIENT: 'auto',
+  START_STEAM: '1',
+  WAKE_DISPLAY: '0',
+  REFRESH_DISPLAY_DPMS: '1',
+  REFRESH_DISPLAY_MODE: '0',
+  KSCREEN_OUTPUT: 'HDMI-A-1',
+  KSCREEN_TEMP_MODE: '1920x1080@60',
+  KSCREEN_RETURN_MODE: '',
+};
+const revision = 'a'.repeat(64),
+  review = 'b'.repeat(64);
+const fields = [
+  {
+    key: 'RESUME_DELAY',
+    label: 'Resume delay (seconds)',
+    group: 'After resume',
+    type: 'integer',
+    minimum: 0,
+    maximum: 60,
+  },
+  ...[
+    ['OPEN_STEAM_BIG_PICTURE', 'Open Steam Big Picture'],
+    ['START_STEAM', 'Start Steam if closed'],
+  ].map(([key, label]) => ({ key, label, group: 'Steam', type: 'boolean' })),
+  {
+    key: 'STEAM_CLIENT',
+    label: 'Steam installation',
+    group: 'Steam',
+    type: 'select',
+    options: ['auto', 'native', 'flatpak'].map((value) => ({ value, label: value })),
+  },
+  ...[
+    ['WAKE_DISPLAY', 'Request screen power on'],
+    ['REFRESH_DISPLAY_DPMS', 'Refresh screen power for two seconds'],
+    ['REFRESH_DISPLAY_MODE', 'Cycle display resolution (HDMI risk)'],
+  ].map(([key, label]) => ({ key, label, group: 'Display', type: 'boolean' })),
+  ...[
+    ['KSCREEN_OUTPUT', 'Display output'],
+    ['KSCREEN_TEMP_MODE', 'Temporary timing'],
+    ['KSCREEN_RETURN_MODE', 'Expected current timing'],
+  ].map(([key, label]) => ({ key, label, group: 'Display mode', type: 'text' })),
+];
+const success = (result: Data) => ({ api_version: 1, ok: true, result });
+
+export interface FixtureOptions {
+  empty?: boolean;
+  expired?: boolean;
+  disconnectOn?: string;
+  conflict?: boolean;
+  remoteUnknown?: boolean;
+  secondDevice?: boolean;
+  shortcutKey?: string;
+  missingDevice?: boolean;
+}
+export async function mockApp(page: Page, options: FixtureOptions = {}) {
+  const state = {
+    calls: [] as { action: string; parameters: Data }[],
+    profiles: options.empty ? ([] as Profile[]) : [{ ...defaultProfile }],
+    settings: { ...initialSettings },
+    receipts: new Map<string, Data>(),
+    operations: new Map<string, Data>(),
+    observations: [] as Data[],
+    latest: {} as Data,
+    wake: false,
+    ready: false,
+    disconnected: false,
+    paired: false,
+    shortcut: !!options.shortcutKey,
+    shortcutKey: options.shortcutKey || 'Ctrl+Alt+Shift+R',
+  };
+  const usb = () => ({
+    target,
+    port: target.port,
+    id: target.id,
+    name: '8BitDo Receiver',
+    kind: 'controller',
+    drivers: ['xpad'],
+    gamepads: ['event-test'],
+    wakeup: state.wake ? 'enabled' : 'disabled',
+    wake_policy: {
+      state: state.wake ? 'enabled' : 'disabled',
+      persistent: state.wake,
+      managed: state.wake,
+      manageable: true,
+    },
+  });
+  const bluetooth = () => ({
+    adapters: [
+      {
+        adapter: 'hci0',
+        address: '00:00:00:00:00:01',
+        name: 'Built-in Bluetooth',
+        powered: true,
+        is_default: true,
+      },
+    ],
+    default_adapter: 'hci0',
+    devices: [
+      {
+        address: 'AA:BB:CC:DD:EE:FF',
+        adapter: 'hci0',
+        name: '8BitDo Pro 2',
+        paired: state.paired,
+        connected: state.paired,
+        trusted: state.paired,
+        target: { kind: 'bluetooth', adapter: 'hci0', address: 'AA:BB:CC:DD:EE:FF' },
+      },
+    ],
+  });
+  const settings = () => ({
+    settings: state.settings,
+    settings_revision: revision,
+    revision,
+    fields,
+    hdmi_warning:
+      'HDMI mode changes can cause a loud soundbar pop even while muted. Disconnect affected audio equipment before using this option.',
+  });
+  const setup = () => ({
+    target,
+    review,
+    ready: state.ready,
+    checks: ['Exact receiver found on USB 1-2.', 'Plasma Wayland display tools are available.'],
+    actions: state.ready
+      ? []
+      : ['Enable the chosen receiver shortcut.', 'Save the managed setup for login.'],
+    blockers: [],
+    summary:
+      'USB 1-2 · 2dc8:3106\nEnable the Xbox button TV shortcut and save the managed setup for login.',
+  });
+  function result(action: string, params: Data): Data {
+    if (action === 'status')
+      return {
+        version: 'test-build',
+        revision,
+        settings: state.settings,
+        services: {
+          listener: {
+            active: state.ready,
+            enabled: state.ready,
+            state: state.ready ? 'active' : 'inactive',
+          },
+          receiver: {
+            active: state.ready,
+            enabled: state.ready,
+            state: state.ready ? 'active' : 'inactive',
+          },
+        },
+        startup: { enabled: state.ready, saved: state.ready, error: null },
+        receiver: { id: target.id, port: target.port, trigger: 'xbox' },
+        capabilities: {
+          operations: true,
+          refresh_display: true,
+          settings: true,
+          receiver: true,
+          listener: true,
+          startup: true,
+        },
+        diagnostics: {
+          distribution: 'cachyos',
+          desktop: 'Plasma',
+          session: 'wayland',
+          guidance: [],
+        },
+        warnings: [],
+      };
+    if (action === 'catalog')
+      return {
+        controllers: [
+          model,
+          {
+            ...model,
+            id: 'pro-2',
+            name: '8BitDo Pro 2 Bluetooth Gamepad',
+            image: '/assets/controllers/pro-2.png',
+            aliases: ['Pro 2'],
+          },
+          {
+            ...model,
+            id: 'sn30-pro',
+            name: '8BitDo SN30 Pro',
+            image: '/assets/controllers/sn30-pro.png',
+            aliases: ['SN30'],
+          },
+        ],
+        unknown: { ...model, id: 'unknown', name: 'Another controller', image: null, aliases: [] },
+        colors: {
+          mint: '#4dd6b6',
+          blue: '#6ba8ff',
+          violet: '#b49aff',
+          coral: '#ff9588',
+          amber: '#f4c66a',
+          pink: '#ed9ace',
+        },
+      };
+    if (action === 'profiles') return { profiles: state.profiles, revision };
+    if (action === 'profile_save') {
+      const changes = params.changes as Data,
+        existing = state.profiles.find((profile) => profile.id === params.id);
+      const profile = {
+        ...(existing || { ...defaultProfile, binding: null }),
+        ...changes,
+      } as Profile;
+      state.profiles = existing
+        ? state.profiles.map((item) => (item.id === profile.id ? profile : item))
+        : [...state.profiles, profile];
+      return { profile, revision, message: 'Controller label saved.' };
+    }
+    if (action === 'profile_delete') {
+      state.profiles = state.profiles.filter((profile) => profile.id !== params.id);
+      return { revision, message: 'Label removed.' };
+    }
+    if (action === 'profile_steam_player') {
+      state.profiles = state.profiles.map((profile) =>
+        profile.id === params.id
+          ? {
+              ...profile,
+              steam_player: params.player as number | null,
+              steam_confirmed_at: params.player ? '2026-12-14T15:00:00Z' : null,
+            }
+          : profile,
+      );
+      return { profile: state.profiles[0], revision, message: 'Steam observation saved.' };
+    }
+    if (action === 'devices')
+      return {
+        usb: options.missingDevice
+          ? []
+          : [
+              usb(),
+              ...(options.secondDevice
+                ? [
+                    {
+                      ...usb(),
+                      name: 'Second 8BitDo Receiver',
+                      port: '1-3',
+                      target: { ...target, port: '1-3' },
+                    },
+                  ]
+                : []),
+            ],
+        bluetooth: [],
+        problems: [],
+      };
+    if (action === 'setup_check') return setup();
+    if (action === 'setup_apply') {
+      state.ready = true;
+      return setup();
+    }
+    if (action === 'wake_preview')
+      return {
+        target,
+        review,
+        summary: `USB 1-2 · 2dc8:3106\nSet wake ${params.state}.\n${params.persistent ? 'Save the policy for this connection.' : 'Use this setting for now.'}`,
+        plan: { port: '1-2', id: target.id, state: params.state },
+      };
+    if (action === 'wake_apply') {
+      state.wake = params.state === 'enabled' && !params.undo;
+      return { verified: true, message: 'Wake settings read back.', device: usb(), plan: {} };
+    }
+    if (action === 'settings_get') return settings();
+    if (action === 'settings_save') {
+      Object.assign(state.settings, params.changes);
+      return { ...settings(), message: 'Preferences saved.' };
+    }
+    if (action === 'display_modes')
+      return {
+        outputs: [
+          {
+            name: 'HDMI-A-1',
+            current: '1',
+            current_timing: '3840x2160@120',
+            modes: [
+              { id: '1', timing: '3840x2160@120' },
+              { id: '2', timing: '1920x1080@60' },
+            ],
+          },
+        ],
+      };
+    if (action === 'display_cycle_preview')
+      return { review, summary: 'HDMI-A-1: 3840x2160@120 → 1920x1080@60 → 3840x2160@120.' };
+    if (action === 'verification_history') {
+      const observations = state.observations.filter(
+        (item) => JSON.stringify(item.target) === JSON.stringify(params.target),
+      );
+      return {
+        checks: ['input', 'trigger', 'wake', 'picture', 'audio'],
+        history: observations,
+        latest: Object.fromEntries(observations.map((item) => [String(item.check), item])),
+      };
+    }
+    if (action === 'verification_record') {
+      for (const [check, answer] of Object.entries(params.answers as Data)) {
+        const observation = {
+          target: params.target,
+          id: `${check}-${state.observations.length}`,
+          check,
+          answer,
+          date: '2026-12-14T15:00:00Z',
+          stale: false,
+        };
+        state.observations.push(observation);
+        state.latest[check] = observation;
+      }
+      return {
+        observations: state.observations,
+        latest: state.latest,
+        message: 'Observations saved.',
+      };
+    }
+    if (action === 'support_report')
+      return {
+        report: {
+          schema: 1,
+          selected_connection: { kind: 'usb', id: target.id, port: target.port },
+          observations: state.observations,
+        },
+      };
+    if (action === 'bluetooth_devices' || action === 'bluetooth_scan') return bluetooth();
+    if (action === 'bluetooth_connect') {
+      state.paired = true;
+      return { device: bluetooth().devices[0], message: 'Controller paired and connected.' };
+    }
+    if (action === 'shortcut_install') {
+      state.shortcut = true;
+      state.shortcutKey = String(params.key || 'Ctrl+Alt+Shift+R');
+    }
+    if (action === 'shortcut_remove') state.shortcut = false;
+    if (action.startsWith('shortcut_'))
+      return {
+        state: state.shortcut ? 'installed' : 'available',
+        key: state.shortcut ? state.shortcutKey : params.key || 'Ctrl+Alt+Shift+R',
+        message: state.shortcut
+          ? 'The shortcut is installed.'
+          : 'This keyboard shortcut is available.',
+        legacy: false,
+      };
+    if (action === 'system_checks')
+      return {
+        report: {
+          distribution: 'cachyos',
+          desktop: 'Plasma',
+          session: 'wayland',
+          bluez: 'active',
+          native_steam: true,
+          guidance: ['Record physical wake separately from USB wake settings.'],
+        },
+        repairs: [],
+      };
+    if (action === 'decky_check')
+      return {
+        report: { loader: 'not_found', plugin: 'not_found' },
+        summary: 'The optional Decky companion is not installed. The main app works independently.',
+      };
+    if (action === 'power_on')
+      return {
+        guidance: 'Check motherboard USB standby power for shutdown wake. This remains untested.',
+      };
+    if (action === 'recovery_status')
+      return { summary: 'Managed setup available for login recovery.' };
+    if (action.startsWith('dependencies_'))
+      return {
+        features: params.features,
+        review,
+        ready: action === 'dependencies_install',
+        can_install: true,
+        packages: ['example-tool'],
+        summary: 'Install the reviewed display tools.',
+      };
+    if (action === 'operation_list')
+      return { operations: [...state.operations.values()], next_cursor: null };
+    if (action === 'operation_ack') {
+      state.operations.delete(String(params.id));
+      return { operation_id: params.id, acknowledged: true, state: 'completed' };
+    }
+    if (
+      [
+        'suspend',
+        'resume_test',
+        'refresh_display',
+        'display_cycle',
+        'steam_launch',
+        'steam_controller_settings',
+        'listener',
+        'receiver',
+        'startup',
+      ].includes(action)
+    )
+      return { message: 'Requested. Check the physical result yourself.' };
+    throw new Error(`No browser test fixture for ${action}`);
+  }
+  if (options.remoteUnknown) {
+    const id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    state.operations.set(id, {
+      operation_id: id,
+      action: 'setup_apply',
+      state: 'outcome_unknown',
+      created_at: 1797260400,
+    });
+    state.receipts.set(id, { operation_id: id, state: 'outcome_unknown' });
+  }
+  await page.route('**/api/session', async (route) => {
+    const body: unknown = route.request().postDataJSON();
+    if (JSON.stringify(body) !== JSON.stringify({ token: TOKEN }))
+      throw new Error('Unexpected bootstrap token');
+    await route.fulfill({
+      status: options.expired ? 401 : 200,
+      json: options.expired ? { ok: false } : { ok: true, csrf_token: PROOF },
+    });
+  });
+  await page.route('**/api/request', async (route) => {
+    if (options.expired) {
+      await route.fulfill({
+        status: 401,
+        json: { api_version: 1, ok: false, error: { code: 'session_expired', message: 'Expired' } },
+      });
+      return;
+    }
+    const headers = route.request().headers();
+    if (headers['x-button-buddy-client'] !== '1' || headers['x-button-buddy-csrf'] !== PROOF)
+      throw new Error('Missing authenticated client headers');
+    const { action, parameters } = route.request().postDataJSON() as {
+      action: string;
+      parameters: Data;
+    };
+    state.calls.push({ action, parameters });
+    if (action === 'operation_status') {
+      await route.fulfill({
+        json: success(
+          state.receipts.get(String(parameters.id)) || {
+            operation_id: parameters.id,
+            state: 'not_found',
+          },
+        ),
+      });
+      return;
+    }
+    if (parameters.operation_id) {
+      const id = String(parameters.operation_id);
+      const outcome =
+        options.conflict && action === 'settings_save'
+          ? {
+              api_version: 1,
+              ok: false,
+              error: {
+                code: 'settings_conflict',
+                message: 'Settings changed in another window. Reload settings and try again.',
+              },
+            }
+          : success(result(action, parameters));
+      state.receipts.set(id, { operation_id: id, state: 'completed', result: outcome });
+      state.operations.set(id, {
+        operation_id: id,
+        action,
+        state: 'completed',
+        created_at: 1797260400,
+      });
+      if (options.disconnectOn === action && !state.disconnected) {
+        state.disconnected = true;
+        await route.abort('connectionfailed');
+        return;
+      }
+      await route.fulfill({ status: 202, json: success({ operation_id: id, state: 'queued' }) });
+      return;
+    }
+    await route.fulfill({ json: success(result(action, parameters)) });
+  });
+  return state;
+}

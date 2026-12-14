@@ -1,0 +1,420 @@
+import { test, expect } from '@playwright/test';
+import { defaultProfile, mockApp, model, target, TOKEN } from './fixture.js';
+
+test('guided controller setup reviews exact changes and records only explicit observations', async ({
+  page,
+}, info) => {
+  const state = await mockApp(page, { empty: true });
+  await page.goto('/#token=' + TOKEN);
+  await expect(
+    page.getByRole('button', { name: 'Set up a controller', exact: true }).first(),
+  ).toBeEnabled();
+  await page.screenshot({ path: info.outputPath('home.png'), fullPage: true });
+  expect(page.url()).not.toContain(TOKEN);
+  await page.getByRole('button', { name: 'Set up a controller', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'Which controller is yours?' })).toBeVisible();
+  await page.getByRole('button', { name: new RegExp('Ultimate 3-mode Controller') }).click();
+  await page.getByLabel('Controller name', { exact: true }).fill('Family room Rare');
+  await page.getByLabel('Preferred player').selectOption('1');
+  await page.screenshot({ path: info.outputPath('controller-picker.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Save & connect' }).click();
+  await expect(page.getByRole('heading', { name: 'Connect your controller.' })).toBeVisible();
+  await page.getByRole('button', { name: /8BitDo Receiver/ }).click();
+  await page.getByRole('button', { name: 'Use this connection' }).click();
+  await expect(page.getByRole('heading', { name: 'Wake up, ready to play.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Review wake settings' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('2dc8:3106');
+  await dialog.getByRole('button', { name: 'Apply wake settings', exact: true }).click();
+  await expect(page.getByText('Wake settings were verified.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue to TV & Steam' }).click();
+  await page.getByRole('button', { name: 'Apply reviewed setup', exact: true }).click();
+  await expect(dialog).toContainText('USB 1-2');
+  await dialog.getByRole('button', { name: 'Apply reviewed setup', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Your setup is ready for a test.' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Continue to testing' }).click();
+  await expect(page.getByRole('heading', { name: 'Give it a real-world try.' })).toBeVisible();
+  await page
+    .getByRole('group', { name: 'Controller input', exact: true })
+    .getByLabel('Worked', { exact: true })
+    .check();
+  await page
+    .getByRole('group', { name: 'TV picture', exact: true })
+    .getByLabel('Didn’t work', { exact: true })
+    .check();
+  await page.getByRole('button', { name: 'Save my observations' }).click();
+  await expect(page.getByRole('button', { name: 'Observations saved' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Finish setup' }).click();
+  await expect(page.getByRole('heading', { name: 'All yours, Family room Rare.' })).toBeVisible();
+  const wake = state.calls.find((call) => call.action === 'wake_apply')!;
+  expect(wake.parameters.target).toEqual(target);
+  expect(wake.parameters.confirm).toBe(true);
+  expect(wake.parameters.review).toBeTruthy();
+  const observed = state.calls.find((call) => call.action === 'verification_record')!;
+  expect(observed.parameters.answers).toEqual({
+    input: 'yes',
+    trigger: 'skip',
+    wake: 'skip',
+    picture: 'no',
+    audio: 'skip',
+  });
+  expect(state.calls.filter((call) => call.action === 'suspend')).toHaveLength(0);
+});
+
+test('interrupted request is recovered after reload without another mutation', async ({ page }) => {
+  const state = await mockApp(page, { empty: true, disconnectOn: 'profile_save' });
+  await page.goto('/#token=' + TOKEN);
+  await page.getByRole('button', { name: 'Set up a controller', exact: true }).first().click();
+  await page.getByRole('button', { name: /Ultimate 3-mode Controller/ }).click();
+  await page.getByRole('button', { name: 'Save & connect' }).click();
+  await expect(page.getByRole('alert')).toContainText('never repeated automatically');
+  await page.reload();
+  await expect(page.getByText('A previous request finished.', { exact: false })).toBeVisible();
+  expect(state.calls.filter((call) => call.action === 'profile_save')).toHaveLength(1);
+  await expect(page.locator('.profile-card')).toContainText(model.name.replace(/^8BitDo /, ''));
+});
+
+test('expired authentication asks for the launcher and never submits changes', async ({ page }) => {
+  const state = await mockApp(page, { expired: true });
+  await page.goto('/#token=' + TOKEN);
+  await expect(
+    page.getByText('Reopen Button Buddy from your launcher.', { exact: true }),
+  ).toBeVisible();
+  expect(page.url()).not.toContain(TOKEN);
+  expect(state.calls).toHaveLength(0);
+});
+
+test('settings conflict preserves the draft and requires deliberate reload', async ({
+  page,
+}, info) => {
+  const state = await mockApp(page, { conflict: true });
+  await page.goto('/#token=' + TOKEN);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const delay = page.getByLabel('Resume delay (seconds)');
+  await delay.fill('8');
+  await page.getByRole('button', { name: 'Review & save preferences' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Save preferences', exact: true })
+    .click();
+  await expect(page.getByRole('alert')).toContainText('Settings changed in another window');
+  await expect(delay).toHaveValue('8');
+  expect(state.calls.filter((call) => call.action === 'settings_save')).toHaveLength(1);
+  await page.screenshot({ path: info.outputPath('settings-conflict.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Reload settings' }).click();
+  await expect(delay).toHaveValue('5');
+});
+
+test('Bluetooth pairing requires a reviewed exact radio and explicit trust choice', async ({
+  page,
+}) => {
+  const state = await mockApp(page);
+  await page.goto('/#token=' + TOKEN);
+  await page.getByRole('button', { name: 'Bluetooth', exact: true }).click();
+  await page.getByLabel('Trust the controller I choose').check();
+  await page.getByRole('button', { name: 'Pair & connect', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('hci0');
+  await expect(dialog).toContainText('AA:BB:CC:DD:EE:FF');
+  await dialog.getByRole('button', { name: 'Pair & connect', exact: true }).click();
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  expect(state.calls.find((call) => call.action === 'bluetooth_connect')?.parameters).toMatchObject(
+    { adapter: 'hci0', address: 'AA:BB:CC:DD:EE:FF', pair: true, trust: true, confirm: true },
+  );
+});
+
+test('support export downloads the selected report and uploads nothing', async ({ page }) => {
+  const state = await mockApp(page);
+  await page.goto('/#token=' + TOKEN);
+  await page.getByRole('button', { name: 'Test history', exact: true }).click();
+  await page.getByLabel('Controller connection').selectOption({ label: 'Living room controller' });
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download support report', exact: true }).click();
+  expect((await download).suggestedFilename()).toMatch(
+    /^button-buddy-report-\d{4}-\d{2}-\d{2}\.json$/,
+  );
+  expect(state.calls.find((call) => call.action === 'support_report')?.parameters).toEqual({
+    target,
+  });
+  expect(state.calls.every((call) => !call.parameters.operation_id)).toBe(true);
+});
+
+test('keyboard focus, modal cancellation and mobile TV zoom remain usable', async ({
+  page,
+}, info) => {
+  const state = await mockApp(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#token=' + TOKEN);
+  await page.getByRole('combobox', { name: 'Interface size' }).selectOption('150');
+  await expect(page.locator('html')).toHaveAttribute('data-zoom', '150');
+  await page.getByRole('button', { name: 'My controllers', exact: true }).click();
+  const edit = page.getByRole('button', { name: 'Edit Living room controller' });
+  await edit.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(edit).toBeFocused();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+  ).toBe(true);
+  await page.screenshot({ path: info.outputPath('mobile-tv-size.png'), fullPage: true });
+  expect(state.calls.filter((call) => call.parameters.operation_id)).toHaveLength(0);
+});
+
+test('HTML and shipped scripts make no third-party runtime requests', async ({ page }) => {
+  const origins = new Set<string>();
+  page.on('request', (request) => origins.add(new URL(request.url()).origin));
+  await mockApp(page);
+  await page.goto('/#token=' + TOKEN);
+  await expect(
+    page.getByRole('button', { name: 'Set up a controller', exact: true }).first(),
+  ).toBeEnabled();
+  expect([...origins]).toEqual(['http://127.0.0.1:4173']);
+  const secrets = await page.evaluate(() =>
+    JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }),
+  );
+  expect(secrets).not.toContain(TOKEN);
+});
+
+test('a new origin discovers unknown server work before allowing another change', async ({
+  page,
+}) => {
+  const state = await mockApp(page, { remoteUnknown: true });
+  await page.goto('/#token=' + TOKEN);
+  await expect(page.getByText('The outcome is unknown.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Set up a controller', exact: true }).first().click();
+  await page.getByRole('button', { name: /Ultimate 3-mode Controller/ }).click();
+  await expect(page.getByRole('button', { name: 'Save & connect' })).toBeDisabled();
+  await page.getByRole('button', { name: 'I reviewed the current setup' }).click();
+  await expect(page.getByRole('button', { name: 'Save & connect' })).toBeEnabled();
+  expect(state.calls.filter((call) => call.action === 'operation_ack')).toHaveLength(1);
+  expect(state.calls.filter((call) => call.parameters.operation_id)).toHaveLength(0);
+});
+
+test('TV sizing shortcuts and offline help work at 200 percent on a narrow screen', async ({
+  page,
+}, info) => {
+  await mockApp(page);
+  await page.goto('/#token=' + TOKEN);
+  await expect(page.locator('html')).toHaveAttribute('data-zoom', '150');
+  await page.keyboard.press('Control+Shift+Equal');
+  await expect(page.locator('html')).toHaveAttribute('data-zoom', '200');
+  await page.keyboard.press('F1');
+  await expect(page.getByRole('heading', { name: 'A little help, right here.' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Your play routine.' })).toBeVisible();
+  await expect(page.getByLabel('Steam installation')).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+  ).toBe(true);
+  await page.screenshot({ path: info.outputPath('mobile-tv-200.png'), fullPage: true });
+  await page.keyboard.press('Control+Shift+Digit0');
+  await expect(page.locator('html')).toHaveAttribute('data-zoom', '150');
+});
+
+test('a standard gamepad moves focus and activates a selected control', async ({ page }) => {
+  await page.addInitScript(() => {
+    const pad = {
+      connected: true,
+      mapping: 'standard',
+      axes: [0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0, touched: false })),
+    };
+    Object.defineProperty(window, '__testGamepad', { value: pad });
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad] });
+  });
+  await mockApp(page);
+  await page.goto('/#token=' + TOKEN);
+  const controllers = page.getByRole('button', { name: 'My controllers', exact: true });
+  await controllers.focus();
+  await page.evaluate(() => {
+    (
+      window as unknown as { __testGamepad: { buttons: { pressed: boolean }[] } }
+    ).__testGamepad.buttons[0]!.pressed = true;
+  });
+  await expect(page.getByRole('heading', { name: 'A controller for everyone.' })).toBeVisible();
+  await page.evaluate(() => {
+    (
+      window as unknown as { __testGamepad: { buttons: { pressed: boolean }[] } }
+    ).__testGamepad.buttons[0]!.pressed = false;
+  });
+  await controllers.focus();
+  await page.evaluate(() => {
+    (
+      window as unknown as { __testGamepad: { buttons: { pressed: boolean }[] } }
+    ).__testGamepad.buttons[13]!.pressed = true;
+  });
+  await expect(page.getByRole('button', { name: 'Bluetooth', exact: true })).toBeFocused();
+  await page.evaluate(() => {
+    (
+      window as unknown as { __testGamepad: { buttons: { pressed: boolean }[] } }
+    ).__testGamepad.buttons[13]!.pressed = false;
+  });
+});
+
+test('switching the exact connection clears unsaved and saved physical answers', async ({
+  page,
+}) => {
+  const state = await mockApp(page, { secondDevice: true });
+  await page.goto('/#token=' + TOKEN);
+  await page.locator('.profile-main').click();
+  await page.getByRole('button', { name: 'Use this connection' }).click();
+  await page.getByRole('button', { name: 'Skip USB wake' }).click();
+  await page.getByRole('button', { name: 'Continue to testing' }).click();
+  await page
+    .getByRole('group', { name: 'Controller input', exact: true })
+    .getByLabel('Worked', { exact: true })
+    .check();
+  await page.getByRole('button', { name: 'Save my observations' }).click();
+  await expect(page.getByRole('button', { name: 'Observations saved' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: /Second 8BitDo Receiver/ }).click();
+  await page.getByRole('button', { name: 'Use this connection' }).click();
+  await page.getByRole('button', { name: 'Skip USB wake' }).click();
+  await page.getByRole('button', { name: 'Continue to testing' }).click();
+  const group = page.getByRole('group', { name: 'Controller input', exact: true });
+  await expect(group.getByLabel('Not tested', { exact: true })).toBeChecked();
+  await expect(group.getByLabel('Worked', { exact: true })).not.toBeChecked();
+  await page.getByRole('button', { name: 'Save my observations' }).click();
+  await expect(page.getByRole('button', { name: 'Observations saved' })).toBeDisabled();
+  const last = state.calls.filter((call) => call.action === 'verification_record').at(-1)!;
+  expect(last.parameters.target).toEqual({ ...target, port: '1-3' });
+  expect(last.parameters.answers).toEqual({
+    input: 'skip',
+    trigger: 'skip',
+    wake: 'skip',
+    picture: 'skip',
+    audio: 'skip',
+  });
+});
+
+test('finish-page Steam launch clears the previous input answer before another save', async ({
+  page,
+}) => {
+  await mockApp(page);
+  await page.goto('/#token=' + TOKEN);
+  await page.locator('.profile-main').click();
+  await page.getByRole('button', { name: 'Use this connection' }).click();
+  await page.getByRole('button', { name: 'Skip USB wake' }).click();
+  await page.getByRole('button', { name: 'Continue to testing' }).click();
+  await page
+    .getByRole('group', { name: 'Controller input', exact: true })
+    .getByLabel('Worked', { exact: true })
+    .check();
+  await page.getByRole('button', { name: 'Save my observations' }).click();
+  await expect(page.getByRole('button', { name: 'Observations saved' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Finish setup' }).click();
+  await page.getByRole('button', { name: 'Open Steam', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Open Steam', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'Test again', exact: true }).click();
+  await expect(
+    page
+      .getByRole('group', { name: 'Controller input', exact: true })
+      .getByLabel('Not tested', { exact: true }),
+  ).toBeChecked();
+});
+
+test('history ignores an older connection response that arrives after a newer selection', async ({
+  page,
+}) => {
+  const state = await mockApp(page);
+  const second = { ...target, port: '1-3' };
+  state.profiles.push({
+    ...defaultProfile,
+    id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    nickname: 'Second controller',
+    binding: second as typeof defaultProfile.binding,
+  });
+  let release!: () => void;
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/request', async (route) => {
+    const request = route.request().postDataJSON();
+    if (request.action !== 'verification_history' || request.parameters.target.port !== '1-2') {
+      await route.fallback();
+      return;
+    }
+    await delayed;
+    const item = {
+      id: 'old-a',
+      check: 'input',
+      answer: 'yes',
+      date: '2026-12-14T15:00:00Z',
+      stale: false,
+    };
+    await route.fulfill({
+      json: {
+        api_version: 1,
+        ok: true,
+        result: { checks: ['input'], history: [item], latest: { input: item } },
+      },
+    });
+  });
+  await page.goto('/#token=' + TOKEN);
+  await page.getByRole('button', { name: 'Test history', exact: true }).click();
+  await page.getByLabel('Controller connection').selectOption({ label: 'Living room controller' });
+  await page.getByLabel('Controller connection').selectOption({ label: 'Second controller' });
+  await expect(
+    page.getByRole('heading', { name: 'A clean page for your next test.' }),
+  ).toBeVisible();
+  release();
+  await expect(
+    page.getByRole('heading', { name: 'A clean page for your next test.' }),
+  ).toBeVisible();
+  await expect(page.getByText('Worked', { exact: true })).toHaveCount(0);
+});
+
+test('existing shortcut key stays authoritative and Decky is checked only on request', async ({
+  page,
+}) => {
+  const state = await mockApp(page, { shortcutKey: 'Ctrl+Alt+Shift+C' });
+  await page.goto('/#token=' + TOKEN);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByLabel('Keyboard shortcut')).toHaveValue('Ctrl+Alt+Shift+C');
+  await expect(page.getByLabel('Keyboard shortcut')).toBeDisabled();
+  await expect(
+    page.getByRole('button', { name: 'Install desktop shortcut', exact: true }),
+  ).toBeDisabled();
+  await page.getByRole('button', { name: 'Help & recovery', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Check Decky', exact: true })).toBeVisible();
+  expect(state.calls.filter((call) => call.action === 'decky_check')).toHaveLength(0);
+  await page.getByRole('button', { name: 'Check Decky', exact: true }).click();
+  await expect(
+    page.getByText('The optional Decky companion is not installed.', { exact: false }),
+  ).toBeVisible();
+  expect(state.calls.filter((call) => call.action === 'decky_check')).toHaveLength(1);
+});
+
+test('an unplugged saved receiver can restore its policy without enabling absent hardware', async ({
+  page,
+}) => {
+  const state = await mockApp(page, { missingDevice: true });
+  await page.goto('/#token=' + TOKEN);
+  await page.locator('.profile-main').click();
+  await expect(page.getByRole('button', { name: 'Use this connection' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Review saved wake policy restore' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('USB 1-2');
+  await dialog.getByRole('button', { name: 'Restore wake policy', exact: true }).click();
+  await expect(
+    page.getByText('The saved wake policy was removed.', { exact: false }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Connect your controller.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Use this connection' })).toBeDisabled();
+  expect(state.calls.find((call) => call.action === 'wake_apply')?.parameters).toMatchObject({
+    target,
+    undo: true,
+    state: 'enabled',
+    persistent: false,
+    parents: false,
+    confirm: true,
+  });
+});

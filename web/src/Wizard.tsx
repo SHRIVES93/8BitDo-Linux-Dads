@@ -1,0 +1,1140 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ColorPicker,
+  Details,
+  Empty,
+  Heading,
+  HistoryList,
+  Icon,
+  Loader,
+  ModelImage,
+  Notice,
+  statusPart,
+} from './components.js';
+import { useApp } from './context.js';
+import { exportReport } from './download.js';
+import { ShortcutTools } from './pages.js';
+import {
+  CHECKS,
+  EMPTY_ANSWERS,
+  dateLabel,
+  deviceName,
+  object,
+  targetKey,
+  targetLabel,
+  text,
+  type Answer,
+  type Check,
+  type Data,
+  type Device,
+  type Devices,
+  type Model,
+  type Plan,
+  type Profile,
+  type Settings,
+  type Target,
+  type Verification,
+} from './types.js';
+
+const steps = ['Your controller', 'Connect', 'USB wake', 'TV & Steam', 'Test & finish'];
+
+export function Wizard() {
+  const app = useApp();
+  const [step, setStep] = useState(app.selected ? 1 : 0),
+    [profile, setProfile] = useState<Profile | null>(app.selected);
+  const [modelId, setModelId] = useState(app.selected?.model_id || ''),
+    [nickname, setNickname] = useState(app.selected?.nickname || ''),
+    [color, setColor] = useState(app.selected?.color || 'mint'),
+    [player, setPlayer] = useState(app.selected?.preferred_player?.toString() || '');
+  const [query, setQuery] = useState(''),
+    [showAll, setShowAll] = useState(false),
+    [allUsb, setAllUsb] = useState(false);
+  const [devices, setDevices] = useState<Devices | null>(null),
+    [finding, setFinding] = useState(false),
+    [target, setTarget] = useState<Target | null>(app.selected?.binding || null);
+  const [persistent, setPersistent] = useState(true),
+    [parents, setParents] = useState(false),
+    [wakeDone, setWakeDone] = useState(false);
+  const [plan, setPlan] = useState<Plan | null>(null),
+    [checking, setChecking] = useState(false),
+    [wakeBusy, setWakeBusy] = useState(false);
+  const [verification, setVerification] = useState<Verification | null>(null),
+    [answers, setAnswers] = useState<Record<Check, Answer>>({ ...EMPTY_ANSWERS });
+  const [savedAnswers, setSavedAnswers] = useState(false);
+  const selectedKey = useRef(targetKey(target));
+  const historyRead = useRef(0),
+    planRead = useRef(0);
+  const chooseTarget = (next: Target) => {
+    if (targetKey(next) === selectedKey.current) return;
+    selectedKey.current = targetKey(next);
+    historyRead.current++;
+    planRead.current++;
+    setTarget(next);
+    setWakeDone(false);
+    setAnswers({ ...EMPTY_ANSWERS });
+    setSavedAnswers(false);
+    setVerification(null);
+    setPlan(null);
+    setChecking(false);
+  };
+  const model =
+    app.catalog?.controllers.find((item) => item.id === modelId) || app.catalog?.unknown;
+  const selectedDevice = [...(devices?.usb || []), ...(devices?.bluetooth || [])].find(
+    (item) => targetKey(item.target) === targetKey(target),
+  );
+  const wakeTarget =
+    target?.kind === 'usb'
+      ? target
+      : selectedDevice && object(selectedDevice.wake_target)
+        ? (selectedDevice.wake_target as unknown as Target)
+        : null;
+  const wakeDevice = devices?.usb.find(
+    (device) => targetKey(device.target) === targetKey(wakeTarget),
+  );
+  const chooseStep = useCallback((value: number) => {
+    setStep(value);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
+  useEffect(() => {
+    const back = () => {
+      if (step > 0) chooseStep(step - 1);
+      else app.navigate('controllers');
+    };
+    window.addEventListener('button-buddy-back', back);
+    return () => window.removeEventListener('button-buddy-back', back);
+  }, [step, chooseStep, app.navigate]);
+  useEffect(() => {
+    document.querySelector<HTMLElement>('[data-page-heading]')?.focus({ preventScroll: true });
+  }, [step]);
+  const findDevices = useCallback(async () => {
+    setFinding(true);
+    try {
+      setDevices(await app.client.read<Devices>('devices', { all: allUsb }));
+    } catch (error) {
+      app.report(error);
+    } finally {
+      setFinding(false);
+    }
+  }, [app.client, app.report, allUsb]);
+  useEffect(() => {
+    if (step >= 1 && step <= 2) void findDevices();
+  }, [step, findDevices]);
+  const checkSetup = useCallback(async () => {
+    if (!target) return;
+    const key = targetKey(target),
+      generation = ++planRead.current;
+    setChecking(true);
+    setPlan(null);
+    try {
+      const result = await app.client.read<Plan>('setup_check', { target });
+      if (selectedKey.current === key && planRead.current === generation) setPlan(result);
+    } catch (error) {
+      if (selectedKey.current === key && planRead.current === generation) app.report(error);
+    } finally {
+      if (selectedKey.current === key && planRead.current === generation) setChecking(false);
+    }
+  }, [target, app.client, app.report]);
+  useEffect(() => {
+    if (step === 3) void checkSetup();
+  }, [step, checkSetup]);
+  const readHistory = useCallback(async () => {
+    if (!target) return;
+    const key = targetKey(target),
+      generation = ++historyRead.current;
+    try {
+      const result = await app.client.read<Verification>('verification_history', { target });
+      if (selectedKey.current === key && historyRead.current === generation)
+        setVerification(result);
+    } catch (error) {
+      if (selectedKey.current === key && historyRead.current === generation) app.report(error);
+    }
+  }, [target, app.client, app.report]);
+  useEffect(() => {
+    if (step >= 4) void readHistory();
+  }, [step, readHistory]);
+  const invalidateTrial = () => {
+    if (selectedKey.current !== targetKey(target)) return;
+    historyRead.current++;
+    setSavedAnswers(false);
+    setAnswers({ ...EMPTY_ANSWERS });
+    setVerification(null);
+  };
+  async function saveProfile() {
+    const result = await app.run<{ profile: Profile }>(
+      'profile_save',
+      {
+        ...(profile ? { id: profile.id } : {}),
+        revision: app.profiles.revision,
+        changes: {
+          model_id: modelId,
+          nickname: nickname.trim(),
+          color,
+          preferred_player: player ? Number(player) : null,
+          ...(profile ? {} : { binding: null }),
+        },
+      },
+      'Save controller label',
+    );
+    if (result) {
+      setProfile(result.profile);
+      await app.refreshProfiles();
+      chooseStep(1);
+    }
+  }
+  async function useConnection() {
+    if (!target || !profile) return;
+    const key = targetKey(target);
+    const result = await app.run<{ profile: Profile }>(
+      'profile_save',
+      { id: profile.id, revision: app.profiles.revision, changes: { binding: target } },
+      'Link controller connection',
+    );
+    if (result) {
+      setProfile(result.profile);
+      await app.refreshProfiles();
+      if (selectedKey.current === key) {
+        app.setTarget(target);
+        chooseStep(2);
+      }
+    }
+  }
+  async function reviewWake(
+    state: 'enabled' | 'disabled' = 'enabled',
+    undo = false,
+    savedTarget?: Target,
+  ) {
+    const baseTarget = savedTarget || wakeTarget;
+    if (!baseTarget) return;
+    const managedIdentity = savedTarget ? '' : text(wakeDevice?.wake_policy?.managed_identity);
+    const policyTarget =
+      undo && baseTarget.kind === 'usb' && /^[a-f0-9]{4}:[a-f0-9]{4}$/.test(managedIdentity)
+        ? { ...baseTarget, id: managedIdentity }
+        : baseTarget;
+    const choices = {
+      target: policyTarget,
+      state,
+      persistent: undo ? false : persistent,
+      parents: undo || state === 'disabled' ? false : parents,
+      ...(undo ? { undo: true } : {}),
+    };
+    setWakeBusy(true);
+    const key = selectedKey.current;
+    try {
+      const review = await app.client.read<Plan>('wake_preview', choices);
+      if (selectedKey.current !== key) return;
+      app.confirm({
+        title: undo
+          ? 'Restore the previous USB wake policy?'
+          : state === 'enabled'
+            ? 'Allow this connection to wake the PC?'
+            : 'Disable wake for this connection?',
+        description:
+          'Review the exact USB connection below. Your desktop may ask for administrator approval. This checks wake settings; the physical wake test comes later.',
+        summary: review.summary,
+        button: undo ? 'Restore wake policy' : 'Apply wake settings',
+        onConfirm: async () => {
+          if (selectedKey.current === key) invalidateTrial();
+          const result = await app.run(
+            'wake_apply',
+            { ...choices, review: review.review, confirm: true },
+            undo ? 'Restore USB wake policy' : 'Apply USB wake settings',
+          );
+          if (result) {
+            if (selectedKey.current === targetKey(baseTarget))
+              setWakeDone(result.verified === true);
+            await findDevices();
+            app.message(
+              result.verified === true
+                ? undo
+                  ? 'The saved wake policy was removed. Reconnect the controller before testing or applying a new wake choice.'
+                  : 'The wake settings were applied and read back. Test waking this PC in the final step.'
+                : 'The action returned, but wake settings need another check before relying on them.',
+            );
+          }
+        },
+      });
+    } catch (error) {
+      app.report(error);
+    } finally {
+      setWakeBusy(false);
+    }
+  }
+  async function saveObservations() {
+    if (!target) return;
+    const key = targetKey(target);
+    const result = await app.run(
+      'verification_record',
+      { target, answers },
+      'Save my test observations',
+    );
+    if (result) {
+      if (selectedKey.current !== key) return;
+      setSavedAnswers(true);
+      await readHistory();
+      app.message('Your observations are saved for this connection, with today’s setup context.');
+    }
+  }
+  if (!app.catalog)
+    return (
+      <Empty title="The controller list could not be loaded.">
+        Use Refresh current state above, or reopen Button Buddy from your launcher.
+      </Empty>
+    );
+  const words = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+  const matches = app.catalog.controllers.filter((item) =>
+    words.every((word) =>
+      `${item.name} ${item.id} ${item.aliases.join(' ')}`.toLocaleLowerCase().includes(word),
+    ),
+  );
+  const visible = query || showAll ? matches : matches.slice(0, 6);
+  const devicesList = [...(devices?.usb || []), ...(devices?.bluetooth || [])];
+  return (
+    <div className="wizard">
+      <div className="wizard-top">
+        <button
+          className="text-button"
+          onClick={() => (step ? chooseStep(step - 1) : app.navigate('controllers'))}
+        >
+          <Icon name="back" />
+          {step ? 'Back' : 'My controllers'}
+        </button>
+        <span>{profile?.nickname || 'New controller setup'}</span>
+      </div>
+      <ol className="stepper" aria-label="Setup progress">
+        {steps.map((label, index) => (
+          <li
+            key={label}
+            className={
+              step === index || (step === 5 && index === 4)
+                ? 'current'
+                : step > index
+                  ? 'complete'
+                  : ''
+            }
+            aria-current={step === index ? 'step' : undefined}
+          >
+            <span className="step-number">{step > index ? <Icon name="check" /> : index + 1}</span>
+            <span>{label}</span>
+          </li>
+        ))}
+      </ol>
+      {step === 0 && (
+        <>
+          <Heading eyebrow="FIRST, A FAMILIAR FACE" title="Which controller is yours?">
+            Choose the closest match. We’ll find its actual connection in the next step.
+          </Heading>
+          <div className="picker-layout">
+            <div>
+              <label className="search-field">
+                <Icon name="search" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search by model or edition"
+                  aria-label="Search controller models"
+                />
+              </label>
+              <div className="model-grid">
+                {visible.map((item) => (
+                  <button
+                    className={`model-card ${modelId === item.id ? 'chosen' : ''}`}
+                    aria-pressed={modelId === item.id}
+                    key={item.id}
+                    onClick={() => {
+                      setModelId(item.id);
+                      if (!nickname) setNickname(item.name.replace(/^8BitDo /, '').slice(0, 80));
+                    }}
+                  >
+                    <ModelImage model={item} />
+                    <span>{item.name.replace(/^8BitDo /, '')}</span>
+                    {modelId === item.id && (
+                      <span className="selected-check">
+                        <Icon name="check" />
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+              {!matches.length && (
+                <p className="subtle">
+                  No matching model. You can still choose “I’m not sure” below.
+                </p>
+              )}
+              {!query && matches.length > 6 && (
+                <button className="text-button show-more" onClick={() => setShowAll(!showAll)}>
+                  {showAll ? 'Show common models' : `See all ${matches.length} controllers`}{' '}
+                  <Icon name="chevron" />
+                </button>
+              )}
+              <button
+                className={`unknown-controller ${modelId === 'unknown' ? 'chosen' : ''}`}
+                onClick={() => {
+                  setModelId('unknown');
+                  if (!nickname) setNickname('My controller');
+                }}
+                aria-pressed={modelId === 'unknown'}
+              >
+                <Icon name="controller" />
+                <span>Another controller / I’m not sure</span>
+                <Icon name="chevron" />
+              </button>
+              <p className="caption">
+                Pictures help identify a model. They do not establish Linux or wake compatibility.
+              </p>
+            </div>
+            <aside className="panel personalize">
+              <p className="eyebrow">MAKE IT YOURS</p>
+              <h2>A name you’ll remember.</h2>
+              <ModelImage model={modelId ? model : undefined} />
+              {modelId && <p className="model-note">{model?.connection_note}</p>}
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void saveProfile();
+                }}
+              >
+                <label className="field">
+                  <span>Controller name</span>
+                  <input
+                    value={nickname}
+                    onChange={(event) => setNickname(event.target.value)}
+                    placeholder="e.g. Living room controller"
+                    maxLength={80}
+                    required
+                  />
+                </label>
+                <ColorPicker colors={app.catalog.colors} value={color} onChange={setColor} />
+                <label className="field">
+                  <span>
+                    Preferred player <small>optional</small>
+                  </span>
+                  <select value={player} onChange={(event) => setPlayer(event.target.value)}>
+                    <option value="">No preference</option>
+                    {[1, 2, 3, 4].map((number) => (
+                      <option key={number} value={number}>
+                        Player {number}
+                      </option>
+                    ))}
+                  </select>
+                  <small>
+                    This label does not change Steam’s player order or controller lights.
+                  </small>
+                </label>
+                <button
+                  className="button primary full"
+                  disabled={!app.canChange || !modelId || !nickname.trim()}
+                  type="submit"
+                >
+                  Save & connect <Icon name="arrow" />
+                </button>
+              </form>
+            </aside>
+          </div>
+        </>
+      )}
+      {step === 1 && (
+        <>
+          <Heading
+            eyebrow="LET’S FIND EACH OTHER"
+            title="Connect your controller."
+            actions={
+              <button
+                className="button secondary"
+                disabled={finding}
+                onClick={() => {
+                  void findDevices();
+                }}
+              >
+                <Icon name="refresh" />
+                {finding ? 'Looking…' : 'Look again'}
+              </button>
+            }
+          >
+            Plug in its receiver or USB cable, or connect it over Bluetooth. Choose the connection
+            that belongs to {profile?.nickname || 'your controller'}.
+          </Heading>
+          <div className="split-layout">
+            <section className="device-section">
+              {devices &&
+                profile?.binding?.kind === 'usb' &&
+                !devicesList.some(
+                  (device) => targetKey(device.target) === targetKey(profile.binding),
+                ) && (
+                  <Notice title="The saved receiver is not connected.">
+                    <p>
+                      You can review removing its saved USB wake policy while it is unplugged.
+                      Reconnect the receiver before enabling wake or starting a physical test.
+                    </p>
+                    <button
+                      className="button secondary small"
+                      disabled={!app.canChange || wakeBusy}
+                      onClick={() => {
+                        if (profile.binding) void reviewWake('enabled', true, profile.binding);
+                      }}
+                    >
+                      Review saved wake policy restore
+                    </button>
+                  </Notice>
+                )}
+              {finding && !devices ? (
+                <Loader label="Looking for your controller…" />
+              ) : devicesList.length ? (
+                <div className="device-list">
+                  {devicesList.map((device, index) => (
+                    <DeviceCard
+                      key={targetKey(device.target) || index}
+                      device={device}
+                      selected={targetKey(target) === targetKey(device.target)}
+                      choose={() => chooseTarget(device.target)}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <Empty title="Nothing connected yet.">
+                  Turn on the controller, check its mode switch, and use a data-capable USB cable or
+                  its receiver. Then choose Look again.
+                </Empty>
+              )}
+              {devices?.problems.map((problem) => (
+                <Notice key={problem} tone="warning">
+                  {problem}
+                </Notice>
+              ))}
+              <label className="check-field">
+                <input
+                  type="checkbox"
+                  checked={allUsb}
+                  onChange={(event) => setAllUsb(event.target.checked)}
+                />
+                <span>Show all USB devices</span>
+              </label>
+            </section>
+            <aside className="panel guidance">
+              <Icon name="controller" />
+              <h2>One connection at a time.</h2>
+              <p>
+                The controller picture is a label. This step links the exact receiver, cable, or
+                Bluetooth connection detected on your PC.
+              </p>
+              <p>
+                Two identical receivers can appear separately. Unplug the one you want, choose Look
+                again, then reconnect it if you need help telling them apart.
+              </p>
+              <button className="text-button" onClick={() => app.navigate('bluetooth')}>
+                Pair a Bluetooth controller <Icon name="arrow" />
+              </button>
+            </aside>
+          </div>
+          <div className="wizard-actions">
+            <span>
+              {target ? targetLabel(target) : 'Choose a detected connection to continue.'}
+            </span>
+            <button
+              className="button primary"
+              disabled={!app.canChange || !target || !selectedDevice || finding}
+              onClick={() => {
+                void useConnection();
+              }}
+            >
+              Use this connection <Icon name="arrow" />
+            </button>
+          </div>
+        </>
+      )}
+      {step === 2 && (
+        <>
+          <Heading eyebrow="A LITTLE WAKE-UP CALL" title="Wake up, ready to play.">
+            Let this USB connection request wake from sleep. Your PC, receiver, and controller still
+            need to support it.
+          </Heading>
+          <div className="split-layout">
+            <section className="panel wake-panel">
+              <div className="feature-symbol">
+                <Icon name="power" />
+              </div>
+              <h2>{wakeTarget ? 'Set up USB wake' : 'No USB wake path was found'}</h2>
+              <p>
+                {wakeTarget
+                  ? 'Review the detected connection before changing its wake settings.'
+                  : 'This controller has no detected USB wake path. You can continue with TV and Steam setup; use your keyboard or power button to wake the PC.'}
+              </p>
+              {wakeTarget && (
+                <>
+                  <div className="connection-pill">
+                    <Icon name="usb" />
+                    {targetLabel(wakeTarget)}
+                  </div>
+                  <dl className="fact-list">
+                    <div>
+                      <dt>Current wake setting</dt>
+                      <dd>
+                        {text(
+                          wakeDevice?.wakeup,
+                          text(
+                            object(wakeDevice?.wake_policy)
+                              ? wakeDevice.wake_policy.state
+                              : undefined,
+                            'Check required',
+                          ),
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Saved policy</dt>
+                      <dd>
+                        {wakeDevice?.wake_policy?.persistent
+                          ? 'Saved for this USB connection'
+                          : 'Not saved'}
+                      </dd>
+                    </div>
+                  </dl>
+                  <label className="check-field">
+                    <input
+                      type="checkbox"
+                      checked={persistent}
+                      onChange={(event) => {
+                        setPersistent(event.target.checked);
+                        setWakeDone(false);
+                      }}
+                    />
+                    <span>
+                      Keep this wake setting after reconnects and restarts
+                      <small>The saved policy is scoped to this USB path and device.</small>
+                    </span>
+                  </label>
+                  <label className="check-field">
+                    <input
+                      type="checkbox"
+                      checked={parents}
+                      onChange={(event) => {
+                        setParents(event.target.checked);
+                        setWakeDone(false);
+                      }}
+                    />
+                    <span>
+                      Include supported external USB hubs
+                      <small>
+                        Use this when the controller connects through a hub. The review lists every
+                        affected device.
+                      </small>
+                    </span>
+                  </label>
+                  <button
+                    className="button primary"
+                    disabled={!app.canChange || wakeBusy}
+                    onClick={() => {
+                      void reviewWake();
+                    }}
+                  >
+                    {wakeBusy ? 'Preparing review…' : 'Review wake settings'} <Icon name="arrow" />
+                  </button>
+                  {wakeDone && (
+                    <Notice tone="success">
+                      Wake settings were verified. We’ll test physical wake in the final step.
+                    </Notice>
+                  )}
+                  <details className="details">
+                    <summary>Disable or restore USB wake</summary>
+                    <p>
+                      Review these changes before applying them. Restore removes Button Buddy’s
+                      saved policy for this connection.
+                    </p>
+                    <div className="button-row">
+                      <button
+                        className="button secondary small"
+                        disabled={!app.canChange || wakeBusy}
+                        onClick={() => {
+                          void reviewWake('disabled');
+                        }}
+                      >
+                        Review disable wake
+                      </button>
+                      <button
+                        className="button secondary small"
+                        disabled={!app.canChange || wakeBusy}
+                        onClick={() => {
+                          void reviewWake('enabled', true);
+                        }}
+                      >
+                        Review restore policy
+                      </button>
+                    </div>
+                  </details>
+                </>
+              )}
+            </section>
+            <aside className="panel guidance">
+              <Icon name="help" />
+              <h2>Sleep and power-off are different.</h2>
+              <p>
+                USB wake here is for sleep. Starting from a full shutdown depends on your
+                motherboard firmware and standby power.
+              </p>
+              <p>
+                A successful settings check does not prove physical wake. Keep a keyboard or the
+                PC’s power button handy when you test.
+              </p>
+              <button className="text-button" onClick={() => app.navigate('help')}>
+                Read power-on guidance <Icon name="arrow" />
+              </button>
+            </aside>
+          </div>
+          <div className="wizard-actions">
+            <button className="text-button" onClick={() => chooseStep(3)}>
+              Skip USB wake
+            </button>
+            <button className="button primary" onClick={() => chooseStep(3)}>
+              Continue to TV & Steam <Icon name="arrow" />
+            </button>
+          </div>
+        </>
+      )}
+      {step === 3 && (
+        <>
+          <Heading
+            eyebrow="YOUR LIVING ROOM ROUTINE"
+            title="Bring your TV & Steam together."
+            actions={
+              <button
+                className="button secondary"
+                disabled={checking}
+                onClick={() => {
+                  void checkSetup();
+                }}
+              >
+                <Icon name="refresh" />
+                Check again
+              </button>
+            }
+          >
+            Review what this PC needs for the chosen controller. Changes happen only after you
+            choose Apply.
+          </Heading>
+          {checking ? (
+            <Loader label="Checking this connection and your desktop…" />
+          ) : plan ? (
+            <section className="panel setup-plan">
+              <div className="section-heading">
+                <h2>{plan.ready ? 'Your setup is ready for a test.' : 'Here’s the plan.'}</h2>
+                <span className={`badge ${plan.ready ? 'good' : ''}`}>
+                  {plan.ready ? 'Settings checked' : 'Review required'}
+                </span>
+              </div>
+              {plan.checks?.length ? (
+                <ul className="check-list">
+                  {plan.checks.map((check) => (
+                    <li key={check}>
+                      <Icon name="check" />
+                      {check}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {plan.blockers?.map((blocker) => (
+                <Notice key={blocker} tone="warning">
+                  {blocker}
+                </Notice>
+              ))}
+              {plan.actions?.length ? (
+                <>
+                  <h3>Changes to make</h3>
+                  <ul className="action-list">
+                    {plan.actions.map((action) => (
+                      <li key={action}>{action}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+              <Details title="Review the complete plan" value={plan.summary} />
+              <div className="button-row">
+                <button
+                  className="button primary"
+                  disabled={!app.canChange || !!plan.blockers?.length || plan.ready}
+                  onClick={() =>
+                    app.confirm({
+                      title: 'Apply this TV & Steam setup?',
+                      description:
+                        'The app will recheck this exact connection and the reviewed plan. If packages or driver changes are needed, your desktop may ask for administrator approval.',
+                      summary: plan.summary,
+                      button: 'Apply reviewed setup',
+                      onConfirm: async () => {
+                        invalidateTrial();
+                        const result = await app.run<Plan>(
+                          'setup_apply',
+                          { target, review: plan.review, confirm: true },
+                          'Apply TV & Steam setup',
+                        );
+                        if (result) {
+                          setPlan(result);
+                          await app.refresh();
+                        }
+                      },
+                    })
+                  }
+                >
+                  Apply reviewed setup
+                </button>
+                <button className="text-button" onClick={() => app.navigate('help')}>
+                  Need help?
+                </button>
+              </div>
+            </section>
+          ) : (
+            <Notice tone="warning">
+              The setup check is not available. Choose Check again after reviewing the message
+              above.
+            </Notice>
+          )}
+          <ShortcutTools compact />
+          <div className="wizard-actions">
+            <span>Continue whenever you’re ready to test. Navigation makes no changes.</span>
+            <button className="button primary" onClick={() => chooseStep(4)}>
+              Continue to testing <Icon name="arrow" />
+            </button>
+          </div>
+        </>
+      )}
+      {step === 4 && (
+        <>
+          <Heading eyebrow="THE PART THAT COUNTS" title="Give it a real-world try.">
+            Try the actions below, then tell Button Buddy what actually happened on this connection.
+          </Heading>
+          <TrialTools
+            target={target}
+            onStart={invalidateTrial}
+            onTrial={async () => {
+              if (selectedKey.current !== targetKey(target)) return;
+              await readHistory();
+            }}
+          />
+          <section className="panel observations">
+            <div className="section-heading">
+              <div>
+                <h2>What did you notice?</h2>
+                <p>Only your answers count as a passed physical test.</p>
+              </div>
+              <span className="badge">{profile?.nickname}</span>
+            </div>
+            {(Object.keys(CHECKS) as Check[]).map((check) => (
+              <fieldset className="observation-row" key={check}>
+                <legend>{CHECKS[check]}</legend>
+                <div className="answer-options">
+                  {(
+                    [
+                      { value: 'yes', label: 'Worked' },
+                      { value: 'no', label: 'Didn’t work' },
+                      { value: 'skip', label: 'Not tested' },
+                    ] as { value: Answer; label: string }[]
+                  ).map((answer) => (
+                    <label
+                      className={`answer ${answers[check] === answer.value ? 'selected' : ''} ${answer.value}`}
+                      key={answer.value}
+                    >
+                      <input
+                        type="radio"
+                        name={`answer-${check}`}
+                        value={answer.value}
+                        checked={answers[check] === answer.value}
+                        onChange={() => {
+                          setAnswers({ ...answers, [check]: answer.value });
+                          setSavedAnswers(false);
+                        }}
+                      />
+                      {answer.label}
+                    </label>
+                  ))}
+                </div>
+                {verification?.latest[check] && (
+                  <small className="previous-result">
+                    Last recorded:{' '}
+                    {verification.latest[check]?.answer === 'yes'
+                      ? 'worked'
+                      : verification.latest[check]?.answer === 'no'
+                        ? 'didn’t work'
+                        : 'not tested'}{' '}
+                    · {dateLabel(verification.latest[check]?.date)}
+                    {verification.latest[check]?.stale ? ' · setup changed; recheck' : ''}
+                  </small>
+                )}
+              </fieldset>
+            ))}
+            <div className="button-row">
+              <button
+                className="button primary"
+                disabled={!app.canChange || !target || savedAnswers}
+                onClick={() => {
+                  void saveObservations();
+                }}
+              >
+                <Icon name={savedAnswers ? 'check' : 'history'} />
+                {savedAnswers ? 'Observations saved' : 'Save my observations'}
+              </button>
+              <span className="subtle">Saved locally with a date and setup context.</span>
+            </div>
+          </section>
+          {verification?.history.length ? (
+            <details className="details">
+              <summary>Previous tests for this connection</summary>
+              <HistoryList items={verification.history} />
+            </details>
+          ) : null}
+          <div className="wizard-actions">
+            <span>
+              {savedAnswers
+                ? 'Your test notes are safely saved.'
+                : 'You can finish without recording a pass.'}
+            </span>
+            <button className="button primary" onClick={() => chooseStep(5)}>
+              Finish setup <Icon name="arrow" />
+            </button>
+          </div>
+        </>
+      )}
+      {step === 5 && (
+        <>
+          <section className="finish-panel">
+            <div className="finish-check">
+              <Icon name="check" />
+            </div>
+            <p className="eyebrow">MAKE YOURSELF COMFORTABLE</p>
+            <h1 tabIndex={-1} data-page-heading>
+              All yours, {profile?.nickname || 'player one'}.
+            </h1>
+            <p>
+              Your controller label and any applied settings are saved on this PC. Background
+              helpers keep working when you close this tab.
+            </p>
+            <ModelImage model={model} />
+            <div className="button-row">
+              <button
+                className="button primary"
+                disabled={!app.canChange}
+                onClick={async () => {
+                  invalidateTrial();
+                  await app.run('steam_launch', target ? { target } : {}, 'Open Steam Big Picture');
+                  if (selectedKey.current === targetKey(target)) await readHistory();
+                }}
+              >
+                <Icon name="steam" />
+                Open Steam
+              </button>
+              <button className="button secondary" onClick={() => app.navigate('home')}>
+                Back home
+              </button>
+            </div>
+            <p className="caption">
+              A saved setup is separate from a physical test. Review the observations below before
+              relying on wake, picture, or audio.
+            </p>
+          </section>
+          {verification && (
+            <section className="panel">
+              <div className="section-heading">
+                <h2>Your latest observations</h2>
+                <button className="text-button" onClick={() => chooseStep(4)}>
+                  Test again <Icon name="arrow" />
+                </button>
+              </div>
+              {Object.keys(verification.latest).length ? (
+                <HistoryList
+                  items={Object.values(verification.latest).filter((item) => item !== undefined)}
+                />
+              ) : (
+                <p className="subtle">
+                  No physical results have been recorded for this connection yet.
+                </p>
+              )}
+              {target && (
+                <button
+                  className="button secondary small"
+                  onClick={() => {
+                    void exportReport(app.client, target).catch(app.report);
+                  }}
+                >
+                  <Icon name="download" />
+                  Download this connection’s report
+                </button>
+              )}
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function DeviceCard({
+  device,
+  selected,
+  choose,
+}: {
+  device: Device;
+  selected: boolean;
+  choose: () => void;
+}) {
+  return (
+    <article className={`device-card ${selected ? 'chosen' : ''}`}>
+      <button className="device-select" aria-pressed={selected} onClick={choose}>
+        <span className="device-icon">
+          <Icon name={device.target.kind === 'usb' ? 'usb' : 'bluetooth'} />
+        </span>
+        <span>
+          <strong>{deviceName(device)}</strong>
+          <small>{targetLabel(device.target)}</small>
+          <span className="subtle">
+            {device.target.kind === 'bluetooth'
+              ? device.connected
+                ? 'Connected'
+                : 'Paired / discovered'
+              : Array.isArray(device.gamepads) && device.gamepads.length
+                ? 'Controller input detected'
+                : text(device.kind, 'USB device')}
+          </span>
+        </span>
+        <span className="choice-indicator">{selected && <Icon name="check" />}</span>
+      </button>
+      <Details title="Connection details" value={{ ...device, target: device.target }} />
+    </article>
+  );
+}
+
+export function TrialTools({
+  target,
+  onStart,
+  onTrial,
+}: {
+  target: Target | null;
+  onStart: () => void;
+  onTrial: () => Promise<void>;
+}) {
+  const app = useApp(),
+    capabilities = statusPart(app.status, 'capabilities');
+  const withTarget = target ? { target } : {};
+  const runTrial = async (action: string, params: Data, label: string) => {
+    onStart();
+    await app.run(action, { ...withTarget, ...params }, label);
+    await onTrial();
+  };
+  const resume = async () => {
+    try {
+      const settings = await app.client.read<Settings>('settings_get');
+      let review: Plan | null = null;
+      if (settings.settings.REFRESH_DISPLAY_MODE === '1')
+        review = await app.client.read<Plan>('display_cycle_preview', {
+          output: settings.settings.KSCREEN_OUTPUT,
+          temporary: settings.settings.KSCREEN_TEMP_MODE,
+          ...(settings.settings.KSCREEN_RETURN_MODE
+            ? { expected: settings.settings.KSCREEN_RETURN_MODE }
+            : {}),
+        });
+      app.confirm({
+        title: 'Test your saved resume routine?',
+        description:
+          'This runs the current display and Steam routine without putting the PC to sleep.' +
+          (review
+            ? ` ${settings.hdmi_warning}`
+            : ' The display may briefly go dark and HDMI audio may be interrupted.'),
+        summary: review?.summary,
+        button: review ? 'Accept HDMI risk & test' : 'Run saved resume routine',
+        danger: !!review,
+        onConfirm: async () =>
+          runTrial(
+            'resume_test',
+            {
+              confirm: true,
+              revision: settings.settings_revision,
+              ...(review ? { display_review: review.review, accept_hdmi_risk: true } : {}),
+            },
+            'Test saved resume routine',
+          ),
+      });
+    } catch (error) {
+      app.report(error);
+    }
+  };
+  return (
+    <div className="trial-grid">
+      <section className="panel trial-card">
+        <Icon name="steam" />
+        <h3>Controller input</h3>
+        <p>Open Steam and check the buttons, sticks, and player order for your controller.</p>
+        <button
+          className="button secondary"
+          disabled={!app.canChange}
+          onClick={() => {
+            void runTrial('steam_launch', {}, 'Open Steam Big Picture');
+          }}
+        >
+          Open Steam Big Picture
+        </button>
+        <button
+          className="text-button"
+          disabled={!app.canChange}
+          onClick={() => {
+            void runTrial('steam_controller_settings', {}, 'Open Steam controller settings');
+          }}
+        >
+          Open Steam controller settings
+        </button>
+      </section>
+      <section className="panel trial-card">
+        <Icon name="tv" />
+        <h3>Picture & sound</h3>
+        <p>Try a short display refresh, then check the TV picture and audio yourself.</p>
+        <button
+          className="button secondary"
+          disabled={!app.canChange || capabilities.refresh_display === false}
+          onClick={() =>
+            app.confirm({
+              title: 'Briefly refresh your displays?',
+              description:
+                'All displays may go dark briefly and HDMI audio may be interrupted. Keep a keyboard or the PC’s controls within reach.',
+              button: 'Refresh displays',
+              onConfirm: async () =>
+                runTrial('refresh_display', { confirm: true }, 'Test display refresh'),
+            })
+          }
+        >
+          Test display refresh
+        </button>
+        <button
+          className="text-button"
+          disabled={!app.canChange}
+          onClick={() => {
+            void resume();
+          }}
+        >
+          Test saved resume routine
+        </button>
+        {capabilities.refresh_display === false && (
+          <small>Display refresh requires a supported active Plasma Wayland session.</small>
+        )}
+      </section>
+      <section className="panel trial-card">
+        <Icon name="power" />
+        <h3>Sleep & wake</h3>
+        <p>
+          Put the PC to sleep, then try waking it with this controller. Keep another way to wake it
+          nearby.
+        </p>
+        <button
+          className="button secondary"
+          disabled={!app.canChange || !target}
+          onClick={() =>
+            app.confirm({
+              title: 'Put this PC to sleep now?',
+              description:
+                'Save any open work first. Keep a keyboard or the PC’s power button available in case the controller cannot wake it. When you return, record what actually happened.',
+              button: 'Save work done — sleep now',
+              danger: true,
+              onConfirm: async () => runTrial('suspend', { confirm: true }, 'Test sleep and wake'),
+            })
+          }
+        >
+          Test sleep & wake
+        </button>
+      </section>
+    </div>
+  );
+}
