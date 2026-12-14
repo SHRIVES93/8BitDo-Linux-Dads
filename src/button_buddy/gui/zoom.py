@@ -133,16 +133,23 @@ class DesktopZoom:
                         raw = ("sans", 11)
                     if parsed := self._font(raw):
                         record["options"]["font"] = parsed
-                for key in WIDGET_DIMENSIONS:
-                    if key in keys and str(widget.cget(key)):
-                        record["options"][key] = self._pixels(widget.cget(key))
-                if "wraplength" in keys and widget.winfo_pixels(widget.cget("wraplength")):
-                    record["options"]["wraplength"] = self._pixels(widget.cget("wraplength"))
-                if isinstance(widget, tk.Scrollbar):
-                    record["options"]["width"] = self._pixels(widget.cget("width"))
+                for key in (*WIDGET_DIMENSIONS, "wraplength"):
+                    if key in keys:
+                        pixels = self._pixels(widget.cget(key))
+                        # Empty ttk options inherit their style. Preserve that
+                        # inheritance instead of parsing/reapplying an empty
+                        # distance; keep explicit zero dimensions unchanged.
+                        if pixels and (key != "wraplength" or any(pixels)):
+                            record["options"][key] = pixels
+                # ttk.Scrollbar inherits tk.Scrollbar in Python, but exposes
+                # its width through the style rather than a widget option.
+                if isinstance(widget, tk.Scrollbar) and "width" in keys:
+                    if pixels := self._pixels(widget.cget("width")):
+                        record["options"]["width"] = pixels
                 if isinstance(widget, (tk.Frame, ttk.Frame, tk.Canvas)):
                     for key in ("width", "height"):
-                        record["options"][key] = self._pixels(widget.cget(key))
+                        if key in keys and (pixels := self._pixels(widget.cget(key))):
+                            record["options"][key] = pixels
             record = self.originals[widget]
             if record["geometry"] is None and widget.winfo_manager() in ("pack", "grid"):
                 manager = widget.winfo_manager()
@@ -159,8 +166,8 @@ class DesktopZoom:
                         options["font"] = parsed
                     for key in ("spacing1", "spacing2", "spacing3", "lmargin1", "lmargin2", "rmargin"):
                         value = widget.tag_cget(tag, key)
-                        if str(value):
-                            options[key] = self._pixels(value)
+                        if pixels := self._pixels(value):
+                            options[key] = pixels
                     record["tags"][tag] = options
                     fresh = True
             if isinstance(widget, ttk.Treeview):

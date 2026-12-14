@@ -10,6 +10,48 @@ class DesktopZoomTests(unittest.TestCase):
         self.assertEqual(tv_percent(2160, 8/3), 150)
         self.assertEqual(tv_percent(720, 4/3), 125)
 
+    @staticmethod
+    def registration_fixture(widget_class, options):
+        import tkinter as tk
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        # A Tcl interpreter can parse the exact option representations without
+        # an X display. cget rejects unknown options like a real Tk widget.
+        zoom = object.__new__(DesktopZoom)
+        zoom.root = SimpleNamespace(tk=tk.Tcl().tk, winfo_pixels=lambda value: int(value))
+        zoom.percent, zoom.originals = 200, {}
+        widget = Mock(spec=widget_class)
+        widget.keys.return_value = tuple(options)
+        widget.cget.side_effect = options.__getitem__
+        widget.winfo_children.return_value = ()
+        widget.winfo_manager.return_value = ""
+        return zoom, widget
+
+    def test_blank_inherited_distances_are_ignored_and_explicit_values_scale(self):
+        from tkinter import ttk
+
+        for value, expected in (("", None), ((), None), ("0", None), (96, 192)):
+            with self.subTest(wraplength=value):
+                zoom, widget = self.registration_fixture(ttk.Label,
+                    {"wraplength": value, "padding": "", "borderwidth": 0})
+                zoom.collect(widget)
+                options = {"borderwidth": 0}
+                if expected is not None:
+                    options["wraplength"] = expected
+                widget.configure.assert_called_once_with(**options)
+
+    def test_only_classic_scrollbar_reads_its_widget_width(self):
+        import tkinter as tk
+        from tkinter import ttk
+
+        for widget_class, options, expected in ((ttk.Scrollbar, {}, {}),
+                                                (tk.Scrollbar, {"width": 14}, {"width": 28})):
+            with self.subTest(widget_class=widget_class):
+                zoom, widget = self.registration_fixture(widget_class, options)
+                zoom.collect(widget)
+                widget.configure.assert_called_once_with(**expected)
+
     def test_zoom_preserves_entry_and_restores_font(self):
         import tkinter as tk
         from tkinter import ttk
