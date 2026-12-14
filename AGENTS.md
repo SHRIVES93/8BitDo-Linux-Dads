@@ -5,14 +5,15 @@ Read CONTRIBUTING.md before committing. For context on a path, run
 corresponding note with `git show <sha>:docs/commits/<slug>.md`.
 Check current code before relying on historical decisions.
 
-For every new user-facing feature and release announcement, follow
-`docs/development/release-infographics.md`. Reuse the checked-in master at
-`assets/releases/templates/release-feature-v1.png`; create one card per newly
-available feature and a release overview. Include the version, actual status,
-requirements, caption and alt text. Review controls and claims against the
-release being announced. Keep planned features visibly marked as planned.
-Internal or preparatory changes need no announcement until they become
-available; explain that scope in the PR.
+Create infographics only for user-facing documentation updates where a visual
+meaningfully improves understanding, or for fully tested features after the
+exact release has been accepted and promoted to the stable channel. See
+`docs/development/release-infographics.md`. Reuse accurate existing artwork;
+default to one consolidated card per eligible stable feature release. Do not
+generate images for individual commits, PRs, previews, nightlies, roadmap
+items, routine fixes, refactors or version bumps. Do not stage speculative
+stable art or generate images just to satisfy CI. Record hardware limits
+accurately and keep captions and alt text with new graphics.
 
 For each independently reversible change, create one note with
 `python3 tools/change.py new <slug>`. Fill every section using the actual diff

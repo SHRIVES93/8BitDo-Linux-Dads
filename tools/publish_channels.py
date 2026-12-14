@@ -14,12 +14,10 @@ from pathlib import Path, PurePosixPath
 import re
 import shutil
 import stat
-import struct
 import subprocess
 import tarfile
 import tempfile
 import zipfile
-import zlib
 
 
 REPOSITORY = "SHRIVES93/button-buddy-95"
@@ -285,68 +283,6 @@ def source_contents(path, sha):
         return contents
 
 
-def valid_png(data):
-    require(data[:8] == b"\x89PNG\r\n\x1a\n", "Invalid artwork PNG")
-    offset, header, pixels = 8, False, False
-    while offset + 12 <= len(data):
-        size = struct.unpack_from(">I", data, offset)[0]
-        end = offset + 12 + size
-        require(end <= len(data), "Truncated artwork PNG")
-        kind = data[offset + 4:offset + 8]
-        payload = data[offset + 8:end - 4]
-        require(zlib.crc32(kind + payload) == struct.unpack_from(">I", data, end - 4)[0],
-                "Artwork PNG checksum mismatch")
-        if not header:
-            require(kind == b"IHDR" and size == 13
-                    and min(struct.unpack(">II", payload[:8])) >= 256, "Invalid artwork PNG dimensions")
-            header = True
-        pixels |= kind == b"IDAT"
-        if kind == b"IEND":
-            require(size == 0 and end == len(data) and pixels, "Invalid artwork PNG ending")
-            return
-        offset = end
-    raise InvalidChannel("Incomplete artwork PNG")
-
-
-def artwork(contents, version, tag):
-    directory = f"assets/releases/v{version}/"
-    manifest = json.loads(contents[directory + "manifest.json"])
-    require(manifest.get("schema_version") == 1 and manifest.get("version") == version
-            and manifest.get("template") == "button-buddy-release-v1", "Missing release artwork manifest")
-    features = manifest.get("new_features")
-    cards = manifest.get("cards")
-    require(isinstance(features, list) and all(isinstance(x, str) for x in features)
-            and len(set(features)) == len(features) and isinstance(cards, list)
-            and 1 <= len(cards) <= 16, "Invalid artwork card list")
-    covered, overviews, used, notes = [], 0, set(), []
-    for card in cards:
-        require(isinstance(card, dict), "Invalid artwork card")
-        if card.get("kind") == "release":
-            overviews += 1
-        else:
-            require(card.get("kind") == "feature" and card.get("feature") in features,
-                    "Unknown artwork feature")
-            covered.append(card["feature"])
-        image, copy, alt = card.get("image", ""), card.get("copy", ""), card.get("alt", "")
-        require(re.fullmatch(r"[a-z0-9][a-z0-9-]*\.png", image)
-                and re.fullmatch(r"[a-z0-9][a-z0-9-]*\.md", copy)
-                and image not in used and copy not in used and isinstance(alt, str)
-                and len(alt.split()) >= 4, "Invalid artwork filenames or alt text")
-        used.update((image, copy))
-        png = contents[directory + image]
-        valid_png(png)
-        caption = contents[directory + copy].decode("utf-8").split("## Image alt text", 1)[0].strip()
-        require(8 <= len(caption.split()) and len(caption) <= 20000, "Missing artwork caption")
-        for kind in ("blob", "releases/tag"):
-            caption = caption.replace(f"github.com/{REPOSITORY}/{kind}/v{version}",
-                                      f"github.com/{REPOSITORY}/{kind}/{tag}")
-        image_url = f"https://raw.githubusercontent.com/{REPOSITORY}/{tag}/{directory}{image}"
-        escaped_alt = alt.replace("]", "\\]")
-        notes.append(f"![{escaped_alt}]({image_url})\n\n{caption}")
-    require(overviews == 1 and sorted(covered) == sorted(features), "Incomplete artwork coverage")
-    return "\n\n".join(notes)
-
-
 def inspect(directory, sha, tag, native=False):
     source = one_file(directory, rf"8bitdo-linux-{VERSION}\.tar\.gz")
     contents = source_contents(source, sha)
@@ -393,7 +329,6 @@ def inspect(directory, sha, tag, native=False):
                         rf"8bitdo-linux-{literal_version}-1\.[A-Za-z0-9]+\.src\.rpm",
                         rf"8bitdo-linux-{literal_version}-aur\.tar\.gz"):
             one_file(directory, pattern)
-    body = artwork(contents, version, tag)
     metadata = {"schema_version": 1, "release_tag": tag, "source_commit": sha,
                 "host_version": version, "plugin_version": plugin_version,
                 "host_api_version": host_api,
@@ -402,7 +337,7 @@ def inspect(directory, sha, tag, native=False):
     for key, path in (("source", source), ("appimage", appimage), ("decky", plugin)):
         metadata["assets"][key] = {"name": path.name, "sha256": digest(path),
             "url": f"https://github.com/{REPOSITORY}/releases/download/{tag}/{path.name}"}
-    return metadata, body
+    return metadata
 
 
 def release_assets(github, release, directory):
@@ -449,7 +384,7 @@ def nightly(github, directory, dry_run=False, now=None):
         tag = release["tag_name"]
         require(ref_commit(github, "tags/" + tag) == sha, "Existing nightly tag has moved")
         release_assets(github, release, directory / "published")
-        metadata, _ = inspect(directory / "published", sha, tag)
+        metadata = inspect(directory / "published", sha, tag)
         recorded = json.loads((directory / "published/channel.json").read_text())
         require(all(recorded.get(key) == value for key, value in metadata.items())
                 and recorded.get("channel") == "nightly" and recorded.get("build_runs") == runs
@@ -466,7 +401,7 @@ def nightly(github, directory, dry_run=False, now=None):
     combined = directory / "build"
     artifact(github, runs["packages"], "linux-release", combined)
     artifact(github, runs["appimage"], "setup-appimage", combined)
-    metadata, body = inspect(combined, sha, tag)
+    metadata = inspect(combined, sha, tag)
     metadata.update(channel="nightly", build_runs=runs)
     publish = directory / "publish"
     publish.mkdir()
@@ -492,8 +427,7 @@ def nightly(github, directory, dry_run=False, now=None):
                  "Experimental: automated checks do not establish physical hardware compatibility. "
                  "Use the matching source/home installer, Setup AppImage and optional Decky ZIP. "
                  "Native packages and AUR recipes are not distributed through the nightly channel. "
-                 "The following reviewed preview cards describe the current application; "
-                 "a nightly snapshot does not imply new features or additional hardware testing.\n\n" + body)
+                 "A nightly snapshot does not imply new features or additional hardware testing.")
         release = github.api("releases", "POST", {"tag_name": tag, "target_commitish": sha,
             "name": "Nightly " + tag.removeprefix("nightly-"), "body": notes,
             "draft": True, "prerelease": True, "make_latest": "false"})
@@ -527,7 +461,7 @@ def stable(github, directory, tag, dry_run=False):
     runs = {"packages": successful_run(github, "packages.yml", sha),
             "appimage": successful_run(github, "portable.yml", sha)}
     release_assets(github, release, directory / "published")
-    metadata, _ = inspect(directory / "published", sha, tag, native=True)
+    metadata = inspect(directory / "published", sha, tag, native=True)
     require(tag == "v" + metadata["host_version"], "Stable tag and host version differ")
     combined = directory / "build"
     artifact(github, runs["packages"], "linux-release", combined)
