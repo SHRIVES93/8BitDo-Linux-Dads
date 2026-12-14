@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "template": "button-buddy-release-v1",
+  "version": "0.31.1",
+  "new_features": [],
+  "cards": [
+    {
+      "kind": "release",
+      "image": "release.png",
+      "copy": "release.md",
+      "alt": "The Button Buddy penguin presents larger table headings, an adapter choice and guided wake setup in the v0.31.1 preview, with physical testing still pending."
+    }
+  ]
+}

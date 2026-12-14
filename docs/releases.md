@@ -10,21 +10,26 @@ Each fixed version tag is a separately installable source checkpoint. Use a vers
 
 The [configuration guide](configurations.md) distinguishes candidate setups, automated checks and community hardware reports. The validation targets below are work still to do, not a list of configurations already tested.
 
-## Current feature preview — 0.31.0
+## Current maintenance preview — 0.31.1
 
-Host 0.31.0 adds the [guided controller and USB wake flow](user-guide.md#first-setup)
-and [TV sizing](user-guide.md#reading-from-the-couch), with the unchanged
+Host 0.31.1 improves the [guided adapter and USB wake flow](user-guide.md#first-setup)
+and [desktop scaling](user-guide.md#reading-from-the-couch), with the unchanged
 optional Decky plugin 0.1.0 and API 1. Use the fixed
-[v0.31.0 release](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.31.0)
-when testing these features. Record actual administrator prompts, separate
-devices with the same USB ID, on/off persistence after replug and reboot,
-shared hubs, restoration, and couch readability. Physical wake, input,
-picture and audio remain separate outcomes. Passing automated checks does
-not establish those results.
+[v0.31.1 release](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.31.1)
+when testing these fixes. In Home, choose the adapter and use the guided action
+to enable wake and remember it. Setup verifies the resulting policy before
+continuing. Manual on/off and restoration remain in Customize.
 
-This feature release remains a preview. Acceptance of the earlier v0.30.1
-candidate would apply to that build only. A stable selection of v0.31.0 needs
-its own exact-build evidence against the field criteria below.
+Record actual administrator prompts, separate devices with the same USB ID,
+on/off persistence after replug and reboot, shared hubs, restoration and couch
+readability, including table headings, dropdowns and help. Physical wake, input,
+picture and audio remain separate outcomes. Automated GUI and package checks
+do not establish those hardware results.
+
+This maintenance release remains a preview. The v0.31.0 feature preview and
+earlier v0.30.1 candidate retain their tags and files; acceptance of either
+would apply only to that build. A stable selection of v0.31.1 needs its own
+exact-build evidence against the field criteria below.
 
 ## Earlier stable candidate — 0.30.1
 
