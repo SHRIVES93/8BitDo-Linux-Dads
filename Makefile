@@ -19,6 +19,7 @@ install:
 	bash packaging/install-python.sh "$(APP)"
 	install -m644 VERSION "$(APP)/"
 	install -m644 config/resume-display.conf.example "$(APP)/config/"
+	install -Dm644 -t "$(APP)/assets/controllers" assets/controllers/*
 	install -d "$(BASE)/lib/systemd/user" "$(BASE)/share/applications" "$(BASE)/share/pixmaps"
 	sed 's|@BIN@|$(PREFIX)/bin/8bitdo-linux|' systemd/user/resume-display.service.in > "$(BASE)/lib/systemd/user/resume-display.service"
 	install -m644 desktop/8bitdo-linux.desktop "$(BASE)/share/applications/"

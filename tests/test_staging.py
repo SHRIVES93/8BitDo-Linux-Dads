@@ -28,6 +28,18 @@ class PackageLayoutTests(unittest.TestCase):
             self.assertEqual(modules, {p.relative_to(app) for p in (app / "src").rglob("*.py")})
             for name in modules:
                 self.assertEqual((ROOT / name).read_bytes(), (app / name).read_bytes())
+            photos = ROOT / "assets/controllers"
+            installed_photos = app / "assets/controllers"
+            sources = {path.relative_to(photos): path.read_bytes() for path in photos.rglob("*") if path.is_file()}
+            self.assertTrue(any(path.suffix == ".png" for path in sources))
+            self.assertIn(Path("manifest.json"), sources)
+            self.assertIn(Path("README.md"), sources)
+            self.assertEqual(sources, {path.relative_to(installed_photos): path.read_bytes()
+                                      for path in installed_photos.rglob("*") if path.is_file()})
+            for path in installed_photos.rglob("*"):
+                if path.is_file():
+                    self.assertFalse(path.is_symlink())
+                    self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)
             for source in (ROOT / "docs").rglob("*.md"):
                 relative = source.relative_to(ROOT)
                 if relative.parts[1] in ("commits", "history"):

@@ -84,6 +84,7 @@ def stage(app):
     for name in ("systemd/user/resume-display.service.in", "bin/8bitdo-linux", "bin/dependencies", "VERSION", "LICENSE",
                  "config/resume-display.conf.example", "assets/8bitdo-linux-icon.png", "assets/mascot/dad.png"):
         shutil.copy(name, app / name)
+    shutil.copytree("assets/controllers", app / "assets/controllers")
     subprocess.run(["bash", "packaging/install-python.sh", str(app)], check=True)
     subprocess.run([app / "bin/8bitdo-linux", "config"], stdout=subprocess.DEVNULL, check=True)
     (app / MANIFEST).write_text(fingerprint(app))

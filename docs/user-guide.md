@@ -1,8 +1,8 @@
 # Button Buddy ’95 user guide
 
-**Got ten minutes before bedtime?** Home walks through your connected controllers, USB wake choices, optional TV controls and a real-world test.
+**Got ten minutes before bedtime?** Choose your controller's picture, give it a familiar name and color, then let Home guide you through its connection, USB wake choices, optional TV controls and a real-world test.
 
-These source instructions include the unreleased motherboard and BIOS power-on check after **v0.32.0**. For an installed **v0.32.0**, use the [guide at that release tag](https://github.com/SHRIVES93/button-buddy-95/blob/v0.32.0/docs/user-guide.md); its [release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.32.0) records the exact build and preview publication status. For **v0.31.1**, use its [tagged guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.1/docs/user-guide.md). Press **F1** for help that matches your installed build.
+These instructions cover this **development checkout**, including the visual controller picker, saved labels and automatic motherboard and BIOS power-on check. They do not describe a new stable release. For an installed **v0.32.0**, use the [guide at that release tag](https://github.com/SHRIVES93/button-buddy-95/blob/v0.32.0/docs/user-guide.md); its [release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.32.0) records the exact build and preview publication status. For **v0.31.1**, use its [tagged guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.1/docs/user-guide.md). Press **F1** for help that matches your installed build.
 
 [First setup](#first-setup) · [TV sizing](#reading-from-the-couch) · [USB wake](#choose-usb-wake-for-each-device) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox + X](#repeat-the-refresh-with-xbox--x) · [Troubleshooting](#troubleshooting)
 
@@ -15,14 +15,30 @@ The desktop app starts maximized in TV mode. The initial size takes screen heigh
 USB wake controls use the Linux settings exposed by your devices. The optional TV setup targets an 8BitDo USB receiver in a local KDE Plasma Wayland session. See [my tested hardware](hardware-notes.md) for recorded results and [adjacent configurations](configurations.md) for other distributions or desktops. Those starting points have not been personally tested by the maintainer.
 
 1. [Install Button Buddy ’95](getting-started/install.md) and open it from the Linux applications menu or run `button-buddy gui`.
-2. **Devices:** plug in your receivers and turn on your controllers. Choose **Refresh devices**, then select the receiver or adapter your controller uses. The list includes detected USB gamepads, known receivers, USB Bluetooth adapters and connected Bluetooth controllers reported by BlueZ. Two identical receivers have separate rows by USB port. Use **Show other USB devices too** if a receiver is not identified automatically; confirm its name and ID before changing it. Selecting a row only shows its details.
-3. **USB wake:** if wake is **Off**, choose **Use this adapter and enable wake**. If wake is already **On**, the button says **Use this adapter and save wake**. Approve the desktop administrator prompt. Button Buddy enables wake for that adapter and its capable external USB hubs, remembers the choice for restart, and reads the settings back before moving to TV setup. The hubs being included are listed before you apply; other devices on those hubs may also wake the PC. You do not need to choose persistence options or run a terminal command. **Skip USB wake** makes no further changes and does not undo an earlier attempt.
-4. **TV & Steam:** the guide keeps your device selected and determines the supported setup. Read what Button Buddy will change, then choose **Apply recommended setup**. It installs supported missing tools, loads the system driver if needed, configures its TV/Steam services and checks the result. Approve the desktop administrator prompt if requested. Fix any blocker shown and choose **Check again**. The optional **Xbox + X shortcut** opens within this step. You can skip TV setup and retain your current settings. A Bluetooth adapter or unsupported device is never silently replaced by another connected receiver.
-5. **Test & finish:** follow the questions and choose **Yes, it worked**, **No, it didn't** or **Not tested**, then **Next check**. Test controller input in Steam and the TV trigger while Linux is awake first. For the default trigger, reconnect the controller and press and release **Xbox** alone: all screens should go dark for two seconds and return, and HDMI audio may briefly pause. **Launch Steam Big Picture**, **Test screen refresh** and **Try suspend** run the requested actions in the app. Display refresh and suspend require confirmation. The guide separately asks whether the selected controller woke the PC, whether the picture returned after resume and whether sound returned. Failed checks show next steps, and **Previous check** lets you correct an answer.
+2. **Your controller:** choose its photo, or use **I’m not sure / another controller**. Search for an exact model when similar controllers look alike. Product photos identify models; their presence does not establish support. Choose **Continue**, set a familiar name, an app color and an optional preferred player, then **Save & connect**.
+3. **Connect:** plug in the receiver or cable and turn on the controller. Choose **Refresh devices**, select its connection card, and choose **Use this device**. **Show device details** reveals the USB table and the option to show unidentified devices. This step saves the label's connection without changing hardware settings.
+4. **USB wake:** if wake is **Off**, choose **Use this adapter and enable wake**. If wake is already **On**, the button says **Use this adapter and save wake**. Approve the desktop administrator prompt. Button Buddy enables wake for that adapter and its capable external USB hubs, remembers the choice for restart, and reads the settings back before moving to TV setup. The hubs being included are listed before you apply; other devices on those hubs may also wake the PC. **Skip USB wake** makes no further hardware changes and does not undo an earlier attempt.
+5. **TV & Steam:** read what Button Buddy will change, then choose **Apply recommended setup**. It installs supported missing tools, loads the system driver if needed, configures its TV/Steam services and checks the result. **Show technical details** reveals the underlying checks. The optional **Xbox + X shortcut** opens within this step. You can skip TV setup and retain your current settings. A Bluetooth adapter or unsupported device is never silently replaced by another connected receiver.
+6. **Test & finish:** follow the questions and choose **Yes, it worked**, **No, it didn't** or **Not tested**, then **Next check**. Test controller input in Steam and the TV trigger while Linux is awake first. For the default trigger, reconnect the controller and press and release **Xbox** alone: all screens should go dark for two seconds and return, and HDMI audio may briefly pause. **Launch Steam Big Picture**, **Test screen refresh** and **Try suspend** run the requested actions in the app. Display refresh and suspend require confirmation. The guide separately asks whether the selected controller woke the PC, whether the picture returned after resume and whether sound returned. Failed checks show next steps, and **Previous check** lets you correct an answer.
 
 Changes apply when you choose their buttons; **Continue** and **Finish setup** do not apply hidden changes. Finish keeps unanswered checks marked **Not tested** and shows your actual answers. Answers last for this app session; changing the selected device, discovering changed settings or applying setup again clears the old results. Reopening Home reads current devices and preferences. Use **Customize** for individual controls later. See [what setup changes, preserves and how to undo it](quick-setup.md).
 
 The in-app guide performs supported commands for you; it does not require copying a preview into a terminal. You still handle physical steps such as reconnecting the controller, choosing its hardware mode, changing BIOS/UEFI USB wake settings if required, or mapping the optional Xbox + X chord in Steam. **Test screen refresh** verifies the display action only, not the controller trigger. A keyboard or power button waking the PC does not count as a successful controller wake. These session answers are your observations, not an automatically published compatibility report.
+
+## Your saved controllers
+
+Home shows the saved controller cards when you return. **Edit** changes a name,
+color or preferred player. Colors are app labels, not controller LED settings.
+**Set up connection** starts a fresh hardware choice; USB links identify a
+receiver at a port, not a unique physical controller. **Save for later** returns
+to your cards. **Remove controller label** leaves hardware settings intact.
+
+**Steam player** guides you to check the controller in Steam. Choose its observed
+player and **I checked this in Steam** to record a dated, manual observation.
+The app does not read or change Steam's live order. Preferred player is only
+your preference. Changing the model, linked connection or preferred player
+clears a previous check; names and colors do not. See the [label and player
+reference](quick-setup.md#names-colors-and-steam-players).
 
 ## Choose USB wake for each device
 
@@ -50,7 +66,7 @@ Unknown shutdown support does not prevent setting up wake from sleep.
 
 ## Find a screen
 
-Choose **User guide** at the top right or press **F1** to open offline help for the current screen. Pick a topic with the mouse or arrow keys. The green **Open** button takes you to that screen. **Esc** closes the guide and leaves your work in place.
+Choose **User guide** at the top right or press **F1** to open offline help for the current screen. Pick a topic with the mouse or arrow keys. The **Open** button takes you to that screen. **Esc** closes the guide and leaves your work in place.
 
 | I want to… | Open |
 | --- | --- |

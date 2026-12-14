@@ -5,14 +5,14 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from .. import APP_NAME, PROJECT, ROOT, VERSION, config, doctor
+from .. import APP_NAME, ROOT, VERSION, config, doctor
 from .. import power_on as power_on_check
 from .commands import command
 from .components import BG, CYAN, INK, MINT, MUTED, PANEL, WARN, ScrollablePage, button, message, row
 from .dependency_panel import DependencyPanel
 from .devices import DevicePages
 from .mascot import portraits
-from .quick_setup import QuickSetup
+from .controllers import ControllerHome
 from .settings import DISPLAY_ACTIONS, DISPLAY_KEYS, REFRESH_NOTICE, ResumePage
 from .shortcut_wizard import ShortcutWizard
 from .user_guide import UserGuide
@@ -31,10 +31,13 @@ class App(DevicePages, ResumePage):
         style.theme_use("clam")
         style.configure(".", background=BG, foreground=INK, fieldbackground=PANEL,
                         bordercolor=BG, darkcolor=BG, lightcolor=BG, font=("sans", 11))
-        style.configure("TButton", background="#27383f", padding=(12, 8))
-        style.map("TButton", background=[("active", "#40545e")])
-        style.configure("Primary.TButton", background=MINT, foreground="#052a25")
-        style.map("Primary.TButton", background=[("active", "#8bfad4")])
+        style.configure("TButton", background="#2a3242", padding=(12, 8))
+        style.map("TButton", background=[("active", "#35455f")])
+        style.configure("Primary.TButton", background="#a6c5ff", foreground="#14243b")
+        style.map("Primary.TButton", background=[("active", "#c4d8ff")])
+        style.configure("Card.TButton", background=PANEL, padding=14, wraplength=270, anchor="center")
+        style.configure("Selected.Card.TButton", background="#2c4564", bordercolor="#a6c5ff")
+        style.configure("Card.TFrame", background=PANEL)
         style.configure("TNotebook.Tab", padding=(12, 9), foreground=MUTED)
         style.map("TNotebook.Tab", background=[("selected", PANEL)], foreground=[("selected", CYAN)])
         style.configure("Treeview", background=PANEL, rowheight=31)
@@ -56,12 +59,12 @@ class App(DevicePages, ResumePage):
         ttk.Label(header, image=self.small).pack(side="left")
         title = ttk.Frame(header)
         title.pack(side="left", padx=12)
-        ttk.Label(title, text=APP_NAME, foreground="#fff1d6",
-                  font=("monospace", 19, "bold")).pack(anchor="w")
-        ttk.Label(title, text=PROJECT, foreground=CYAN,
-                  font=("monospace", 10, "bold")).pack(anchor="w")
-        ttk.Label(title, text=f"v{VERSION}   PREVIEW", foreground=MINT,
-                  font=("monospace", 9)).pack(anchor="w")
+        ttk.Label(title, text=APP_NAME, foreground=INK,
+                  font=("sans", 19, "bold")).pack(anchor="w")
+        ttk.Label(title, text="Less tinkering. More gaming.", foreground=MUTED,
+                  font=("sans", 10)).pack(anchor="w")
+        ttk.Label(title, text=f"Preview {VERSION}", foreground=MUTED,
+                  font=("sans", 9)).pack(anchor="w")
         self.user_guide = None
         self.guide_btn = ttk.Button(header, text="User guide   F1", command=self.show_guide)
         self.guide_btn.pack(side="right")
@@ -84,8 +87,8 @@ class App(DevicePages, ResumePage):
         self.options_page()
         self.recovery_page()
         self.shortcut_wizard = ShortcutWizard(self)
-        self.quick = QuickSetup(self)
-        self.quick.pane.pack(fill="both", expand=True)
+        self.controllers = ControllerHome(self)
+        self.quick = self.controllers.quick
         self.help_page()
         self.hub.bind("<<NotebookTabChanged>>", self.section_changed)
         self.zoom.install(header)
@@ -106,7 +109,7 @@ class App(DevicePages, ResumePage):
             return
         active = self.hub.select()
         if active == str(self.home):
-            self.quick.check()
+            self.controllers.check()
         elif active == str(self.customize):
             self.tab_changed(None)
         elif active == str(self.help):
@@ -222,6 +225,8 @@ class App(DevicePages, ResumePage):
             self.root.bell()
             return
         self.busy = True
+        if hasattr(self, "controllers"):
+            self.controllers.navigation()
         for notebook in (self.hub, self.tabs, self.help_tabs):
             for tab in notebook.tabs():
                 if tab != notebook.select():
@@ -245,6 +250,9 @@ class App(DevicePages, ResumePage):
             except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as exc:
                 self.status.configure(text="Action failed", foreground=WARN)
                 messagebox.showerror(APP_NAME, str(exc), parent=self.root)
+            finally:
+                if hasattr(self, "controllers"):
+                    self.controllers.navigation()
 
         self.root.after(100, finish)
 
