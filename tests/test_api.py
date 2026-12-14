@@ -82,6 +82,8 @@ class ApiTests(unittest.TestCase):
         result, diagnostic = self.invoke(request(), through_cli=True)
         self.assertTrue(result["ok"])
         state = result["result"]
+        from tools import protocol_contract
+        self.assertTrue(protocol_contract.validate(protocol_contract.schema(), state))
         self.assertEqual(state["version"], VERSION)
         self.assertRegex(state["revision"], r"^[0-9a-f]{64}$")
         self.assertEqual(state["settings"], config.load())

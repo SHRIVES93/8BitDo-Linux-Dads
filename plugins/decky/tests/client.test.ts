@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CompanionClient } from "../src/client.js";
@@ -191,4 +192,12 @@ test("identical receivers remain distinct choices by physical port", () => {
   ];
   value.receiver.port = "1-2";
   assert.deepEqual(receiverOptions(value).map(item => item.data), ["2dc8:2031|1-2", "2dc8:2031|1-3"]);
+});
+
+
+test("shared API 1 legacy and recovery fixtures stay readable", () => {
+  for (const name of readdirSync("../../protocol/fixtures")) {
+    const value = JSON.parse(readFileSync("../../protocol/fixtures/" + name, "utf8"));
+    assert.doesNotThrow(() => parseStatus(value), name);
+  }
 });

@@ -48,6 +48,21 @@ Its manufacturer evidence is separate from action capabilities, current BIOS
 settings and any physical receiver test. A documented motherboard result must
 not enable a shutdown action or mark the receiver as tested.
 
+## Shared status contract
+
+`protocol/status-v1.schema.json` is the source for the status fields consumed by
+companions. Run `python3 tools/protocol_contract.py --write` after editing it;
+the generated TypeScript type and runtime validator are checked for drift by CI.
+The generator deliberately supports only the JSON Schema keywords used here and
+rejects unknown keywords. The backend tests validate a real assembled status
+against that schema. Shared synthetic legacy/recovery fixtures run in Python and
+TypeScript; they describe protocol compatibility, not physical test results.
+
+API 1 clients accept additive fields and optional capabilities. A feature missing
+from an older server stays unavailable. Healthy older API 1 responses remain
+supported; unsupported major API versions require an explicit update. Mutating
+request validation remains strict and authoritative in the installed core.
+
 ## Partial health and recovery
 
 API 1 adds `health`, `capability_reasons` and explicit service `state` fields.

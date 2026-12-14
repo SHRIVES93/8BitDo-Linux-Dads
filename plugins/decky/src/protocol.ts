@@ -1,3 +1,5 @@
+import { type Status, validStatus } from "./status.generated.js";
+export type { Status } from "./status.generated.js";
 /** The installed application is the authority for settings and device state. */
 export const API_VERSION = 1;
 
@@ -6,27 +8,6 @@ export type Envelope =
   | { api_version: number; ok: true; result: Record<string, unknown> }
   | { api_version: number; ok: false; error: { code: string; message: string } };
 
-export interface Status {
-  version: string;
-  revision: string;
-  settings: Record<string, string>;
-  diagnostics: {
-    distribution: string;
-    desktop: string;
-    session: string;
-    usb: { id: string; port?: string; gamepad: boolean; xpad: boolean; wake: string }[] | null;
-    guidance: string[];
-  };
-  services: {
-    listener: { enabled: boolean; active: boolean; state?: string };
-    receiver: { enabled: boolean; active: boolean; state?: string };
-  };
-  receiver: { id: string | null; port?: string | null; trigger: "xbox" | "connect" | "legacy" | null };
-  startup: { enabled: boolean; saved: boolean; error: string | null };
-  capabilities: { refresh_display: boolean; open_desktop: boolean; receiver: boolean; settings?: boolean; listener?: boolean; startup?: boolean };
-  health?: { settings: { state: "available" | "unavailable"; reason: string | null } };
-  warnings: string[];
-}
 
 export class CompanionError extends Error {
   constructor(public readonly code: string, message: string) {
@@ -37,8 +18,6 @@ export class CompanionError extends Error {
 
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-const strings = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((item) => typeof item === "string");
 const incompatible = () => new CompanionError(
   "incompatible_response",
   "Button Buddy returned an incompatible response. Update the application and Decky plugin together.",
@@ -57,7 +36,7 @@ export function unpack(response: unknown): Record<string, unknown> {
 }
 
 export function parseStatus(value: Record<string, unknown>): Status {
-  const { settings, diagnostics, services, receiver, startup, capabilities } = value;
+  const { settings, capabilities } = value;
   const unavailable = object(value.health) && object(value.health.settings)
     && value.health.settings.state === "unavailable" && value.health.settings.reason === "settings_unreadable"
     && object(capabilities) && capabilities.settings === false;
@@ -66,30 +45,7 @@ export function parseStatus(value: Record<string, unknown>): Status {
     : ["0", "1"].includes(String(settings.OPEN_STEAM_BIG_PICTURE))
       && ["0", "1"].includes(String(settings.START_STEAM))
       && typeof settings.RESUME_DELAY === "string" && /^(?:[0-9]|[1-5][0-9]|60)$/.test(settings.RESUME_DELAY));
-  if (typeof value.version !== "string" || typeof value.revision !== "string"
-      || !object(settings) || !Object.values(settings).every((item) => typeof item === "string")
-      || !validSettings
-      || !object(diagnostics) || !strings(diagnostics.guidance)
-      || ![diagnostics.distribution, diagnostics.desktop, diagnostics.session].every((item) => typeof item === "string")
-      || !object(services) || !object(receiver) || !object(startup) || !object(capabilities)
-      || !strings(value.warnings)) throw incompatible();
-  for (const name of ["listener", "receiver"]) {
-    const service = services[name];
-    if (!object(service) || typeof service.active !== "boolean" || typeof service.enabled !== "boolean") {
-      throw incompatible();
-    }
-  }
-  if (diagnostics.usb !== null && (!Array.isArray(diagnostics.usb) || !diagnostics.usb.every((pad) =>
-    object(pad) && typeof pad.id === "string" && typeof pad.gamepad === "boolean"
-      && typeof pad.xpad === "boolean" && typeof pad.wake === "string"))) throw incompatible();
-  if ((receiver.id !== null && (typeof receiver.id !== "string" || !/^2dc8:[a-f0-9]{4}$/.test(receiver.id)))
-      || (receiver.port != null && (typeof receiver.port !== "string" || !/^[0-9]+-[0-9]+(?:\.[0-9]+)*$/.test(receiver.port)))
-      || ![null, "xbox", "connect", "legacy"].includes(receiver.trigger as string | null)
-      || typeof startup.enabled !== "boolean" || typeof startup.saved !== "boolean"
-      || (startup.error !== null && typeof startup.error !== "string")
-      || !["refresh_display", "open_desktop", "receiver"].every((key) => typeof capabilities[key] === "boolean")) {
-    throw incompatible();
-  }
+  if (!validStatus(value) || !validSettings) throw incompatible();
   return value as unknown as Status;
 }
 

@@ -1,0 +1,284 @@
+{
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "string"
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "diagnostics": {
+      "type": "object",
+      "properties": {
+        "distribution": {
+          "type": "string"
+        },
+        "desktop": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "usb": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "port": {
+                    "type": "string"
+                  },
+                  "gamepad": {
+                    "type": "boolean"
+                  },
+                  "xpad": {
+                    "type": "boolean"
+                  },
+                  "wake": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "gamepad",
+                  "xpad",
+                  "wake"
+                ],
+                "additionalProperties": true
+              }
+            }
+          ]
+        },
+        "guidance": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "distribution",
+        "desktop",
+        "session",
+        "usb",
+        "guidance"
+      ],
+      "additionalProperties": true
+    },
+    "services": {
+      "type": "object",
+      "properties": {
+        "listener": {
+          "type": "object",
+          "properties": {
+            "active": {
+              "type": "boolean"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "state": {
+              "type": "string"
+            },
+            "reason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "enablement_known": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "active",
+            "enabled"
+          ],
+          "additionalProperties": true
+        },
+        "receiver": {
+          "type": "object",
+          "properties": {
+            "active": {
+              "type": "boolean"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "state": {
+              "type": "string"
+            },
+            "reason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "enablement_known": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "active",
+            "enabled"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "listener",
+        "receiver"
+      ],
+      "additionalProperties": true
+    },
+    "receiver": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^2dc8:[a-f0-9]{4}$"
+        },
+        "port": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]+-[0-9]+(?:\\.[0-9]+)*$"
+        },
+        "trigger": {
+          "enum": [
+            "xbox",
+            "connect",
+            "legacy",
+            null
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "trigger"
+      ],
+      "additionalProperties": true
+    },
+    "startup": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "saved": {
+          "type": "boolean"
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "enabled",
+        "saved",
+        "error"
+      ],
+      "additionalProperties": true
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "refresh_display": {
+          "type": "boolean"
+        },
+        "open_desktop": {
+          "type": "boolean"
+        },
+        "receiver": {
+          "type": "boolean"
+        },
+        "settings": {
+          "type": "boolean"
+        },
+        "listener": {
+          "type": "boolean"
+        },
+        "startup": {
+          "type": "boolean"
+        },
+        "operations": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "refresh_display",
+        "open_desktop",
+        "receiver"
+      ],
+      "additionalProperties": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "health": {
+      "type": "object",
+      "properties": {
+        "settings": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "available",
+                "unavailable"
+              ]
+            },
+            "reason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "reason"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "settings"
+      ],
+      "additionalProperties": true
+    }
+  },
+  "required": [
+    "version",
+    "revision",
+    "settings",
+    "diagnostics",
+    "services",
+    "receiver",
+    "startup",
+    "capabilities",
+    "warnings"
+  ],
+  "additionalProperties": true
+}
