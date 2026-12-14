@@ -245,8 +245,9 @@ def ensure_service(env):
 
 def launch(args=None):
     require_user()
-    if not session.active_desktop():
-        raise RuntimeError("Use one active local desktop session. Sign back in if the desktop environment has changed.")
+    problem = session.desktop_problem()
+    if problem is not None:
+        raise RuntimeError(problem)
     if not available():
         raise RuntimeError("The browser app is unavailable. Reinstall an intact release and run button-buddy deps --features gui --apply.")
     env = desktop_environment()

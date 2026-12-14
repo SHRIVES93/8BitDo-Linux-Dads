@@ -40,7 +40,7 @@ class ApiTests(unittest.TestCase):
         user_id = os.geteuid() or 1000
         self.euid = mock(api.os, "geteuid", return_value=user_id)
         self.uid = mock(api.os, "getuid", return_value=user_id)
-        self.graphical = mock(api, "_graphical", return_value=True)
+        self.session_problem = mock(session, "desktop_problem", return_value=None)
         self.display_available = mock(api, "_display_available", return_value=True)
         self.desktop_available = mock(api, "_desktop_available", return_value=True)
         self.report = mock(api.doctor, "report", return_value={
@@ -307,13 +307,14 @@ class ApiTests(unittest.TestCase):
         self.assert_no_actions()
 
     def test_actions_require_active_graphical_session(self):
-        self.graphical.return_value = False
+        self.session_problem.return_value = "Linux reports your desktop session as inactive."
         for payload in (request("refresh_display", confirm=True), request("listener", enabled=False),
                         request("receiver", enabled=False), request("startup", operation="restore", confirm=True),
                         request("open_desktop")):
             with self.subTest(action=payload["action"]):
                 result, _ = self.invoke(payload)
                 self.assertEqual(result["error"]["code"], "session_unavailable")
+                self.assertEqual(result["error"]["message"], self.session_problem.return_value)
         result, _ = self.invoke(request())
         self.assertTrue(result["ok"])
         self.assertTrue(all(result["result"]["capabilities"][key] is False
@@ -449,6 +450,11 @@ class SessionGuardTests(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             self.assertFalse(api._graphical())
         self.capture.assert_not_called()
+
+    def test_missing_active_property_is_unverified_rather_than_known_inactive(self):
+        self.sessions["1"][1].pop("Active")
+        self.assertFalse(api._graphical())
+        self.assertIn("could not confirm", session.desktop_problem())
 
     def test_x11_matches_the_selected_display_with_optional_screen_suffix(self):
         with patch.dict(os.environ, {"DISPLAY": ":3", "XDG_SESSION_TYPE": "x11"}, clear=True):

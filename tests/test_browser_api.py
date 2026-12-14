@@ -39,7 +39,7 @@ class BrowserApiTests(unittest.TestCase):
         self.mock(startup, "track_change", side_effect=self.transaction)
         self.uid = self.mock(web.os, "getuid", return_value=os.getuid() or 1000)
         self.euid = self.mock(web.os, "geteuid", return_value=os.geteuid() or 1000)
-        self.graphical = self.mock(api, "_graphical", return_value=True)
+        self.session_problem = self.mock(session, "desktop_problem", return_value=None)
         self.mock(api, "_display_available", return_value=True)
         self.mock(doctor, "_desktop", return_value="Plasma")
         self.parent = {"port": "1-2", "id": "05e3:0608", "kind": "hub", "wakeup": "disabled"}
@@ -613,10 +613,12 @@ class BrowserApiTests(unittest.TestCase):
         self.assertFalse((self.root / "report.json").exists())
 
     def test_desktop_actions_require_active_local_graphical_session_but_labels_do_not(self):
-        self.graphical.return_value = False
+        self.session_problem.return_value = "Linux reports your desktop session as inactive."
         for action, params in (("steam_launch", {}), ("suspend", {"confirm": True}),
                                ("bluetooth_scan", {"seconds": 1}), ("shortcut_remove", {"confirm": True})):
-            self.error(self.mutate(action, **params), "session_unavailable")
+            response = self.mutate(action, **params)
+            self.error(response, "session_unavailable")
+            self.assertEqual(response["error"]["message"], self.session_problem.return_value)
         revision = self.result(self.read("profiles"))["revision"]
         self.result(self.mutate("profile_save", revision=revision, changes={"nickname": "Offline label"}))
         self.play.assert_not_called()
