@@ -1,0 +1,281 @@
+"""Capture real Tk controls with simulated devices; never perform setup actions.
+
+Run under Xvfb with the CI-only Pillow dependency. Importing this module does
+not import the app, create a window, run commands, or write files. Screenshots
+are review evidence, not hardware acceptance results or image-diff tests.
+"""
+import argparse
+from contextlib import ExitStack
+from copy import deepcopy
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+from unittest.mock import patch
+
+
+def sample_devices():
+    def device(port, identity, name, kind, state, parents=(), saved=False):
+        hubs = [dict(node, editable=node["kind"] == "hub", managed_by=[]) for node in parents]
+        inputs = ["/dev/input/event90"] if kind in ("receiver", "controller") else []
+        return {"port": port, "id": identity, "name": name, "kind": kind, "wakeup": state,
+                "gamepads": inputs, "inputs": inputs, "drivers": ["btusb" if kind == "bluetooth" else "xpad"],
+                "xpad_candidate": False, "parents": list(parents),
+                "wake_policy": {"state": state, "managed": saved, "persistent": saved,
+                                "manageable": state in ("enabled", "disabled"),
+                                "saved_state": state if saved else None,
+                                "managed_identity": identity if saved else None,
+                                "include_parents": saved and bool(hubs), "parents": hubs,
+                                "reason": "" if state in ("enabled", "disabled") else
+                                "Linux does not expose a USB wake switch for this fixture."}}
+
+    parents = ({"port": "1-11", "id": "05e3:0608", "kind": "hub", "wakeup": "disabled"},
+               {"port": "usb1", "id": "1d6b:0002", "kind": "root", "wakeup": "disabled"},
+               {"port": "0000:00:14.0", "id": "", "kind": "host", "wakeup": "enabled"})
+    return [device("1-11.2", "2dc8:2031", "Fixture receiver A", "receiver", "disabled", parents),
+            device("1-12", "2dc8:2031", "Fixture receiver B", "receiver", "enabled", saved=True),
+            device("1-5", "8087:0026", "Fixture Bluetooth adapter", "bluetooth", "disabled"),
+            device("1-7", "045e:02ea", "Fixture wired controller", "controller", "unsupported")]
+
+
+def capture(output):
+    # GUI and screenshot imports stay inside the explicitly invoked command.
+    from PIL import ImageGrab, features
+    import subprocess
+    from tkinter import font, messagebox, ttk
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from src.button_buddy import bluetooth, config, gui, quicksetup, reconnect
+    from src.button_buddy.gui import devices, quick_setup, settings, shortcut_wizard, usb_wake
+
+    if not os.environ.get("DISPLAY") or not features.check_feature("xcb"):
+        raise RuntimeError("Use Xvfb and a Pillow build with XCB support for real Tk captures.")
+    output.mkdir(parents=True, exist_ok=False)
+    rows = sample_devices()
+    controllers = [{"name": "Fixture Bluetooth controller", "address": "02:00:00:00:00:01",
+                    "adapter": "hci0", "usb_port": "1-5", "usb_id": "8087:0026",
+                    "paired": True, "connected": True, "trusted": True}]
+    captures, errors = [], []
+
+    def blocked(*_args, **_kwargs):
+        raise AssertionError("GUI review cannot execute hardware, service, or setup commands.")
+
+    def command(*args, **_kwargs):
+        if args[0] == "devices":
+            return deepcopy(rows)
+        if args[:2] == ("bluetooth", "list"):
+            return deepcopy(controllers)
+        if args[:2] == ("startup", "status"):
+            return "Fixture: login repair is off. No settings have been saved."
+        return blocked()
+
+    def run(_label, work, done):
+        done(work())
+
+    with tempfile.TemporaryDirectory(prefix="button-buddy-gui-review-") as temporary, ExitStack() as stack:
+        config_path = Path(temporary) / "config"
+        stack.enter_context(patch.object(config, "CONFIG", config_path))
+        stack.enter_context(patch.object(subprocess, "run", side_effect=blocked))
+        stack.enter_context(patch.object(subprocess, "Popen", side_effect=blocked))
+        stack.enter_context(patch.object(bluetooth, "connected_controllers", return_value=controllers))
+        stack.enter_context(patch.object(reconnect, "inspect_unit", return_value={
+            "state": "missing", "id": None, "trigger": None}))
+        stack.enter_context(patch.object(gui.doctor, "report", return_value={
+            "distribution": "Fixture Linux", "desktop": "Plasma", "session": "wayland",
+            "usb": [{"id": "2dc8:2031", "gamepad": True, "wake": "disabled"}],
+            "watcher": "inactive", "listener": "active", "kscreen": False,
+            "bluetoothctl": True, "big_picture": False, "steam_hook": False,
+            "guidance": ["Simulated report. Choose a receiver in Home to configure USB wake."]}))
+        stack.enter_context(patch.object(shortcut_wizard.ShortcutWizard, "check"))
+        for module in (gui, devices, quick_setup, settings, usb_wake):
+            stack.enter_context(patch.object(module, "command", side_effect=command))
+        root = gui.tk.Tk()
+        root.report_callback_exception = lambda kind, value, _trace: errors.append(f"{kind.__name__}: {value}")
+        try:
+            app = gui.App(root, None)
+            app.run = run
+            root.attributes("-zoomed", False)
+            root.geometry("1800x1000+0+0")
+            app.quick.scan_devices()
+            app.scan_usb()
+            app.scan_bt("list")
+            app.diagnose()
+            app.show_resume_status({"LoadState": "loaded", "ActiveState": "inactive", "UnitFileState": "enabled"})
+            app.recovery_action("status")
+            app.setup.write("Fixture dependency report: core and USB tools are installed.\nNo package operation is run.")
+            app.setup.selected["usb"].set(True)
+            app.setup.selected["bluetooth"].set(True)
+            app.action.set("Temporarily switch resolution or refresh rate")
+            app.display_options()
+            app.output.configure(values=("Fixture HDMI-A-1", "Fixture DP-1"))
+            app.output.set("Fixture HDMI-A-1")
+            app.temp.configure(values=("1920x1080@60", "3840x2160@120"))
+            app.temp.set("1920x1080@60")
+
+            def reset_view(page=None):
+                app.zoom.canvas.xview_moveto(0)
+                app.zoom.canvas.yview_moveto(0)
+                if page is not None:
+                    page.canvas.xview_moveto(0)
+                    page.canvas.yview_moveto(0)
+                root.update()
+
+            def take(name):
+                root.title(f"GUI review · simulated devices · {app.zoom.percent}% · {name}")
+                root.update()
+                if errors:
+                    raise RuntimeError("Tk callback failed: " + "; ".join(errors))
+                filename = f"{app.zoom.percent:03d}-{name}.png"
+                ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).save(output / filename)
+                captures.append({"file": filename, "zoom_percent": app.zoom.percent, "view": name})
+
+            def bottom(name, page):
+                if page.canvas.yview()[1] < 1 or app.zoom.canvas.yview()[1] < 1:
+                    page.canvas.yview_moveto(1)
+                    app.zoom.canvas.yview_moveto(1)
+                    root.update()
+                    take(name + "-bottom")
+
+            def confirmation():
+                # Exercise the Tk-owned dialog without invoking a real app action.
+                title = "Fixture confirmation"
+
+                def timeout():
+                    errors.append("Confirmation capture did not finish within five seconds.")
+                    root.destroy()
+
+                def inspect():
+                    for window in root.tk.splitlist(root.tk.call("winfo", "children", ".")):
+                        if (str(root.tk.call("winfo", "toplevel", window)) != window or
+                                root.tk.call("wm", "title", window) != title or
+                                not root.tk.call("winfo", "ismapped", window)):
+                            continue
+                        take("confirmation-dialog")
+                        children = [window]
+                        while children:
+                            child = children.pop()
+                            if (root.tk.call("winfo", "class", child) in ("Button", "TButton") and
+                                    root.tk.call(child, "cget", "-text") == "No"):
+                                root.tk.call(child, "invoke")
+                                return
+                            children.extend(root.tk.splitlist(root.tk.call("winfo", "children", child)))
+                        raise RuntimeError("The fixture dialog has no No button.")
+                    root.after(20, inspect)
+
+                deadline = root.after(5000, timeout)
+                root.after(20, inspect)
+                accepted = messagebox.askyesno(title,
+                    "This is a simulated confirmation for visual review.\n\n"
+                    "Its text and buttons should follow the application zoom. "
+                    "No settings will change and the PC will not suspend.", default="no", parent=root)
+                root.after_cancel(deadline)
+                if accepted:
+                    raise AssertionError("The fixture dialog must be dismissed with No.")
+
+            table_metrics = []
+            for percent in dict.fromkeys((100, app.zoom.tv, 200, 400)):
+                app.zoom.set_percent(percent)
+                root.update()
+                app.hub.select(app.home)
+                app.quick.go(0, check=False)
+                app.quick.device_table.selection_remove(*app.quick.device_table.selection())
+                app.quick.select_device()
+                reset_view(app.quick.content)
+                take("home-choose-adapter")
+                app.quick.device_table.selection_set("1-11.2")
+                app.quick.select_device()
+                app.quick.go(1, check=False)
+                reset_view(app.quick.content)
+                take("home-disabled-wake")
+                bottom("home-disabled-wake", app.quick.content)
+
+                for title, page in app.pages.items():
+                    app.open_settings(title)
+                    reset_view(page)
+                    name = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+                    take("customize-" + name)
+                    bottom("customize-" + name, page)
+
+                app.hub.select(app.home)
+                app.quick.go(2, check=False)
+                app.quick.show(quicksetup.Plan(port="1-11.2", choices=(("1-11.2", "2dc8:2031"),
+                                ("1-12", "2dc8:2031")), actions=["Fixture: configure the optional TV trigger."],
+                                checks=["Simulated report. No desktop settings are changed."]))
+                reset_view(app.quick.content)
+                take("home-tv-setup")
+                app.quick.choice.focus_force()
+                root.update()
+                root.tk.call("ttk::combobox::Post", app.quick.choice)
+                try:
+                    take("receiver-dropdown")
+                finally:
+                    root.tk.call("ttk::combobox::Unpost", app.quick.choice)
+                app.quick.toggle_shortcut()
+                reset_view(app.quick.content)
+                take("home-inline-shortcut")
+                bottom("home-inline-shortcut", app.quick.content)
+                app.quick.shortcut_pane.pack_forget()
+                app.quick.go(3, check=False)
+                reset_view(app.quick.content)
+                take("home-test-finish")
+
+                app.hub.select(app.help)
+                app.help_tabs.select(app.overview)
+                reset_view()
+                take("troubleshoot-overview")
+                app.help_tabs.select(app.setup.pane)
+                reset_view(app.setup.pane)
+                take("system-checks")
+                bottom("system-checks", app.setup.pane)
+                app.show_guide()
+                app.user_guide.show("Home")
+                root.update()
+                take("user-guide")
+                app.user_guide.text.focus_force()
+                root.update()
+                take("user-guide-content")
+                app.user_guide.jump.focus_force()
+                root.update()
+                take("user-guide-action")
+                app.user_guide.window.destroy()
+                confirmation()
+
+                style = ttk.Style(root)
+                table_metrics.append({"zoom_percent": percent,
+                    "body_font": font.Font(root=root, font=style.lookup("Treeview", "font")).actual(),
+                    "heading_font": font.Font(root=root, font=style.lookup("Treeview.Heading", "font")).actual(),
+                    "row_height": style.lookup("Treeview", "rowheight"),
+                    "tables": [{"widget": str(tree), "columns": {key: tree.column(key)
+                                for key in tree.cget("columns")}} for tree in
+                               (app.quick.device_table, app.usb, app.bt)]})
+            if config_path.exists():
+                raise AssertionError("GUI capture unexpectedly wrote application settings.")
+            metadata = {"fixture_only": True, "hardware_tested": False, "source_commit": os.getenv("GITHUB_SHA"),
+                        "screen_size": [root.winfo_screenwidth(), root.winfo_screenheight()],
+                        "captures": captures, "table_metrics": table_metrics}
+            (output / "review.json").write_text(json.dumps(metadata, indent=2, default=str) + "\n", encoding="utf-8")
+            (output / "README.md").write_text(
+                "# Desktop visual review\n\nActual Tk screenshots with simulated controllers and read-only fixture reports. "
+                "No USB, Bluetooth, service, authentication or package operation ran. "
+                "These images check presentation; they do not establish hardware compatibility.\n\n"
+                + "\n".join(f"- [{item['file']}]({item['file']})" for item in captures) + "\n",
+                encoding="utf-8")
+        finally:
+            try:
+                root.destroy()
+            except gui.tk.TclError:
+                pass  # A bounded dialog timeout already destroyed the test root.
+    print(f"Captured {len(captures)} real Tk views in {output}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, help="New directory for fixture-only GUI review artifacts")
+    args = parser.parse_args()
+    capture(args.output)
+
+
+if __name__ == "__main__":
+    main()
