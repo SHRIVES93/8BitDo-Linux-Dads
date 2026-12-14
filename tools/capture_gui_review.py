@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import sys
 import tempfile
+import time
 from unittest.mock import patch
 
 
@@ -114,16 +115,59 @@ def capture(output):
         root = gui.tk.Tk()
         root.report_callback_exception = lambda kind, value, _trace: errors.append(f"{kind.__name__}: {value}")
         update = root.update
+        update_started = None
+        slow_geometry = []
+        geometry_reported = False
+
+        def geometry(widget):
+            if not hasattr(widget, "winfo_geometry"):
+                return {"widget": str(widget)}
+            state = {"widget": str(widget), "bounds": widget.winfo_geometry(),
+                     "requested": [widget.winfo_reqwidth(), widget.winfo_reqheight()],
+                     "viewable": bool(widget.winfo_viewable())}
+            if "wraplength" in widget.keys():
+                state["wraplength"] = widget.cget("wraplength")
+            return state
+
+        def trace_geometry(event):
+            # A stalled native update may starve after callbacks. Configure
+            # events still expose its changing geometry without scheduling
+            # more layout work or weakening the independent 30-second guard.
+            nonlocal geometry_reported
+            if update_started is None or geometry_reported or time.monotonic() - update_started < 3:
+                return
+            slow_geometry.append(geometry(event.widget))
+            if len(slow_geometry) < 24:
+                return
+            geometry_reported = True
+            card = app.quick.wake.power_on
+            report = {"events": slow_geometry, "labels": [geometry(widget) for widget in
+                      (app.quick.progress, app.quick.device_info, app.quick.wake.details,
+                       card.heading, card.verdict, card.hardware, card.receiver, card.detail)],
+                      "viewports": [{"frame": geometry(page), "content": geometry(page.content),
+                                     "canvas": geometry(page.canvas),
+                                     "scrollregion": page.canvas.cget("scrollregion")}
+                                    for page in (app.zoom.viewport, app.quick.content)]}
+            (output / "layout-stall.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+            print("[GUI layout] " + json.dumps(report), flush=True)
 
         def traced_update():
+            nonlocal update_started, geometry_reported
             checkpoint("Tk update begin")
-            update()
+            update_started = time.monotonic()
+            slow_geometry.clear()
+            geometry_reported = False
+            try:
+                update()
+            finally:
+                update_started = None
             checkpoint("Tk update end")
 
         root.update = traced_update
         try:
             checkpoint("constructing fixture App")
             app = gui.App(root, None)
+            root.bind("<Configure>", trace_geometry, add="+")
             checkpoint("App constructed; populating fixtures")
             app.run = run
             root.attributes("-zoomed", False)

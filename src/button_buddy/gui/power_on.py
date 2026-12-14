@@ -81,7 +81,10 @@ def _relayout(widget):
 
 
 def _label(parent, text, color=MUTED):
-    label = ttk.Label(parent, text=text, foreground=color, wraplength=650, justify="left")
+    # Let the parent allocate width. A natural text width feeds each wrapped
+    # line back into the canvas size request; height still follows wraplength.
+    label = ttk.Label(parent, text=text, foreground=color, width=1, anchor="w",
+                      wraplength=650, justify="left")
     label.pack(fill="x", pady=(3, 5))
     pending = None
 
