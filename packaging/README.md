@@ -28,6 +28,24 @@ Use a clean `dist/` per version to keep release checksums scoped to a single bui
 
 The package workflow runs `tests/dependencies-smoke.sh` in disposable Arch, Debian, Ubuntu and Fedora containers. It retrieves packages from configured repositories, checks the CLI and desktop report, then installs and reinstalls as a regular user with a simulated systemd user manager. Keep this test inside the disposable containers. It requires root to install packages and create a temporary user.
 
+The same jobs also run `tests/native-package-smoke.sh` with the actual built
+native artifact and a digest-pinned previous v0.30.1 preview package. This
+separate test uses apt/dpkg, dnf/rpm or pacman to install the previous package,
+upgrade to the candidate, reinstall and remove it. It launches the installed CLI
+from a clean user environment, checks package ownership and the exact installed
+source SHA, and checks that user settings and a personal script survive. The
+baseline downloader verifies the size and SHA-256 recorded in
+`tests/native-baseline.json` before exposing a package to the container; an
+unavailable or changed baseline fails the gate. Review and pin a newer real
+baseline when the supported upgrade path changes, without using a moving tag.
+
+This native test neither starts a real user systemd manager nor fakes one. It
+does not test enabled-listener activation, login, reboot, suspend, display/audio
+recovery, package downgrade or hardware. Those still need the booted desktop
+and physical acceptance checks. Debian/Ubuntu images use version tags, while
+Fedora and Arch continue to track their existing moving images; this is useful
+compatibility coverage, not a frozen long-term OS support matrix.
+
 ## Activate after installing
 
 The [TV shortcut wizard](../docs/display.md#map-a-controller-shortcut) works without the listener. If you want automatic resume actions, each desktop user can enable the listener independently. The package manager installs the unit and leaves activation to the user.
