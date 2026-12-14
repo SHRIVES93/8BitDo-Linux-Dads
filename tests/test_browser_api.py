@@ -160,6 +160,47 @@ class BrowserApiTests(unittest.TestCase):
         self.assertEqual(execute.call_count, 1)
         self.assertNotIn("operation_id", execute.call_args.args[1]["parameters"])
 
+    def test_browser_discovery_recovers_admitted_operation_without_browser_storage(self):
+        operation_id = str(uuid4())
+        self.assertTrue(operations.browser_admit(operation_id, request("steam_launch")))
+        found = self.result(self.read("operation_list", limit=1))
+        self.assertEqual(found["operations"][0]["operation_id"], operation_id)
+        self.assertEqual(found["operations"][0]["action"], "steam_launch")
+        self.assertEqual(found["operations"][0]["state"], "not_found")
+        self.result(self.mutate("steam_launch", operation_id=operation_id))
+        found = self.result(self.read("operation_list"))
+        self.assertEqual(found["operations"][0]["state"], "completed")
+        self.assertNotIn("result", found["operations"][0])
+        self.play.assert_called_once_with()
+
+    def test_ack_is_confirmed_idempotent_bookkeeping_without_a_new_receipt(self):
+        operation_id = str(uuid4())
+        operations.browser_admit(operation_id, request("steam_launch"))
+        self.result(self.mutate("steam_launch", operation_id=operation_id))
+        original = operations.query(operation_id)
+        execute = self.mock(operations, "execute", wraps=operations.execute)
+        self.error(self.read("operation_ack", id=operation_id, confirm=False), "confirmation_required")
+        self.assertEqual(len(self.result(self.read("operation_list"))["operations"]), 1)
+        self.error(self.mutate("operation_ack", id=operation_id, confirm=True), "invalid_request")
+        reply = self.result(self.read("operation_ack", id=operation_id, confirm=True))
+        self.assertEqual(reply, {"operation_id": operation_id, "acknowledged": True, "state": "completed"})
+        self.assertEqual(self.result(self.read("operation_list"))["operations"], [])
+        self.assertEqual(operations.query(operation_id), original)
+        self.assertEqual(self.result(self.read("operation_ack", id=operation_id, confirm=True)), reply)
+        execute.assert_not_called()
+        self.assertEqual(web.BOOKKEEPING_ACTIONS, {"operation_ack"})
+        self.assertFalse(web.BOOKKEEPING_ACTIONS & (web.READ_ACTIONS | web.MUTATION_ACTIONS))
+
+    def test_local_only_ack_succeeds_without_storage_and_still_requires_normal_user(self):
+        operation_id = str(uuid4())
+        result = self.result(self.read("operation_ack", id=operation_id, confirm=True))
+        self.assertEqual(result["state"], "not_found")
+        self.assertFalse(config.CONFIG.parent.exists())
+        self.euid.return_value = 0
+        self.error(self.read("operation_list"), "wrong_user")
+        self.error(self.read("operation_ack", id=operation_id, confirm=True), "wrong_user")
+        self.assertFalse(config.CONFIG.parent.exists())
+
     def test_extra_command_and_path_fields_fail_as_durable_errors(self):
         for action, params in (("steam_launch", {"command": "sh"}),
                                ("profile_save", {"changes": {"nickname": "Name"}, "revision": "a" * 64, "path": "/tmp/label"}),

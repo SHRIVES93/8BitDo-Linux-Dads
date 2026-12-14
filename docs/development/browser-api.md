@@ -19,11 +19,16 @@ plans are rejected. Boolean fields require JSON booleans; settings remain string
 
 ## Operations and review
 
-Every mutation below requires an additional `operation_id` containing a new
-canonical lowercase UUID. The existing operation ledger records the request
-before validation or effects and stores the complete successful or failed
-envelope. Repeating an ID with the same parameters returns its receipt; changing
-the parameters produces `operation_conflict`. The service owns queue lifetime.
+Every application mutation below requires an additional `operation_id` containing
+a new canonical lowercase UUID. Before the service accepts HTTP 202, it durably
+admits the UUID, canonical request fingerprint and action name. It stores no
+replayable job or parameters. An already admitted ID is queried, never queued
+again automatically, including after a crash before execution began.
+
+The existing operation ledger records running state before validation or effects
+and stores the complete successful or failed envelope. Repeating an executed ID
+with the same parameters returns its receipt; changing parameters produces
+`operation_conflict`. The service owns queue lifetime.
 Poll `operation_status` with `{id}` for
 `{operation_id,state,created_at?,updated_at?,result?,error?}`. `result` is the
 original complete API envelope. States include `not_found`, `running`,
@@ -31,6 +36,24 @@ original complete API envelope. States include `not_found`, `running`,
 An unknown outcome requires current-state inspection and a deliberate new ID.
 It never authorizes automatic replay. Basic malformed requests, invalid IDs,
 unsupported API versions and wrong-user requests fail before the ledger.
+
+Use `operation_list` after authenticating, even if this origin has no browser
+storage. It returns all unacknowledged admission summaries in stable pages, so a
+new localhost port, browser or tab can rediscover requests. An admission without
+an execution receipt is `not_found`; that is uncertainty to inspect, never
+permission to replay it. The service overlays its locally queued/running state.
+The list contains action names and timestamps, never private parameters or saved
+result contents. Retrieve a matched complete receipt with `operation_status`.
+
+After reading a completed receipt, acknowledge it with `operation_ack` using
+`{id,confirm:true}`. Unknown or not-found outcomes need an explicit current-state
+review before acknowledgement. Acknowledgement is idempotent bookkeeping: it has
+no operation UUID of its own, no queue admission, and no separate receipt. It
+marks the intent reviewed without deleting or changing the original receipt.
+Queued/running requests refuse acknowledgement. An acknowledged unstarted ID can
+never later begin execution; a deliberate new action needs a new UUID. A local
+UUID whose request never reached admission can be acknowledged without writing
+any server record, after ruling out an actual running receipt.
 
 Reviewed changes return a `review` SHA-256 fingerprint. Apply sends the original
 choice fields plus `review` and `confirm:true`. The server rebuilds the plan from
@@ -69,6 +92,7 @@ Optional parameters are followed by `?`. Omitted parameter objects are `{}`.
 | --- | --- | --- |
 | `status` | none | Existing companion health, settings/revision, services, capabilities and warnings. |
 | `operation_status` | `id` | Durable operation receipt described above. |
+| `operation_list` | `limit?:integer,cursor?:string` | `{operations:[{operation_id,action,state,created_at,updated_at?}],next_cursor}`. Default limit 100; range 1–200. Timestamps are Unix seconds. Read every page, passing the opaque next cursor unchanged until it is null. |
 | `catalog` | `query?` | `{controllers,unknown,colors}`. Records contain `id,name,family,image,product_url,connections,connection_note,aliases,evidence,evidence_path`. `image` is an absolute local `/assets/controllers/<id>.png` URL or null. `colors` maps six names to hex colors. |
 | `profiles` | none | `{profiles,revision}`. Each record contains `id,model_id,nickname,color,preferred_player,binding,steam_player,steam_confirmed_at`. Players are 1–4 or null; observation dates are UTC or null. |
 | `devices` | `all?:boolean` | `{usb,bluetooth,problems}`. USB records retain `port,id,name,kind,drivers,inputs,gamepads,xpad_candidate,wakeup,parents`, plus `target,wake_policy`. Bluetooth records contain `address,name,adapter,paired,connected,trusted,usb_port?,usb_id?,target,wake_target`. Errors are separate strings; a failed source is never presented as a successful empty scan. |
@@ -120,6 +144,11 @@ specific UI review; the server never infers consent from navigation.
 | `refresh_display` | `confirm:true,target?` | Existing DPMS refresh; briefly blanks all displays and may interrupt HDMI audio. |
 | `settings` | `changes,revision` | Unchanged limited companion settings action for compatibility. |
 | `open_desktop` | none | Existing deliberate desktop launch request. |
+
+The separate `BOOKKEEPING_ACTIONS` set contains `operation_ack`. Its parameters
+are exactly `{id,confirm:true}` and its result is
+`{operation_id,acknowledged:true,state}`. It does not accept its own `operation_id`.
+`READ_ACTIONS`, `MUTATION_ACTIONS` and `BOOKKEEPING_ACTIONS` are disjoint exports.
 
 When a trial includes `target`, the server first rechecks the selected connection
 and atomically records `skip` for that trial's earlier answers. Steam actions

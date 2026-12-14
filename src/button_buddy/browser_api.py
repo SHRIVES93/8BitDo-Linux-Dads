@@ -24,7 +24,7 @@ from . import (VERSION, api, bluetooth, config, controller_catalog, controller_p
 API_VERSION = 1
 MAX_REQUEST = 16384
 READ_ACTIONS = frozenset({
-    "status", "operation_status", "catalog", "profiles", "devices", "bluetooth_devices",
+    "status", "operation_status", "operation_list", "catalog", "profiles", "devices", "bluetooth_devices",
     "settings_get", "display_modes", "display_cycle_preview", "setup_check", "wake_preview",
     "dependencies_check", "shortcut_inspect", "verification_history", "support_report",
     "system_checks", "power_on", "recovery_status",
@@ -36,7 +36,8 @@ MUTATION_ACTIONS = frozenset({
     "shortcut_install", "shortcut_remove", "steam_launch", "steam_controller_settings",
     "suspend", "resume_test", "verification_record", "dependencies_install",
 })
-ACTIONS = READ_ACTIONS | MUTATION_ACTIONS
+BOOKKEEPING_ACTIONS = frozenset({"operation_ack"})
+ACTIONS = READ_ACTIONS | MUTATION_ACTIONS | BOOKKEEPING_ACTIONS
 _ERRORS = (OSError, ValueError, RuntimeError, subprocess.SubprocessError)
 _HASH = re.compile(r"[0-9a-f]{64}")
 _ADAPTER = re.compile(r"hci[0-9]{1,8}")
@@ -542,6 +543,13 @@ def _verification_history(target):
 def dispatch(request):
     """Dispatch a validated envelope with its transport operation ID removed."""
     action, parameters = request["action"], request["parameters"]
+    if action == "operation_list":
+        _keys(parameters, (), ("limit", "cursor"))
+        return operations.browser_list(limit=parameters.get("limit", 100), cursor=parameters.get("cursor"))
+    if action == "operation_ack":
+        _keys(parameters, ("id", "confirm"))
+        _confirm(parameters)
+        return operations.browser_ack(parameters["id"])
     if action in api.ACTIONS and action != "refresh_display":
         return api.dispatch(request)
     if action == "refresh_display":
@@ -726,9 +734,9 @@ def respond(request):
                 raise ValueError
         except (TypeError, ValueError, RecursionError):
             raise RequestError("invalid_request", "Provide one JSON request of at most 16 KiB.") from None
-        if action in READ_ACTIONS:
+        if action in READ_ACTIONS | BOOKKEEPING_ACTIONS:
             if "operation_id" in parameters:
-                raise RequestError("invalid_request", "Read actions do not accept operation IDs.")
+                raise RequestError("invalid_request", "Read and acknowledgement actions do not accept their own operation IDs.")
             return _respond(request)
         if "operation_id" not in parameters:
             raise RequestError("operation_id_required", "Create a new operation UUID before requesting a change.")
