@@ -96,6 +96,7 @@ export function App({ client, session }: { client: BrowserClient; session: Promi
     [helpOpen, setHelpOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const back = useRef<() => void>(() => {});
+  const pageHasLoaded = useRef(false);
   const report = useCallback((error: unknown) => {
     setError(
       error instanceof Error
@@ -249,8 +250,11 @@ export function App({ client, session }: { client: BrowserClient; session: Promi
     }
   }, [zoom]);
   useEffect(() => {
-    if (!starting)
+    if (starting) return;
+    // Loading must not steal a control the user already chose with a keyboard or gamepad.
+    if (pageHasLoaded.current || document.activeElement === document.body)
       document.querySelector<HTMLElement>('[data-page-heading]')?.focus({ preventScroll: true });
+    pageHasLoaded.current = true;
   }, [view, starting]);
   const canChange =
     connection.connection === 'ready' &&

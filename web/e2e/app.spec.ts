@@ -229,15 +229,32 @@ test('a standard gamepad moves focus and activates a selected control', async ({
     Object.defineProperty(navigator, 'getGamepads', { value: () => [pad] });
   });
   await mockApp(page);
+  let finishLoading!: () => void;
+  const loading = new Promise<void>((resolve) => {
+    finishLoading = resolve;
+  });
+  await page.route('**/api/request', async (route) => {
+    if (route.request().postDataJSON().action === 'operation_list') await loading;
+    await route.fallback();
+  });
   await page.goto('/#token=' + TOKEN);
+  await expect(page.getByText('Getting your controllers and settings ready…')).toBeVisible();
   const controllers = page.getByRole('button', { name: 'My controllers', exact: true });
   await controllers.focus();
+  await expect(controllers).toBeFocused();
+  finishLoading();
+  await expect(
+    page.getByRole('heading', { name: 'Your couch. Your controller. Your way.' }),
+  ).toBeVisible();
+  await expect(controllers).toBeFocused();
   await page.evaluate(() => {
     (
       window as unknown as { __testGamepad: { buttons: { pressed: boolean }[] } }
     ).__testGamepad.buttons[0]!.pressed = true;
   });
-  await expect(page.getByRole('heading', { name: 'A controller for everyone.' })).toBeVisible();
+  const heading = page.getByRole('heading', { name: 'A controller for everyone.' });
+  await expect(heading).toBeVisible();
+  await expect(heading).toBeFocused();
   await page.evaluate(() => {
     (
       window as unknown as { __testGamepad: { buttons: { pressed: boolean }[] } }

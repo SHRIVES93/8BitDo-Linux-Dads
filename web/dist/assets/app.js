@@ -21143,6 +21143,7 @@ function App({ client, session }) {
     const [confirmation, setConfirmation] = reactExports.useState(null), [editing, setEditing] = reactExports.useState(null), [zoom, setZoom] = reactExports.useState(initialZoom), [helpOpen, setHelpOpen] = reactExports.useState(false);
     const [refreshing, setRefreshing] = reactExports.useState(false);
     const back = reactExports.useRef(() => { });
+    const pageHasLoaded = reactExports.useRef(false);
     const report = reactExports.useCallback((error) => {
         setError(error instanceof Error
             ? error.message
@@ -21285,8 +21286,12 @@ function App({ client, session }) {
         }
     }, [zoom]);
     reactExports.useEffect(() => {
-        if (!starting)
+        if (starting)
+            return;
+        // Loading must not steal a control the user already chose with a keyboard or gamepad.
+        if (pageHasLoaded.current || document.activeElement === document.body)
             document.querySelector('[data-page-heading]')?.focus({ preventScroll: true });
+        pageHasLoaded.current = true;
     }, [view, starting]);
     const canChange = connection.connection === 'ready' &&
         !connection.pending.length &&
