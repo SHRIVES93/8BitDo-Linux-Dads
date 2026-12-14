@@ -70,11 +70,13 @@ def guidance(data):
 def _relayout(widget):
     # Canvas windows have explicit dimensions. A disclosure can change the
     # content's requested height without resizing that window or emitting its
-    # Configure event; tell each containing viewport to recompute the extent.
+    # Configure event. Only the nearest viewport owns this content extent;
+    # relaying it to outer viewports can feed allocation changes back here.
     ancestor = widget.master
     while ancestor is not None:
         if isinstance(ancestor, ScrollablePage):
             ancestor.schedule_layout()
+            return
         ancestor = getattr(ancestor, "master", None)
 
 
@@ -91,7 +93,7 @@ def _label(parent, text, color=MUTED):
         width = max(160, label.winfo_width() - 4)
         if float(label.cget("wraplength")) != width:
             label.configure(wraplength=width)
-        _relayout(label)
+            _relayout(label)
 
     def schedule(_event):
         nonlocal pending
@@ -122,7 +124,6 @@ class PowerOnCard:
         self.expanded = False
         self.pane = ttk.Frame(parent)
         self.pane.pack(fill="x", pady=(8, 4))
-        self.pane.bind("<Configure>", lambda _event: _relayout(self.pane))
         ttk.Separator(self.pane).pack(fill="x", pady=(0, 5))
         self.heading = _label(self.pane, "Power on after shutdown", CYAN)
         color = {"documented": MINT, "unsupported": WARN}.get(self.data["status"], CYAN)
@@ -140,7 +141,10 @@ class PowerOnCard:
             text = f"Receiver power-on: not tested · {name} ({device['id']}) on USB {device['port']}."
         else:
             text = "Receiver power-on: not tested. Choose your controller's adapter above."
-        self.receiver.configure(text=text + "\nSleep wake and shutdown power-on are separate checks.")
+        text += "\nSleep wake and shutdown power-on are separate checks."
+        if self.receiver.cget("text") != text:
+            self.receiver.configure(text=text)
+            _relayout(self.pane)
 
     def toggle_details(self):
         self.expanded = not self.expanded
