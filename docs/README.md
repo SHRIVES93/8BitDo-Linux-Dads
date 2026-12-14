@@ -14,6 +14,7 @@
 | Choose a trigger, Steam behavior or login repair | [Customization](customization/README.md) |
 | Connect a controller or check tested hardware | [Controllers](controllers/README.md) |
 | Wake a sleeping PC | [Power](power/README.md) |
+| Check motherboard support for USB power-on after shutdown | [Power-on assessment](power-on.md) |
 | Use the optional Steam Big Picture interface | [Decky plugin](decky.md) |
 | Contribute or understand the code | [Development](development/README.md) |
 

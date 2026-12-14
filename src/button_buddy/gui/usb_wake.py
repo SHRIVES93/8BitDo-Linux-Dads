@@ -5,6 +5,7 @@ from tkinter import ttk
 from .. import quicksetup
 from .commands import command
 from .components import CYAN, MINT, WARN, button, checkbox, message, row
+from .power_on import PowerOnCard
 
 
 KINDS = {"controller": "USB controller", "receiver": "USB receiver",
@@ -117,11 +118,13 @@ class WakeControls:
         self.result = ttk.Label(self.pane, text="", foreground=MINT, wraplength=650, justify="left")
         self.result.pack(fill="x", pady=4)
         self.result.bind("<Configure>", lambda event: self.result.configure(wraplength=max(160, event.width - 4)))
+        self.power_on = PowerOnCard(self.pane)
         self.show(None)
 
     def show(self, device):
         previous = self.device
         self.device = device
+        self.power_on.show_device(device)
         changed = not previous or not device or (previous.get("port"), previous.get("id")) != (
             device.get("port"), device.get("id"))
         if changed:

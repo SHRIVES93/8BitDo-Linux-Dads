@@ -6,7 +6,7 @@ import re
 import shutil
 import subprocess
 
-from . import APP_NAME, VERSION, config, decky, dependencies, reconnect, session, systemd, usb
+from . import APP_NAME, VERSION, config, decky, dependencies, power_on, reconnect, session, systemd, usb
 
 OS_RELEASE = Path("/etc/os-release")
 
@@ -75,7 +75,7 @@ def report(*, include_decky=True, user_units=None):
     if kind not in ("x11", "wayland", "tty"):
         kind = "wayland" if os.getenv("WAYLAND_DISPLAY") else "x11" if os.getenv("DISPLAY") else "unknown"
     data = {"schema": 1, "version": VERSION, "distribution": _distribution(),
-            "desktop": desktop, "session": kind, "usb": _devices()}
+            "desktop": desktop, "session": kind, "usb": _devices(), "power_on": power_on.report()}
     tips = []
     if data["usb"] is None:
         tips.append("USB information is unavailable. Run on the Linux desktop with sysfs mounted.")
@@ -176,6 +176,7 @@ def _handle(args):
               f"wake policy {item['wake']}")
     for item in data["guidance"]:
         print("-", item)
+    print("\n" + power_on.describe(data["power_on"]))
     print("\n" + decky.describe(data["decky"]))
     return 0
 

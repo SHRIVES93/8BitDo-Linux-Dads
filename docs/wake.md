@@ -6,6 +6,18 @@
 
 The PC must receive a hardware wake signal before a desktop action can run. A light or vibration confirms that the controller has responded, but the host can still be asleep. Keep an alternative wake method available while setting this up.
 
+## Power on after shutdown
+
+The unreleased source after v0.32.0 adds a separate **Power on after shutdown**
+check beside the USB wake controls. It detects the motherboard/system and
+BIOS version, matches reviewed manufacturer documentation and shows the
+available firmware steps automatically. **Show power-on guidance** explains
+the result and how to test your receiver. Missing evidence stays unknown;
+the Linux wake flag is not used as proof of S5 support. See the
+[shutdown power-on assessment](power-on.md) for its coverage, privacy and
+testing limits. The controls below continue to configure Linux wake from
+sleep independently of that result.
+
 ## Check the BIOS or UEFI first
 
 1. Restart the PC and enter firmware setup using the key shown at startup (often **Delete** or **F2**). Note the original settings before changing anything.

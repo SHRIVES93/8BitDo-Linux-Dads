@@ -34,6 +34,13 @@ The API rejects unknown fields and unsupported actions. Additional privileged
 setup, package installation and advanced HDMI mode changes stay in the desktop
 workflow. A UI must obtain confirmation before sending a confirmed action.
 
+`status` diagnostics may include a `power_on` object with the local
+[motherboard/BIOS shutdown-wake assessment](../power-on.md). This is additive
+within API 1; clients should tolerate absent or additional diagnostic fields.
+Its manufacturer evidence is separate from action capabilities, current BIOS
+settings and any physical receiver test. A documented motherboard result must
+not enable a shutdown action or mark the receiver as tested.
+
 ## Shared state and sessions
 
 Carry the revision returned by `status` with every settings patch. A

@@ -48,13 +48,17 @@ def capture(output):
     from tkinter import font, messagebox, ttk
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from src.button_buddy import bluetooth, config, gui, quicksetup, reconnect
+    from src.button_buddy import bluetooth, config, gui, power_on, quicksetup, reconnect
     from src.button_buddy.gui import devices, quick_setup, settings, shortcut_wizard, usb_wake
 
     if not os.environ.get("DISPLAY") or not features.check_feature("xcb"):
         raise RuntimeError("Use Xvfb and a Pillow build with XCB support for real Tk captures.")
     output.mkdir(parents=True, exist_ok=False)
     rows = sample_devices()
+    # Use reviewed documentation with synthetic DMI values, never the capture
+    # host's hardware. This remains a presentation fixture, not a field test.
+    motherboard = power_on.report(identity={"board_vendor": "Micro-Star International Co., Ltd.",
+                                           "board_name": "Z390-A PRO", "bios_version": "Fixture BIOS"})
     controllers = [{"name": "Fixture Bluetooth controller", "address": "02:00:00:00:00:01",
                     "adapter": "hci0", "usb_port": "1-5", "usb_id": "8087:0026",
                     "paired": True, "connected": True, "trusted": True}]
@@ -93,6 +97,7 @@ def capture(output):
         stack.enter_context(patch.object(subprocess, "run", side_effect=blocked))
         stack.enter_context(patch.object(subprocess, "Popen", side_effect=blocked))
         stack.enter_context(patch.object(bluetooth, "connected_controllers", return_value=controllers))
+        stack.enter_context(patch.object(power_on, "report", return_value=motherboard))
         stack.enter_context(patch.object(reconnect, "inspect_unit", return_value={
             "state": "missing", "id": None, "trigger": None}))
         stack.enter_context(patch.object(gui.doctor, "report", return_value={
@@ -100,6 +105,7 @@ def capture(output):
             "usb": [{"id": "2dc8:2031", "gamepad": True, "wake": "disabled"}],
             "watcher": "inactive", "listener": "active", "kscreen": False,
             "bluetoothctl": True, "big_picture": False, "steam_hook": False,
+            "power_on": motherboard,
             "guidance": ["Simulated report. Choose a receiver in Home to configure USB wake."]}))
         stack.enter_context(patch.object(shortcut_wizard.ShortcutWizard, "check"))
         for module in (gui, devices, quick_setup, settings, usb_wake):
@@ -271,6 +277,10 @@ def capture(output):
                 bottom("home-disabled-wake", app.quick.content)
                 focused("home-disabled-wake-guidance", app.quick.wake.details)
                 focused("home-disabled-wake-action", app.quick.next)
+                focused("home-shutdown-power-on", app.quick.wake.power_on.toggle)
+                app.quick.wake.power_on.toggle.invoke()
+                focused("home-shutdown-power-on-guidance", app.quick.wake.power_on.detail)
+                app.quick.wake.power_on.toggle.invoke()
 
                 for title, page in app.pages.items():
                     checkpoint(f"opening Customize / {title} at {percent}%")
@@ -282,6 +292,7 @@ def capture(output):
                     if title == "USB & receiver":
                         table_views("customize-" + name, app.usb)
                         focused("customize-usb-wake-action", app.wake_controls.toggle)
+                        focused("customize-shutdown-power-on", app.wake_controls.power_on.toggle)
                     elif title == "Bluetooth":
                         table_views("customize-" + name, app.bt)
                         focused("customize-bluetooth-action", control(page, "Reconnect"))
