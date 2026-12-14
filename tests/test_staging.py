@@ -1,8 +1,10 @@
 """Exercise the installed CLI away from the source tree."""
+import importlib.util
 import os
 from pathlib import Path
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from xml.etree import ElementTree
@@ -12,6 +14,23 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PackageLayoutTests(unittest.TestCase):
+    def test_user_service_fixture_imports_from_literal_dollar_path(self):
+        spec = importlib.util.spec_from_file_location("browser_service_smoke", ROOT / "tests/user-service-smoke.py")
+        smoke = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(smoke)
+        with tempfile.TemporaryDirectory(prefix="button-buddy-fixture-") as temporary:
+            work = Path(temporary) / "button buddy $service path"
+            work.mkdir()
+            app = smoke.stage_app(work)
+            self.assertIn("$service", str(app))
+            self.assertTrue((app / "src/button_buddy/__init__.py").is_file())
+            code = ("import sys; from pathlib import Path; "
+                    "sys.path.insert(0, str(Path(sys.argv[1]) / 'src')); "
+                    "from button_buddy import ROOT, browser_launch, config, operations; "
+                    "assert ROOT == Path(sys.argv[1]).resolve()")
+            subprocess.run([sys.executable, "-I", "-c", code, str(app)], cwd=temporary,
+                           check=True, timeout=10)
+
     def test_native_staging(self):
         with tempfile.TemporaryDirectory(prefix="button buddy ") as tmp:
             env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=tmp, PYTHONPATH="")

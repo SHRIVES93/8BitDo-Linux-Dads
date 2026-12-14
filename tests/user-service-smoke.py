@@ -9,6 +9,7 @@ from http.client import HTTPConnection
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -71,6 +72,17 @@ def api(metadata, credentials, action, parameters):
     return status, json.loads(raw)
 
 
+def stage_app(work):
+    # Make expands dollars in variable values. Stage into a plain path, then
+    # move the complete installation beneath the deliberate launcher path test.
+    with tempfile.TemporaryDirectory(prefix="button-buddy-stage-", dir="/tmp") as temporary:
+        staged = Path(temporary) / "installed"
+        subprocess.run(["make", "install", "DESTDIR=" + str(staged)], cwd=ROOT,
+                       check=True, stdout=subprocess.DEVNULL, timeout=60)
+        shutil.move(str(staged), work / "installed")
+    return work / "installed/usr/lib/8bitdo-linux"
+
+
 def main():
     require(sys.platform.startswith("linux") and os.getuid() != 0 and os.geteuid() == os.getuid(),
             "Run this integration check as an ordinary Linux user, without sudo.")
@@ -85,9 +97,7 @@ def main():
         work = Path(temporary)
         # Exercise the same staging recipe as native packages. The installed
         # command is then started away from the repository with isolated Python.
-        subprocess.run(["make", "install", "DESTDIR=" + str(work / "installed")], cwd=ROOT,
-                       check=True, stdout=subprocess.DEVNULL, timeout=60)
-        app = work / "installed/usr/lib/8bitdo-linux"
+        app = stage_app(work)
         home, runtime = work / "home", work / "runtime"
         home.mkdir(mode=0o700)
         runtime.mkdir(mode=0o700)
