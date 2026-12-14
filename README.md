@@ -10,7 +10,7 @@ The kids are asleep. The dishes are done. You’ve got 45 minutes before you fal
 
 Button Buddy ’95 helps your Linux gaming PC feel more like a console. Set up your 8BitDo controller once, bring the TV picture back with a tap and have Steam Big Picture waiting when your PC resumes.
 
-**[Download the preview](https://github.com/SHRIVES93/button-buddy-95/releases) · [Start here: illustrated guide](docs/user-guide.md) · [Customize](docs/customization/README.md) · [Get help](docs/troubleshooting/README.md)**
+**[Downloads and release status](https://github.com/SHRIVES93/button-buddy-95/releases) · [Start here: illustrated guide](docs/user-guide.md) · [Customize](docs/customization/README.md) · [Get help](docs/troubleshooting/README.md)**
 
 ## What I have actually tested
 
@@ -29,11 +29,13 @@ The [hardware notes](docs/hardware-notes.md) say exactly what worked, what faile
 
 **Using a different setup?** The [adjacent configurations](docs/configurations.md) are starting points. My AI-assisted development process uses automated tests and distro containers to check software behavior, installation and packaging. **I have not personally tested those other configurations.** The guide explains which checks exist and which outcomes still need real hardware.
 
-## Download a preview
+## Download a release
 
 Install the [package for your distribution](docs/getting-started/install.md) or use the [x86-64 Setup AppImage](docs/appimage.md), then follow the **[illustrated first-game guide](docs/user-guide.md#first-setup)**. Home reviews the setup plan and offers **Set everything up for me**. The guide covers testing, [saving your working setup](docs/user-guide.md#login-repair) and optional controls.
 
-Want a terminal command that stays current? Use the **[stable and nightly installation commands](docs/release-channels.md)**. `nightly-latest` follows the newest published development snapshot after its builds pass. `stable-latest` is reserved for an approved stable release; no stable release has been published yet. Existing versioned previews remain available.
+**v0.30.1 is prepared as a stable candidate**, initially published as a preview with host 0.30.1 and optional Decky plugin 0.1.0. Its [release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.1) records the current status. Help complete the [reference-system acceptance pass](docs/release-acceptance-0.30.1.md) before stable promotion. The plugin remains experimental, and other configurations keep their documented limits.
+
+Want a terminal command that stays current? Use the **[stable and nightly installation commands](docs/release-channels.md)**. `nightly-latest` follows the newest published development snapshot after its builds pass. `stable-latest` selects an approved stable release and becomes available only after the first approval. Use the fixed candidate for acceptance testing so a nightly update cannot change the build being tested.
 
 Need a hand in the app? Choose **User guide** or press **F1** for offline help about the current screen.
 

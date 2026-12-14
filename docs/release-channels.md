@@ -2,12 +2,14 @@
 
 Choose **stable** for a deliberately approved release or **nightly** to try the latest published development snapshot. Both use the same application and settings. A channel describes how a build was selected; hardware compatibility still depends on the [recorded tests](hardware-notes.md) and [release criteria](releases.md).
 
+A `0.x` version can be approved for stable under those criteria. This does not promise a final 1.0 API or certify every feature and platform. An optional experimental integration, such as the Decky companion, keeps its own validation status.
+
 | Channel | Always-current Git tag | Fixed release tag | When it advances |
 | --- | --- | --- | --- |
 | Stable | `stable-latest` | `vX.Y.Z` | After a maintainer publishes an approved stable release |
 | Nightly | `nightly-latest` | `nightly-YYYYMMDD-HHMMSS-COMMIT` | Daily, when a new main commit has passed every required build |
 
-**There is no stable release yet.** The published v0.30.0 release remains a preview. `stable-latest` will be created when the first stable release is approved; it never silently installs a preview instead. Until then, use a [versioned preview](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.0) or the nightly channel below.
+**Check the [release page](https://github.com/SHRIVES93/button-buddy-95/releases) for current channel availability.** The [0.30.1 acceptance checklist](release-acceptance-0.30.1.md) defines the evidence needed for that candidate; it remains a prerelease until its hands-on evidence and release review are accepted. `stable-latest` is created only after deliberate approval and never silently installs a preview instead. Until a stable release is available, use a published versioned preview or the nightly channel below. The original v0.30.0 preview retains its own tag and files.
 
 ## Copy and paste: nightly
 
@@ -44,6 +46,8 @@ The `*-latest` tags move. The `vX.Y.Z` and dated nightly tags stay fixed so a bu
 Nightly release assets contain the source archive, x86-64 Setup AppImage, matching Decky ZIP, checksums and `channel.json`. The manifest records the exact source commit, host/plugin/API versions, build runs and immutable download URLs. The annotated latest tag identifies its corresponding release. Native `.deb`, RPM and Arch builds still run as CI checks, but nightly native packages and AUR recipes are not published: their existing numeric package versions do not distinguish successive nightly builds.
 
 Stable and versioned preview releases retain their native package downloads. AUR recipes always pin a fixed source URL and checksum. GitHub's `/releases/latest` link selects a stable release; it does not select the newest nightly.
+
+A candidate can become stable using the same fixed tag and identical files. Acceptance evidence and release notes can be recorded later without rebuilding the candidate. If packaged bytes need to change, publish a new version instead. See the [candidate promotion procedure](publishing.md#prepare-and-promote-a-stable-candidate).
 
 The latest aliases are **Git tags**, not separate GitHub releases. A URL such as `/releases/download/nightly-latest/file.zip` is not a download endpoint. Use the immutable links from the selected nightly release or its `channel.json`; never combine a plugin from one nightly with a host from another.
 

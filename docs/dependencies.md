@@ -17,7 +17,7 @@ Checking uses only local information. A check exits with status 1 if any selecte
 
 ## Optional: Steam Big Picture / Decky
 
-**Available in the 0.30.0 preview.** Under **Troubleshoot → System checks**, choose **Check Decky** in **Optional: Button Buddy in Steam** to read the Loader service and Button Buddy plugin status. This optional scan runs separately from package checks. Use **Decky install / recovery** or **Button Buddy plugin guide** for installation instructions, then check again. The [Decky status reference](decky.md#check-decky-from-the-desktop) explains each result and its limits.
+**Available since v0.30.0.** Under **Troubleshoot → System checks**, choose **Check Decky** in **Optional: Button Buddy in Steam** to read the Loader service and Button Buddy plugin status. This optional scan runs separately from package checks. Use **Decky install / recovery** or **Button Buddy plugin guide** for installation instructions, then check again. The [Decky status reference](decky.md#check-decky-from-the-desktop) explains each result and its limits.
 
 Missing Decky leaves the desktop app usable. The check does not install or restart Decky, add it to **Install missing packages**, or change the core dependency result.
 

@@ -6,15 +6,17 @@
 
 This page owns release acceptance, field validation and rollback. Planned features live in the [roadmap](roadmap.md); completed changes live in the [changelog](../CHANGELOG.md). The [historical milestone table](#historical-preview-milestones) is retained below for context.
 
-Each fixed preview tag is a separately installable source checkpoint. Use a versioned preview for native packages or follow the [nightly channel](release-channels.md) for development snapshots. The moving `stable-latest` and `nightly-latest` aliases select fixed releases; they are not rollback checkpoints. Until physical compatibility is documented, these are preview releases. GitHub builds and reports from real hardware are separate sources of evidence.
+Each fixed version tag is a separately installable source checkpoint. Use a versioned release for native packages or follow the [nightly channel](release-channels.md) for development snapshots. The moving `stable-latest` and `nightly-latest` aliases select fixed releases; they are not rollback checkpoints. Until physical compatibility is documented, candidates remain preview releases. GitHub builds and reports from real hardware are separate sources of evidence.
 
 The [configuration guide](configurations.md) distinguishes candidate setups, automated checks and community hardware reports. The validation targets below are work still to do, not a list of configurations already tested.
 
-## Current preview — 0.30.0
+## Stable candidate — 0.30.1
 
-[v0.30.0](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.0) pairs host 0.30.0 with the first public Decky plugin, version 0.1.0. Use the [manual Decky installation guide](decky.md) and the [changelog](../CHANGELOG.md) for the optional companion, local Decky checks and desktop consolidation. Host v0.29.0 packages do not include the plugin command interface.
+Host 0.30.1 pairs with the optional Decky plugin 0.1.0 and host API 1. This version is prepared as a stable candidate: follow the [acceptance checklist](release-acceptance-0.30.1.md) and record results against its exact packaged commit. Preparing the candidate does not establish new hardware results or add application features. Publish it as a GitHub prerelease and retain that classification until the required evidence and release review are complete. The [v0.30.1 release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.1) records its current publication status.
 
-This preview is a GitHub download, not a store listing or stable compatibility certification. Live Decky navigation, controller actions, TV behavior and suspend/resume still need physical validation. Steam Deck Gaming Mode and Armada remain unverified. Existing hardware reports retain their original version scope.
+Stable selection is permitted for a `0.x` release after these acceptance requirements are met; it does not require a change to `1.0.0`. Keep product maturity, release-channel selection and individual feature validation distinct. The optional Decky companion remains experimental, and Steam Deck Gaming Mode, Armada and other untested configurations remain unverified. Use the [manual Decky guide](decky.md) for its separate validation. Existing hardware reports retain their original version scope.
+
+The original [v0.30.0 preview](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.0) remains available with its original tag and files. It introduced host 0.30.0 and plugin 0.1.0; host v0.29.0 packages lack the required plugin command interface. See the [changelog](../CHANGELOG.md) for the application changes. Store listings remain separate submissions.
 
 ## Path to 1.0 — Bedtime Is Game Time
 
@@ -40,6 +42,8 @@ Run the current uninstall script before reinstalling a previous source tag. Back
 ## Field validation
 
 Before promoting a build as stable, record the following outcomes with the distribution, desktop, controller model, firmware, mode and connection type. Report unavailable hardware as unverified.
+
+For 0.30.1, use the [acceptance checklist](release-acceptance-0.30.1.md) to record the reference CachyOS/Plasma/native Steam results and the limits of that evidence. It applies this checklist to one exact candidate; it does not turn untested configurations into confirmed support. Record later acceptance evidence separately without rebuilding or moving the candidate's fixed tag.
 
 - On CachyOS Plasma Wayland, Ubuntu GNOME and Fedora, install as a user, sign in again, suspend and resume twice, then upgrade and remove. Check that one event triggers one action, that the user’s settings survive, and that Steam stays running after stopping the listener.
 - With Steam native, Steam Flatpak and Steam absent, check Big Picture requests and journal diagnostics. Compare receiver reconnect with an actual system wake recorded in the journal.

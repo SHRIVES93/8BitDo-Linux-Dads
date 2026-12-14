@@ -20,7 +20,7 @@ The command reads local settings, USB sysfs, tool availability and systemd unit 
 
 ## Optional Decky check
 
-In the 0.30.0 preview, `button-buddy doctor` also reports Decky Loader and the Button Buddy plugin. The [Decky status reference](decky.md#check-decky-from-the-desktop) owns the state definitions, supported layouts and next steps. A readable plugin version is included when available. Verify the Decky tab and enabled Button Buddy panel in Steam separately.
+Since v0.30.0, `button-buddy doctor` also reports Decky Loader and the Button Buddy plugin. The [Decky status reference](decky.md#check-decky-from-the-desktop) owns the state definitions, supported layouts and next steps. A readable plugin version is included when available. Verify the Decky tab and enabled Button Buddy panel in Steam separately.
 
 The optional check uses local information and does not change the core dependency result, install software, restart services or ask for administrator access.
 
@@ -30,7 +30,7 @@ The optional check uses local information and does not change the core dependenc
 button-buddy doctor --json
 ```
 
-Both formats use the same local checks. The JSON report includes a schema number, app version, known Linux distribution and session labels, tool and service states, USB vendor/product IDs, input and wake flags, and suggested actions. In the 0.30.0 preview, a `decky` object includes the optional Loader and plugin states plus a sanitized `plugin_version`, or `null` when the version cannot be verified. A successful report exits with zero even when some features are unavailable. An empty USB list means no matching device was found. A null USB result means the check could not run.
+Both formats use the same local checks. The JSON report includes a schema number, app version, known Linux distribution and session labels, tool and service states, USB vendor/product IDs, input and wake flags, and suggested actions. Since v0.30.0, a `decky` object includes the optional Loader and plugin states plus a sanitized `plugin_version`, or `null` when the version cannot be verified. A successful report exits with zero even when some features are unavailable. An empty USB list means no matching device was found. A null USB result means the check could not run.
 
 No raw command output, usernames, paths, Bluetooth addresses, serial numbers, USB product names or journal entries are included. Review the report before posting it. Add your controller model, firmware, connection mode and observed behavior separately. The report cannot confirm a successful hardware wake or TV recovery.
 
