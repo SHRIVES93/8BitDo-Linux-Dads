@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import ttk
 from tkinter.scrolledtext import ScrolledText
 
-from .components import BG, CYAN, INK, MINT, MUTED, PANEL, row
+from .components import BG, CYAN, INK, MINT, MUTED, PANEL, ScrollablePage, row
 
 
 # Keys are the exact destination names used by the desktop notebooks.
@@ -12,11 +12,16 @@ TOPICS = {
         ("1   Devices",
          "Plug in your receivers and turn on your controllers. Refresh devices lists detected USB "
          "controllers, receivers and Bluetooth adapters, plus connected Bluetooth controllers. "
-         "Show other USB devices too helps find an unidentified receiver. Check its name and ID."),
+         "Choose the adapter your controller uses. Selecting a row only reviews it. Show other USB "
+         "devices too helps find an unidentified receiver; check its name and ID first. A Bluetooth "
+         "controller can use its USB adapter when the physical connection is known."),
         ("2   USB wake",
-         "Select a USB row. Remember after restart saves your choice; clear it for a temporary test. "
-         "Review the optional external hubs, then choose Turn USB wake on or Turn USB wake off and "
-         "approve the desktop administrator prompt. Repeat for each device. No terminal is needed."),
+         "Off means USB wake is disabled. Choose Use this adapter and enable wake. Button Buddy "
+         "enables this adapter and the external hubs shown, remembers the choice after restart and "
+         "checks the result before continuing. Approve the desktop administrator prompt. If wake "
+         "is already On, choose Use this adapter and save wake. Shared hubs can affect other devices. "
+         "Skip USB wake makes no further changes. Manual off, temporary choices and restoration "
+         "remain in Customize → USB & receiver. No terminal is needed."),
         ("3   TV & Steam",
          "For an 8BitDo USB receiver on Plasma Wayland, review the proposed changes and choose "
          "Apply TV & Steam setup. Check again after fixing a blocker. Optional Xbox + X shortcut "
@@ -26,9 +31,11 @@ TOPICS = {
          "Save work before Try suspend and keep a keyboard or power button available. Check PC wake, "
          "controller input, picture and sound separately. Finish setup does not mark a physical test as passed."),
         ("Read it from the couch",
-         "The main window starts in TV mode. Ctrl+Shift+plus enlarges it, Ctrl+minus makes it smaller, "
-         "and Ctrl+0 restores the default TV size. The percentage button switches to desktop size. "
-         "These size choices last until you close the app."),
+         "The desktop starts in TV mode. Ctrl+Shift+plus enlarges tables, headings, controls and "
+         "this guide; Ctrl+minus makes them smaller, and Ctrl+0 restores the default TV size. "
+         "Scroll or use Tab when enlarged controls need more room. The percentage button switches "
+         "to desktop size. These size choices last until you close the app. System authentication "
+         "prompts follow your desktop's accessibility settings."),
     )),
     "USB & receiver": ("play", "Choose wake and TV controls", (
         ("Choose one connected USB device",
@@ -112,7 +119,7 @@ TOPICS = {
     )),
     "Troubleshoot": ("inspect", "What went wrong?", (
         ("Receiver lights up, PC stays asleep",
-         "Try the keyboard or power button. Review the device and its upstream flags in Home → USB wake "
+         "Try the keyboard or power button. Review the device and its upstream flags in Customize → USB & receiver "
          "and check BIOS/UEFI wake support. A connection light alone cannot confirm Linux woke up."),
         ("PC awake, TV blank",
          "Check the TV input. Choose Check again and review TV refresh. Test TV refresh "
@@ -150,11 +157,15 @@ class UserGuide:
         win.title("User guide  ·  Button Buddy ’95")
         win.transient(app.root)
         win.configure(bg=BG)
-        win.geometry("810x610")
+        scale = app.zoom.percent / 100
+        width = min(round(810 * scale), win.winfo_screenwidth() - 48)
+        height = min(round(610 * scale), win.winfo_screenheight() - 80)
+        win.geometry(f"{width}x{height}")
         win.minsize(560, 380)
         win.bind("<Escape>", lambda _: win.destroy())
-        body = ttk.Frame(win, padding=16)
-        body.pack(fill="both", expand=True)
+        self.viewport = ScrollablePage(win, padding=16, minimum=(760, 540))
+        self.viewport.pack(fill="both", expand=True)
+        body = self.viewport.content
         nav = ttk.Frame(body)
         nav.pack(side="left", fill="y", padx=(0, 16))
         ttk.Label(nav, text="PLAYER 1   /   GUIDE", foreground=MINT,
@@ -189,6 +200,7 @@ class UserGuide:
                                 spacing1=10, spacing3=3)
         self.text.bind("<Tab>", lambda e: self._focus(e.widget.tk_focusNext()))
         self.text.bind("<Shift-Tab>", lambda e: self._focus(e.widget.tk_focusPrev()))
+        app.zoom.register_window(win, self.viewport, (760, 540))
 
     @staticmethod
     def _focus(widget):
@@ -204,7 +216,9 @@ class UserGuide:
         self.select()
         self.window.deiconify()
         self.window.lift()
-        self.menu.focus_set()
+        # At large zoom the sidebar can fill a small display. Start with the
+        # selected topic visible; Tab still reaches the topic selector.
+        (self.text if self.app.zoom.percent >= 200 else self.menu).focus_set()
 
     def select(self, _event=None):
         if not self.menu.curselection():

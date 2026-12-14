@@ -50,6 +50,7 @@ class App(DevicePages, ResumePage):
         self.icon = tk.PhotoImage(file=str(image_path))
         root.iconphoto(True, self.icon)
         self.poses = portraits(root)
+        self.zoom.register_images(self.poses.values())
         self.small = self.poses["family"]
         ttk.Label(header, image=self.small).pack(side="left")
         title = ttk.Frame(header)

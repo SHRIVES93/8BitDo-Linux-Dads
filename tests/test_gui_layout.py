@@ -9,8 +9,16 @@ from unittest.mock import patch
 
 @unittest.skipUnless(sys.platform == "linux" and os.environ.get("DISPLAY"), "needs an X display")
 class LayoutTests(unittest.TestCase):
+    def checkpoint(self, phase):
+        print(f"\n[layout] {self._testMethodName}: {phase}", file=sys.stderr, flush=True)
+
     def setUp(self):
+        import faulthandler
         from src.button_buddy import config, gui
+
+        faulthandler.dump_traceback_later(30, exit=True)
+        self.addCleanup(faulthandler.cancel_dump_traceback_later)
+        self.checkpoint("starting setup")
 
         home = tempfile.TemporaryDirectory()
         self.addCleanup(home.cleanup)
@@ -19,8 +27,20 @@ class LayoutTests(unittest.TestCase):
         self.addCleanup(settings.stop)
         self.root = gui.tk.Tk()
         self.addCleanup(self.root.destroy)
+        update = self.root.update
+
+        def trace_update():
+            self.checkpoint("update begin")
+            result = update()
+            self.checkpoint("update end")
+            return result
+
+        self.root.update = trace_update
+        self.checkpoint("constructing App")
         self.app = gui.App(self.root, None)
+        self.checkpoint("App constructed")
         self.root.update()
+        self.checkpoint("setup complete")
 
     def buttons(self, parent):
         found = {}
@@ -34,6 +54,7 @@ class LayoutTests(unittest.TestCase):
         buttons = self.buttons(page)
         for label in labels:
             with self.subTest(action=label):
+                self.checkpoint(f"focus {label}")
                 button = buttons[label]
                 button.focus_force()
                 self.root.update()
@@ -80,18 +101,25 @@ class LayoutTests(unittest.TestCase):
             self.assert_reachable(self.app.pages[title], labels)
 
     def test_guided_wake_and_tv_actions_fit_or_scroll_into_view(self):
+        from tests.test_usb_wake_gui import device
+
         self.app.zoom.set_percent(100)
         for width, height in ((900, 690), (760, 610)):
             self.root.geometry(f"{width}x{height}")
-            for step, labels in ((1, ("Turn USB wake on", "Save current choice", "Restore previous settings")),
+            for step, labels in ((1, ("Refresh devices", "Restore previous settings")),
                                  (2, ("Apply TV & Steam setup", "Optional Xbox + X shortcut")),
                                  (3, ("Try suspend", "Launch Steam Big Picture"))):
                 with self.subTest(size=(width, height), step=step):
+                    self.checkpoint(f"guided size={width}x{height} step={step}")
+                    if step == 1:
+                        self.app.quick.wake.show(device(managed=True, manageable=False,
+                                                        reason="Restore the interrupted wake change first."))
                     self.app.quick.go(step, check=False)
                     self.root.update()
                     # Disabled controls still need to be visible, so reveal
                     # directly rather than relying on focus to enter them.
                     for label in labels:
+                        self.checkpoint(f"guided reveal {label}")
                         button = self.buttons(self.app.quick.content)[label]
                         self.app.quick.content.reveal(button)
                         self.root.update()

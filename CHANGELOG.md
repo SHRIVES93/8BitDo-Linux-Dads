@@ -1,5 +1,32 @@
 # Button Buddy ’95 changes
 
+## 0.31.1 — Readable setup
+
+**Available in preview.** This patch fixes scaling gaps and makes the existing
+USB wake wizard actionable. It pairs **host 0.31.1**, the unchanged optional
+**Decky plugin 0.1.0**, and **host API 1**.
+
+- Table headings scale with their rows and columns. The centralized zoom
+  manager also covers spacing, themed controls, text tags, images and controls
+  created later. The F1 guide follows the app's zoom, and scrollable views keep
+  enlarged controls reachable while preserving form state.
+- Home explains a disabled wake setting and asks you to choose an adapter.
+  **Use this adapter and enable wake** enables that selected USB device and
+  its editable external hubs, saves the policy across restart and verifies the
+  observed result before continuing. Selecting a row alone makes no changes.
+  Failure, cancellation and unsupported devices retain actionable guidance.
+- Connected Bluetooth controller rows lead to their USB adapter only when the
+  system exposes an unambiguous physical mapping. Manual on/off, temporary
+  choices and restoration remain under **Customize → USB & receiver**.
+- CI retains real Tk screenshots as review evidence, kept separate from
+  downloadable release packages. Tests and synthetic screenshots do not
+  establish physical controller, firmware or couch-readability results.
+
+System authentication prompts and operating-system window decorations follow
+desktop settings. USB wake still requires compatible hardware and firmware;
+root hubs and PCI hosts remain diagnostic only. This maintenance preview uses
+text release notes. Existing release tags, packages and graphics remain unchanged.
+
 ## 0.31.0 — Setup from the couch
 
 **Available in preview.** Home now guides you through **Devices → USB wake →

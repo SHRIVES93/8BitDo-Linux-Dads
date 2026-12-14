@@ -126,6 +126,7 @@ class DevicePages:
             for port, d in self.usb_data.items():
                 self.usb.insert("", "end", iid=port, values=(port, d["name"] or "USB device", d["id"],
                                 ", ".join(d["drivers"]) or "Unbound", d["wakeup"]))
+            self.zoom.fit_columns(self.usb)
             if devices:
                 self.usb.selection_set(previous[0] if previous and previous[0] in self.usb_data else devices[0]["port"])
                 self.show_usb(None)
@@ -222,6 +223,7 @@ class DevicePages:
             for d in devices:
                 states = ["Yes" if d[k] else "No" for k in ("paired", "connected", "trusted")]
                 self.bt.insert("", "end", iid=d["address"], values=(d["name"], d["address"], *states))
+            self.zoom.fit_columns(self.bt)
             self.notice(f"Bluetooth devices found: {len(devices)}")
         self.run("Finding Bluetooth devices", lambda: command("bluetooth", action, "--json", as_json=True), populate)
 

@@ -14,7 +14,7 @@ class ReceiverCallbacks(unittest.TestCase):
         self.module = devices
         self.view = devices.DevicePages.__new__(devices.DevicePages)
         for name in ("root", "usb", "refresh_trigger", "trigger_apply", "report_text", "notice", "run", "scan_usb",
-                     "all_usb", "wake_controls"):
+                     "all_usb", "wake_controls", "zoom"):
             setattr(self.view, name, Mock())
         self.view.all_usb.get.return_value = "0"
         self.view.busy = False
