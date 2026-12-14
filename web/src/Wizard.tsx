@@ -786,7 +786,7 @@ export function Wizard() {
               above.
             </Notice>
           )}
-          <ShortcutTools compact />
+          <ShortcutTools compact onStart={invalidateTrial} />
           <div className="wizard-actions">
             <span>Continue whenever you’re ready to test. Navigation makes no changes.</span>
             <button className="button primary" onClick={() => chooseStep(4)}>

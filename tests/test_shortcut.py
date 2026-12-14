@@ -202,6 +202,63 @@ class ShortcutTests(unittest.TestCase):
             sc.open_steam()
         self.assertEqual(self.run.call_args.args[0][-2:], ["/usr/bin/steam", "steam://open/settings"])
 
+    def test_prepare_registers_the_selected_key_before_requesting_steam_settings(self):
+        key = "Ctrl+Alt+Shift+T"
+
+        def open_settings():
+            self.assertTrue(sc._matches(key))
+            self.assertEqual(self.launcher.read_bytes(), sc._entry(key))
+
+        with patch.object(sc, "open_steam", side_effect=open_settings) as opened:
+            result = sc.prepare(key)
+        self.assertEqual(result["state"], "installed")
+        self.assertEqual(result["key"], key)
+        self.assertTrue(result["steam_requested"])
+        self.assertIn("save the layout", result["message"])
+        self.assertIn("still needs to be tested", result["message"])
+        opened.assert_called_once_with()
+
+    def test_prepare_conflict_and_registration_failure_do_not_open_steam(self):
+        with patch.object(sc, "open_steam") as opened:
+            self.busy = True
+            with self.assertRaises(ValueError):
+                sc.prepare()
+            self.busy = False
+            self.other = True
+            with self.assertRaises(RuntimeError):
+                sc.prepare()
+        opened.assert_not_called()
+        self.assertFalse(self.launcher.exists())
+        self.assertEqual(self.keys, [])
+
+    def test_prepare_keeps_a_registered_key_when_steam_fails_and_reuses_it_on_retry(self):
+        key = "Ctrl+Alt+Shift+T"
+        failure = subprocess.TimeoutExpired(["systemd-run"], 15)
+        with patch.object(sc, "open_steam", side_effect=[failure, None]) as opened:
+            first = sc.prepare(key)
+            saved = self.launcher.read_bytes()
+            self.assertEqual(first["state"], "installed")
+            self.assertEqual(first["key"], key)
+            self.assertFalse(first["steam_requested"])
+            self.assertIn("timed out", first["message"])
+            self.assertTrue(sc._matches(key))
+            second = sc.prepare(key)
+        self.assertTrue(second["steam_requested"])
+        self.assertEqual(self.launcher.read_bytes(), saved)
+        self.assertEqual(self.methods.count("setForeignShortcutKeys"), 1)
+        self.assertEqual(opened.call_count, 2)
+
+    def test_prepare_does_not_replace_an_existing_different_key(self):
+        self.previous_launcher()
+        original = self.launcher.read_bytes()
+        with patch.object(sc, "open_steam") as opened:
+            with self.assertRaises(ValueError):
+                sc.prepare(sc.DEFAULT_KEY)
+        opened.assert_not_called()
+        self.assertEqual(self.launcher.read_bytes(), original)
+        self.assertEqual(self.keys, [0x0E000054])
+        self.assertNotIn("setForeignShortcutKeys", self.methods)
+
     def test_login_restores_only_missing_owned_shortcuts(self):
         key = "Ctrl+Alt+Shift+T"
         sc.install(key)
