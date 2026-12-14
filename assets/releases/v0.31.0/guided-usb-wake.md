@@ -34,7 +34,9 @@ addition to the wake change. No new physical wake success is claimed.
 · [Read the guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.0/docs/user-guide.md#first-setup)
 · [USB wake details](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.0/docs/wake.md)
 
-Image alt text: Button Buddy’s glasses-wearing pixel penguin presents two
+## Image alt text
+
+Button Buddy’s glasses-wearing pixel penguin presents two
 controllers and their receivers beside simple on/off symbols. Three panels
 show finding connected devices, choosing USB wake for each device and testing
 PC wake, picture, input and sound separately. The v0.31.0 card is labeled

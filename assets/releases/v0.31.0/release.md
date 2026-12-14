@@ -37,7 +37,9 @@ preview when testing the new wizard; a moving nightly may contain later code.
 · [First setup](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.0/docs/user-guide.md#first-setup)
 · [Wake reference](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.0/docs/wake.md)
 
-Image alt text: Button Buddy’s glasses-wearing pixel penguin sits beside a TV
+## Image alt text
+
+Button Buddy’s glasses-wearing pixel penguin sits beside a TV
 and connected controllers. Three panels describe the device list, per-device
 USB wake controls and larger TV-mode controls. The v0.31.0 release overview
 is labeled available in preview and states that hardware wake and couch

@@ -20,7 +20,9 @@ wake, TV recovery or the optional experimental Decky companion.
 [Try the preview](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.31.0)
 · [Read the guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.0/docs/user-guide.md#reading-from-the-couch)
 
-Image alt text: Button Buddy’s glasses-wearing penguin sits on a couch with a
+## Image alt text
+
+Button Buddy’s glasses-wearing penguin sits on a couch with a
 controller and keyboard beside a TV showing large abstract interface blocks.
 Three panels explain the default TV view, Ctrl+Shift+plus to enlarge the main
 window, and Ctrl+0 to reset its size. The card labels v0.31.0 as available in
