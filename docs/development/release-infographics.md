@@ -39,10 +39,16 @@ file. Preserve the master and create separate finished graphics. The
 original artwork was AI-generated, consistent with the project's
 [AI disclosure](../../README.md#ai-disclosure-and-a-note-from-a-tired-dad).
 
-Keep the glasses-wearing pixel penguin, orange beak, white socks, lime-green
-clogs, gray controller and neon pixel heart recognizable. Use a near-black
-background, cream headline and lime/cyan accents. Change the penguin's pose
-to explain the feature. Keep **Less tinkering. More gaming.** as the tagline.
+Use the [current icon](../../assets/8bitdo-linux-icon.png) and
+[portraits](../../assets/mascot/dad.png) for the penguin's appearance
+alongside the retained layout master. His open gray cardigan takes
+precedence over the clothing in older artwork. Keep it fully unbuttoned,
+with separate front panels leaving his pixel heart and white belly visible.
+Keep his glasses, orange beak, white socks, lime-green clogs, gray controller
+and neon pixel heart recognizable.
+Use a near-black background, cream headline and lime/cyan accents. Change
+the penguin's pose to explain the feature.
+Keep **Less tinkering. More gaming.** as the tagline.
 Prefer a portrait 4:5 composition, short pixel-font headings and a readable
 body font. Keep all information legible on a phone.
 
@@ -104,14 +110,21 @@ families require evidence for that actual scope.
 
 ## Generate the infographic
 
-Supply the master PNG as a reference image together with the completed
-brief. Use the available image-generation capability, or have a designer
-follow the same visual system. A reusable prompt is:
+Supply the master PNG for layout and style, the current mascot reference
+for his appearance, and the completed brief. Use the available
+image-generation capability, or have a designer follow the same visual
+system. A reusable prompt is:
 
 > Create a Button Buddy ’95 release or feature infographic using the retained
-> template PNG as the layout and style reference. Preserve the recognizable
-> penguin with glasses, white socks, lime-green clogs, gray controller, neon
-> pixel heart, cream lettering, dark pixel background and lime/cyan accents.
+> template PNG as the layout and style reference. Use the current mascot
+> reference for his cozy heather-gray cardigan, fully unbuttoned from neck
+> to hem with separate front panels, small dark buttons along the edge,
+> pockets and ribbed trim. Leave his pixel heart and white belly unobstructed
+> by the cardigan, with no fastened buttons or closed placket across them.
+> This overrides older clothing in the template. Preserve his glasses,
+> orange beak, white socks, lime-green clogs,
+> gray controller and neon pixel heart, with cream lettering, a dark pixel
+> background and lime/cyan accents.
 > Change the penguin's activity to illustrate the supplied feature. Use the
 > completed brief as the only source of feature facts. Keep the headline,
 > short benefit, version, availability label, panel row, requirements strip,
