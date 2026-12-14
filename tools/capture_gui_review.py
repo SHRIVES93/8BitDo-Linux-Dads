@@ -124,6 +124,8 @@ def capture(output):
             root.geometry("1800x1000+0+0")
             app.quick.scan_devices()
             app.scan_usb()
+            app.usb.selection_set("1-11.2")
+            app.show_usb(None)
             app.scan_bt("list")
             app.diagnose()
             app.show_resume_status({"LoadState": "loaded", "ActiveState": "inactive", "UnitFileState": "enabled"})
@@ -295,29 +297,42 @@ def capture(output):
 
                 app.hub.select(app.home)
                 app.quick.go(2, check=False)
-                app.quick.show(quicksetup.Plan(port="1-11.2", choices=(("1-11.2", "2dc8:2031"),
+                plan = quicksetup.Plan(port="1-11.2", identity="2dc8:2031", expected_id="2dc8:2031",
+                                choices=(("1-11.2", "2dc8:2031"),
                                 ("1-12", "2dc8:2031")), actions=["Fixture: configure the optional TV trigger."],
-                                checks=["Simulated report. No desktop settings are changed."]))
+                                checks=["Simulated report. No desktop settings are changed."])
+                with patch.object(quicksetup, "check", return_value=plan):
+                    app.quick.check_tv()
                 reset_view(app.quick.content)
                 take("home-tv-setup")
-                app.quick.choice.focus_force()
-                root.update()
-                root.tk.call("ttk::combobox::Post", app.quick.choice)
-                try:
-                    take("receiver-dropdown")
-                finally:
-                    root.tk.call("ttk::combobox::Unpost", app.quick.choice)
+                focused("home-selected-tv-device", app.quick.tv_device)
+                focused("home-recommended-setup-action", app.quick.submit)
                 app.quick.toggle_shortcut()
                 reset_view(app.quick.content)
                 take("home-inline-shortcut")
                 bottom("home-inline-shortcut", app.quick.content)
                 focused("home-inline-shortcut-options", app.quick.shortcut_setup.key)
+                root.tk.call("ttk::combobox::Post", app.quick.shortcut_setup.key)
+                try:
+                    take("shortcut-dropdown")
+                finally:
+                    root.tk.call("ttk::combobox::Unpost", app.quick.shortcut_setup.key)
                 focused("home-inline-shortcut-action", app.quick.shortcut_setup.existing)
                 app.quick.shortcut_pane.pack_forget()
                 app.quick.go(3, check=False)
                 reset_view(app.quick.content)
                 take("home-test-finish")
                 focused("home-test-suspend-action", control(app.quick.test_page, "Try suspend"))
+                focused("home-test-observation-actions", app.quick.outcomes.yes)
+                app.quick.outcomes.move(1)
+                app.quick.outcomes.answer("no")
+                focused("home-test-trigger-guidance", app.quick.outcomes.feedback)
+                app.quick.outcomes.move(1)
+                focused("home-test-wake-instructions", app.quick.outcomes.instructions)
+                app.quick.outcomes.answer("no")
+                focused("home-test-wake-guidance", app.quick.outcomes.feedback)
+                app.quick.outcomes.finish()
+                focused("home-test-observation-summary", app.quick.outcomes.summary)
                 focused("home-test-finish-action", app.quick.next)
 
                 app.hub.select(app.help)

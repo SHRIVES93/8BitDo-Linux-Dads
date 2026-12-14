@@ -14,7 +14,8 @@ TOPICS = {
          "controllers, receivers and Bluetooth adapters, plus connected Bluetooth controllers. "
          "Choose the adapter your controller uses. Selecting a row only reviews it. Show other USB "
          "devices too helps find an unidentified receiver; check its name and ID first. A Bluetooth "
-         "controller can use its USB adapter when the physical connection is known."),
+         "controller can use its USB adapter when the physical connection is known. The guide keeps "
+         "this device selected for the following steps; it never substitutes another receiver."),
         ("2   USB wake",
          "Off means USB wake is disabled. Choose Use this adapter and enable wake. Button Buddy "
          "enables this adapter and the external hubs shown, remembers the choice after restart and "
@@ -23,13 +24,19 @@ TOPICS = {
          "Skip USB wake makes no further changes. Manual off, temporary choices and restoration "
          "remain in Customize → USB & receiver. No terminal is needed."),
         ("3   TV & Steam",
-         "For an 8BitDo USB receiver on Plasma Wayland, review the proposed changes and choose "
-         "Apply TV & Steam setup. Check again after fixing a blocker. Optional Xbox + X shortcut "
-         "opens here too. You can skip this step and keep your existing TV settings."),
+         "For the selected 8BitDo USB receiver on Plasma Wayland, choose Apply recommended setup "
+         "after reading what Button Buddy will change. It installs supported missing tools, loads "
+         "the system driver if needed and configures its services, then verifies the result. Approve "
+         "the desktop administrator prompt if requested. Check again after fixing a blocker. "
+         "Optional Xbox + X shortcut opens here too. You can skip this step and keep existing TV settings."),
         ("4   Test & finish",
-         "Test the TV trigger while Linux is awake first. Launch Steam Big Picture opens Steam now. "
-         "Save work before Try suspend and keep a keyboard or power button available. Check PC wake, "
-         "controller input, picture and sound separately. Finish setup does not mark a physical test as passed."),
+         "Follow each question and choose Yes, it worked, No, it didn't or Not tested. Next check "
+         "moves through Steam input, the controller TV trigger while awake, controller wake, picture "
+         "and sound after resume. The guide explains what to try after a failure. Launch Steam Big "
+         "Picture opens Steam now; Test screen refresh only tests the display command. Save work "
+         "before Try suspend. If a keyboard or power button woke the PC, do not count it as controller "
+         "wake. Answers last for this app session and reset when the chosen device or setup changes. "
+         "Finish setup preserves your answers and applies no extra changes."),
         ("Read it from the couch",
          "The desktop starts in TV mode. Ctrl+Shift+plus enlarges tables, headings, controls and "
          "this guide; Ctrl+minus makes them smaller, and Ctrl+0 restores the default TV size. "
@@ -41,7 +48,9 @@ TOPICS = {
         ("Choose one connected USB device",
          "Refresh devices and select a row. USB ports distinguish receivers with the same ID. "
          "Show other USB devices too includes unidentified devices without claiming controller support. "
-         "Bluetooth wake belongs to the adapter and can affect its paired devices together."),
+         "Bluetooth wake belongs to the adapter and can affect its paired devices together. Choose "
+         "Guided setup to carry this device into Home, where Button Buddy reviews and applies supported "
+         "actions for you. There is no wake preview command to paste."),
         ("USB wake on or off",
          "Use Turn USB wake on or Turn USB wake off for this device. Remember after restart saves "
          "the choice; Save current choice can remember an already-enabled setting. Including external "

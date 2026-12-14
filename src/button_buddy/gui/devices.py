@@ -1,12 +1,11 @@
 """USB and Bluetooth pages for the shared desktop window."""
-import shlex
 import subprocess
 import tkinter as tk
 from tkinter import messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from .. import compatibility, reconnect
-from .commands import TOOL, command
+from .commands import command
 from .components import INK, PANEL, button, checkbox, message, row, table
 from .usb_wake import WakeControls
 
@@ -18,7 +17,7 @@ class DevicePages:
         pane = self.page("USB & receiver")
         bar = row(pane)
         button(bar, "Refresh devices", self.scan_usb, True)
-        button(bar, "Preview wake path", self.preview)
+        button(bar, "Guided setup", self.guided_setup)
         button(bar, "Check USB tools", lambda: self.open_system_checks("usb"))
         self.all_usb = tk.StringVar(value="0")
         other = checkbox(row(pane), "Show other USB devices too", self.all_usb)
@@ -121,20 +120,24 @@ class DevicePages:
             devices, self.controller_unit, problems = result
             self.usb_problems = problems
             previous = self.usb.selection()
+            prior = self.usb_data.get(previous[0]) if previous else None
             self.usb.delete(*self.usb.get_children())
             self.usb_data = {d["port"]: d for d in devices or ()}
             for port, d in self.usb_data.items():
                 self.usb.insert("", "end", iid=port, values=(port, d["name"] or "USB device", d["id"],
                                 ", ".join(d["drivers"]) or "Unbound", d["wakeup"]))
             self.zoom.fit_columns(self.usb)
-            if devices:
-                self.usb.selection_set(previous[0] if previous and previous[0] in self.usb_data else devices[0]["port"])
+            current = self.usb_data.get(previous[0]) if previous else None
+            if prior and current and prior["id"] == current["id"]:
+                self.usb.selection_set(previous[0])
                 self.show_usb(None)
             else:
                 self.wake_controls.show(None)
                 self.refresh_trigger.set("Choose a trigger")
                 self.trigger_apply.state(["disabled"])
-                self.report_text("No matching USB devices found. Check the cable and controller mode, "
+                self.report_text("Select your controller or adapter, then choose Guided setup to configure it."
+                                 if devices else
+                                 "No matching USB devices found. Check the cable and controller mode, "
                                  "or open Bluetooth for wireless pairing.")
             if problems:
                 unit = self.controller_unit
@@ -183,23 +186,24 @@ class DevicePages:
         lines.append(compatibility.lookup(item["id"]))
         for hub in item["parents"]:
             lines.append(f"{hub['kind'].title()} {hub['port']}   {hub['wakeup']}")
-        if item["xpad_candidate"]:
-            lines.append("Preview driver setup in a terminal: " + shlex.join([str(TOOL), "driver", port]))
+        if item["xpad_candidate"] and not item["gamepads"]:
+            lines.append("Controller input is not ready. Choose Guided setup to check and apply "
+                         "supported driver setup for this device.")
         if self.usb_problems:
             lines.extend(("", *self.usb_problems, "Choose Refresh devices to try again."))
         self.report_text("\n".join(lines))
 
-    def preview(self):
+    def guided_setup(self):
+        if self.busy:
+            return
         port = self.selected(self.usb)
-        if port:
-            self.run("Inspecting wake policy", lambda: command("wake", port, "--parents"), self.report_text)
-
-    def copy_plan(self):
-        port = self.selected(self.usb)
-        if port:
-            self.root.clipboard_clear()
-            self.root.clipboard_append(shlex.join([str(TOOL), "wake", port, "--parents"]))
-            self.notice("Preview command copied. Review it in a terminal before adding --apply.")
+        if not port:
+            return
+        device = self.usb_data.get(port)
+        if not device or device.get("port") != port or not device.get("id"):
+            self.notice("Refresh devices and select the controller or adapter you want to set up.")
+            return
+        self.quick.start_with_device(port, device["id"])
 
     def bluetooth_page(self):
         pane = self.page("Bluetooth")

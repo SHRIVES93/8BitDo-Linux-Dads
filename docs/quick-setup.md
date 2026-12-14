@@ -10,8 +10,8 @@ how to undo them.
 | --- | --- |
 | **Devices** | Reads connected USB controllers, known receivers and USB Bluetooth adapters, plus connected Bluetooth controllers from BlueZ. You choose the adapter or receiver your controller uses; an explicit all-USB option helps identify unfamiliar receivers. |
 | **USB wake** | One action enables wake for the chosen adapter and its capable external USB hubs, saves it for restart, and checks the observed result before continuing. The included hubs are explained before applying. |
-| **TV & Steam** | Reviews the optional 8BitDo TV trigger, dependencies, resume services and login repair. The optional Xbox + X shortcut opens within the same step. |
-| **Test & finish** | Offers Steam launch and a confirmed suspend test. Describes separate PC, input, picture and audio observations without assuming they passed. |
+| **TV & Steam** | Keeps the original device selected, determines its supported setup and applies the reviewed dependency, driver, TV trigger, resume service and login repair actions. The optional Xbox + X shortcut opens within the same step. |
+| **Test & finish** | Runs requested Steam, display and suspend tests, then asks what you observed. Each question accepts **Yes, it worked**, **No, it didn't** or **Not tested**, with next steps for failures. |
 
 **Continue**, **Back** and **Finish setup** navigate the guide. They do not
 apply a batch of hidden changes. Device discovery and row selection are
@@ -22,13 +22,26 @@ the guide: the live flag, saved on choice, device identity and included hubs
 must be read back successfully. Cancellation, removal and errors keep the
 wake step open. **Skip USB wake** makes no further changes and does not undo an
 earlier attempt.
-**Apply TV & Steam setup** approves that step's reviewed plan. You can skip
+**Apply recommended setup** approves that step's reviewed plan and executes
+it in the app, with a desktop administrator prompt when required. You can skip
 TV setup and keep existing services.
 Reopening Home reads current state rather than treating a remembered wizard
 completion flag as proof that setup still works.
 
+Choose the device once. The TV step displays the same device's name, USB ID
+and port instead of asking for a receiver again. **Choose a different device**
+returns to the first step. A removed device, replacement on that port or
+changed USB hub path invalidates the pending setup; another connected receiver
+is never used as a fallback. Connected Bluetooth controllers retain their own
+selection while USB wake is applied to their matching adapter. A device that
+does not support the automatic 8BitDo TV flow can still complete its wake and
+physical checks without configuring a different receiver.
+
 The USB controls on Home and **Customize → USB & receiver** use the same
 component and backend, with the manual on/off and temporary choices in Customize.
+The **Guided setup** button in Customize carries its explicitly selected
+device into Home after verifying it is still connected. The desktop does not
+hand off a raw wake preview for the user to paste into a terminal.
 See [USB wake](wake.md) for persistence, shared hubs,
 administrator authorization and rollback. Bluetooth pairing stays available
 in **Customize → Bluetooth**; connected Bluetooth pads point to the adapter
@@ -63,6 +76,11 @@ silently select another adapter.
 - After verification, it saves a private [login repair profile](customization/settings.md#repair-settings-at-login)
   for preferences, enabled services and the managed TV shortcut. Repeating
   setup respects an existing decision to turn off login repair.
+- If an unchanged Button Buddy controller service is saved on disk but has
+  not been registered by the desktop service manager, setup can review and
+  perform that registration refresh itself. It checks the exact service again
+  before starting it. Customized, foreign or unexpectedly active services still
+  require review; setup does not replace them.
 
 The broader device list does not extend the automatic TV watcher to every
 controller. The watcher still targets the supported 8BitDo USB input path.
@@ -103,14 +121,35 @@ If activation or verification fails, it attempts to restore preferences and
 service states and reports recovery failures. Installed packages and loaded
 drivers remain available. Check the plan again before retrying.
 
-## Ready to test or play
+## Answer the test questions
+
+The guide asks about **controller input**, **the controller's TV trigger while
+Linux is awake**, **controller wake from suspend**, **picture after resume**
+and **audio after resume** in that order. Choose **Yes, it worked**, **No, it
+didn't** or **Not tested**, then **Next check**. **Previous check** lets you
+correct an answer. A negative answer shows relevant recovery guidance in the
+same screen. Finishing is allowed with failures or untested checks.
+
+Answers describe your observations during this app session. They survive
+ordinary navigation, refresh of an unchanged setup and zoom changes. Selecting
+another device, discovering changed settings or applying setup again clears
+the previous results. Starting another display or suspend test clears its
+affected observations; cancelling the confirmation keeps them. Closing the app
+clears these answers. They are not automatically saved as a formal hardware
+report or treated as journal-confirmed evidence of a wake source.
 
 **Launch Steam Big Picture** opens the selected client now, even when the
 resume preference normally leaves Steam closed. The CLI equivalent is
 `button-buddy play`; neither action changes the resume preference.
 
+**Test screen refresh** asks before executing the display command. It does
+not test the controller button or its Steam Input mapping. Confirm the TV
+trigger only after actually using that trigger with Linux awake.
+
 **Try suspend** asks for confirmation before sleeping this computer. Save
 your game first and keep a keyboard or power button available. A receiver
 light and an enabled wake flag are not proof that Linux resumed. Check PC
-wake, Steam input, TV picture and audio separately. **Finish setup** completes
-the guide without marking those physical outcomes as tested.
+wake, Steam input, TV picture and audio separately. If you used a keyboard or
+power button after the controller failed, answer **No** for controller wake.
+**Finish setup** retains your answers in the session summary, applies no further
+changes and leaves unanswered checks marked **Not tested**.

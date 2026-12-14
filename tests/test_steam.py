@@ -38,11 +38,35 @@ class CouchPlayTests(unittest.TestCase):
         from unittest.mock import Mock
         app = Mock(busy=False)
         with patch.object(gui.messagebox, "askyesno", return_value=False) as ask:
-            gui.App.try_suspend(app)
+            self.assertFalse(gui.App.try_suspend(app))
             app.run.assert_not_called()
             self.assertEqual(ask.call_args.kwargs["default"], "no")
             ask.return_value = True
-            gui.App.try_suspend(app)
+            self.assertTrue(gui.App.try_suspend(app))
             with patch.object(gui.subprocess, "run") as run:
                 app.run.call_args.args[1]()
                 self.assertEqual(run.call_args.args[0], ["systemctl", "suspend"])
+
+    def test_busy_tests_do_not_open_a_confirmation_or_start_commands(self):
+        from src.button_buddy import gui
+        from unittest.mock import Mock
+        app = Mock(busy=True)
+        with patch.object(gui.messagebox, "askyesno") as ask:
+            self.assertFalse(gui.App.try_suspend(app))
+            self.assertFalse(gui.App.test_refresh(app))
+            ask.assert_not_called()
+            app.run.assert_not_called()
+
+    def test_display_request_returns_only_whether_the_user_started_it(self):
+        from src.button_buddy import gui
+        from unittest.mock import Mock
+        app = Mock(busy=False)
+        with patch.object(gui.messagebox, "askyesno", return_value=False) as ask:
+            self.assertFalse(gui.App.test_refresh(app))
+            app.run.assert_not_called()
+            self.assertEqual(ask.call_args.kwargs["default"], "no")
+            ask.return_value = True
+            self.assertTrue(gui.App.test_refresh(app))
+            with patch.object(gui, "command") as command:
+                app.run.call_args.args[1]()
+                command.assert_called_once_with("display", "refresh", "--apply")

@@ -47,7 +47,11 @@ class SetupTests(unittest.TestCase):
         self.service = mock(session, "service", side_effect=lambda action: self.manage("restart", session.UNIT))
 
     def manage(self, action, *args):
-        if action == "restart":
+        if (action == "daemon-reload" and self.target.exists()
+                and self.states[reconnect.UNIT]["LoadState"] == "not-found"):
+            self.states[reconnect.UNIT].update(LoadState="loaded", UnitFileState="disabled",
+                                               ActiveState="inactive", FragmentPath=str(self.target))
+        elif action == "restart":
             self.states[args[0]].update(LoadState="loaded", UnitFileState="enabled", ActiveState="active")
         elif action == "disable":
             self.states[args[-1]].update(UnitFileState="disabled")
@@ -156,6 +160,56 @@ class SetupTests(unittest.TestCase):
         self.assertTrue(setup.check("1-9").blockers)
         self.assertTrue(setup.check("1-3").blockers)
 
+    def test_guided_selection_requires_a_port_and_the_original_identity(self):
+        for port, identity, message in (("", self.pad["id"], "Choose your controller"),
+                                        (self.pad["port"], "2dc8:3109", "different device")):
+            with self.subTest(port=port, identity=identity):
+                plan = setup.check(port, expected_id=identity)
+                self.assertTrue(plan.blockers)
+                self.assertIn(message, plan.summary())
+                with self.assertRaises(ValueError):
+                    setup.apply(plan)
+        self.manager.assert_not_called()
+        self.service.assert_not_called()
+        self.install.assert_not_called()
+
+    def test_guided_identity_stays_with_the_verified_result(self):
+        plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+        result = setup.apply(plan)
+        self.assertTrue(result.ready)
+        self.assertEqual((result.port, result.identity, result.expected_id),
+                         (self.pad["port"], self.pad["id"], self.pad["id"]))
+
+    def test_guided_selection_never_falls_back_to_another_receiver(self):
+        plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+        self.devices.return_value = [dict(self.pad, port="1-9")]
+        missing = setup.check(self.pad["port"], expected_id=self.pad["id"])
+        self.assertIn("no longer connected", missing.summary())
+        self.assertFalse(missing.identity)
+        with self.assertRaisesRegex(RuntimeError, "changed"):
+            setup.apply(plan)
+        self.manager.assert_not_called()
+        self.service.assert_not_called()
+        self.install.assert_not_called()
+
+    def test_guided_bluetooth_adapter_does_not_select_an_8bitdo_receiver(self):
+        adapter = dict(self.pad, port="1-4", id="0bda:8771", kind="bluetooth", gamepads=[])
+        self.devices.return_value = [self.pad, adapter]
+        plan = setup.check(adapter["port"], expected_id=adapter["id"])
+        self.assertTrue(plan.blockers)
+        self.assertIn("Continue to testing for this adapter", plan.summary())
+        self.assertEqual(plan.port, adapter["port"])
+        self.assertFalse(plan.identity)
+        with self.assertRaises(ValueError):
+            setup.apply(plan)
+        self.manager.assert_not_called()
+
+    def test_invalid_guided_identity_is_rejected_before_discovery(self):
+        with self.assertRaisesRegex(ValueError, "identity is invalid"):
+            setup.check(self.pad["port"], expected_id="2dc8:2031 --apply")
+        self.devices.assert_not_called()
+        self.install.assert_not_called()
+
     def test_hook_and_settings_backup(self):
         session.STEAM_HOOK.touch(mode=0o700)
         old = "# my preferences\nRESUME_DELAY=8\nREFRESH_DISPLAY_DPMS=1\n"
@@ -194,6 +248,157 @@ class SetupTests(unittest.TestCase):
         self.service.assert_not_called()
         self.manager.assert_not_called()
 
+    def test_known_saved_watcher_is_registered_as_part_of_reviewed_setup(self):
+        previous = reconnect.unit_text(self.pad["id"])
+        self.target.write_text(previous)
+        plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+        self.assertFalse(plan.blockers)
+        self.assertTrue(plan.reload)
+        self.assertIn(setup.RELOAD, plan.actions)
+        self.manager.assert_not_called()
+        result = setup.apply(plan)
+        self.assertTrue(result.ready)
+        self.assertFalse(result.reload)
+        self.assertEqual(self.target.read_text(), previous)
+        self.assertEqual(self.manager.call_args_list[0].args, ("daemon-reload",))
+        self.assertEqual(result.units[reconnect.UNIT]["FragmentPath"], str(self.target))
+
+    def test_unknown_or_transitional_registration_cannot_be_reloaded_by_setup(self):
+        previous = reconnect.unit_text(self.pad["id"])
+        cases = ((previous + "# keep my changes\n", {}),
+                 (reconnect.unit_text("2dc8:3109"), {}),
+                 (previous, {"DropInPaths": "local.conf"}),
+                 (previous, {"FragmentPath": "/other/controller.service"}),
+                 (previous, {"ActiveState": "active"}),
+                 (previous, {"ActiveState": "activating"}),
+                 (previous, {"UnitFileState": "masked"}),
+                 (previous, {"LoadState": "error"}))
+        for content, changes in cases:
+            with self.subTest(changes=changes, content=content):
+                self.target.write_text(content)
+                self.states[reconnect.UNIT] = {"LoadState": "not-found", **changes}
+                plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+                self.assertTrue(plan.blockers)
+                self.assertFalse(plan.reload)
+                with self.assertRaises(ValueError):
+                    setup.apply(plan)
+                self.assertEqual(self.target.read_text(), content)
+        self.manager.assert_not_called()
+        self.service.assert_not_called()
+
+    def test_missing_file_cannot_be_adopted_from_cached_service_state(self):
+        self.states[reconnect.UNIT].update(LoadState="loaded", UnitFileState="disabled", ActiveState="inactive")
+        plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+        self.assertTrue(plan.blockers)
+        self.assertFalse(plan.reload)
+        with self.assertRaises(ValueError):
+            setup.apply(plan)
+        self.manager.assert_not_called()
+        self.service.assert_not_called()
+
+    def test_unverified_reload_stops_before_starting_or_saving(self):
+        previous = reconnect.unit_text(self.pad["id"])
+        self.target.write_text(previous)
+        plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+        self.manager.side_effect = None
+        with self.assertRaisesRegex(RuntimeError, "could not be verified after reloading"):
+            setup.apply(plan)
+        self.manager.assert_called_once_with("daemon-reload")
+        self.service.assert_not_called()
+        self.assertEqual(self.target.read_text(), previous)
+        self.assertFalse(setup.startup.profile().exists())
+
+    def test_service_edits_during_reload_are_left_untouched(self):
+        previous = reconnect.unit_text(self.pad["id"])
+        self.target.write_text(previous)
+        plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+        edited = previous + "# edited while reload was in progress\n"
+
+        def reload(action, *args):
+            self.manage(action, *args)
+            self.target.write_text(edited)
+
+        self.manager.side_effect = reload
+        with self.assertRaisesRegex(RuntimeError, "setup changed while service registrations"):
+            setup.apply(plan)
+        self.manager.assert_called_once_with("daemon-reload")
+        self.service.assert_not_called()
+        self.assertEqual(self.target.read_text(), edited)
+        self.assertFalse(setup.startup.profile().exists())
+
+    def test_reload_requires_unchanged_other_service_state(self):
+        self.target.write_text(reconnect.unit_text(self.pad["id"]))
+        plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+
+        def reload(action, *args):
+            self.manage(action, *args)
+            self.states[session.UNIT]["ActiveState"] = "active"
+
+        self.manager.side_effect = reload
+        with self.assertRaisesRegex(RuntimeError, "setup changed while service registrations"):
+            setup.apply(plan)
+        self.manager.assert_called_once_with("daemon-reload")
+        self.service.assert_not_called()
+        self.assertFalse(setup.startup.profile().exists())
+
+    def test_failed_configuration_keeps_the_preexisting_reloaded_watcher(self):
+        previous = reconnect.unit_text(self.pad["id"])
+        self.target.write_text(previous)
+
+        def fail_to_start(action, *args):
+            if action != "restart":
+                self.manage(action, *args)
+
+        self.manager.side_effect = fail_to_start
+        with self.assertRaisesRegex(RuntimeError, "Post-install"):
+            setup.apply(setup.check(self.pad["port"], expected_id=self.pad["id"]))
+        self.assertEqual(self.target.read_text(), previous)
+        self.assertFalse(setup.startup.profile().exists())
+        self.manager.assert_any_call("disable", reconnect.UNIT)
+        self.manager.assert_any_call("stop", reconnect.UNIT)
+
+    def test_rollback_leaves_a_replaced_registered_watcher_untouched(self):
+        self.target.write_text(reconnect.unit_text(self.pad["id"]))
+        replacement = "[Unit]\nDescription=Changed outside setup\n[Service]\nExecStart=/bin/true\n"
+
+        def replace_during_start(action, *args):
+            self.manage(action, *args)
+            if action == "restart" and args == (reconnect.UNIT,):
+                self.target.write_text(replacement)
+
+        self.manager.side_effect = replace_during_start
+        with self.assertRaisesRegex(RuntimeError, "Recovery incomplete.*controller service changed"):
+            setup.apply(setup.check(self.pad["port"], expected_id=self.pad["id"]))
+        self.assertEqual(self.target.read_text(), replacement)
+        for call in self.manager.call_args_list:
+            self.assertNotIn(call.args, (("disable", reconnect.UNIT), ("stop", reconnect.UNIT)))
+        self.assertEqual(self.states[reconnect.UNIT]["ActiveState"], "active")
+        self.assertFalse(setup.startup.profile().exists())
+
+    def test_rollback_leaves_a_customized_service_registration_untouched(self):
+        previous = reconnect.unit_text(self.pad["id"])
+        for changes in ({"DropInPaths": "user-customization.conf"},
+                        {"FragmentPath": "/other/controller.service"}):
+            with self.subTest(changes=changes):
+                self.target.write_text(previous)
+                self.states[reconnect.UNIT] = {"LoadState": "not-found"}
+                self.states[session.UNIT] = dict(LoadState="loaded", UnitFileState="disabled", ActiveState="inactive")
+                self.manager.reset_mock()
+
+                def customize_during_start(action, *args):
+                    self.manage(action, *args)
+                    if action == "restart" and args == (reconnect.UNIT,):
+                        self.states[reconnect.UNIT].update(changes)
+
+                self.manager.side_effect = customize_during_start
+                with self.assertRaisesRegex(RuntimeError, "Recovery incomplete.*service registration changed"):
+                    setup.apply(setup.check(self.pad["port"], expected_id=self.pad["id"]))
+                self.assertEqual(self.target.read_text(), previous)
+                for call in self.manager.call_args_list:
+                    self.assertNotIn(call.args, (("disable", reconnect.UNIT), ("stop", reconnect.UNIT)))
+                self.assertEqual(self.states[reconnect.UNIT]["ActiveState"], "active")
+                self.assertFalse(setup.startup.profile().exists())
+
     def test_environment_and_input_block_before_install(self):
         self.deps.return_value = dict(ready=False, can_install=True, packages=("kscreen",))
         self.inputs.return_value = set()
@@ -211,6 +416,38 @@ class SetupTests(unittest.TestCase):
         self.install.side_effect = install
         self.assertTrue(setup.apply(setup.check()).ready)
         self.install.assert_called_once_with(setup.FEATURES, ("kscreen",))
+
+    def test_guided_identity_is_checked_again_after_package_approval(self):
+        self.deps.return_value = dict(ready=False, can_install=True, packages=("kscreen",))
+        plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+
+        def install(*_args):
+            self.deps.return_value = {"ready": True}
+            self.pad["id"] = "2dc8:3109"
+            return self.deps.return_value
+
+        self.install.side_effect = install
+        with self.assertRaisesRegex(RuntimeError, "different device"):
+            setup.apply(plan)
+        self.install.assert_called_once_with(setup.FEATURES, ("kscreen",))
+        self.service.assert_not_called()
+        self.manager.assert_not_called()
+        self.assertFalse(self.target.exists())
+
+    def test_unavailable_graphical_install_has_plain_language_recovery(self):
+        self.deps.return_value = dict(ready=False, can_install=False, packages=("polkit",),
+                                     summary="Use the terminal command below.", command="unused --apply")
+        self.pad.update(xpad_candidate=True, gamepads=[], drivers=[])
+        self.tools.side_effect = lambda name, **_kw: None if name == "pkexec" else "/usr/bin/" + name
+        plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+        self.assertIn("software tools: polkit", plan.summary())
+        self.assertIn("authentication agent", plan.summary())
+        self.assertNotIn("terminal", plan.summary())
+        self.assertNotIn("--apply", plan.summary())
+        with self.assertRaises(ValueError):
+            setup.apply(plan)
+        self.install.assert_not_called()
+        self.manager.assert_not_called()
 
     def test_stale_packages_or_unverified_install_stop_before_services(self):
         self.deps.return_value = dict(ready=False, can_install=True, packages=("kscreen",))

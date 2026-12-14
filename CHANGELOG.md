@@ -1,5 +1,41 @@
 # Button Buddy ’95 changes
 
+## 0.32.0 — Choose it, set it up, try it
+
+**Preview release.** Home keeps one chosen device through setup, performs
+the supported actions in the app and asks what actually worked. This version
+pairs **host 0.32.0**, the unchanged optional **Decky plugin 0.1.0**, and
+**host API 1**.
+
+- Choose your controller or adapter once. The TV step displays that same
+  device and offers **Apply recommended setup**. It reviews and performs
+  supported dependency, driver, TV/Steam service and login repair actions,
+  then verifies the result before moving to testing. No terminal preview
+  needs to be copied for the normal setup flow.
+- **Guided setup** in Customize carries an explicitly selected device into
+  Home. Missing devices, replacements, changed USB paths and unsupported
+  adapters do not cause setup to switch to another connected receiver.
+- The test guide asks about controller input, its TV trigger while awake,
+  controller wake, picture after resume and sound after resume. Choose
+  **Yes, it worked**, **No, it didn't** or **Not tested**; failed checks show
+  next steps, and answers can be corrected. These session observations reset
+  when the selected setup changes and never become automatic hardware claims.
+- A saved, unchanged controller service can have its missing desktop
+  registration repaired within the reviewed plan. Recovery refuses to stop
+  or replace a service customized while setup is running.
+- Existing scaling applies to the new controls. CI captures the selected
+  device, recommended action, answer controls and recovery guidance at 100%,
+  TV size, 200% and 400% without issuing hardware commands.
+- Dropdowns keep their enlarged text on screen by limiting visible rows to
+  the available space. Longer lists scroll without losing the chosen item.
+
+Administrator prompts, physical controller wake, TV/audio recovery and
+replug/reboot persistence still need testing with this exact build. Firmware
+settings, controller modes and optional Steam Input mappings remain physical
+or external configuration steps. The broader device inventory does not extend
+the automatic TV watcher beyond its existing supported input path. This
+preview uses text release notes; earlier fixed releases retain their files.
+
 ## 0.31.1 — Readable setup
 
 **Available in preview.** This patch fixes scaling gaps and makes the existing

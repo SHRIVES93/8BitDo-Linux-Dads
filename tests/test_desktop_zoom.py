@@ -1,6 +1,6 @@
 import unittest
 
-from src.button_buddy.gui.zoom import DesktopZoom, tv_percent
+from src.button_buddy.gui.zoom import DesktopZoom, dropdown_rows, tv_percent
 
 
 class DesktopZoomTests(unittest.TestCase):
@@ -9,6 +9,19 @@ class DesktopZoomTests(unittest.TestCase):
         self.assertEqual(tv_percent(2160, 4/3), 300)
         self.assertEqual(tv_percent(2160, 8/3), 150)
         self.assertEqual(tv_percent(720, 4/3), 125)
+
+    def test_dropdown_uses_whole_rows_on_the_roomier_side(self):
+        for args, expected in (
+                ((10, 12, 74, 8, 302, 666), 8),
+                ((10, 12, 74, 8, 850, 118), 10),
+                ((10, 12, 20, 8, 302, 738), 10),
+                ((4, 12, 20, 8, 302, 738), 4),
+                ((10, 2, 74, 8, 302, 666), 2),
+                ((0, 12, 74, 8, 302, 666), 8),
+                ((10, 0, 74, 8, 302, 666), 1),
+                ((10, 12, 74, 8, 40, 60), 1)):
+            with self.subTest(geometry=args):
+                self.assertEqual(dropdown_rows(*args), expected)
 
     def test_scrollbars_are_solved_together_from_full_allocation(self):
         from src.button_buddy.gui.components import scrollbar_layout
@@ -171,6 +184,93 @@ class DesktopZoomTests(unittest.TestCase):
         self.assertLess(heights[0], heights[1])
         self.assertLess(heights[1], heights[2])
         self.assertEqual(heights[0], heights[3])
+
+    def test_long_popup_fits_and_keeps_current_and_scrolled_choices_reachable(self):
+        import faulthandler
+        import tkinter as tk
+        from tkinter import font, ttk
+
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(str(exc))
+        self.addCleanup(root.destroy)
+        faulthandler.dump_traceback_later(30, exit=True)
+        self.addCleanup(faulthandler.cancel_dump_traceback_later)
+        style = ttk.Style(root)
+        style.theme_use("clam")
+        style.configure("Review.TCombobox", postoffset=(0, 5, 0, 9))
+        zoom = DesktopZoom(root, style)
+        values = tuple("Shortcut " + chr(index) for index in range(ord("O"), ord("Z") + 1))
+        picker = ttk.Combobox(root, state="readonly", style="Review.TCombobox", width=14,
+                              height=10, values=values[:4])
+        calls, selections = [], []
+
+        def before_post(marker):
+            calls.append((marker, int(picker.cget("height"))))
+            picker.configure(values=values)
+
+        picker.configure(postcommand=(picker.register(before_post), "existing callback"))
+        picker.bind("<<ComboboxSelected>>", lambda _: selections.append(picker.current()))
+        picker.place(x=25, y=100)
+        zoom.collect(picker)
+        zoom.install(zoom.body)
+        root.attributes("-zoomed", False)
+        root.geometry(f"{root.winfo_screenwidth() - 100}x{root.winfo_screenheight() - 100}+20+20")
+        root.update()
+        visible_counts = {}
+        for percent in (100, 150, 200, 400, 100):
+            zoom.set_percent(percent)
+            root.update()
+            for position in ("middle", "low"):
+                y = root.winfo_height() // 2 if position == "middle" else (
+                    root.winfo_height() - picker.winfo_reqheight() - 20)
+                picker.place_configure(y=y)
+                root.update()
+                for current in (values.index("Shortcut R"), len(values) - 1):
+                    with self.subTest(percent=percent, position=position, current=current):
+                        picker.current(current)
+                        root.tk.call("ttk::combobox::Post", picker)
+                        root.update()
+                        popup = str(root.tk.call("ttk::combobox::PopdownWindow", picker))
+                        rows = popup + ".f.l"
+                        try:
+                            for axis, size in (("x", "width"), ("y", "height")):
+                                start = int(root.tk.call("winfo", "root" + axis, popup))
+                                end = start + int(root.tk.call("winfo", size, popup))
+                                self.assertGreaterEqual(start, 0)
+                                self.assertLessEqual(end, getattr(root, "winfo_screen" + size)())
+                            rendered = root.tk.call(rows, "cget", "-font")
+                            self.assertEqual(font.Font(root=root, font=rendered).actual("size"),
+                                             font.Font(root=root, font=picker.cget("font")).actual("size"))
+                            self.assertEqual(int(picker.cget("height")), 10)
+                            count = int(root.tk.call(rows, "cget", "-height"))
+                            self.assertLessEqual(count, 10)
+                            if percent == 100:
+                                self.assertEqual(count, 10)
+                            visible_counts[percent, position] = count
+                            self.assertEqual(int(root.tk.call(rows, "size")), len(values))
+                            self.assertEqual(tuple(map(int, root.tk.splitlist(root.tk.call(rows, "curselection")))),
+                                             (current,))
+                            # A cached ten-row list shrinking at 400% must still
+                            # reveal the selected final item, before any scroll.
+                            for step, index in enumerate((current, *range(len(values)))):
+                                if step:
+                                    root.tk.call(rows, "see", index)
+                                    root.update_idletasks()
+                                bounds = root.tk.call(rows, "bbox", index)
+                                self.assertTrue(bounds, f"row {index} is unreachable")
+                                _, top, _, height = bounds
+                                self.assertGreaterEqual(top, 0)
+                                self.assertLessEqual(top + height, int(root.tk.call("winfo", "height", rows)))
+                        finally:
+                            root.tk.call("ttk::combobox::Unpost", picker)
+                        self.assertEqual(picker.current(), current)
+                        self.assertEqual(tuple(picker.cget("values")), values)
+        self.assertEqual(calls, [("existing callback", 10)] * 20)
+        self.assertEqual(selections, [])
+        self.assertEqual(visible_counts[100, "middle"], 10)
+        self.assertLessEqual(visible_counts[400, "middle"], visible_counts[100, "middle"])
 
 
 class FullWidgetScalingTests(unittest.TestCase):

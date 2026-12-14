@@ -42,7 +42,8 @@ def install(selected, packages):
                           capture_output=True, text=True, errors="replace", stdin=subprocess.DEVNULL)
     if proc.returncode:
         detail = (proc.stderr.strip() or proc.stdout.strip())[-900:]
-        raise RuntimeError(detail or "Installation was cancelled. Try the terminal command.")
+        raise RuntimeError(detail or "Installation was cancelled or could not finish. "
+                           "Choose Check again to review the package plan before retrying.")
     return check(selected)
 
 

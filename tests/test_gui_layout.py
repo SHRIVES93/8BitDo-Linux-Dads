@@ -107,8 +107,9 @@ class LayoutTests(unittest.TestCase):
         for width, height in ((900, 690), (760, 610)):
             self.root.geometry(f"{width}x{height}")
             for step, labels in ((1, ("Refresh devices", "Restore previous settings")),
-                                 (2, ("Apply TV & Steam setup", "Optional Xbox + X shortcut")),
-                                 (3, ("Try suspend", "Launch Steam Big Picture"))):
+                                 (2, ("Apply recommended setup", "Optional Xbox + X shortcut")),
+                                 (3, ("Try suspend", "Launch Steam Big Picture", "Test screen refresh",
+                                      "Yes, it worked", "No, it didn't", "Not tested", "Next check"))):
                 with self.subTest(size=(width, height), step=step):
                     self.checkpoint(f"guided size={width}x{height} step={step}")
                     if step == 1:

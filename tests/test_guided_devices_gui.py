@@ -17,11 +17,12 @@ class GuidedDeviceCallbacks(unittest.TestCase):
         self.view = quick_setup.QuickSetup.__new__(quick_setup.QuickSetup)
         for name in ("app", "all_usb", "device_table", "device_info", "device_status", "wake",
                      "test_summary", "progress", "back", "next", "skip", "skip_wake", "wake_summary",
-                     "device_retry", "other_usb"):
+                     "device_retry", "other_usb", "outcomes", "submit", "retry", "change_device"):
             setattr(self.view, name, Mock())
         self.view.app.busy = False
         self.view.app.run.side_effect = lambda label, work, done: done(work())
         self.view.all_usb.get.return_value = "0"
+        self.view.all_usb.set.side_effect = lambda value: setattr(self.view.all_usb.get, "return_value", value)
         self.view.device_table.selection.return_value = ()
         self.view.device_table.get_children.return_value = ()
         self.view.device_table.selection_set.side_effect = lambda key: setattr(
@@ -33,6 +34,10 @@ class GuidedDeviceCallbacks(unittest.TestCase):
         self.view.devices = {}
         self.view.wake_failure = ""
         self.view.plan = None
+        self.view.target = None
+        self.view.target_connected = False
+        self.view.observed_wake = None
+        self.view.observed_tv = None
         self.view.wake.device = None
         self.view.wake.show.side_effect = lambda selected: setattr(self.view.wake, "device", selected)
 
@@ -263,5 +268,109 @@ class GuidedDeviceCallbacks(unittest.TestCase):
         self.assertIn("has not verified", text)
         self.assertIn("Rollback needs recovery", text)
         self.view.show_test_summary()
-        self.assertIn("Rollback needs recovery", self.view.test_summary.configure.call_args.kwargs["text"])
+        self.view.outcomes.refresh.assert_called_once_with()
         self.view.wake.enable_setup.assert_not_called()
+
+    def test_customize_entry_rechecks_exact_port_and_identity_without_applying(self):
+        requested = {**device("1-12.3"), "kind": "usb"}
+        self.view.go = Mock()
+        with patch.object(self.module, "command", return_value=[device(), requested]) as command, \
+                patch.object(self.module.bluetooth, "connected_controllers", return_value=[]):
+            self.view.start_with_device("1-12.3", requested["id"])
+        command.assert_called_once_with("devices", "--all", "--json", as_json=True)
+        self.view.go.assert_called_once_with(0, check=False)
+        self.assertEqual(self.view.device_table.selection(), ("1-12.3",))
+        self.assertEqual(self.view.target["port"], "1-12.3")
+        self.view.wake.enable_setup.assert_not_called()
+
+    def test_missing_customize_entry_never_falls_back_to_another_device(self):
+        for observed in ([device("1-10")], [{**device(), "id": "045e:02ea"}]):
+            with self.subTest(observed=observed):
+                self.select(device("1-10"))
+                self.view.go = Mock()
+                with patch.object(self.module, "command", return_value=observed), \
+                        patch.object(self.module.bluetooth, "connected_controllers", return_value=[]):
+                    self.view.start_with_device("1-9", "2dc8:2031")
+                self.assertEqual(self.view.device_table.selection(), ())
+                self.assertIsNone(self.view.target)
+                self.assertFalse(self.view.target_connected)
+                self.view.wake.enable_setup.assert_not_called()
+                self.assertIn("no longer on that USB port", self.view.device_status.configure.call_args.kwargs["text"])
+
+    def test_bluetooth_wake_keeps_original_controller_and_never_selects_radio_row(self):
+        adapter = {**device("1-8"), "kind": "bluetooth", "id": "8087:0026"}
+        controller = {"name": "Living room controller", "address": "AA:BB:CC:DD:EE:FF", "adapter": "hci1",
+                      "usb_port": "1-8", "usb_id": "8087:0026"}
+        row = "bluetooth:hci1:AA:BB:CC:DD:EE:FF"
+        with patch.object(self.module, "command", return_value=[adapter]), \
+                patch.object(self.module.bluetooth, "connected_controllers", return_value=[controller]):
+            self.view.scan_devices()
+        self.view.device_table.selection.return_value = (row,)
+        self.view.select_device()
+        ready = {**configured("1-8"), "kind": "bluetooth", "id": "8087:0026"}
+        ready["wake_policy"]["managed_identity"] = "8087:0026"
+        with self.flow([ready]), patch.object(self.module.bluetooth, "connected_controllers", return_value=[controller]):
+            self.view.forward()
+        self.assertEqual(self.view.device_table.selection(), (row,))
+        self.assertEqual(self.view.target["key"], row)
+        self.assertEqual(self.view.target["kind"], "bluetooth-controller")
+        self.assertEqual(self.view.target["port"], "1-8")
+        self.assertEqual(self.view.target["id"], "8087:0026")
+        self.assertEqual(self.view.target["name"], "Living room controller")
+
+    def test_changed_controller_on_shared_radio_resets_pending_plan_and_observations(self):
+        adapter = {**device("1-8"), "kind": "bluetooth", "id": "8087:0026"}
+        self.view.devices = {"1-8": adapter}
+        for key, name in (("first", "First controller"), ("second", "Second controller")):
+            self.view.devices[key] = dict(kind="bluetooth-controller", name=name, adapter="hci1",
+                                          usb_port="1-8", usb_id="8087:0026")
+        self.view.device_table.selection.return_value = ("first",)
+        self.view.select_device()
+        self.view.plan = Mock()
+        self.view.outcomes.reset.reset_mock()
+        self.view.device_table.selection.return_value = ("second",)
+        self.view.select_device()
+        self.assertIsNone(self.view.plan)
+        self.view.outcomes.reset.assert_called_once_with(self.view.target)
+        self.assertEqual(self.view.target["key"], "second")
+
+    def test_same_read_preserves_results_but_saved_wake_changes_invalidate_them(self):
+        selected = configured()
+        self.select(selected)
+        self.view.plan = Mock()
+        self.view.outcomes.reset.reset_mock()
+        with patch.object(self.module, "command", return_value=[selected]), \
+                patch.object(self.module.bluetooth, "connected_controllers", return_value=[]):
+            self.view.scan_devices()
+        self.assertIsNotNone(self.view.plan)
+        self.view.outcomes.reset.assert_not_called()
+        with patch.object(self.module, "command", return_value=[device()]), \
+                patch.object(self.module.bluetooth, "connected_controllers", return_value=[]):
+            self.view.scan_devices()
+        self.assertIsNone(self.view.plan)
+        self.view.outcomes.reset.assert_called_once_with(self.view.target)
+
+    def test_changed_hub_or_missing_device_preserves_identity_but_blocks_actions(self):
+        selected = device(parents=[hub()])
+        self.select(selected)
+        original = dict(self.view.target)
+        for observed in ([device(parents=[hub("1-7")])], []):
+            with self.subTest(observed=observed):
+                self.view.target_connected = True
+                self.view.outcomes.reset.reset_mock()
+                with patch.object(self.module, "command", return_value=observed), \
+                        patch.object(self.module.bluetooth, "connected_controllers", return_value=[]):
+                    self.view.scan_devices()
+                self.assertEqual(self.view.target, original)
+                self.assertFalse(self.view.target_connected)
+                self.assertEqual(self.view.device_table.selection(), ())
+                self.view.outcomes.reset.assert_called_once_with(original)
+                self.view.next.state.assert_called_with(["disabled"])
+
+    def test_reapplying_wake_clears_old_observations_before_request(self):
+        self.select(configured())
+        self.view.outcomes.reset.reset_mock()
+        self.view.go = Mock()
+        self.view.forward()
+        self.view.outcomes.reset.assert_called_once_with(self.view.target)
+        self.view.wake.enable_setup.assert_called_once()
