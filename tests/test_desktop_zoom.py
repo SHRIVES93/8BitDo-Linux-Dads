@@ -373,6 +373,8 @@ class FullWidgetScalingTests(unittest.TestCase):
         from tkinter import font
 
         app = self.app
+        # The guided connection table is now an explicit details disclosure.
+        app.quick.toggle_details()
         tables = ((app.quick.device_table, None), (app.usb, "USB & receiver"), (app.bt, "Bluetooth"))
         original_heights = {tree: tree.cget("height") for tree, _ in tables}
         for tree, _ in tables:
@@ -426,6 +428,7 @@ class FullWidgetScalingTests(unittest.TestCase):
         bluetooth = {"name": "Fixture Bluetooth controller", "address": "DD:DD:DD:DD:DD:DD",
                      "adapter": "hci12", "paired": False, "connected": True, "trusted": False}
         app = self.app
+        app.quick.toggle_details()
         tables = (
             (app.quick.device_table, None, app.quick.scan_devices, ([usb], [bluetooth], [])),
             (app.usb, "USB & receiver", app.scan_usb, ([usb], {"state": "missing"}, [])),

@@ -2,12 +2,12 @@
 import tkinter as tk
 from tkinter import ttk
 
-BG = "#101619"
-PANEL = "#192328"
-INK = "#edf6f6"
-MUTED = "#adc0c4"
-MINT = "#49efb7"
-CYAN = "#53ddef"
+BG = "#101319"
+PANEL = "#1e2430"
+INK = "#f1f3f8"
+MUTED = "#b6c1d2"
+MINT = "#7be5c4"
+CYAN = "#a6c5ff"
 WARN = "#ffbc6c"
 
 
@@ -118,6 +118,12 @@ class ScrollablePage(ttk.Frame):
         # this does not force focus back into view after manual scrolling.
         if not self._contains(event.widget):
             return
+        # The outer viewport must follow late requests before pack clips later
+        # controls. Inner pages already follow their content allocation; using
+        # every intermediate child request there can feed wrapped text back
+        # into the same layout before its geometry has settled.
+        if isinstance(self.master, (tk.Tk, tk.Toplevel)):
+            self.schedule_layout()
         try:
             focused = self.focus_get()
         except (KeyError, tk.TclError):
@@ -213,7 +219,18 @@ def button(parent, label, action, primary=False):
 def message(parent, text, color=MUTED):
     label = ttk.Label(parent, text=text, foreground=color, wraplength=690, justify="left")
     label.pack(fill="x", anchor="w", pady=(5, 8))
-    label.bind("<Configure>", lambda event: label.configure(wraplength=max(160, event.width - 4)))
+
+    def fit(_event=None):
+        # Hidden notebook pages have no allocated viewport. Rewrapping their
+        # requested size can alternate widths forever after a zoom change.
+        # Fit after mapping, when the label has an actual visible allocation.
+        if label.winfo_viewable() and label.winfo_width() > 1:
+            width = max(160, label.winfo_width() - 4)
+            if int(label.cget("wraplength")) != width:
+                label.configure(wraplength=width)
+
+    label.bind("<Configure>", fit)
+    label.bind("<Map>", fit)
 
 
 def table(parent, columns, height):

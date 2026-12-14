@@ -9,11 +9,18 @@ from .components import BG, CYAN, INK, MINT, MUTED, PANEL, ScrollablePage, row
 # Keys are the exact destination names used by the desktop notebooks.
 TOPICS = {
     "Home": ("setup", "Set up your controllers", (
-        ("1   Devices",
+        ("Choose a picture, name and color",
+         "Choose your controller's photo or I’m not sure / another controller. The catalog uses bundled "
+         "manufacturer photos and works offline; a catalog entry is not a claim of tested support. "
+         "Continue lets you set a name, a color in Button Buddy and a preferred player. Save & connect "
+         "stores a private local label without changing hardware or Steam. Colors do not change LEDs. "
+         "Home shows your saved cards when you return; Edit changes a label and Add a controller creates another."),
+        ("1   Connect",
          "Plug in your receivers and turn on your controllers. Refresh devices lists detected USB "
          "controllers, receivers and Bluetooth adapters, plus connected Bluetooth controllers. "
-         "Choose the adapter your controller uses. Selecting a row only reviews it. Show other USB "
-         "devices too helps find an unidentified receiver; check its name and ID first. A Bluetooth "
+         "Choose its connection card, then Use this device. This links your label without applying hardware "
+         "settings. Show device details reveals the USB table. Show other USB devices too helps find an "
+         "unidentified receiver; check its name and ID first. A Bluetooth "
          "controller can use its USB adapter when the physical connection is known. The guide keeps "
          "this device selected for the following steps; it never substitutes another receiver."),
         ("2   USB wake",
@@ -37,6 +44,17 @@ TOPICS = {
          "before Try suspend. If a keyboard or power button woke the PC, do not count it as controller "
          "wake. Answers last for this app session and reset when the chosen device or setup changes. "
          "Finish setup preserves your answers and applies no extra changes."),
+        ("Check the player in Steam",
+         "Preferred player is your own preference, not Steam's live controller order. Choose Steam player "
+         "on a saved card and open Big Picture. Identify the controller in Steam and check the game's "
+         "controller order when available. Select the observed player and I checked this in Steam. "
+         "The app saves your observation with a UTC date; it never reads or sets Steam's live order. "
+         "A changed model, connection or preferred player clears the old check. Names and colors keep it."),
+        ("Tinker when needed",
+         "Show technical details expands the TV setup checks. Customize has individual settings and "
+         "Troubleshoot has diagnostics and recovery. Save for later returns to your saved cards. "
+         "If another window changes the labels, Reload controller labels discards your form and reads "
+         "the current saved data. Removing a label leaves hardware and Steam settings intact."),
         ("Read it from the couch",
          "The desktop starts in TV mode. Ctrl+Shift+plus enlarges tables, headings, controls and "
          "this guide; Ctrl+minus makes them smaller, and Ctrl+0 restores the default TV size. "
@@ -177,8 +195,8 @@ class UserGuide:
         body = self.viewport.content
         nav = ttk.Frame(body)
         nav.pack(side="left", fill="y", padx=(0, 16))
-        ttk.Label(nav, text="PLAYER 1   /   GUIDE", foreground=MINT,
-                  font=("monospace", 11, "bold")).pack(anchor="w", pady=(12, 16))
+        ttk.Label(nav, text="USER GUIDE", foreground=MINT,
+                  font=("sans", 11, "bold")).pack(anchor="w", pady=(12, 16))
         self.menu = tk.Listbox(nav, bg=BG, fg=INK, selectbackground="#115860",
                                selectforeground=INK, font=("sans", 12), width=16, height=8,
                                exportselection=False, activestyle="none", relief="flat",

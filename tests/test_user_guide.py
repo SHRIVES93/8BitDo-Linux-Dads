@@ -74,7 +74,8 @@ class UserGuideTests(unittest.TestCase):
                 self.assertFalse(guide.window.winfo_exists())
                 self.assertEqual(app.setup.pane.winfo_ismapped(), topic == "System checks")
                 if topic == "Home":
-                    self.assertTrue(app.quick.pane.winfo_ismapped())
+                    self.assertTrue(app.controllers.pane.winfo_ismapped())
+                    self.assertEqual(app.controllers.phase, "catalog")
                 app.show_guide()
                 self.assertEqual(app.user_guide.topic, topic)
             self.assertTrue(all(call.args == ("status",) for call in recovery.call_args_list))

@@ -92,7 +92,7 @@ See the [roadmap](docs/roadmap.md) for planned controller support, TV input cont
 
 If you can contribute fixes or confirm a working setup on another distribution, desktop or controller, **please do**. [Share your configuration and results](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md), including anything that failed or needed a workaround, or [send a pull request](CONTRIBUTING.md). A partial result is useful; leave anything you did not try marked untested.
 
-We’re independent fans, unaffiliated with 8BitDo, Valve or the Linux Foundation. [MIT license](LICENSE).
+We’re independent fans, unaffiliated with 8BitDo, Valve or the Linux Foundation. The source code uses the [MIT license](LICENSE). Bundled manufacturer product photos retain their original rights; see the [controller photo credits](assets/controllers/README.md).
 
 If this project is useful to you, voluntary donations are welcome through [Venmo](https://account.venmo.com/u/shrives93) or [PayPal](https://paypal.me/SHRIVES93). Donations are optional and do not affect your rights under the MIT License.
 

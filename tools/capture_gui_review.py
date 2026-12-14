@@ -139,6 +139,16 @@ def capture(output):
             app.output.set("Fixture HDMI-A-1")
             app.temp.configure(values=("1920x1080@60", "3840x2160@120"))
             app.temp.set("1920x1080@60")
+            # A temporary local label demonstrates the saved-controller screens;
+            # it does not identify a real device or change hardware settings.
+            app.controllers.choose_model("ultimate-3-mode-rare")
+            app.controllers.forward()
+            app.controllers.nickname.set("Fixture family room controller")
+            app.controllers.color.set("blue")
+            app.controllers.player.set("Player 1")
+            app.controllers.save()
+            fixture_profile = app.controllers.active_id
+            app.controllers.show_library()
 
             def reset_view(page=None):
                 app.zoom.canvas.xview_moveto(0)
@@ -257,12 +267,31 @@ def capture(output):
                 checkpoint(f"applied {percent}% zoom; settling current page")
                 root.update()
                 app.hub.select(app.home)
+                app.controllers.new_controller()
+                app.controllers.choose_model("ultimate-3-mode-rare")
+                reset_view(app.controllers.content)
+                take("home-controller-catalog")
+                app.controllers.forward()
+                app.controllers.nickname.set("Fixture family room controller")
+                app.controllers.color.set("blue")
+                app.controllers.player.set("Player 1")
+                reset_view(app.controllers.content)
+                take("home-controller-identity")
+                app.controllers.show_library()
+                reset_view(app.controllers.content)
+                take("home-saved-controllers")
+                app.controllers.show_steam(fixture_profile)
+                reset_view(app.controllers.content)
+                take("home-steam-player-check")
+                app.controllers.open_setup(clear=True)
                 app.quick.go(0, check=False)
                 app.quick.device_table.selection_remove(*app.quick.device_table.selection())
                 app.quick.select_device()
                 reset_view(app.quick.content)
                 take("home-choose-adapter")
+                app.quick.toggle_details()
                 table_views("home-choose-adapter", app.quick.device_table)
+                app.quick.toggle_details()
                 app.quick.device_table.selection_set("1-11.2")
                 app.quick.select_device()
                 app.quick.go(1, check=False)
@@ -305,6 +334,10 @@ def capture(output):
                     app.quick.check_tv()
                 reset_view(app.quick.content)
                 take("home-tv-setup")
+                app.quick.toggle_technical()
+                reset_view(app.quick.content)
+                take("home-tv-technical-details")
+                app.quick.toggle_technical()
                 focused("home-selected-tv-device", app.quick.tv_device)
                 focused("home-recommended-setup-action", app.quick.submit)
                 app.quick.toggle_shortcut()
@@ -377,6 +410,7 @@ def capture(output):
             (output / "review.json").write_text(json.dumps(metadata, indent=2, default=str) + "\n", encoding="utf-8")
             (output / "README.md").write_text(
                 "# Desktop visual review\n\nActual Tk screenshots with simulated controllers and read-only fixture reports. "
+                "Controller names and colors are saved only in a disposable fixture directory. "
                 "No USB, Bluetooth, service, authentication or package operation ran. "
                 "These images check presentation; they do not establish hardware compatibility.\n\n"
                 + "\n".join(f"- [{item['file']}]({item['file']})" for item in captures) + "\n",
