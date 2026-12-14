@@ -369,6 +369,35 @@ home.main(sys.argv[2])
                 self.assert_recovered(committed)
                 self.assertEqual((self.home / "actions").read_text(), "")
 
+    def test_cleanup_preserves_edited_originals_and_replacements_after_abrupt_death(self):
+        self.invoke()
+        for phase in ("committed", "restored"):
+            with self.subTest(phase=phase):
+                (self.checkout / "VERSION").write_text("next-build-" + phase + "\n")
+                if phase == "committed":
+                    self.crash("phase-committed")
+                else:
+                    self.crash("service-restart")
+                    self.crash("phase-restored", "recover")
+                live = self.installed_files()
+                journal = json.loads(self.journal.read_text())
+                suffix = self.app.name if phase == "committed" else "replacement"
+                backup = self.app.parent / f".button-buddy-{journal['id']}-app" / suffix
+                added = backup / "personal-note-after-interruption"
+                added.write_text("keep this new note")
+                stores = {path for path in self.home.rglob(".button-buddy-*") if path.is_dir()}
+                (self.home / "actions").write_text("")
+                result = self.invoke("recover", success=False)
+                self.assertIn("backup changed", result.stderr)
+                self.assertEqual(added.read_text(), "keep this new note")
+                self.assertEqual(self.installed_files(), live)
+                self.assertTrue(self.journal.is_file())
+                self.assertTrue(all(path.is_dir() for path in stores))
+                self.assertEqual((self.home / "actions").read_text(), "")
+                added.unlink()  # Simulate user review; restore exactly the identified backup.
+                self.invoke("recover")
+                self.assert_recovered(live)
+
     def test_next_install_recovers_before_inspecting_incomplete_paths(self):
         self.invoke()
         (self.checkout / "VERSION").write_text("next-build\n")

@@ -359,6 +359,12 @@ class Changes:
         self.save()
         if source is not None:
             if source.is_dir():
+                # Renaming preserves the tree's identity. Record it first so
+                # even a kill immediately after the move leaves known cleanup
+                # contents, rather than an unrecognized private directory.
+                sync_tree(source)
+                entry["replacement"] = identity(source)
+                self.save()
                 self.move(source, replacement)
             else:
                 shutil.copyfile(source, replacement)
@@ -369,7 +375,10 @@ class Changes:
         if os.path.lexists(replacement):
             sync_tree(replacement)
             sync_directory(store)
-            entry["replacement"] = identity(replacement)
+            actual = identity(replacement)
+            if entry["replacement"] is not None and actual != entry["replacement"]:
+                raise ValueError(f"Installation replacement changed at {replacement}. Left unchanged.")
+            entry["replacement"] = actual
             self.save()
 
     def replace(self):
@@ -456,11 +465,25 @@ class Changes:
         record("rolled-back")
         print("Restored the previous installation.", file=sys.stderr)
 
+    def verify_cleanup(self, entry):
+        if not self.check_store(entry, cleaning=True):
+            return False
+        _, _, saved, replacement = self.paths(entry)
+        for path, expected in ((saved, entry["original"]), (replacement, entry["replacement"])):
+            actual = identity(path)
+            if actual is not None and actual != expected:
+                raise ValueError(f"Installation backup changed at {path}. Keep the journal and review it locally.")
+        return True
+
     def finish(self):
         if self.data["phase"] not in ("committed", "restored"):
             raise ValueError("Installation is not ready for backup cleanup.")
+        # Inspect every backup before discarding any of them. A committed app
+        # does not authorize deleting files edited after an interruption.
         for entry in self.data["entries"]:
-            if not self.check_store(entry, cleaning=True):
+            self.verify_cleanup(entry)
+        for entry in self.data["entries"]:
+            if not self.verify_cleanup(entry):
                 continue
             _, store, saved, _ = self.paths(entry)
             if self.data["phase"] == "committed" and entry["preserve"]:

@@ -20,6 +20,14 @@ Each upgrade saves a private copy of your settings beside the original in `~/.co
 
 The private `install-transaction.json` journal records a bounded plan before moving originals. Each backup stays on the destination's filesystem, including custom XDG locations. New contents, journal updates and rename directories are flushed before the next step. Until activation commits, interrupted work rolls back to the previous installation; after that commit, rerunning recovery only finishes backup cleanup. Recovery can itself be interrupted and retried. It verifies fixed managed paths, file identities and contents before restoring them. The journal contains local paths and file hashes, so review it before sharing.
 
+Cleanup also verifies every saved original and replacement before discarding a
+backup, including after installation or rollback has completed. An added or
+edited file keeps the journal and backups available for your review; cleanup
+does not treat the successful installation as permission to delete those edits.
+An interruption partway through deleting a directory can leave contents whose
+identity no longer matches. Recovery preserves that remainder for manual review
+instead of guessing whether it came from cleanup or a later edit.
+
 Automated tests abruptly terminate installer subprocesses during staging, file replacement, activation, recovery and cleanup. They simulate the user manager; they do not test a booted desktop or actual power cuts. Recovery depends on the filesystem and storage honoring flushes. Filesystem damage, lost backups or manual changes after an interruption can require manual recovery. A process killed while preparing the temporary staging directory can leave unused temporary files; they are not live application files.
 
 ## Upgrades and older versions
