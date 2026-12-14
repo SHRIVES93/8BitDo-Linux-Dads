@@ -32,7 +32,7 @@ def update_environment():
                 os.environ[name] = words[0]
 
 
-def desktop_problem():
+def desktop_problem(*, require_active=True):
     """Explain why the user's shared environment cannot safely target a desktop."""
     if not (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY")):
         return "No desktop display is available. Open Button Buddy from your local desktop."
@@ -44,7 +44,7 @@ def desktop_problem():
         if len(fields) < 2 or fields[1] != str(os.getuid()):
             continue
         raw = capture("loginctl", "show-session", fields[0],
-                              "--property=Active,Remote,Type,Desktop,Display")
+                              "--property=Active,Remote,Type,Desktop,Display,State")
         properties = dict(item.split("=", 1) for item in raw.splitlines() if "=" in item)
         if properties.get("Remote") == "no" and properties.get("Type") in ("x11", "wayland"):
             desktops.append(properties)
@@ -54,9 +54,15 @@ def desktop_problem():
         return "More than one local desktop session is open for this user. Close the extra sessions and reopen Button Buddy."
     active = desktops[0]
     if active.get("Active") == "no":
-        return ("Linux reports your desktop session as inactive. Switch back to that desktop, "
-                "unlock it if needed, and reopen Button Buddy.")
-    if active.get("Active") != "yes":
+        if require_active:
+            return ("This desktop is not in the foreground on the PC, which can be normal during Remote Desktop. "
+                    "You can view status and edit controller labels here. Setup and hardware controls require "
+                    "the PC's active local desktop.")
+        # KRDP can leave a logged-in desktop behind the physical greeter while
+        # sharing its virtual display. Opening the UI must not switch that seat.
+        if active.get("State") != "online":
+            return "The inactive desktop could not be confirmed as logged in. Open Button Buddy from a running desktop."
+    elif active.get("Active") != "yes":
         return "The login manager could not confirm an active desktop session. Reopen Button Buddy from your local desktop."
     kind = "wayland" if os.getenv("WAYLAND_DISPLAY") else "x11"
     if active["Type"] != kind:

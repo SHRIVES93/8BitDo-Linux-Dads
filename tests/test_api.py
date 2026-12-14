@@ -321,6 +321,31 @@ class ApiTests(unittest.TestCase):
                             for key in ("refresh_display", "open_desktop", "receiver")))
         self.assert_no_actions()
 
+    def test_inactive_desktop_status_and_open_request_work_while_physical_actions_stay_blocked(self):
+        problem = "Remote Desktop keeps this desktop out of the foreground. Hardware controls require a local desktop."
+        self.session_problem.side_effect = lambda *, require_active=True: problem if require_active else None
+        response, _ = self.invoke(request())
+        state = response["result"]
+        self.assertTrue(state["capabilities"]["open_desktop"])
+        self.assertFalse(state["capabilities"]["refresh_display"])
+        self.assertFalse(state["capabilities"]["receiver"])
+        self.assertFalse(state["capabilities"]["listener"])
+        self.assertFalse(state["capabilities"]["startup"])
+        self.assertIn(problem, state["warnings"])
+        self.assert_no_actions()
+
+        response, _ = self.invoke(request("open_desktop"))
+        self.assertTrue(response["ok"])
+        self.run.assert_called_once()
+        self.run.reset_mock()
+        for payload in (request("refresh_display", confirm=True), request("listener", enabled=False),
+                        request("receiver", enabled=False), request("startup", operation="restore", confirm=True)):
+            with self.subTest(action=payload["action"]):
+                response, _ = self.invoke(payload)
+                self.assertEqual(response["error"]["code"], "session_unavailable")
+                self.assertEqual(response["error"]["message"], problem)
+        self.assert_no_actions()
+
     def test_missing_display_or_desktop_dependencies_disable_capabilities_and_actions(self):
         self.display_available.return_value = self.desktop_available.return_value = False
         result, _ = self.invoke(request())
@@ -406,7 +431,7 @@ class SessionGuardTests(unittest.TestCase):
         stack.enter_context(patch.object(api.os, "getuid", return_value=1000))
         self.desktop = stack.enter_context(patch.object(api.doctor, "_desktop", return_value="Plasma"))
         self.sessions = {"1": (1000, {
-            "Active": "yes", "Remote": "no", "Type": "wayland", "Desktop": "plasma", "Display": ":3",
+            "Active": "yes", "Remote": "no", "Type": "wayland", "Desktop": "plasma", "Display": ":3", "State": "active",
         })}
         self.capture = stack.enter_context(patch.object(session, "capture", side_effect=self.command))
 
@@ -414,7 +439,7 @@ class SessionGuardTests(unittest.TestCase):
         if argv == ("loginctl", "list-sessions", "--no-legend", "--no-pager"):
             return "\n".join(f"{name} {uid} player seat0 tty2" for name, (uid, _) in self.sessions.items())
         self.assertEqual(argv[:2], ("loginctl", "show-session"))
-        self.assertEqual(argv[3], "--property=Active,Remote,Type,Desktop,Display")
+        self.assertEqual(argv[3], "--property=Active,Remote,Type,Desktop,Display,State")
         return "\n".join(f"{key}={value}" for key, value in self.sessions[argv[2]][1].items())
 
     def test_one_active_matching_plasma_login_is_accepted(self):
@@ -437,6 +462,29 @@ class SessionGuardTests(unittest.TestCase):
     def test_two_local_graphical_logins_are_ambiguous_even_if_one_is_inactive(self):
         self.sessions["2"] = (1000, {**self.sessions["1"][1], "Active": "no", "Display": ":4"})
         self.assertFalse(api._graphical())
+        self.assertIsNotNone(session.desktop_problem(require_active=False))
+
+    def test_inactive_logged_in_desktop_can_open_browser_but_not_act_on_hardware(self):
+        self.sessions["1"][1].update(Active="no", State="online")
+        self.assertIsNone(session.desktop_problem(require_active=False))
+        self.assertFalse(api._graphical())
+        with self.assertRaises(api.RequestError) as failure:
+            api._require_graphical()
+        self.assertEqual(failure.exception.code, "session_unavailable")
+        self.assertIn("Remote Desktop", str(failure.exception))
+        api._require_graphical(require_active=False)
+
+    def test_browser_launch_still_rejects_unverified_logged_out_and_mismatched_sessions(self):
+        baseline = {**self.sessions["1"][1], "Active": "no", "State": "online"}
+        for changes in ({"Active": ""}, {"Active": "unknown"}, {"State": "closing"},
+                        {"State": ""}, {"State": "unknown"}, {"Remote": "yes"},
+                        {"Remote": ""}, {"Type": "tty"}, {"Type": "x11"},
+                        {"Desktop": "GNOME"}, {"Desktop": ""}):
+            with self.subTest(properties=changes):
+                self.sessions["1"] = (1000, {**baseline, **changes})
+                self.assertIsNotNone(session.desktop_problem(require_active=False))
+        self.sessions["1"] = (2000, baseline)
+        self.assertIsNotNone(session.desktop_problem(require_active=False))
 
     def test_other_users_remote_sessions_and_ttys_do_not_select_another_desktop(self):
         self.sessions["2"] = (2000, {**self.sessions["1"][1], "Display": ":4"})
@@ -449,12 +497,14 @@ class SessionGuardTests(unittest.TestCase):
     def test_no_graphical_environment_is_rejected_without_session_queries(self):
         with patch.dict(os.environ, {}, clear=True):
             self.assertFalse(api._graphical())
+            self.assertIsNotNone(session.desktop_problem(require_active=False))
         self.capture.assert_not_called()
 
     def test_missing_active_property_is_unverified_rather_than_known_inactive(self):
         self.sessions["1"][1].pop("Active")
         self.assertFalse(api._graphical())
         self.assertIn("could not confirm", session.desktop_problem())
+        self.assertIn("could not confirm", session.desktop_problem(require_active=False))
 
     def test_x11_matches_the_selected_display_with_optional_screen_suffix(self):
         with patch.dict(os.environ, {"DISPLAY": ":3", "XDG_SESSION_TYPE": "x11"}, clear=True):
@@ -462,6 +512,10 @@ class SessionGuardTests(unittest.TestCase):
             self.assertTrue(api._graphical())
             self.sessions["1"][1]["Display"] = ":4"
             self.assertFalse(api._graphical())
+            self.sessions["1"][1].update(Active="no", State="online")
+            self.assertIsNotNone(session.desktop_problem(require_active=False))
+            self.sessions["1"][1]["Display"] = ":3.0"
+            self.assertIsNone(session.desktop_problem(require_active=False))
 
     def test_known_non_plasma_desktop_must_match_and_unknown_gamescope_is_rejected(self):
         self.desktop.return_value = "GNOME"

@@ -613,12 +613,13 @@ class BrowserApiTests(unittest.TestCase):
         self.assertFalse((self.root / "report.json").exists())
 
     def test_desktop_actions_require_active_local_graphical_session_but_labels_do_not(self):
-        self.session_problem.return_value = "Linux reports your desktop session as inactive."
+        problem = "This desktop is not in the foreground, which can be normal during Remote Desktop."
+        self.session_problem.side_effect = lambda *, require_active=True: problem if require_active else None
         for action, params in (("steam_launch", {}), ("suspend", {"confirm": True}),
                                ("bluetooth_scan", {"seconds": 1}), ("shortcut_remove", {"confirm": True})):
             response = self.mutate(action, **params)
             self.error(response, "session_unavailable")
-            self.assertEqual(response["error"]["message"], self.session_problem.return_value)
+            self.assertEqual(response["error"]["message"], problem)
         revision = self.result(self.read("profiles"))["revision"]
         self.result(self.mutate("profile_save", revision=revision, changes={"nickname": "Offline label"}))
         self.play.assert_not_called()

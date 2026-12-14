@@ -245,7 +245,7 @@ def ensure_service(env):
 
 def launch(args=None):
     require_user()
-    problem = session.desktop_problem()
+    problem = session.desktop_problem(require_active=False)
     if problem is not None:
         raise RuntimeError(problem)
     if not available():
