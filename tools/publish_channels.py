@@ -386,9 +386,14 @@ def source_contents(path, sha):
                 continue
             require(item.name.startswith(prefix) and ".." not in PurePosixPath(item.name).parts,
                     "Unsafe source archive path")
+            if item.name == prefix + "BUILD_COMMIT":
+                require(item.isfile(), "BUILD_COMMIT must be a regular source file")
             if item.isfile():
                 require(item.size <= MAX_FILE, "Source archive member is too large")
                 contents[item.name[len(prefix):]] = archive.extractfile(item).read()
+        if "BUILD_COMMIT" in contents:
+            require(contents["BUILD_COMMIT"] == (sha + "\n").encode(),
+                    "Installed build identity differs from the source archive commit")
         return contents
 
 

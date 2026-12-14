@@ -49,13 +49,15 @@ def zipped(files):
     return output.getvalue()
 
 
-def fixtures(source_sha=HEAD, plugin_api=1):
+def fixtures(source_sha=HEAD, plugin_api=1, build_sha=None):
     plugin = {"LICENSE": b"MIT copyright fixture\n",
               "main.py": f"API_VERSION = {plugin_api}\n".encode(),
               "package.json": b'{"name":"button-buddy-decky","version":"0.1.0"}',
               "plugin.json": b'{"name":"Button Buddy","flags":[],"api_version":1}',
               "dist/index.js": b"export default {};\n"}
     files = {"VERSION": b"0.30.0\n", "src/button_buddy/api.py": b"API_VERSION = 1\n"}
+    if build_sha is not None:
+        files["BUILD_COMMIT"] = (build_sha + "\n").encode()
     files.update({"plugins/decky/" + name: data for name, data in plugin.items() if name != "dist/index.js"})
     # Ordinary previews and nightlies have no announcement graphics.
     source = io.BytesIO()
@@ -84,8 +86,8 @@ def fixtures(source_sha=HEAD, plugin_api=1):
 class FakeGitHub:
     """Data-level fake exercising the real publisher, checksums and archives."""
 
-    def __init__(self, source_sha=HEAD, plugin_api=1):
-        self.linux, self.portable = fixtures(source_sha, plugin_api)
+    def __init__(self, source_sha=HEAD, plugin_api=1, build_sha=None):
+        self.linux, self.portable = fixtures(source_sha, plugin_api, build_sha)
         self.refs = {"heads/main": {"type": "commit", "sha": HEAD}}
         self.tags, self.releases, self.downloads = {}, {}, {}
         self.mutations, self.uploads = [], []
@@ -542,6 +544,13 @@ class PublicationTests(unittest.TestCase):
         self.assertIsNone(draft["review_url"])
         self.assertEqual(draft["scopes"], [])
         self.assertEqual(draft["assets"], {SOURCE: checksum(b"fixture")})
+
+    def test_installed_build_identity_must_match_archived_commit_when_present(self):
+        self.execute(FakeGitHub(build_sha=HEAD), dry_run=True)
+        github = FakeGitHub(build_sha=OLD)
+        with self.assertRaisesRegex(channels.InvalidChannel, "Installed build identity"):
+            self.execute(github)
+        self.assertEqual(github.mutations, [])
 
     def test_write_transport_requires_canonical_repository_environment(self):
         with patch.dict(os.environ, {"GITHUB_REPOSITORY": "someone/else"}):

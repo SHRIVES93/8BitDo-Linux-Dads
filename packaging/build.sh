@@ -25,7 +25,10 @@ trap 'rm -rf -- "$work"' EXIT
 
 if [[ $format == source ]]; then
     [[ $# == 1 ]] || die "The source target builds the current commit and takes no archive argument."
-    git -C "$repo" archive --format=tar --prefix="$stem/" HEAD | gzip -n > "$work/source.tar.gz"
+    commit=$(git -C "$repo" rev-parse HEAD)
+    printf '%s\n' "$commit" > "$work/BUILD_COMMIT"
+    git -C "$repo" archive --format=tar --prefix="$stem/" \
+        --add-file="$work/BUILD_COMMIT" "$commit" | gzip -n > "$work/source.tar.gz"
     mv "$work/source.tar.gz" "$archive"
 fi
 

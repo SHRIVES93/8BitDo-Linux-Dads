@@ -6,6 +6,12 @@
 
 Build the source archive once from the commit you plan to release. The script reads the three-part version from `VERSION` and exports committed files from Git. Uncommitted edits stay outside the archive.
 
+The builder adds a deterministic `BUILD_COMMIT` file containing that exact
+40-character source SHA. It matches the source tar's Git PAX identity and is
+installed beside `VERSION` in native packages. The Setup AppImage carries the
+same marker in its payload. Do not commit or edit this generated file; archives
+and installations that predate it have an unknown installed source identity.
+
 ```sh
 bash packaging/build.sh source
 ```

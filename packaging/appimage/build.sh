@@ -8,7 +8,9 @@ trap 'rm -rf "$work"' EXIT
 id=io.github.SHRIVES93.ButtonBuddy
 app=$work/AppDir
 mkdir -p "$app/payload" "$app/usr/bin" dist
-git archive HEAD | tar -x -C "$app/payload"
+commit=$(git rev-parse HEAD)
+git archive "$commit" | tar -x -C "$app/payload"
+printf '%s\n' "$commit" > "$app/payload/BUILD_COMMIT"
 source_dir="$app/payload/packaging/appimage"
 install -m755 "$source_dir/AppRun" "$app/AppRun"
 ln -s ../../AppRun "$app/usr/bin/button-buddy"
