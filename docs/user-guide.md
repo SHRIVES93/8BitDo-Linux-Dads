@@ -2,7 +2,7 @@
 
 **Got ten minutes before bedtime?** Set up the receiver, test one Xbox tap with the PC awake, then launch a game. The other settings can wait.
 
-These instructions follow the **current source preview**, including Recovery and System checks. Downloaded **v0.29.0** packages use the [guide at that release tag](https://github.com/SHRIVES93/button-buddy-95/blob/v0.29.0/docs/user-guide.md). Press **F1** for help that matches your installed build.
+These instructions follow the **v0.30.0 preview**, including Recovery and System checks. If you are still using **v0.29.0**, use the [guide at that release tag](https://github.com/SHRIVES93/button-buddy-95/blob/v0.29.0/docs/user-guide.md). Press **F1** for help that matches your installed build.
 
 [First setup](#first-setup) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox + X](#repeat-the-refresh-with-xbox--x) · [Troubleshooting](#troubleshooting)
 

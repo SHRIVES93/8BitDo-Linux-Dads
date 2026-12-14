@@ -10,6 +10,12 @@ Each preview tag is a separately installable source checkpoint. Use the newest p
 
 The [configuration guide](configurations.md) distinguishes candidate setups, automated checks and community hardware reports. The validation targets below are work still to do, not a list of configurations already tested.
 
+## Current preview — 0.30.0
+
+[v0.30.0](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.0) pairs host 0.30.0 with the first public Decky plugin, version 0.1.0. Use the [manual Decky installation guide](decky.md) and the [changelog](../CHANGELOG.md) for the optional companion, local Decky checks and desktop consolidation. Host v0.29.0 packages do not include the plugin command interface.
+
+This preview is a GitHub download, not a store listing or stable compatibility certification. Live Decky navigation, controller actions, TV behavior and suspend/resume still need physical validation. Steam Deck Gaming Mode and Armada remain unverified. Existing hardware reports retain their original version scope.
+
 ## Path to 1.0 — Bedtime Is Game Time
 
 Select the exact candidate commit and repeat physical testing with its packaged build, including the first standalone Xbox tap, subsequent Steam Guide behavior and the optional automatic trigger. Keep fixes and their regression tests separate. Run the [field checklist](hardware-notes.md#field-reports) using the packaged build, then record each result with the exact hardware, software versions and commit. Source changes after a release tag need their own validation even when VERSION has not changed. The original scripts provide useful context but do not establish results for this build.
