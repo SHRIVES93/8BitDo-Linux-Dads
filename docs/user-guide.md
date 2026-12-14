@@ -6,6 +6,10 @@ These instructions cover **v0.30.1**, including the Recovery and System checks i
 
 [First setup](#first-setup) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox + X](#repeat-the-refresh-with-xbox--x) · [Troubleshooting](#troubleshooting)
 
+## Reading from the couch (unreleased)
+
+The desktop app starts maximized in TV mode. The initial size takes screen height and desktop scaling into account. Use **Ctrl+Shift++** (hold Ctrl and Shift and press the **=** key on a US keyboard) to enlarge the main window’s contents. **Ctrl+-** shrinks them and **Ctrl+0** restores TV mode. Use the percentage button at the top to switch between desktop size and TV mode. Scrollbars appear when the controls need more room. Zoom changes last until you close the app.
+
 ## First setup
 
 This walkthrough targets KDE Plasma on Wayland with a USB receiver. See [my tested hardware](hardware-notes.md) for the actual recorded results and [adjacent configurations](configurations.md) for other distributions or desktops. Those starting points have not been personally tested by the maintainer.
