@@ -89,7 +89,7 @@ class ResumePage:
         loaded = unit.get("LoadState") == "loaded"
         self.resume_toggle.state(["!disabled" if loaded else "disabled"])
         if not loaded:
-            text = ("Resume service is missing. Reinstall Button Buddy and check again."
+            text = ("Resume service is missing. Reinstall PudgyPad and check again."
                     if unit.get("LoadState") == "not-found" else
                     "Resume status is unavailable. Check your desktop session and try again.")
         else:

@@ -14,7 +14,7 @@ class WakeResearch:
         self.app = app
         self.data = wake_research.guide()
         self.window = win = tk.Toplevel(app.root)
-        win.title("Explore wake options · Button Buddy ’95")
+        win.title("Explore wake options · PudgyPad")
         win.transient(app.root)
         win.configure(bg=BG)
         scale = app.zoom.percent / 100

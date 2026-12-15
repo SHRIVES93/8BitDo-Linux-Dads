@@ -1,8 +1,8 @@
 <p align="center">
-  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="PudgyPad home"></a>
 </p>
 
-# Publishing Button Buddy ’95
+# Publishing PudgyPad
 
 Use the [release plan](releases.md) for feature boundaries, rollback and field reports. The [build guide](../packaging/README.md) lists the tools for each distribution. The package identifier is `8bitdo-linux`. The repository URL and the existing systemd unit name remain compatible with the original project.
 

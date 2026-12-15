@@ -17,11 +17,11 @@ The command reads local settings, USB sysfs, tool availability and systemd unit 
 | BlueZ inactive | For Bluetooth pairing, check the system Bluetooth service and enable the radio in desktop settings. |
 | Listener inactive | The manual TV shortcut can still work. Enable the listener only if you want automatic resume actions. |
 | Existing Steam sleep hook | Check whether it already opens Big Picture. [Avoid duplicate launches](display.md#keep-an-existing-big-picture-hook) before enabling another listener. |
-| Optional Decky Loader or plugin unavailable | Open **Troubleshoot → System checks → Optional: Button Buddy in Steam** and choose **Check Decky**. The installation and recovery links are beside the result. Desktop features remain available. |
+| Optional Decky Loader or plugin unavailable | Open **Troubleshoot → System checks → Optional: PudgyPad in Steam** and choose **Check Decky**. The installation and recovery links are beside the result. Desktop features remain available. |
 
 ## Optional Decky check
 
-Since v0.30.0, `button-buddy doctor` also reports Decky Loader and the Button Buddy plugin. The [Decky status reference](decky.md#check-decky-from-the-desktop) owns the state definitions, supported layouts and next steps. A readable plugin version is included when available. Verify the Decky tab and enabled Button Buddy panel in Steam separately.
+Since v0.30.0, `button-buddy doctor` also reports Decky Loader and the PudgyPad plugin. The [Decky status reference](decky.md#check-decky-from-the-desktop) owns the state definitions, supported layouts and next steps. A readable plugin version is included when available. Verify the Decky tab and enabled PudgyPad panel in Steam separately.
 
 The optional check uses local information and does not change the core dependency result, install software, restart services or ask for administrator access.
 

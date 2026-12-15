@@ -123,9 +123,10 @@ def check_paths(unit_text, desktop_text):
     for path in (UNIT, DESKTOP, CONFIG):
         require_owned(path, not path.is_symlink() and path.is_file())
     if UNIT.exists():
-        require_owned(UNIT, UNIT.read_text() in (unit_text, unit_text.replace("Button Buddy ’95", "8BitDo Linux")))
+        require_owned(UNIT, UNIT.read_text() in (unit_text, unit_text.replace("PudgyPad", "Button Buddy ’95"),
+                                                 unit_text.replace("PudgyPad", "8BitDo Linux")))
     if DESKTOP.exists():
-        require_owned(DESKTOP, DESKTOP.read_text() == desktop_text)
+        require_owned(DESKTOP, DESKTOP.read_text() in (desktop_text, desktop_text.replace("Name=PudgyPad\n", "Name=Button Buddy ’95\n")))
     require_owned(APP, APP.is_dir() and not APP.is_symlink())
     if APP.exists():
         actual = fingerprint(APP)
@@ -586,7 +587,7 @@ def update(action, tmp):
     if removing:
         print(f"Kept settings in {CONFIG}")
     else:
-        print(f"Installed Button Buddy ’95. Run {PUDGYPAD} status\nSettings: {CONFIG}")
+        print(f"Installed PudgyPad. Run {PUDGYPAD} status\nSettings: {CONFIG}")
 
 
 def main(action):

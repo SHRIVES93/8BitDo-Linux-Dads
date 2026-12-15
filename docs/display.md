@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="PudgyPad home"></a>
 </p>
 
 # Recover a blank display on KDE Plasma
@@ -154,7 +154,7 @@ conflicts and removal.
 
 ### 1. Set up the keyboard shortcut
 
-Install the helper and open **Button Buddy ’95 → Customize → Shortcut** in your Plasma 6
+Install the helper and open **PudgyPad → Customize → Shortcut** in your Plasma 6
 Wayland session. Use your regular account. The wizard needs `busctl` from
 systemd and `kscreen-doctor` from KScreen. Choose **Check display tools**
 or run `button-buddy deps --features display --apply` to install missing tools.

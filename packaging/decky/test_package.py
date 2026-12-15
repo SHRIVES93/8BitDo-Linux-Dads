@@ -25,7 +25,7 @@ class DeckyPackageTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("example\n")
         (self.source / "package.json").write_text(json.dumps({"name": "button-buddy", "version": "0.1.0"}))
-        (self.source / "plugin.json").write_text(json.dumps({"name": "Button Buddy", "flags": []}))
+        (self.source / "plugin.json").write_text(json.dumps({"name": "PudgyPad", "flags": []}))
 
     def test_exact_archive_is_reproducible_and_has_verifiable_checksum(self):
         for name in ("node_modules/private.js", "tests/fixture.py", "src/index.tsx", "secret.txt"):
@@ -52,10 +52,10 @@ class DeckyPackageTests(unittest.TestCase):
         self.assertEqual(archive.read_bytes(), original)
 
     def test_root_plugin_and_symlinked_sources_are_rejected(self):
-        (self.source / "plugin.json").write_text(json.dumps({"name": "Button Buddy", "flags": ["root"]}))
+        (self.source / "plugin.json").write_text(json.dumps({"name": "PudgyPad", "flags": ["root"]}))
         with self.assertRaisesRegex(ValueError, "root flags"):
             build.package(self.source, self.output)
-        (self.source / "plugin.json").write_text(json.dumps({"name": "Button Buddy", "flags": []}))
+        (self.source / "plugin.json").write_text(json.dumps({"name": "PudgyPad", "flags": []}))
         (self.source / "main.py").unlink()
         (self.source / "main.py").symlink_to(self.source / "LICENSE")
         with self.assertRaisesRegex(ValueError, "regular plugin file"):

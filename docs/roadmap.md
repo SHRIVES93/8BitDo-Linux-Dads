@@ -1,8 +1,8 @@
 <p align="center">
-  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="PudgyPad home"></a>
 </p>
 
-# Button Buddy ’95 roadmap
+# PudgyPad roadmap
 
 **The goal is one fewer remote to dig out of the couch.** Pick up your 8BitDo controller, connect it, tap the center button and land in Steam Big Picture on the right TV input.
 
@@ -47,7 +47,7 @@ Bring the [Nintendo Switch Online classic controllers](https://www.nintendo.com/
 
 ## HDMI-CEC for TV power and input selection
 
-HDMI Consumer Electronics Control (CEC) lets compatible devices send commands over HDMI. Button Buddy would send them from an **awake Linux PC**. A working HDMI picture alone doesn’t tell us whether Linux can send CEC commands.
+HDMI Consumer Electronics Control (CEC) lets compatible devices send commands over HDMI. PudgyPad would send them from an **awake Linux PC**. A working HDMI picture alone doesn’t tell us whether Linux can send CEC commands.
 
 1. **Check compatibility first.** Detect a [Linux CEC adapter](https://docs.kernel.org/userspace-api/media/cec/cec-intro.html), check permissions and transmission support, and explain missing hardware or tools. Make this check read-only. Keep setup usable without CEC.
 2. **Try the TV controls separately.** Offer explicit tests to turn on the TV and select the PC as the active source. Test direct HDMI and paths through a receiver or soundbar. Check the picture, selected input and audio independently.
@@ -60,7 +60,7 @@ Before enabling automation, test two cycles with the TV off, already on and show
 You paused for snacks. Apple TV claimed the screen. Your game is still running. **Hold Xbox/Guide/Home and tap X** to ask for the gaming PC’s input back, even if you already used the first Xbox/Guide/Home tap.
 
 - **Opt in once.** Keep the [Steam Input shortcut](display.md#map-a-controller-shortcut) and its current two-second refresh as the default. Offer HDMI Slap when a CEC adapter can transmit. Make the refresh independently selectable so a successful input switch can skip the blackout.
-- **Send once per press.** Steam Input delivers the shortcut to the awake Linux desktop. Button Buddy broadcasts one CEC **Active Source** message with the PC’s HDMI physical address. Ignore key repeats. Leave Apple TV powered on and let the next deliberate input change stand.
+- **Send once per press.** Steam Input delivers the shortcut to the awake Linux desktop. PudgyPad broadcasts one CEC **Active Source** message with the PC’s HDMI physical address. Ignore key repeats. Leave Apple TV powered on and let the next deliberate input change stand.
 - **Test the handoff.** Switch to Apple TV mid-game, press the shortcut and verify the TV returns to the PC with sound. Switch away again and check that the TV stays there until another press. If CEC is unavailable or the TV ignores the request, keep manual input selection and picture refresh available.
 
 ## One PC and two rooms

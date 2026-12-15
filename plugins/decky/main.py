@@ -1,4 +1,4 @@
-"""Decky client for the installed, per-user Button Buddy application.
+"""Decky client for the installed, per-user PudgyPad application.
 
 Decky runs plugins without the ``root`` flag as its host user. Resolve that
 identity from the OS, then use the same user's systemd environment; never
@@ -44,20 +44,20 @@ def user_environment():
     """Start with the actual unprivileged account and a private user bus."""
     uid = os.geteuid()
     if uid == 0:
-        raise BridgeError("wrong_user", "Run the Button Buddy plugin without Decky's root flag.")
+        raise BridgeError("wrong_user", "Run the PudgyPad plugin without Decky's root flag.")
     user = pwd.getpwuid(uid)
     home = Path(user.pw_dir)
     if (not home.is_absolute() or
             os.environ.get("DECKY_USER", user.pw_name) != user.pw_name or
             Path(os.environ.get("DECKY_USER_HOME", str(home))) != home):
-        raise BridgeError("wrong_user", "Decky and Button Buddy must run as the same desktop user.")
+        raise BridgeError("wrong_user", "Decky and PudgyPad must run as the same desktop user.")
     runtime = Path("/run/user") / str(uid)
     try:
         info = runtime.lstat()
         if not stat.S_ISDIR(info.st_mode) or info.st_uid != uid or info.st_mode & 0o077:
             raise OSError("User runtime directory is not private")
     except OSError as exc:
-        raise BridgeError("session_unavailable", "Sign in to your Linux desktop before opening Button Buddy.") from exc
+        raise BridgeError("session_unavailable", "Sign in to your Linux desktop before opening PudgyPad.") from exc
     return {
         "HOME": str(home), "USER": user.pw_name, "LOGNAME": user.pw_name,
         "PATH": f"{home}/.local/bin:/usr/local/bin:/usr/bin:/bin",
@@ -75,7 +75,7 @@ def installed_command(environment):
             candidate = directory / name
             if candidate.is_file() and os.access(candidate, os.X_OK):
                 return str(candidate)
-    raise BridgeError("core_missing", "Install or update the Button Buddy desktop application first, then check again.")
+    raise BridgeError("core_missing", "Install or update the PudgyPad desktop application first, then check again.")
 
 
 def session_environment(environment, output):
@@ -107,7 +107,7 @@ async def _read_limited(stream):
             return b"".join(chunks)
         size += len(chunk)
         if size > MAX_OUTPUT:
-            raise BridgeError("response_too_large", "Button Buddy returned too much output. Check the desktop app for details.")
+            raise BridgeError("response_too_large", "PudgyPad returned too much output. Check the desktop app for details.")
         chunks.append(chunk)
 
 
@@ -176,7 +176,7 @@ async def execute(argv, environment, data=b"", timeout=TIMEOUT):
         completed = True
         return returncode, stdout, stderr
     except asyncio.TimeoutError as exc:
-        raise BridgeError("timeout", "Button Buddy did not finish in time. Check its status before trying the action again.") from exc
+        raise BridgeError("timeout", "PudgyPad did not finish in time. Check its status before trying the action again.") from exc
     finally:
         for task in tasks:
             if not task.done():
@@ -191,19 +191,19 @@ def response(returncode, stdout, stderr):
         value = json.loads(stdout)
     except (ValueError, UnicodeError) as exc:
         if returncode == 2 and (b"invalid choice" in stderr or b"unrecognized arguments" in stderr):
-            raise BridgeError("incompatible_core", "Update the Button Buddy desktop application to a version with Decky support.") from exc
-        raise BridgeError("invalid_response", "Button Buddy returned an unreadable response. Check the desktop app and update both components.") from exc
+            raise BridgeError("incompatible_core", "Update the PudgyPad desktop application to a version with Decky support.") from exc
+        raise BridgeError("invalid_response", "PudgyPad returned an unreadable response. Check the desktop app and update both components.") from exc
     if not isinstance(value, dict) or type(value.get("api_version")) is not int or value["api_version"] != API_VERSION:
-        raise BridgeError("incompatible_core", "The plugin and Button Buddy API versions differ. Update both components.")
+        raise BridgeError("incompatible_core", "The plugin and PudgyPad API versions differ. Update both components.")
     if type(value.get("ok")) is not bool:
-        raise BridgeError("invalid_response", "Button Buddy returned an invalid response.")
+        raise BridgeError("invalid_response", "PudgyPad returned an invalid response.")
     if value["ok"]:
         if returncode != 0 or not isinstance(value.get("result"), dict):
-            raise BridgeError("invalid_response", "Button Buddy could not complete the action.")
+            raise BridgeError("invalid_response", "PudgyPad could not complete the action.")
     else:
         error = value.get("error")
         if not isinstance(error, dict) or not all(isinstance(error.get(key), str) for key in ("code", "message")):
-            raise BridgeError("invalid_response", "Button Buddy returned an invalid error response.")
+            raise BridgeError("invalid_response", "PudgyPad returned an invalid error response.")
     return value
 
 
@@ -225,7 +225,7 @@ class Plugin:
     async def request(self, action, parameters=None):
         """The only RPC: send a fixed protocol to an installed local core."""
         if not isinstance(action, str) or action not in ACTIONS:
-            return failure("invalid_action", "That Button Buddy action is unavailable.")
+            return failure("invalid_action", "That PudgyPad action is unavailable.")
         if parameters is None:
             parameters = {}
         if not isinstance(parameters, dict):
@@ -245,7 +245,7 @@ class Plugin:
         except BridgeError as exc:
             return failure(exc.code, str(exc))
         except (OSError, KeyError):
-            return failure("core_unavailable", "Could not run Button Buddy in your desktop session. Check the desktop installation.")
+            return failure("core_unavailable", "Could not run PudgyPad in your desktop session. Check the desktop installation.")
 
     async def _main(self):
         pass

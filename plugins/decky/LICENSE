@@ -23,7 +23,7 @@ SOFTWARE.
 -------------------------------------------------------------------------------
 Bundled dependencies
 
-The Button Buddy source above is licensed under MIT. The generated JavaScript
+The PudgyPad source above is licensed under MIT. The generated JavaScript
 also includes these unmodified libraries, distributed under their own licenses:
 
 @decky/api 1.2.0 — SteamDeckHomebrew, LGPL-2.1

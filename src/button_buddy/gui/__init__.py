@@ -320,7 +320,7 @@ class App(DevicePages, ResumePage):
         if action == "enable" and not messagebox.askyesno(
                 "Save this setup for login?",
                 "Replace the saved login copy with current preferences, enabled services and the "
-                "Button Buddy shortcut? Login repair can undo later edits made outside this app.",
+                "PudgyPad shortcut? Login repair can undo later edits made outside this app.",
                 parent=self.root):
             return
         if action == "restore" and not messagebox.askyesno(

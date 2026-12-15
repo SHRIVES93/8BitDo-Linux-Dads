@@ -77,7 +77,7 @@ def _identifier(value):
 
 def _normal_user():
     if os.geteuid() == 0 or os.getuid() != os.geteuid():
-        raise RequestError("wrong_user", "Run Button Buddy as your normal desktop user, without sudo.")
+        raise RequestError("wrong_user", "Run PudgyPad as your normal desktop user, without sudo.")
 
 
 def _json(value):

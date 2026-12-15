@@ -1,4 +1,6 @@
-# Button Buddy in Steam Big Picture
+# PudgyPad in Steam Big Picture
+
+Current source calls the app and plugin **PudgyPad**. The published preview below still uses **Button Buddy**. When upgrading, remove the old plugin from Decky before installing the renamed one. Your desktop settings stay in place.
 
 The optional **Button Buddy** Decky plugin brings common controls into Steam's Quick Access Menu. The full **Button Buddy ’95** desktop app remains available from your application launcher. Both interfaces use the same installed core and preferences. The guided USB wake controls and TV sizing are desktop features; the plugin retains its existing controls.
 

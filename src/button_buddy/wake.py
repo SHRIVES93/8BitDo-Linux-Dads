@@ -86,7 +86,7 @@ def _binary(name):
 
 def _authorize(argv, graphical, data=None):
     if os.geteuid() == 0:
-        raise RuntimeError("Run Button Buddy as your regular desktop user; it asks for administrator approval when needed.")
+        raise RuntimeError("Run PudgyPad as your regular desktop user; it asks for administrator approval when needed.")
     if graphical:
         command = [_binary("pkexec"), "--disable-internal-agent", *argv]
     else:

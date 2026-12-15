@@ -1,7 +1,7 @@
 {
   "name": "button-buddy-decky",
   "version": "0.1.0",
-  "description": "Controller-friendly access to Button Buddy's installed desktop services and settings.",
+  "description": "Controller-friendly access to PudgyPad's installed desktop services and settings.",
   "private": true,
   "type": "module",
   "license": "MIT",

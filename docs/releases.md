@@ -1,8 +1,8 @@
 <p align="center">
-  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="PudgyPad home"></a>
 </p>
 
-# Button Buddy ’95 release plan
+# PudgyPad release plan
 
 This page owns release acceptance, field validation and rollback. Planned features live in the [roadmap](roadmap.md); completed changes live in the [changelog](../CHANGELOG.md). The [historical milestone table](#historical-preview-milestones) is retained below for context.
 
@@ -73,7 +73,7 @@ A confirmed failure to wake from a particular receiver is a useful result. Keep 
 
 ## Rolling back
 
-If you created a new TV shortcut in Button Buddy ’95, remove it from the wizard before downgrading to 0.9.0. The older wizard only recognizes its original launcher name.
+If you created a new TV shortcut in PudgyPad, remove it from the wizard before downgrading to 0.9.0. The older wizard only recognizes its original launcher name.
 
 Before reverting to a release without the wizard, [remove the shortcut](display.md#remove-the-shortcut) that the wizard installed. Existing personal shortcuts are independent of the wizard.
 
@@ -116,7 +116,7 @@ These rows record the original scope of earlier previews. Use the [current user 
 | 0.7.0 | Install a packaged release | Ship a source archive and Arch, Debian and RPM builds with checksums. Make package activation explicit per user. Document the path to distribution repositories and limitations of sandboxed formats. |
 | 0.8.0 | Refresh a TV without changing resolution | Reproduce the two-second Plasma DPMS shortcut on demand or after resume. Default to preview for the manual command. Test recovery from interruption and alert users to an existing Big Picture hook. |
 | 0.9.0 | Set up Xbox/Guide/Home + X from the desktop | Check for conflicts, register a user shortcut in Plasma 6, or keep the existing TV script. Guide the user through Steam Input and separate keyboard and controller tests. Verify the binding after a shortcut service restart and provide removal. |
-| 0.10.0 | Find Button Buddy ’95 in the applications menu | Introduce the 8BitDo Linux Dads mascot and new app name. Preserve package IDs, service names, settings and TV shortcuts from 0.9.0. |
+| 0.10.0 | Find PudgyPad in the applications menu | Introduce the 8BitDo Linux Dads mascot and new app name. Preserve package IDs, service names, settings and TV shortcuts from 0.9.0. |
 | 0.11.0 | [Install missing dependencies](dependencies.md) in one pass | Check desktop, Bluetooth, USB and Plasma tools before the home install. Fetch missing packages through pacman, APT or DNF and verify the results. Offer repairs in the app and CLI, an offline path and optional Steam installation. |
 | 0.11.1 | Installer safeguards | Reject conflicting feature flags before downloading packages and complete the history index. |
 | 0.12.0 | Modular desktop | Share Python package staging, split the desktop panels and separate Steam selection from the session listener. |

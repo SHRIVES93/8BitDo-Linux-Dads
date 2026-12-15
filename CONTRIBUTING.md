@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="README.md"><img src="assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
+  <a href="README.md"><img src="assets/8bitdo-linux-icon.png" width="80" height="80" alt="PudgyPad home"></a>
 </p>
 
 # Contributing
@@ -16,7 +16,7 @@ Before proposing a default display-mode cycle, document its effect on HDMI audio
 
 If you can contribute changes or confirm a working setup on another distribution, desktop, GPU or controller, please do. The [adjacent configurations](docs/configurations.md) are starting points for testing. The maintainer has not personally tested them. Automated tests and distro containers check specific software paths; they do not establish physical controller wake, TV recovery or audio behavior.
 
-Use the [configuration report](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md) and [field checklist](docs/hardware-notes.md#field-reports). Record the exact distribution and desktop versions, session, kernel, controller/receiver and firmware when known, GPU/driver, Steam type, installation method, test date and Button Buddy version or source commit. Include fixes, workarounds, failures and partial results. Mark anything you did not try untested. Put context absent from the existing JSON schema in the issue body.
+Use the [configuration report](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md) and [field checklist](docs/hardware-notes.md#field-reports). Record the exact distribution and desktop versions, session, kernel, controller/receiver and firmware when known, GPU/driver, Steam type, installation method, test date and PudgyPad version or source commit. Include fixes, workarounds, failures and partial results. Mark anything you did not try untested. Put context absent from the existing JSON schema in the issue body.
 
 For a complete living-room build, use the separate [system capability report](docs/hardware-notes.md#system-capability-reports). The app exports a manual draft; the CLI provides `button-buddy hardware system-new PATH` and `system-check PATH`. Record motherboard/BIOS, CPU/PSU, NIC/driver, USB path and display/CEC/audio-chain models and firmware when known. Keep WOL, USB power and USB wake results separate for sleep and full shutdown; record specific CEC actions and any optional remote power button independently. Distinguish not tested, works, intermittent, fails and documented unsupported outcomes. BIOS changes, OS changes and added hardware can all apply to one build, so record each separately and keep one configuration per report.
 

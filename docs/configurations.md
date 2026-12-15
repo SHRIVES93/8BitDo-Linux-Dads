@@ -1,6 +1,6 @@
 # Tested setup and adjacent configurations
 
-I built Button Buddy around the hardware I have. The
+I built PudgyPad around the hardware I have. The
 [reference hardware and observations](hardware-notes.md) describe what I have
 personally tried, including the things that did not work and the app versions
 that were actually tested.
@@ -8,7 +8,7 @@ that were actually tested.
 I use AI assistance to develop the project and its automated tests. Those tests
 use Linux containers, simulated inputs and selected real software components.
 **I have not personally tested the adjacent configurations below.** They are
-starting points for trying Button Buddy on another system, with the available
+starting points for trying PudgyPad on another system, with the available
 software checks and remaining gaps made explicit.
 
 Passing a package build or a simulated test does not establish that your PC
@@ -71,7 +71,7 @@ its package availability does not satisfy the Plasma 6 shortcut wizard.
 Use your existing native Steam installation or Steam installed through Flatpak.
 Record which client you used; support in the launcher code is not a physical
 test of either client on your distribution. **Flatpak Steam remains usable with
-the host app.** It is separate from Button Buddy's retired
+the host app.** It is separate from PudgyPad's retired
 [Flatpak checklist application](flatpak.md). The optional
 [Decky interface](decky.md) has its own validation requirements.
 
@@ -151,7 +151,7 @@ USB remote wake, GPU drivers, HDMI handshakes, soundbars or real Steam input.
 If you can improve a recipe or confirm a setup on real equipment, please send a
 pull request or open a [controller/configuration report](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md).
 Follow the existing [two-trial field checklist](hardware-notes.md#field-reports).
-Include the exact Button Buddy version and commit, distribution and kernel,
+Include the exact PudgyPad version and commit, distribution and kernel,
 desktop/version/session, GPU/driver, Steam installation type, controller and
 receiver models/firmware, connection mode and USB/hub path. Record unknowns as
 unknown; include the settings or workaround that made the difference.

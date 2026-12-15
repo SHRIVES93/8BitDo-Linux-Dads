@@ -1,7 +1,7 @@
 Name:           8bitdo-linux
 Version:        @VERSION@
 Release:        1%{?dist}
-Summary:        Button Buddy ’95 for 8BitDo controller setup and TV refresh
+Summary:        PudgyPad for 8BitDo controller setup and TV refresh
 License:        MIT AND ZPL-2.1
 URL:            https://github.com/SHRIVES93/button-buddy-95
 Source0:        %{url}/releases/download/v%{version}/%{name}-%{version}.tar.gz

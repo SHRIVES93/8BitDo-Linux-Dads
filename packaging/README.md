@@ -1,8 +1,8 @@
 <p align="center">
-  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="PudgyPad home"></a>
 </p>
 
-# Build Button Buddy ’95 packages
+# Build PudgyPad packages
 
 Build the source archive once from the commit you plan to release. The script reads the three-part version from `VERSION` and exports committed files from Git. Uncommitted edits stay outside the archive.
 
@@ -81,7 +81,7 @@ The test stages the actual installed app into a private directory, starts it in
 a uniquely named transient unit with isolated home/config/state/runtime paths,
 and uses real loopback HTTP with the bundled Waitress server. Its private runtime
 links only the actual user's systemd control socket so manager commands reach the
-real manager without sharing Button Buddy's runtime metadata. It verifies unit
+real manager without sharing PudgyPad's runtime metadata. It verifies unit
 PID ownership, authenticated health, bundled page delivery, survival after an
 HTTP client disconnects, reuse, busy-operation preservation, an idle build
 restart, durable result discovery and acknowledgement across that restart, and

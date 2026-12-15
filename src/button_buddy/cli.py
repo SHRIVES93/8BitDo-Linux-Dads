@@ -1,4 +1,4 @@
-"""Command-line interface for Button Buddy ’95."""
+"""Command-line interface for PudgyPad."""
 import argparse
 from pathlib import Path
 import subprocess

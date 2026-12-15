@@ -60,12 +60,12 @@ test("keeps actionable missing-install guidance and does not execute from the er
   let calls = 0;
   const client = new CompanionClient(async () => {
     calls++;
-    return failure("not_installed", "Install Button Buddy on the desktop, then refresh status.");
+    return failure("not_installed", "Install PudgyPad on the desktop, then refresh status.");
   });
   await client.refresh();
   await client.setting("START_STEAM", "1");
   assert.equal(calls, 1);
-  assert.match(client.state.error ?? "", /Install Button Buddy/);
+  assert.match(client.state.error ?? "", /Install PudgyPad/);
 });
 
 test("rapid repeated presses issue one mutation and one subsequent status read", async () => {

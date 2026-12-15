@@ -1,4 +1,4 @@
-# Install or update Button Buddy ’95
+# Install or update PudgyPad
 
 Check the [changelog](../../CHANGELOG.md) for recent changes and the [roadmap](../roadmap.md) for planned work.
 
@@ -10,7 +10,7 @@ For an older installation, use its tagged guide: [v0.31.1](https://github.com/SH
 
 The optional experimental [Decky plugin 0.1.0](../decky.md) pairs with host **0.32.0** from the same fixed release. It requires host API 1, introduced in host 0.30.0; v0.29.0 lacks that interface. Installing the plugin ZIP does not install the host application. Keep the host and plugin from the same release when testing a candidate. The setup wizard is in the desktop application.
 
-Upgrading from 8BitDo Linux? Look for **Button Buddy ’95** in the applications menu. Use `button-buddy` for new commands. The `8bitdo-linux` package and original command still work. Existing settings and TV shortcuts keep working.
+Upgrading from 8BitDo Linux? Look for **PudgyPad** in the applications menu. Run `pudgypad status` on a new build. The `button-buddy` command still works and is used below for compatibility with older releases. The `8bitdo-linux` package and original command still work. Existing settings and TV shortcuts keep working.
 
 In the current development source, that shortcut opens the local browser app.
 It uses your default desktop browser, serves only this computer, and starts its
@@ -33,11 +33,11 @@ For native packages, choose a fixed `vX.Y.Z` release from the [downloads](https:
 
 Prefer a single file? The [Setup AppImage](../appimage.md) installs the host tools on x86-64 Linux. Already installed the former Flatpak checklist? See [migration to the desktop app](../flatpak.md). Steam installed through Flatpak remains a supported Steam client.
 
-Your package manager downloads required tools along with Button Buddy. Follow the setup guide for your installed version. For extra tools such as Plasma display controls, the development browser app uses **Help & recovery → Check the tools this PC needs → Check selected tools**. The **v0.32.0 native interface** uses **Troubleshoot → System checks**. [See what gets installed](../dependencies.md).
+Your package manager downloads required tools along with PudgyPad. Follow the setup guide for your installed version. For extra tools such as Plasma display controls, the development browser app uses **Help & recovery → Check the tools this PC needs → Check selected tools**. The **v0.32.0 native interface** uses **Troubleshoot → System checks**. [See what gets installed](../dependencies.md).
 
 Already using a system sleep hook to open Steam Big Picture? [Keep the hook](../../docs/display.md#keep-an-existing-big-picture-hook) and disable the helper's Steam action before enabling the service or running the home installer.
 
-If Button Buddy should run actions when Linux wakes, open **Settings → Background helpers & recovery** in the development browser app and choose **Enable helper** under **Resume helper**. The **v0.32.0 native interface** uses **Customize → After resume → Run actions after resume**. The terminal command `button-buddy enable` starts the listener with the installed version and enables it at login. Review the [saved resume preferences](../customization/settings.md#resume-actions) before enabling it. The [build guide](../../packaging/README.md) explains package formats.
+If PudgyPad should run actions when Linux wakes, open **Settings → Background helpers & recovery** in the development browser app and choose **Enable helper** under **Resume helper**. The **v0.32.0 native interface** uses **Customize → After resume → Run actions after resume**. The terminal command `button-buddy enable` starts the listener with the installed version and enables it at login. Review the [saved resume preferences](../customization/settings.md#resume-actions) before enabling it. The [build guide](../../packaging/README.md) explains package formats.
 
 ## Install from a checkout
 

@@ -1,14 +1,18 @@
-![Our penguin dad in an open gray cardigan, glasses, tube socks and lime Crocs with his controller and a neon pixel heart](assets/8bitdo-linux-banner.png)
+![Pudgy with his controller beside the PudgyPad logo and its dangling pixel heart](assets/8bitdo-linux-banner.png)
 
-# Button Buddy ’95
+# PudgyPad
 
 **Less tinkering. More gaming.**
+
+Meet **Pudgy**, the penguin in the gray cardigan. He’s here to help you get from the desktop to the couch.
+
+**Coming from Button Buddy ’95?** This is the same project. New builds add `pudgypad` alongside `button-buddy` and `8bitdo-linux`. Your settings, shortcuts and package name stay the same. Earlier releases still show Button Buddy and use the older commands.
 
 ## Who is this for?
 
 The kids are asleep. The dishes are done. You’ve got 45 minutes before you fall asleep on the couch. Let’s spend them playing.
 
-Button Buddy ’95 helps your Linux gaming PC feel more like a console. Set up your 8BitDo controller once, bring the TV picture back with a tap and have Steam Big Picture waiting when your PC resumes.
+PudgyPad helps your Linux gaming PC feel more like a console. Set up your 8BitDo controller once, bring the TV picture back with a tap and have Steam Big Picture waiting when your PC resumes.
 
 **[Downloads and release status](https://github.com/SHRIVES93/button-buddy-95/releases) · [Start here: illustrated guide](docs/user-guide.md) · [Customize](docs/customization/README.md) · [Get help](docs/troubleshooting/README.md)**
 
@@ -43,8 +47,8 @@ Steam is optional. Leave it running for Big Picture on resume unless you enable 
 
 ### Current development build: local browser interface
 
-Current source opens Button Buddy in your default browser from the existing
-applications-menu entry or `button-buddy gui`. The interface and controller
+Current source opens PudgyPad in your default browser from the existing
+applications-menu entry or `pudgypad gui`. The interface and controller
 photos are bundled locally. A small service runs as your desktop user on this
 PC; closing the tab leaves controller/resume services and an accepted action
 running. Reopen the launcher to reconnect. No account, cloud service or Node.js
@@ -55,7 +59,7 @@ wake and TV setup, Bluetooth, settings, shortcuts, test history and recovery.
 It starts at TV size; **Size** and **Ctrl+Shift+plus/minus** adjust it, and **F1**
 opens **Help & recovery**. Saved operation records let it recover results after
 a lost connection or service update without repeating commands. The original
-interface remains available as `button-buddy gui --native` when Tk is installed.
+interface remains available as `pudgypad gui --native` when Tk is installed.
 
 These are development changes. Existing **v0.32.0** release files retain their
 original native interface. Use the [current source guide](docs/user-guide.md)
@@ -78,7 +82,7 @@ promotion still requires the [exact-build acceptance checks](docs/releases.md).
   </tr>
 </table>
 
-All screens go dark for two seconds, then come back on. HDMI audio may pause briefly. Button Buddy refreshes once per connection, so later Xbox/Guide/Home presses won’t interrupt your game. Steam can also open Guide on that first tap.
+All screens go dark for two seconds, then come back on. HDMI audio may pause briefly. PudgyPad refreshes once per connection, so later Xbox/Guide/Home presses won’t interrupt your game. Steam can also open Guide on that first tap.
 
 ## Before you put the PC to sleep
 
@@ -103,7 +107,7 @@ Hold **Xbox/Guide/Home** and tap **X**. This brings an already open Big Picture 
 | Refresh the TV automatically on connection | [Controller triggers](docs/reconnect.md) |
 | Pair a different controller or check a driver | [Controllers](docs/controllers/README.md) |
 | Change Steam, delay or display preferences | [Settings](docs/customization/settings.md) |
-| Use Button Buddy inside Steam Big Picture | [Optional Decky plugin preview](docs/decky.md) |
+| Use PudgyPad inside Steam Big Picture | [Optional Decky plugin preview](docs/decky.md) |
 | Research network wake or a physical remote power button | [Wake-on-LAN starting point](docs/wake-on-lan.md) and [copyable AI prompt](docs/wake-on-lan-ai-prompt.md) |
 | Fix a problem or restore an install | [Troubleshooting](docs/troubleshooting/README.md) |
 
@@ -129,7 +133,7 @@ If this project is useful to you, voluntary donations are welcome through [Venmo
 
 ![Penguin dad in an open gray cardigan sets up, tweaks his TV, checks the USB receiver, naps, refuels with coffee and plays with his kids.](assets/mascot/dad.png)
 
-Sometimes you’ve got just enough time before bedtime for one more race. We built Button Buddy ’95 so you can spend those minutes playing. If you’d like to help more kids and parents share moments like that, here are three efforts we love.
+Sometimes you’ve got just enough time before bedtime for one more race. We built PudgyPad so you can spend those minutes playing. If you’d like to help more kids and parents share moments like that, here are three efforts we love.
 
 | | How you can help |
 |:---:|:---|
@@ -141,7 +145,7 @@ Sometimes you’ve got just enough time before bedtime for one more race. We bui
 
 ## AI disclosure and a note from a tired dad
 
-I used AI to help develop Button Buddy ’95, write the documentation, and create the artwork. I feel a little guilty about the energy and other resources that took.
+I used AI to help develop PudgyPad, write the documentation, and create the artwork. I feel a little guilty about the energy and other resources that took.
 
 I spent hours trying to get this working on my own. With kids, a full-time job, spending time with and supporting my amazing wife, and keeping the house somewhat in order, time to play was already hard to come by. More nights than I can count, I’d finally sit down on the couch, spend the whole evening troubleshooting, and go to bed without playing a single game.
 
@@ -156,7 +160,7 @@ Take Care of Each Other <3
 ---
 
 <p align="center">
-  <a href="assets/8bitdo-linux-icon.png"><img src="assets/8bitdo-linux-icon.png" width="96" height="96" alt="The bespectacled penguin in an open gray cardigan and lime Crocs hugs a pixel heart"></a>
+  <a href="assets/8bitdo-linux-icon.png"><img src="assets/8bitdo-linux-icon.png" width="96" height="96" alt="The bespectacled penguin in an open gray cardigan and lime Crocs holds a controller"></a>
   <br>
   <a href="assets/8bitdo-linux-icon.png">Profile icon (500 × 500)</a> ·
   <a href="assets/8bitdo-linux-banner.png">Banner</a> ·

@@ -30,7 +30,7 @@ def hardware_label(identity):
 def guidance(data):
     """Give a useful next step without turning documentation into a test pass."""
     lines = [data["summary"], "", data["bios_scope"],
-             "Current firmware settings: not checked. Button Buddy does not change BIOS settings."]
+             "Current firmware settings: not checked. PudgyPad does not change BIOS settings."]
     if data["settings"]:
         lines.extend(("", "Documented BIOS steps"))
         lines.extend(f"{number}. {text}" for number, text in enumerate(data["settings"], 1))

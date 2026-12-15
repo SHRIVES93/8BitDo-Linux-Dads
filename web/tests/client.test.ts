@@ -316,7 +316,7 @@ test('401 clears only the proof and preserves request recovery IDs', async () =>
     () => response(error('unauthorized', 'Ended'), 401),
     store,
   );
-  await assert.rejects(client.read('status'), /Reopen Button Buddy from your desktop launcher/);
+  await assert.rejects(client.read('status'), /Reopen PudgyPad from your desktop launcher/);
   assert.equal(client.getSnapshot().connection, 'expired');
   assert.equal(sessionStore.getItem(CSRF_KEY), null);
   assert.ok(store.getItem(OPERATION_PREFIX + ID1));

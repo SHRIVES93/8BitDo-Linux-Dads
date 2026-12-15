@@ -1,6 +1,6 @@
-# Button Buddy ’95 user guide
+# PudgyPad user guide
 
-Choose your controller’s picture, give it a familiar name and color, then follow its connection, USB wake, TV and Steam setup, and a real-world test. Button Buddy opens in your ordinary browser and keeps its work on this PC. There is no account, cloud dashboard, or required internet connection for the interface.
+Choose your controller’s picture, give it a familiar name and color, then follow its connection, USB wake, TV and Steam setup, and a real-world test. PudgyPad opens in your ordinary browser and keeps its work on this PC. There is no account, cloud dashboard, or required internet connection for the interface.
 
 These instructions cover this **development checkout**, including the local browser application. They do not announce a new stable release. Open the Linux applications-menu entry or run `button-buddy gui`. The launcher starts the local service and opens an authenticated browser tab; use the launcher again if a tab says its session has ended. The optional `button-buddy gui --native` command keeps the older Tk interface available during the transition. Its detailed controls are described in the [pre-browser guide](https://github.com/SHRIVES93/button-buddy-95/blob/7007a5acfde8a4783d1ab5a1cb33eabe0cce9fe4/docs/user-guide.md). For an installed **v0.32.0**, use that [tagged guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.32.0/docs/user-guide.md) and its [release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.32.0); for **v0.31.1**, use its [tagged guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.1/docs/user-guide.md).
 
@@ -20,10 +20,10 @@ Use **Tab**, **Shift+Tab**, and arrow keys to move, then **Enter** to choose. Te
 
 USB wake controls use the Linux settings exposed by the detected devices. Optional TV setup targets a supported 8BitDo USB receiver in a local KDE Plasma Wayland session. See [recorded hardware results](hardware-notes.md) and [adjacent configurations](configurations.md). A successful software check does not establish physical wake, TV, or audio behavior.
 
-1. [Install Button Buddy ’95](getting-started/install.md), open the launcher, and choose **Set up a controller** on Home, or **My controllers → Add a controller**.
+1. [Install PudgyPad](getting-started/install.md), open the launcher, and choose **Set up a controller** on Home, or **My controllers → Add a controller**.
 2. **Your controller:** choose its photo, or **Another controller / I’m not sure**. Search by model or edition when similar controllers look alike. Give it a name, label color, and optional preferred player, then choose **Save & connect**. Pictures identify models; neither the picture nor the label determines hardware settings or establishes support.
 3. **Connect:** plug in the receiver or data-capable cable and turn on the controller. Choose **Look again**, select its detected connection card, and choose **Use this connection**. Each card has **Connection details**; **Show all USB devices** includes other devices. This saves the exact USB port/ID or Bluetooth address/adapter link without changing hardware settings.
-4. **USB wake:** choose whether to **Keep this wake setting after reconnects and restarts** and whether to **Include supported external USB hubs**. Choose **Review wake settings**, read the listed connection and changes, then **Apply wake settings**. Your desktop may ask for administrator approval. Button Buddy reads back the live flags and saved policy; physical wake is tested later. Hubs are included only when selected, and other devices on those hubs may also wake the PC. **Skip USB wake** makes no further change and does not undo an earlier attempt. **Continue to TV & Steam** only navigates.
+4. **USB wake:** choose whether to **Keep this wake setting after reconnects and restarts** and whether to **Include supported external USB hubs**. Choose **Review wake settings**, read the listed connection and changes, then **Apply wake settings**. Your desktop may ask for administrator approval. PudgyPad reads back the live flags and saved policy; physical wake is tested later. Hubs are included only when selected, and other devices on those hubs may also wake the PC. **Skip USB wake** makes no further change and does not undo an earlier attempt. **Continue to TV & Steam** only navigates.
 5. **TV & Steam:** review the checks, changes, and any blockers. **Review the complete plan** shows the full local summary. Choose **Apply reviewed setup**, review the confirmation, then apply. The app rechecks the exact connection and plan before supported package, driver, service, trigger, or login-recovery changes. Changed conditions require a new review. A Bluetooth adapter or unsupported connection is never replaced with a different receiver. The optional TV shortcut appears in a separate disclosure. **Continue to testing** makes no hidden changes.
 6. **Test & finish:** first check input in Steam and the controller shortcut while Linux is awake. **Open Steam Big Picture**, **Open Steam controller settings**, **Test display refresh**, **Test saved resume routine**, and **Test sleep & wake** perform only the selected trial. Display and sleep trials require a specific confirmation. Save open work and keep a keyboard or power-button fallback before sleep. For each of controller input, controller shortcut, wake, picture, and audio, choose **Worked**, **Didn’t work**, or **Not tested**, then **Save my observations**.
 7. **Finish setup** shows the saved label and latest recorded observations. Finish does not save unanswered drafts as a pass or apply remaining setup changes. **Open Steam** starts a new input trial; **Back home** returns to your controller cards.
@@ -38,7 +38,7 @@ The interface performs supported commands for you. You still handle physical ste
 
 **Home** and **My controllers** show saved controller cards. Open a card to revisit connection and setup. **Edit** changes its name, label color, or preferred player, then **Save label** commits those choices. Label colors do not change controller LEDs, and a preferred player does not assign Steam’s player order.
 
-In **Edit → Steam player & connection**, choose the player you actually checked in Steam and **Record my Steam check**. The result is a dated manual observation. Button Buddy does not read or change Steam’s live order. Changing model, linked connection, or preferred player clears an older Steam observation; changing name or color preserves it. Select **Not checked / clear check** to remove a previous observation.
+In **Edit → Steam player & connection**, choose the player you actually checked in Steam and **Record my Steam check**. The result is a dated manual observation. PudgyPad does not read or change Steam’s live order. Changing model, linked connection, or preferred player clears an older Steam observation; changing name or color preserves it. Select **Not checked / clear check** to remove a previous observation.
 
 **Forget linked connection** removes the label’s connection link. **Remove this label**, followed by its confirmation, removes the personal label while preserving hardware settings and test history. A USB link identifies a receiver at a port, not a unique controller behind that receiver. To change the model, open the controller’s setup and go **Back** to **Your controller**. See the [label and player reference](quick-setup.md#names-colors-and-steam-players).
 
@@ -48,7 +48,7 @@ Open the saved controller’s setup, select the exact detected connection, and c
 
 **Review wake settings** enables wake for the reviewed USB connection. Leaving **Keep this wake setting after reconnects and restarts** checked saves the policy for the exact path and device; clearing it makes a temporary trial. Enabling a currently enabled setting can save that existing choice without a deliberate off/on toggle.
 
-**Include supported external USB hubs** adds only the capable external hubs shown in the review. Under **Disable or restore USB wake**, **Review disable wake** deliberately turns the selected device’s wake permission off. **Review restore policy** removes Button Buddy’s managed choice and restores its prior settings on matching hardware. Turning one controller off leaves hubs enabled if another saved policy still needs them. Root hubs and host controllers remain observational.
+**Include supported external USB hubs** adds only the capable external hubs shown in the review. Under **Disable or restore USB wake**, **Review disable wake** deliberately turns the selected device’s wake permission off. **Review restore policy** removes PudgyPad’s managed choice and restores its prior settings on matching hardware. Turning one controller off leaves hubs enabled if another saved policy still needs them. Root hubs and host controllers remain observational.
 
 A Bluetooth controller can use the USB wake path of its exact detected adapter. That radio is shared by its Bluetooth devices, so changing its wake setting can affect them all. A non-USB or unmatched radio has no separate USB wake control; continue without this step and retain another wake method. Devices without a usable wake flag remain visible with their reported state and guidance.
 
@@ -85,9 +85,9 @@ Before trying sleep, save your game and keep a keyboard or the PC’s power butt
 ## Big Picture
 
 1. In **Settings → Steam**, choose **Steam installation**. Start with **auto**. In **After resume**, a five-second **Resume delay** is a useful starting value.
-2. Enable **Open Steam Big Picture** and, if desired, **Start Steam if closed**. If an [existing sleep hook opens Big Picture](display.md#keep-an-existing-big-picture-hook), let it own that action and turn off the duplicate Button Buddy preference.
+2. Enable **Open Steam Big Picture** and, if desired, **Start Steam if closed**. If an [existing sleep hook opens Big Picture](display.md#keep-an-existing-big-picture-hook), let it own that action and turn off the duplicate PudgyPad preference.
 3. Review the **Display** choices. If the controller trigger already handles recovery and no automatic display action is wanted, turn all display actions off. Screen-power refresh cannot combine with power-on or display-mode cycling. Choose **Review & save preferences**, review the changes, then **Save preferences**.
-4. Under **Background helpers & recovery**, use **Enable helper** when Button Buddy should run its saved routine after resume. The controller wizard’s **Test saved resume routine** performs a revision-checked copy of those saved actions immediately.
+4. Under **Background helpers & recovery**, use **Enable helper** when PudgyPad should run its saved routine after resume. The controller wizard’s **Test saved resume routine** performs a revision-checked copy of those saved actions immediately.
 
 Display mode cycling is an advanced fallback. The app requires a supported active output, a different listed temporary timing, a fresh review, and explicit HDMI-risk acceptance. **Display modes & a temporary test → Review temporary mode test** previews the exact change and restoration. HDMI changes can cause loud soundbar noise even while muted; disconnect affected audio equipment before accepting that option. Check picture, audio, HDR, VRR, color, refresh rate, and other displays afterward. Saving preferences alone does not run a display test.
 
@@ -95,7 +95,7 @@ Display mode cycling is an advanced fallback. The app requires a supported activ
 
 Guided setup includes login repair in its reviewed plan when applicable. For an existing working setup, choose **Settings → Background helpers & recovery → Save setup for login**. This saves the current managed reference. If a later update already broke the setup, inspect **Saved setup details** and use **Restore saved setup** instead of replacing the reference with the broken state.
 
-At login, Button Buddy checks the saved managed preferences, services, trigger, and Plasma shortcut. The controller can be off, and login repair does not itself open Steam or refresh the TV. Managed edits keep the recovery copy in sync. Save again after intentional manual edits if they should become the new reference.
+At login, PudgyPad checks the saved managed preferences, services, trigger, and Plasma shortcut. The controller can be off, and login repair does not itself open Steam or refresh the TV. Managed edits keep the recovery copy in sync. Save again after intentional manual edits if they should become the new reference.
 
 **Disable login recovery** stops automatic repair and clears the recovery copy while preserving current settings. **Stop helper** independently stops automatic resume actions; **Stop shortcut** stops the controller TV monitor. [Backups, exclusions, and terminal commands](customization/settings.md#repair-settings-at-login).
 
@@ -107,8 +107,8 @@ Use this optional shortcut if the picture disappears again while the controller 
 
 Linux must already be awake. The refresh switches all displays off for two seconds and back on; it does not power on the PC or change the TV’s selected input.
 
-1. Expand **Optional: repeat TV refresh with Xbox/Guide/Home + X** in the wizard’s **TV & Steam** step, or open **Settings → TV refresh shortcut**. Choose **Prepare shortcut & open Steam**. Button Buddy checks Plasma and shows the exact keyboard shortcut for review. It reuses an existing managed shortcut, including a different letter, and preserves conflicting or modified assignments. You can choose another letter before installing a new shortcut.
-2. Confirm the review. Button Buddy registers the desktop shortcut and requests Steam’s settings together. An existing shortcut uses **Open Steam to map Xbox/Guide/Home + X** instead; it is checked and reused. **Desktop shortcut ready** confirms the keyboard assignment. The Steam controller assignment still needs your review, save and test.
+1. Expand **Optional: repeat TV refresh with Xbox/Guide/Home + X** in the wizard’s **TV & Steam** step, or open **Settings → TV refresh shortcut**. Choose **Prepare shortcut & open Steam**. PudgyPad checks Plasma and shows the exact keyboard shortcut for review. It reuses an existing managed shortcut, including a different letter, and preserves conflicting or modified assignments. You can choose another letter before installing a new shortcut.
+2. Confirm the review. PudgyPad registers the desktop shortcut and requests Steam’s settings together. An existing shortcut uses **Open Steam to map Xbox/Guide/Home + X** instead; it is checked and reused. **Desktop shortcut ready** confirms the keyboard assignment. The Steam controller assignment still needs your review, save and test.
 3. In **Steam Settings → Controller**, scroll down to **Non-Game Controller Layouts**.
 
    ![Controller selected in Steam Settings](../assets/steam-controller.webp)
@@ -122,7 +122,7 @@ Linux must already be awake. The refresh switches all displays off for two secon
 
    ![The X gear menu showing Add sub command between Add extra command and Edit multi-binding timing](../assets/steam-menu.webp)
 
-7. Return to the same gear twice more. Add **Control**, then **R** or the letter Button Buddy shows. Leave **Cycle Commands** off. Expand X and check for **one Command 1 and three indented Sub Command rows**. Save the layout.
+7. Return to the same gear twice more. Add **Control**, then **R** or the letter PudgyPad shows. Leave **Cycle Commands** off. Expand X and check for **one Command 1 and three indented Sub Command rows**. Save the layout.
 
    ![X expanded with Right Shift as Command 1 and Alt, Control and R as sub commands](../assets/steam-binding.webp)
 
@@ -134,7 +134,7 @@ If the Steam settings request cannot be confirmed, the registered keyboard short
 
 ![Hold Xbox/Guide/Home and tap X to repeat the TV refresh after configuring the optional Steam shortcut.](../assets/8bitdo-linux-xbox-x-comic.png)
 
-If you stop after preparing the desktop shortcut, its keyboard combination still works by itself. Xbox/Guide/Home + X keeps its existing Steam assignment until you map it. Button Buddy prepares the managed Plasma shortcut and requests Steam’s settings; it does not edit Steam Input layouts. **Desktop shortcut options** contains the separate installation and removal controls. **Remove shortcut** removes the managed desktop assignment; any Steam chord you created remains yours to edit in Steam.
+If you stop after preparing the desktop shortcut, its keyboard combination still works by itself. Xbox/Guide/Home + X keeps its existing Steam assignment until you map it. PudgyPad prepares the managed Plasma shortcut and requests Steam’s settings; it does not edit Steam Input layouts. **Desktop shortcut options** contains the separate installation and removal controls. **Remove shortcut** removes the managed desktop assignment; any Steam chord you created remains yours to edit in Steam.
 
 ## Bluetooth and missing tools
 
@@ -156,7 +156,7 @@ Choose **Help & recovery → Run checks again** and treat PC wake, picture, soun
 | TV refreshes twice | Review **Settings → Display** and other existing refresh scripts; keep one intended owner for each automatic action. |
 | Steam stays closed | Check **Steam installation**, **Start Steam if closed**, and the **Resume helper** in Settings. |
 | An update changed the setup | Inspect **Saved setup details**, then review **Restore saved setup**. Check missing tools separately. |
-| This tab says its session ended | Reopen Button Buddy from the desktop launcher. The launch link is temporary; bookmarking it does not replace the launcher. |
+| This tab says its session ended | Reopen PudgyPad from the desktop launcher. The launch link is temporary; bookmarking it does not replace the launcher. |
 | An action disconnected or the app restarted | Use **Check request status**. The service retains request identities across restarts and browser origins. It does not automatically replay work. |
 
 For an unknown outcome, inspect the actual current state before choosing **I reviewed the current setup**. That button only acknowledges the uncertain receipt; it does not retry or cancel an action. A queued or running request cannot be dismissed this way. Current-state reads and recovery guidance remain available while new changes are blocked.
@@ -171,4 +171,4 @@ Open **Help & recovery → Explore wake options** to read and **Copy AI prompt**
 
 In the native fallback app, use **Troubleshoot → Explore wake options → Copy AI prompt** or **New system report**. If you prefer a physical solution, the [remote power-button section](wake-on-lan.md#physical-remote-power-button) explains how a compatible receiver can operate the motherboard power switch, including the basement-PC/living-room-TV example.
 
-[More troubleshooting](troubleshooting/README.md) · [Back to Button Buddy](../README.md)
+[More troubleshooting](troubleshooting/README.md) · [Back to PudgyPad](../README.md)

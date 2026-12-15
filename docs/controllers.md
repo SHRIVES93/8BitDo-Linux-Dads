@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="PudgyPad home"></a>
 </p>
 
 # Connect an 8BitDo controller
@@ -14,7 +14,7 @@ Start with the model printed on the controller. A USB receiver can identify itse
 
 ## Set the hardware mode
 
-The **Xbox/Guide/Home** label in Button Buddy’s refresh instructions means your controller’s system button. Power-on and pairing controls are listed separately below; use the controls named for your model.
+The **Xbox/Guide/Home** label in PudgyPad’s refresh instructions means your controller’s system button. Power-on and pairing controls are listed separately below; use the controls named for your model.
 
 These switch positions come from the manufacturer’s manuals. The Rare manual documents PC connections for Windows and Bluetooth for Android and Apple devices. Its Linux behavior still needs field reports.
 

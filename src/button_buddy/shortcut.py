@@ -111,7 +111,7 @@ def _owned_key():
         contents = target.read_bytes()
         for key in KEYS:
             # Upgrades keep v0.9.0 launchers, including their original display name.
-            if contents == _entry(key) or contents == _entry(key, PREVIOUS_NAME):
+            if contents in (_entry(key), _entry(key, "Button Buddy ’95 – Refresh TV"), _entry(key, PREVIOUS_NAME)):
                 return key
     raise ValueError(f"Unrecognized or edited shortcut at {target}. Left unchanged.")
 

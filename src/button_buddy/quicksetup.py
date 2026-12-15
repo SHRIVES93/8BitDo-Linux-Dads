@@ -12,8 +12,8 @@ import time
 from . import compatibility, config, dependencies, display, doctor, reconnect, session, startup, usb
 
 PROTECT = ("Save your setup and repair it at desktop login. This restores saved preferences, "
-           "enabled services and the Button Buddy shortcut after updates.")
-RELOAD = "Reload your desktop service registrations so Button Buddy can start its saved controller service."
+           "enabled services and the PudgyPad shortcut after updates.")
+RELOAD = "Reload your desktop service registrations so PudgyPad can start its saved controller service."
 FEATURES = ("gui", "usb", "display")
 DISPLAY_KEYS = ("WAKE_DISPLAY", "REFRESH_DISPLAY_DPMS", "REFRESH_DISPLAY_MODE")
 SYSTEM_PATH = "/usr/sbin:/usr/bin:/sbin:/bin"
@@ -127,7 +127,7 @@ def _controller(plan, port):
         plan.actions.append("Load the system xpad driver. This may bind other Xbox controllers too.")
         if not shutil.which("pkexec", path=SYSTEM_PATH):
             plan.blockers.append("Desktop administrator approval is unavailable. Install or repair your distribution's "
-                                 "polkit tools and authentication agent, reopen Button Buddy, then check again.")
+                                 "polkit tools and authentication agent, reopen PudgyPad, then check again.")
         return
     try:
         paths = reconnect.identities(plan.identity, port) if pad["gamepads"] else ()
@@ -199,14 +199,14 @@ def _services(plan):
         plan.checks.append("Keeping the existing Steam sleep hook.")
         if settings["OPEN_STEAM_BIG_PICTURE"] == "1":
             plan.changes["OPEN_STEAM_BIG_PICTURE"] = "0"
-            plan.actions.append("Disable Button Buddy’s duplicate Big Picture request.")
+            plan.actions.append("Disable PudgyPad’s duplicate Big Picture request.")
     elif settings["OPEN_STEAM_BIG_PICTURE"] == "0":
         plan.checks.append("Big Picture is off in your settings. Keeping it off.")
     else:
         if not (native or flatpak):
             plan.checks.append("Selected Steam client unavailable. Skipping optional Big Picture setup.")
         elif listener.get("LoadState") != "loaded":
-            plan.blockers.append("Install Button Buddy’s resume service or turn off Big Picture in Customize → After resume.")
+            plan.blockers.append("Install PudgyPad’s resume service or turn off Big Picture in Customize → After resume.")
         elif listener.get("DropInPaths"):
             plan.blockers.append("Review the customized resume service in Customize → After resume.")
         elif not _running(listener):
@@ -251,7 +251,7 @@ def check(port="", *, expected_id=""):
         plan.blockers.append("Required system tools are missing and automatic installation is unavailable. "
                              + (f"Install these packages with your distribution's software tools: {packages}. "
                                 if packages else "Check your distribution's required tools. ")
-                             + "Reopen Button Buddy after installation, then check again.")
+                             + "Reopen PudgyPad after installation, then check again.")
     plasma = "display" in dependencies.features() and os.getenv("WAYLAND_DISPLAY")
     try:
         active = plasma and session.active_desktop()

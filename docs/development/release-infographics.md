@@ -115,7 +115,7 @@ for his appearance, and the completed brief. Use the available
 image-generation capability, or have a designer follow the same visual
 system. A reusable prompt is:
 
-> Create a Button Buddy ’95 release or feature infographic using the retained
+> Create a PudgyPad release or feature infographic using the retained
 > template PNG as the layout and style reference. Use the current mascot
 > reference for his cozy heather-gray cardigan, fully unbuttoned from neck
 > to hem with separate front panels, small dark buttons along the edge,

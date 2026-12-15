@@ -175,7 +175,7 @@ receiver needs no Home Assistant or WOL. Before choosing or installing one:
   behaviors before mounting the remote in its intended hidden location.
 
 The PC still needs mains power and its PSU switched on. Once it is awake,
-Button Buddy can handle the separately configured controller and display
+PudgyPad can handle the separately configured controller and display
 actions. Record the exact remote and observed outcomes after testing.
 
 For the maintainer's board, the power-switch contacts are documented under

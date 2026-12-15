@@ -60,7 +60,7 @@ class HomeRecoveryTests(unittest.TestCase):
             elif [ "$1" = shortcut ]; then
               exit 7
             elif [ "$1" = web-stop ] && [ -e "$HOME/browser-busy" ]; then
-              echo "Button Buddy is still working" >&2
+              echo "PudgyPad is still working" >&2
               exit 8
             fi
         """)
@@ -200,6 +200,16 @@ home.main(sys.argv[2])
         self.assertFalse(self.journal.exists())
         self.assertFalse(self.journal.with_name(self.journal.name + ".next").exists())
         self.assertFalse([path for path in self.home.rglob(".button-buddy-*") if path.is_dir()])
+
+    def test_upgrade_button_buddy_home_install(self):
+        self.invoke()
+        self.pudgypad.unlink()
+        for path in (self.desktop, self.unit):
+            path.write_text(path.read_text().replace("PudgyPad", "Button Buddy ’95"))
+        self.invoke()
+        self.assertTrue(self.pudgypad.samefile(self.alias))
+        self.assertIn("Name=PudgyPad", self.desktop.read_text())
+        self.assertIn("Description=PudgyPad", self.unit.read_text())
 
     def test_success_preserves_settings_and_removes_only_owned_paths(self):
         self.invoke()

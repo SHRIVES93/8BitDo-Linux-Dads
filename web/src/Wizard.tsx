@@ -277,7 +277,7 @@ export function Wizard() {
   if (!app.catalog)
     return (
       <Empty title="The controller list could not be loaded.">
-        Use Refresh current state above, or reopen Button Buddy from your launcher.
+        Use Refresh current state above, or reopen PudgyPad from your launcher.
       </Empty>
     );
   const words = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -637,7 +637,7 @@ export function Wizard() {
                   <details className="details">
                     <summary>Disable or restore USB wake</summary>
                     <p>
-                      Review these changes before applying them. Restore removes Button Buddy’s
+                      Review these changes before applying them. Restore removes PudgyPad’s
                       saved policy for this connection.
                     </p>
                     <div className="button-row">
@@ -799,7 +799,7 @@ export function Wizard() {
       {step === 4 && (
         <>
           <Heading eyebrow="THE PART THAT COUNTS" title="Give it a real-world try.">
-            Try the actions below, then tell Button Buddy what actually happened on this connection.
+            Try the actions below, then tell PudgyPad what actually happened on this connection.
           </Heading>
           <TrialTools
             target={target}

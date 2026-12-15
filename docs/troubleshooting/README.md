@@ -19,7 +19,7 @@ is broken. See [KDE's remote desktop modes](https://github.com/KDE/krdp/blob/mas
 Run `button-buddy gui` inside that desktop to open the browser app. You can view
 status and edit controller labels. Setup and hardware controls continue to require
 the PC's active local desktop, and the Home notice explains this limitation.
-Button Buddy never switches sessions or unlocks the screen when opening the app.
+PudgyPad never switches sessions or unlocks the screen when opening the app.
 
 Browser launch still requires one identifiable local graphical session for your
 user with matching desktop and display information. Inactive sessions must also
@@ -27,7 +27,7 @@ be confirmed as logged in. Separate background managers and another user's
 login-screen session do not count as extra desktop logins. Distinct remote logins
 reported by Linux as `Remote=yes` are not covered by this launch compatibility.
 
-If an older build rejects the working remote desktop, update Button Buddy rather
+If an older build rejects the working remote desktop, update PudgyPad rather
 than changing the PC's foreground session to get past its launch check.
 
-[Back to Button Buddy](../../README.md)
+[Back to PudgyPad](../../README.md)

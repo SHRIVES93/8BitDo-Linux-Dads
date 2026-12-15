@@ -7,7 +7,7 @@ Start with your connection type. A USB receiver can be present even when the con
 - [Tested configurations and reporting](../hardware-notes.md)
 - [Starting configurations for other distributions](../configurations.md)
 
-[Back to Button Buddy](../../README.md)
+[Back to PudgyPad](../../README.md)
 
 ## Extended Family
 

@@ -70,14 +70,14 @@ class RuntimePaths(NamedTuple):
 
 def _normal_user():
     if os.geteuid() == 0 or os.geteuid() != os.getuid():
-        raise ValueError("Open Button Buddy as your regular desktop user, without sudo.")
+        raise ValueError("Open PudgyPad as your regular desktop user, without sudo.")
 
 
 def _private_directory(path):
     info = path.lstat()
     if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
             or info.st_mode & 0o077):
-        raise ValueError("Button Buddy needs a private runtime directory owned by your desktop user.")
+        raise ValueError("PudgyPad needs a private runtime directory owned by your desktop user.")
 
 
 def runtime_paths(create=False):
@@ -85,7 +85,7 @@ def runtime_paths(create=False):
     _normal_user()
     value = os.environ.get("XDG_RUNTIME_DIR", "")
     if not value or not Path(value).is_absolute():
-        raise ValueError("A desktop login with XDG_RUNTIME_DIR is required. Open Button Buddy from that desktop.")
+        raise ValueError("A desktop login with XDG_RUNTIME_DIR is required. Open PudgyPad from that desktop.")
     root = Path(value)
     _private_directory(root)
     directory = root / "button-buddy"
@@ -139,7 +139,7 @@ def service_lock(paths):
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise ValueError("The local browser service is already running. Open Button Buddy normally.") from None
+            raise ValueError("The local browser service is already running. Open PudgyPad normally.") from None
         yield
     finally:
         os.close(fd)
@@ -227,14 +227,14 @@ class APIRunner:
             timeout = None
         process = None
         failure = ("operation_outcome_unknown", "The operation did not return a confirmed result. Check its saved status and the current setup before starting another action.") if mutation else (
-            "service_read_failed", "The local service could not finish this check. Refresh the check or reopen Button Buddy.")
+            "service_read_failed", "The local service could not finish this check. Refresh the check or reopen PudgyPad.")
         try:
             data = json.dumps(request, ensure_ascii=True, allow_nan=False).encode("utf-8")
             if len(data) > MAX_REQUEST:
                 raise ValueError("Request too large.")
             with self.lock:
                 if self.closed:
-                    return _error("service_stopping", "The local service is stopping. Reopen Button Buddy.")
+                    return _error("service_stopping", "The local service is stopping. Reopen PudgyPad.")
                 process = subprocess.Popen(self.command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                            stderr=subprocess.PIPE, start_new_session=True, close_fds=True)
                 self.processes.add(process)
@@ -330,7 +330,7 @@ class MutationQueue:
         fingerprint = hashlib.sha256(json.dumps(request, sort_keys=True, allow_nan=False).encode("utf-8")).hexdigest()
         with self.condition:
             if self.stopping:
-                return 503, _error("service_stopping", "The local service is stopping. Reopen Button Buddy.")
+                return 503, _error("service_stopping", "The local service is stopping. Reopen PudgyPad.")
             item = self.pending.get(operation_id) or self.finished.get(operation_id)
             if item:
                 if item["fingerprint"] != fingerprint:
@@ -380,7 +380,7 @@ class MutationQueue:
                 item["state"] = "running"
             try:
                 if not self.current():
-                    response = _error("service_updated", "Button Buddy was updated. Reopen it before reviewing a new action.")
+                    response = _error("service_updated", "PudgyPad was updated. Reopen it before reviewing a new action.")
                 else:
                     response = self.runner(item["request"], mutation=True)
             except Exception:
@@ -518,10 +518,10 @@ class Application:
         method, path = environ.get("REQUEST_METHOD"), environ.get("PATH_INFO", "")
         if (environ.get("HTTP_HOST") != self.host or environ.get("REMOTE_ADDR") != "127.0.0.1"
                 or environ.get("HTTP_ORIGIN", self.origin) != self.origin):
-            return 403, _error("invalid_origin", "Open Button Buddy from its installed launcher."), []
+            return 403, _error("invalid_origin", "Open PudgyPad from its installed launcher."), []
         if path in ("/api/health", "/api/shutdown"):
             if not self._bearer(environ):
-                return 401, _error("authentication_required", "Open Button Buddy from its installed launcher."), []
+                return 401, _error("authentication_required", "Open PudgyPad from its installed launcher."), []
             if path == "/api/health" and method == "GET":
                 active, queued = self.queue.counts()
                 return 200, {"ok": True, "api_version": API_VERSION, "version": VERSION,
@@ -531,7 +531,7 @@ class Application:
                 if self._body(environ) != {}:
                     raise ValueError("The shutdown request must be empty.")
                 if not self.queue.stop_if_idle():
-                    return 409, _error("service_busy", "Wait for the current action to finish before stopping or updating Button Buddy."), []
+                    return 409, _error("service_busy", "Wait for the current action to finish before stopping or updating PudgyPad."), []
                 self.stop_requested.set()
                 return 200, {"api_version": API_VERSION, "ok": True, "result": {"stopping": True}}, []
             return 405, _error("method_not_allowed", "This method is not available."), []
@@ -540,19 +540,19 @@ class Application:
                 return 405, _error("method_not_allowed", "This method is not available."), []
             asset = self.assets.get(path)
             if asset is None:
-                return 404, _error("not_found", "This page is not part of Button Buddy."), []
+                return 404, _error("not_found", "This page is not part of PudgyPad."), []
             return 200, asset, []
         if method != "POST":
-            return 405, _error("method_not_allowed", "Use the Button Buddy interface."), []
+            return 405, _error("method_not_allowed", "Use the PudgyPad interface."), []
         if (environ.get("HTTP_ORIGIN") != self.origin
                 or environ.get("HTTP_X_BUTTON_BUDDY_CLIENT") != "1"):
-            return 403, _error("invalid_origin", "Open Button Buddy from its installed launcher."), []
+            return 403, _error("invalid_origin", "Open PudgyPad from its installed launcher."), []
         if path == "/api/session":
             request = self._body(environ)
             token = request.get("token")
             if (set(request) != {"token"} or not isinstance(token, str)
                     or not hmac.compare_digest(token, self.token)):
-                return 401, _error("authentication_required", "Reopen Button Buddy from its installed launcher."), []
+                return 401, _error("authentication_required", "Reopen PudgyPad from its installed launcher."), []
             cookie = SimpleCookie()
             cookie.load(environ.get("HTTP_COOKIE", ""))
             prior = cookie.get(COOKIE_NAME)
@@ -573,17 +573,17 @@ class Application:
             cookie = f"{COOKIE_NAME}={session_id}; HttpOnly; SameSite=Strict; Path=/api; Max-Age={SESSION_SECONDS}"
             return 200, {"ok": True, "csrf_token": proof}, [("Set-Cookie", cookie)]
         if not self._session(environ):
-            return 401, _error("authentication_required", "Your local session expired. Reopen Button Buddy from its installed launcher."), []
+            return 401, _error("authentication_required", "Your local session expired. Reopen PudgyPad from its installed launcher."), []
         if path != "/api/request":
             return 404, _error("not_found", "This API route is not available."), []
         request = self._body(environ)
         if (set(request) != {"api_version", "action", "parameters"}
                 or type(request["api_version"]) is not int or request["api_version"] != API_VERSION
                 or not isinstance(request["action"], str) or not isinstance(request["parameters"], dict)):
-            raise ValueError("Use a versioned Button Buddy API request.")
+            raise ValueError("Use a versioned PudgyPad API request.")
         action = request["action"]
         if action not in self.read_actions | self.mutation_actions | self.bookkeeping_actions:
-            raise ValueError("This action is not supported by this Button Buddy version.")
+            raise ValueError("This action is not supported by this PudgyPad version.")
         if action == "operation_status":
             if set(request["parameters"]) != {"id"}:
                 raise ValueError("Provide the saved operation ID.")
@@ -607,7 +607,7 @@ class Application:
                 if operation_id in self.queue.pending:
                     return 409, _error("operation_running", "Wait for this action to finish before acknowledging it."), []
         elif action != "operation_list" and not self.current():
-            return 409, _error("service_updated", "Button Buddy was updated. Reopen it before reviewing a new action."), []
+            return 409, _error("service_updated", "PudgyPad was updated. Reopen it before reviewing a new action."), []
         if action in self.mutation_actions:
             status, result = self.queue.submit(request)
             return status, result, []
@@ -623,10 +623,10 @@ class Application:
         try:
             status, result, extra = self._dispatch(environ)
         except (ValueError, TypeError, KeyError, UnicodeError, RecursionError):
-            status, result, extra = 400, _error("invalid_request", "The request could not be validated. Reopen Button Buddy if its interface is out of date."), []
+            status, result, extra = 400, _error("invalid_request", "The request could not be validated. Reopen PudgyPad if its interface is out of date."), []
         except Exception:
             # Do not send tracebacks, request bodies, addresses or launch tokens.
-            status, result, extra = 503, _error("service_unavailable", "The local service is unavailable. Reopen Button Buddy."), []
+            status, result, extra = 503, _error("service_unavailable", "The local service is unavailable. Reopen PudgyPad."), []
         if isinstance(result, tuple):
             body, content_type = result
         else:

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="PudgyPad home"></a>
 </p>
 
 # Install or repair dependencies
@@ -17,7 +17,7 @@ Checking uses only local information. A check exits with status 1 if any selecte
 
 ## Optional: Steam Big Picture / Decky
 
-**Available since v0.30.0.** Under **Troubleshoot → System checks**, choose **Check Decky** in **Optional: Button Buddy in Steam** to read the Loader service and Button Buddy plugin status. This optional scan runs separately from package checks. Use **Decky install / recovery** or **Button Buddy plugin guide** for installation instructions, then check again. The [Decky status reference](decky.md#check-decky-from-the-desktop) explains each result and its limits.
+**Available since v0.30.0.** Under **Troubleshoot → System checks**, choose **Check Decky** in **Optional: PudgyPad in Steam** to read the Loader service and PudgyPad plugin status. This optional scan runs separately from package checks. Use **Decky install / recovery** or **PudgyPad plugin guide** for installation instructions, then check again. The [Decky status reference](decky.md#check-decky-from-the-desktop) explains each result and its limits.
 
 Missing Decky leaves the desktop app usable. The check does not install or restart Decky, add it to **Install missing packages**, or change the core dependency result.
 
@@ -79,11 +79,11 @@ on its own. A repair accepts the same feature selection, for example
 
 - System packages come from your configured pacman, APT or DNF repositories. A terminal install may refresh the APT index if a package has no candidate. The helper does not request a full system upgrade or add system repositories.
 - Run as your regular user. Only the package manager needs administrator access. The desktop uses polkit through `pkexec`. The terminal uses `sudo` or falls back to `pkexec`. The `--yes` flag accepts package prompts. Authentication and distribution-specific questions can still appear.
-- **Steam is optional.** With `--with-steam`, Button Buddy first looks for a native launcher or an installed Steam Flatpak. If both are absent, it requests Flatpak if needed and installs [Steam from Flathub](https://flathub.org/apps/com.valvesoftware.Steam) for your account. This can add a per-user Flathub remote and download runtimes. Open Steam and sign in yourself.
+- **Steam is optional.** With `--with-steam`, PudgyPad first looks for a native launcher or an installed Steam Flatpak. If both are absent, it requests Flatpak if needed and installs [Steam from Flathub](https://flathub.org/apps/com.valvesoftware.Steam) for your account. This can add a per-user Flathub remote and download runtimes. Open Steam and sign in yourself.
 - A successful check verifies tool availability. Enable Bluetooth in your desktop settings before pairing. Loading xpad, pairing controllers, enabling USB wake and editing Steam Input layouts remain separate steps.
 
 ## If a download fails
 
 Check your connection and the error from your package manager. Let any other package transaction finish, then rerun the same command. If the desktop reports an unavailable package, try the copied terminal command so APT can refresh its index. If Python or Tk is still missing, try again outside a virtual environment with the distribution's Python on your PATH.
 
-On distributions without automatic package installation and detected immutable systems such as SteamOS or Bazzite, use the check to identify missing tools and install them through the distribution's supported method. The helper skips automatic system package installation there. See [configuration starting points and testing limits](configurations.md) before choosing a setup. Removing Button Buddy leaves shared system packages and Steam installed.
+On distributions without automatic package installation and detected immutable systems such as SteamOS or Bazzite, use the check to identify missing tools and install them through the distribution's supported method. The helper skips automatic system package installation there. See [configuration starting points and testing limits](configurations.md) before choosing a setup. Removing PudgyPad leaves shared system packages and Steam installed.

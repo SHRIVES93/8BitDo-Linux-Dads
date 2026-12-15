@@ -96,7 +96,7 @@ export function WakeResearch() {
             <textarea id={promptId} ref={prompt} readOnly rows={12} value={resources.prompt} />
           </details>
           <p className="subtle">
-            The prompt contains no collected hardware details. Button Buddy does not send it to an
+            The prompt contains no collected hardware details. PudgyPad does not send it to an
             AI service. Review any details you choose to share with that service.
           </p>
           <h3>Share what your whole setup can do</h3>

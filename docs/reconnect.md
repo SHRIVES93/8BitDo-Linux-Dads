@@ -32,7 +32,7 @@ The command-line option remains `--trigger xbox` for this button on every suppor
 
 To try a standalone Xbox/Guide/Home tap, run `button-buddy reconnect watch --id 2dc8:2031 --port 1-11.2 --trigger xbox` with your own USB ID and port. Connect the controller to the dongle, then press and release Xbox/Guide/Home once. The preview prints a detection message without changing your screens. Stop it with Ctrl+C. To save this trigger at login, run `button-buddy reconnect enable --id 2dc8:2031 --port 1-11.2 --trigger xbox --apply`.
 
-Button Buddy reads the selected physical joystick's button map and ignores startup state and button combinations. Each controller gets one successful refresh per connection. The watcher releases the joystick afterward. Starting the watcher with the controller already connected also arms the first tap. Steam can still see the button and may open its overlay. The helper never changes Steam bindings or requests exclusive access.
+PudgyPad reads the selected physical joystick's button map and ignores startup state and button combinations. Each controller gets one successful refresh per connection. The watcher releases the joystick afterward. Starting the watcher with the controller already connected also arms the first tap. Steam can still see the button and may open its overlay. The helper never changes Steam bindings or requests exclusive access.
 
 If the preview reports a missing button or unreadable joystick, check XInput mode and local desktop access to the controller. If Steam is running, compare the preview with Steam closed. Use automatic reconnect refresh or the manual shortcut when the Xbox/Guide/Home button is unavailable.
 
@@ -48,6 +48,6 @@ The automatic mode waits for one second of stable input, skips existing devices 
 
 ## Stop and remove it
 
-Use **USB & receiver → Turn off controller refresh** or run `button-buddy reconnect disable --apply`. Stop the watcher before removing or downgrading Button Buddy. The separate resume listener can still open Big Picture. Leave its display action off to avoid duplicate refreshes.
+Use **USB & receiver → Turn off controller refresh** or run `button-buddy reconnect disable --apply`. Stop the watcher before removing or downgrading PudgyPad. The separate resume listener can still open Big Picture. Leave its display action off to avoid duplicate refreshes.
 
 Saving a scoped receiver updates an enabled login-repair profile to version 2. Current builds still read version 1 profiles and recognize older generated services. Version 1 login repair cannot overwrite a newer scoped watcher with a broader selection. Builds predating port support cannot read the new profile or run its `--port` service: disable controller refresh and login repair with the current build before downgrading, then review and save the setup in the older build. Hardware behavior for port scoping still needs a field test; automated tests use simulated USB devices and services.

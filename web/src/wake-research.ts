@@ -28,7 +28,7 @@ export async function readWakeResearch(client: BrowserClient): Promise<WakeResea
     !documentLink(result.contribution_url)
   )
     throw new Error(
-      'The wake research resources could not be read. Reopen Button Buddy from your launcher and try again.',
+      'The wake research resources could not be read. Reopen PudgyPad from your launcher and try again.',
     );
   return {
     prompt: result.prompt,

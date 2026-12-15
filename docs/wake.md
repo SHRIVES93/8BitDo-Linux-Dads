@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="PudgyPad home"></a>
 </p>
 
 # Wake from suspend over USB
@@ -50,13 +50,13 @@ when Linux's hardware path identifies the matching port and USB ID. The
 adapter's policy applies to its Bluetooth devices together. The app explains
 when that mapping is unavailable or the radio has no USB connection.
 
-The current kernel flag and Button Buddy's saved preference are separate.
+The current kernel flag and PudgyPad's saved preference are separate.
 `button-buddy devices` shows the [USB inventory](usb.md) from a terminal.
 
 | State | Meaning |
 | --- | --- |
 | `enabled` | Wake is on now. Choose **Use this adapter and save wake** on Home to remember it for restart and include its capable external hubs. The receiver still needs to signal a wake event. |
-| `disabled` | Wake is off. Select the receiver or adapter on Home, then choose **Use this adapter and enable wake**. Button Buddy handles enabling and saving it. |
+| `disabled` | Wake is off. Select the receiver or adapter on Home, then choose **Use this adapter and enable wake**. PudgyPad handles enabling and saving it. |
 | `unsupported` or `unavailable` | The flag is empty or absent. Check pairing, controller mode, firmware, USB port and standby power. |
 | `unreadable` | The kernel value could not be read. Recheck the device and system permissions. |
 
@@ -78,7 +78,7 @@ The 8BitDo receiver did not wake the machine in that recorded configuration.
    adapter and its capable external hubs and saves that on choice for restart.
    Other devices on those hubs may also wake the PC. Root hubs, host-controller
    flags and BIOS/UEFI settings remain unchanged.
-4. Button Buddy reads the selected port and USB ID again, checks that wake
+4. PudgyPad reads the selected port and USB ID again, checks that wake
    is on, checks the saved restart preference and included hubs, then moves
    to the optional TV setup. A failed or cancelled change stays on the wake
    step with a reason and a retry or restoration action. Reconnect missing
@@ -108,7 +108,7 @@ Under **Customize → USB & receiver**:
    again afterward, including after a failed or cancelled operation.
 
 The desktop uses polkit for authentication, and never asks you to type a
-password into Button Buddy. Native packages install the small system wake
+password into PudgyPad. Native packages install the small system wake
 helper with the package. A home or Setup AppImage installation requests an
 additional first-use approval to install the same helper before applying a
 wake choice. Subsequent changes use one privileged transaction. The helper

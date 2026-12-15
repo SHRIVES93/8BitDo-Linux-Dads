@@ -11,7 +11,7 @@ Thanks for helping test another setup. Successful configurations, failures and p
 Report one configuration per issue. Keep unknown details marked unknown.
 
 - Test date:
-- Button Buddy release or exact source commit (VERSION alone may not identify a source build):
+- PudgyPad release or exact source commit (VERSION alone may not identify a source build):
 - Installation method (native package, home installer or Setup AppImage):
 - Distribution and version:
 - Desktop and version; Wayland, X11 or Gaming Mode session:
