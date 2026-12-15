@@ -1,10 +1,6 @@
 # PudgyPad user guide
 
-This guide covers the **development browser app**. Using the native preview? Open the [v0.32.0 guide](https://github.com/SHRIVES93/pudgypad/blob/v0.32.0/docs/user-guide.md) or [find another version](getting-started/install.md#choose-your-guide).
-
-Open PudgyPad from the applications menu or run `button-buddy gui`. The launcher starts a local service and opens an authenticated tab in your default browser. If the session expires, reopen the launcher. The interface works offline without an account.
-
-To use the optional Tk interface with this build, install the `native-gui` dependencies and run `button-buddy gui --native`. See the [native controls](https://github.com/SHRIVES93/pudgypad/blob/7007a5acfde8a4783d1ab5a1cb33eabe0cce9fe4/docs/user-guide.md).
+Open **PudgyPad** from the applications menu or run `pudgypad gui`. The app opens in your default browser and works offline on this PC. You don’t need an account. If your session expires, reopen the launcher.
 
 [First setup](#first-setup) · [TV sizing](#reading-from-the-couch) · [USB wake](#choose-usb-wake-for-each-device) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox/Guide/Home + X](#repeat-the-refresh-with-xboxguidehome--x) · [Troubleshooting](#troubleshooting)
 
@@ -166,6 +162,6 @@ Open **Help & recovery → Explore wake options** to read and **Copy AI prompt**
 
 **Download system report draft** creates a separate JSON template for your whole setup; no controller selection is needed. Fill it in with a text editor, keep unknowns and untested features explicit, and record the BIOS changes, OS changes and added hardware needed for each configuration. Report USB standby power separately from USB wake, and each CEC action separately from display refresh. Review the file before contributing it through the [system report guide](hardware-notes.md#system-capability-reports). The existing selected-controller support report remains available for troubleshooting.
 
-In the native fallback app, use **Troubleshoot → Explore wake options → Copy AI prompt** or **New system report**. If you prefer a physical solution, the [remote power-button section](wake-on-lan.md#physical-remote-power-button) explains how a compatible receiver can operate the motherboard power switch, including the basement-PC/living-room-TV example.
+If you prefer a physical solution, the [remote power-button section](wake-on-lan.md#physical-remote-power-button) explains how a compatible receiver can operate the motherboard power switch, including the basement-PC/living-room-TV example.
 
 [More troubleshooting](troubleshooting/README.md) · [Back to PudgyPad](../README.md)

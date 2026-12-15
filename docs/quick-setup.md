@@ -1,6 +1,6 @@
 # Guided setup reference
 
-Follow [first setup](user-guide.md#first-setup) for the browser app. If you installed the **v0.32.0 preview**, use its [native setup reference](https://github.com/SHRIVES93/pudgypad/blob/v0.32.0/docs/quick-setup.md).
+[First setup](user-guide.md#first-setup) walks you through the app. Use this reference to check what each step changes and [how to undo it](#verify-or-undo).
 
 ## One flow on Home
 
@@ -67,12 +67,12 @@ enabled by the TV setup plan.
 
 ## Terminal equivalent for TV setup
 
-`button-buddy setup` previews the TV/Steam plan without installing packages,
+`pudgypad setup` previews the TV/Steam plan without installing packages,
 starting services or flashing displays. If several receivers are connected,
-use `button-buddy devices` and add your selected `--port 1-11.2` to the preview
+use `pudgypad devices` and add your selected `--port 1-11.2` to the preview
 and apply commands.
 
-`button-buddy setup --apply` approves the current TV/Steam plan as your desktop
+`pudgypad setup --apply` approves the current TV/Steam plan as your desktop
 user. The desktop may prompt for administrator authentication. This command
 does not apply USB wake settings; the [wake commands](wake.md#terminal-controls)
 provide the same explicit per-device choice as the graphical guide.
@@ -123,7 +123,7 @@ sharing and add any additional hardware details deliberately.
 
 ### What the tests run
 
-- **Open Steam Big Picture** (`button-buddy play`) starts the selected client even if the resume preference leaves Steam closed. **Open Steam controller settings** opens the input controls. Neither changes the resume preference. **Open Steam** on the final screen starts a fresh input trial.
+- **Open Steam Big Picture** (`pudgypad play`) starts the selected client even if the resume preference leaves Steam closed. **Open Steam controller settings** opens the input controls. Neither changes the resume preference. **Open Steam** on the final screen starts a fresh input trial.
 - **Test display refresh** asks before running the display action. Test the physical button or Steam Input shortcut separately.
 - **Test saved resume routine** runs the reviewed saved actions immediately. Check the [display and audio risks](user-guide.md#big-picture) first.
 - **Test sleep & wake** asks before suspending the PC. Save your work and have a fallback ready. A receiver light or enabled flag alone cannot confirm controller wake.

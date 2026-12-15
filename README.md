@@ -10,7 +10,17 @@ The kids are asleep. The dishes are done. You’ve got 45 minutes before you fal
 
 PudgyPad helps your Linux gaming PC feel more like a console. Set up your 8BitDo controller once, bring the TV picture back with a tap and have Steam Big Picture waiting when your PC resumes.
 
-**[Downloads and release status](https://github.com/SHRIVES93/pudgypad/releases) · [Start here](#download-a-release) · [Customize](docs/customization/README.md) · [Get help](docs/troubleshooting/README.md)**
+**[Get started](#get-started) · [All guides](docs/README.md) · [Customize](docs/customization/README.md) · [Get help](docs/troubleshooting/README.md)**
+
+## Get started
+
+1. [Install PudgyPad](docs/getting-started/install.md) on your Linux gaming PC.
+2. Open **PudgyPad** from the applications menu. It runs locally in your browser, without an account.
+3. Choose **Set up a controller** and [try it while the PC is awake](docs/user-guide.md#first-setup). You can skip USB wake and Steam.
+
+Automatic TV refresh needs a supported 8BitDo USB receiver and a local Plasma Wayland session. [Using another desktop?](docs/configurations.md#partial-feature-path-for-gnome-cinnamon-and-other-desktops)
+
+Press **F1** for help or **Ctrl+Shift+plus** to make the controls easier to read from the couch.
 
 ## What I have actually tested
 
@@ -25,29 +35,13 @@ This project grew out of my own Linux gaming PC. Here is the setup I used:
 | TV and audio | 4K HDMI TV/display and soundbar |
 | Steam | Native Linux Steam in the signed-in desktop session |
 
-The [hardware notes](docs/hardware-notes.md) say exactly what worked, what failed and which version I tried. My personal TV-refresh script and the v0.19.0 packaged reconnect test have recorded results. That does not establish every feature in the current preview, or controller wake from sleep.
+I’ve seen my TV recover its picture. Waking the PC with the controller is a separate test. The [hardware notes](docs/hardware-notes.md) show exactly what I tried and which results are still open.
 
-**Using a different setup?** The [adjacent configurations](docs/configurations.md) are starting points. My AI-assisted development process uses automated tests and distro containers to check software behavior, installation and packaging. **I have not personally tested those other configurations.** The guide explains which checks exist and which outcomes still need real hardware.
-
-## Download a release
-
-Choose a [package for your distribution](docs/getting-started/install.md#install-a-package) or the [x86-64 Setup AppImage](docs/appimage.md). Use one installation method per PC.
-
-- **[v0.32.0 preview](https://github.com/SHRIVES93/pudgypad/releases/tag/v0.32.0)** opens the native app. Follow its [illustrated setup guide](https://github.com/SHRIVES93/pudgypad/blob/v0.32.0/docs/user-guide.md#first-setup). The [Decky plugin](docs/decky.md) is optional and experimental.
-- **Already installed?** Press **F1** for help or [find your version’s guide](docs/getting-started/install.md#choose-your-guide).
-- **Prefer the terminal?** See the [stable and nightly commands](docs/release-channels.md). Stable becomes available after approval. For [v0.30.1 acceptance testing](docs/release-acceptance-0.30.1.md), use the fixed build.
-
-Steam is optional. For Big Picture on resume, leave Steam running or enable starting it when closed. Use **Ctrl+Shift+plus** to enlarge the controls.
-
-### Current development build: local browser interface
-
-If PudgyPad opens in your browser, use the [development guide](docs/user-guide.md#first-setup) even if the version reads **0.32.0**. Launch PudgyPad from the applications menu or run `pudgypad gui` after installation. No account or Node.js setup is needed. Closing the tab leaves accepted actions running. Reopen the launcher to check the result.
-
-Physical wake, HDMI audio and readability from the couch still need [hands-on testing](docs/releases.md#field-validation).
+**Using a different setup?** I haven’t personally tested the [other configurations](docs/configurations.md). Automated checks cover parts of installation and setup. It takes a real controller, TV and sound system to check the rest.
 
 ## How to get back into a game
 
-**Xbox/Guide/Home** means your controller’s system button: use the one labeled Xbox, Guide, or Home on your model. The illustrations show an Xbox-marked example.
+Once you’ve set up TV refresh, use your controller’s **Xbox/Guide/Home** button. The pictures show a controller with an Xbox button.
 
 <table>
   <tr>
@@ -70,11 +64,11 @@ Try the Xbox/Guide/Home tap with Linux awake first. Waking a sleeping PC also de
 
 ## Set up Xbox/Guide/Home + X
 
-TV says **No signal** again? This optional [Steam Input shortcut](docs/display.md#map-a-controller-shortcut) lets you repeat the refresh without reconnecting.
+TV says **No signal** again? This optional [Steam Input shortcut](docs/user-guide.md#repeat-the-refresh-with-xboxguidehome--x) lets you repeat the refresh without reconnecting.
 
 ![Our frustrated penguin holds Xbox/Guide/Home and taps X. He cheers when the TV shows his Steam Big Picture library again.](assets/8bitdo-linux-xbox-x-comic.png)
 
-Hold **Xbox/Guide/Home** and tap **X**. This brings an already open Big Picture session back into view. [See the button diagram](assets/8bitdo-linux-steps.png).
+Once mapped, hold **Xbox/Guide/Home** and tap **X** while the PC is awake. [See the button diagram](assets/8bitdo-linux-steps.png).
 
 ## Configure
 
@@ -93,15 +87,13 @@ Hold **Xbox/Guide/Home** and tap **X**. This brings an already open Big Picture 
 
 See the [roadmap](docs/roadmap.md) for planned controller support, TV input control and couch projects. [Check current compatibility](docs/controllers/README.md#extended-family) or [help test your setup](docs/hardware-notes.md#field-reports) before relying on a new hardware combination.
 
-## Install from a checkout
-
-[Source installation, upgrades and removal](docs/getting-started/install.md#install-from-a-checkout) · [All guides](docs/README.md) · [Changelog](CHANGELOG.md)
+[Installation options](docs/getting-started/install.md) · [Release channels](docs/release-channels.md) · [Changelog](CHANGELOG.md)
 
 ## Support and contributions
 
-If you can contribute fixes or confirm a working setup on another distribution, desktop or controller, **please do**. [Share your configuration and results](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md), including anything that failed or needed a workaround, or [send a pull request](CONTRIBUTING.md). A partial result is useful; leave anything you did not try marked untested.
+Tested your setup? [Share what worked or failed](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md) or [send a fix](CONTRIBUTING.md). Partial results help. Mark anything you skipped as untested.
 
-Help identify complete living-room builds by sharing a [system capability report](docs/hardware-notes.md#system-capability-reports): Wake-on-LAN, USB standby power and wake, and individual HDMI-CEC actions, with the exact hardware and changes required. Reproducible reports can bring a higher-end Steam Machine-style experience closer; a report does not certify an entire hardware family.
+For a whole living-room PC, use the [system report](docs/hardware-notes.md#system-capability-reports) to record Wake-on-LAN, USB power and wake, HDMI-CEC and any changes you needed.
 
 We’re independent fans, unaffiliated with 8BitDo, Valve or the Linux Foundation. The source code uses the [MIT license](LICENSE). Bundled manufacturer product photos retain their original rights; see the [controller photo credits](assets/controllers/README.md).
 
