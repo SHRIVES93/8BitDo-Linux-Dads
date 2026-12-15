@@ -14,6 +14,8 @@
 | Choose a trigger, Steam behavior or login repair | [Customization](customization/README.md) |
 | Connect a controller or check tested hardware | [Controllers](controllers/README.md) |
 | Wake a sleeping PC | [Power](power/README.md) |
+| Start researching Wake-on-LAN for my hardware | [Copyable AI prompt](wake-on-lan-ai-prompt.md) and [wake guide](wake-on-lan.md) |
+| Report network wake, USB power/wake and HDMI-CEC results | [System capability reports](hardware-notes.md#system-capability-reports) |
 | Check motherboard support for USB power-on after shutdown | [Power-on assessment](power-on.md) |
 | Use the optional Steam Big Picture interface | [Decky plugin](decky.md) |
 | Contribute or understand the code | [Development](development/README.md) |

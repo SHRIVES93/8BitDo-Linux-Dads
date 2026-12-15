@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Offer a copyable AI starting prompt for hardware-specific Wake-on-LAN
+  research in the browser, native app and docs. Add private manual system
+  capability drafts for separate network wake, USB power/wake and HDMI-CEC
+  results, with the configuration changes needed. Document a compatible
+  physical remote power button as an alternative for a PC in another room.
+  These are research and contribution tools; no wake result is inferred or
+  hardware configuration automatically changed.
 - Open the full app in the user's browser through the existing launcher. Bundle
   the offline interface, controller photos and verified HTTP server; users do
   not need Node.js. Keep Python hardware behavior, installed settings and the

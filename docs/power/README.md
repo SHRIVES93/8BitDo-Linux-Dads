@@ -4,9 +4,26 @@
 
 The Xbox/Guide/Home tap refreshes the display once Linux is awake. If the PC is still asleep, wake it first with the power button or a wake-enabled keyboard.
 
-**For controller wake, enable USB wake from sleep in your BIOS/UEFI** if your motherboard offers that setting. The receiver and USB port must also support wake. [Check the firmware and test USB wake](../../docs/wake.md#check-the-bios-or-uefi-first) before relying on it from the couch.
+**For controller wake, check your exact motherboard's USB-wake instructions.**
+The firmware, receiver and USB port must support wake from the sleep state
+you use. [Check the firmware and test USB wake](../wake.md#check-the-bios-or-uefi-first)
+before relying on it from the couch.
 
-**We recommend enabling Wake-on-LAN** as a backup if your PC uses Ethernet. [Set up a Home Assistant wake button](../../docs/wake-on-lan.md) to wake the PC from your phone even if the receiver cannot.
+## Choose another way to start
+
+**Wake-on-LAN is hardware dependent.** Start with the
+[copyable AI research prompt](../wake-on-lan-ai-prompt.md) to identify your
+board, Ethernet adapter, software and sender path. The
+[NetworkManager/Home Assistant walkthrough](../wake-on-lan.md) is an optional
+next step for matching setups. Enabled settings, packet delivery and actual
+wake are separate results.
+
+The maintainer did not get WOL working and has chosen a
+[physical remote power button](../wake-on-lan.md#physical-remote-power-button)
+for the basement PC and long HDMI run to the living-room TV. That remote has
+**not been tested**. A compatible power-switch receiver needs the correct
+header connection, standby power and reception through the actual rooms.
+You can choose that route without continuing WOL troubleshooting.
 
 ## Power on after shutdown
 

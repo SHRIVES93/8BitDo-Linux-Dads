@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from src.button_buddy import cli, hardware
+from src.button_buddy import cli, hardware, system_report
 
 
 def sample():
@@ -105,6 +105,49 @@ class CompatibilityTests(unittest.TestCase):
         self.assertIn("No field report", lookup("2dc8:0000"))
         self.assertIn("PC wake — Unverified", lookup("2DC8:2031"))
         self.assertIn("No wake reported", lookup("2dc8:3109"))
+
+
+class SystemReportCommandTests(unittest.TestCase):
+    def test_new_system_draft_checks_without_collecting_hardware(self):
+        with TemporaryDirectory() as temporary, patch.object(hardware.power_on, "report") as probe, \
+                patch("subprocess.run") as command, redirect_stdout(StringIO()) as out:
+            path = Path(temporary) / "system.json"
+            hardware.main(["system-new", str(path)])
+            hardware.main(["system-check", str(path)])
+            self.assertEqual(json.loads(path.read_text()), system_report.draft((hardware.ROOT / "VERSION").read_text().strip()))
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        probe.assert_not_called()
+        command.assert_not_called()
+        self.assertIn("Untested system draft", out.getvalue())
+        self.assertIn("does not verify hardware or privacy", out.getvalue())
+
+    def test_require_result_does_not_accept_an_untested_draft(self):
+        with TemporaryDirectory() as temporary, redirect_stdout(StringIO()), redirect_stderr(StringIO()) as error:
+            path = Path(temporary) / "system.json"
+            system_report.write_draft(path, "0.32.0")
+            with self.assertRaises(SystemExit):
+                hardware.main(["system-check", "--require-result", str(path)])
+            self.assertIn("at least one result", error.getvalue())
+            report = json.loads(path.read_text())
+            report["results"]["usb_wake_sleep"].update(status="fails", basis="observation",
+                                                       evidence="Two sleep trials used the same direct receiver; neither woke the PC.")
+            path.write_text(json.dumps(report))
+            hardware.main(["system-check", "--require-result", str(path)])
+
+    def test_system_cli_errors_do_not_echo_private_input_or_overwrite_files(self):
+        with TemporaryDirectory() as temporary:
+            path = Path(temporary) / "private-location.json"
+            for raw in ('{"secret":"secret","secret":"secret"}', '{"secret"', "secret" * 7000):
+                path.write_text(raw)
+                out = StringIO()
+                with redirect_stdout(out), redirect_stderr(out), self.assertRaises(SystemExit):
+                    hardware.main(["system-check", str(path)])
+                self.assertNotIn("secret", out.getvalue())
+                self.assertNotIn("private-location", out.getvalue())
+            original = path.read_bytes()
+            with redirect_stdout(StringIO()), redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                hardware.main(["system-new", str(path)])
+            self.assertEqual(path.read_bytes(), original)
 
 
 class PowerOnCommandTests(unittest.TestCase):

@@ -654,6 +654,27 @@ class BrowserApiTests(unittest.TestCase):
         self.error(self.read("support_report", target=USB_TARGET, path="/tmp/report.json"), "invalid_request")
         self.assertFalse((self.root / "report.json").exists())
 
+    def test_wake_research_is_target_free_and_never_collects_or_changes_hardware(self):
+        diagnostics = self.mock(doctor, "report")
+        board = self.mock(web.power_on, "report")
+        report = self.result(self.read("wake_research"))
+        self.assertIn("prompt", report)
+        self.assertIsInstance(report["report"], dict)
+        self.assertIn("docs/wake-on-lan.md", report["documentation_url"])
+        self.assertIn("system-capability-reports", report["contribution_url"])
+        self.usb_selected.assert_not_called()
+        self.usb_discover.assert_not_called()
+        self.bt_connected.assert_not_called()
+        diagnostics.assert_not_called()
+        board.assert_not_called()
+        self.run.assert_not_called()
+        self.actions.assert_not_called()
+        self.assertFalse(config.CONFIG.exists())
+        for parameters in ({"target": USB_TARGET}, {"path": "/tmp/report.json"},
+                           {"mac": "AA:BB:CC:DD:EE:FF"}, {"operation_id": str(uuid4())}):
+            with self.subTest(parameters=tuple(parameters)):
+                self.error(self.read("wake_research", **parameters), "invalid_request")
+
     def test_desktop_actions_require_active_local_graphical_session_but_labels_do_not(self):
         problem = "This desktop is not in the foreground, which can be normal during Remote Desktop."
         self.session_problem.side_effect = lambda *, require_active=True: problem if require_active else None
