@@ -18,4 +18,4 @@ $link_row| Steam input and button positions | untested | untested |
 | Big Picture requested once | untested | untested |
 | Configured shortcut, if available | untested | untested |
 
-Include the exact controller and firmware, Linux desktop, Button Buddy build, changes you made and any recovery steps in the report. Remove serial numbers, addresses and private logs before sharing.
+Include the exact controller and firmware, Linux desktop, app build, changes you made and any recovery steps in the report. Remove serial numbers, addresses and private logs before sharing.

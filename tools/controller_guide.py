@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from button_buddy import controller_catalog, hardware
 
-REPO = "SHRIVES93/button-buddy-95"
+REPO = "SHRIVES93/pudgypad"
 GITHUB = f"https://github.com/{REPO}"
 DOCS = GITHUB + "/blob/main/docs"
 RAW = f"https://raw.githubusercontent.com/{REPO}/main"
@@ -92,7 +92,7 @@ def setup(model, connection):
     if entry:
         title = f"{entry['name']} over {label}"
         info = (f"[Manufacturer information]({entry['product_url']})\n\n"
-                f"![{entry['name']} from the Button Buddy picker]({RAW}/{entry['image']})\n\n"
+                f"![{entry['name']} from the controller picker]({RAW}/{entry['image']})\n\n"
                 + entry["connection_note"])
         if label not in entry["connections"]:
             return title, info + ("\n\n## Confirm the connection first\n\n"

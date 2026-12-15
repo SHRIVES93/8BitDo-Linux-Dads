@@ -34,8 +34,8 @@ class ControllerGuideTests(unittest.TestCase):
     def assert_pro3_guide(self, text):
         for image in ("controllers/pro-3.png", "guides/pro3-views.png"):
             self.assertRegex(text, r"https://(?:raw\.githubusercontent\.com|github\.com)/"
-                             r"SHRIVES93/button-buddy-95/(?:blob/|raw/)?main/assets/" + image.replace(".", r"\."))
-        self.assertIn("https://github.com/SHRIVES93/button-buddy-95/blob/main/docs/wake.md", text)
+                             r"SHRIVES93/pudgypad/(?:blob/|raw/)?main/assets/" + image.replace(".", r"\."))
+        self.assertIn("https://github.com/SHRIVES93/pudgypad/blob/main/docs/wake.md", text)
         self.assertIn("Home + X", text)
         self.assertIn("Unverified", text)
         self.assertRegex(text, r"\|[^\n]*Trial 1[^\n]*\|[^\n]*Trial 2[^\n]*\|")
@@ -43,7 +43,7 @@ class ControllerGuideTests(unittest.TestCase):
     def test_receiver_guide_uses_only_the_requested_fields(self):
         text = self.generate(issue(details="secret @person ![bad](https://example.org) 192.168.50.2"))
         self.assert_pro3_guide(text)
-        self.assertIn("https://github.com/SHRIVES93/button-buddy-95/issues/42", text)
+        self.assertIn("https://github.com/SHRIVES93/pudgypad/issues/42", text)
         self.assertNotRegex(text, r"secret|@person|example\.org|192\.168")
 
     def test_shortcuts_are_specific_to_the_pro3_receiver(self):

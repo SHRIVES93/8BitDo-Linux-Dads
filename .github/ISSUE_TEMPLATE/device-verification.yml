@@ -6,13 +6,13 @@ body:
     attributes:
       value: |
         Use one issue per controller and connection. You can request a guide before testing.
-        After submitting, open [Controller guides](https://github.com/SHRIVES93/button-buddy-95/actions/workflows/controller-guide.yml) and select the run with your issue number. Read the summary or download the Markdown file. Edit the model or connection to regenerate it.
+        The guide link below stays in your issue. Edit the model or connection to regenerate the guide.
         This is a public issue. Omit serial numbers, addresses, usernames and private logs.
   - type: input
     id: model
     attributes:
       label: Controller model for verification
-      description: Use the printed brand and model or the exact Button Buddy picker name. Leave mode and firmware for the notes.
+      description: Use the printed brand and model or the exact name in the controller picker. Leave mode and firmware for the notes.
       placeholder: 8BitDo Pro 3
     validations:
       required: true
@@ -35,4 +35,8 @@ body:
     id: notes
     attributes:
       label: Setup and observations
-      description: Include the mode, firmware, Linux desktop, Button Buddy build and anything you tried. You can return later with your two trials.
+      description: Include the mode, firmware, Linux desktop, app build and anything you tried. You can return later with your two trials.
+      value: |
+        [Find my setup guide](https://github.com/SHRIVES93/pudgypad/actions/workflows/controller-guide.yml) · Choose the latest run for this issue number. Read the summary or download the Markdown file under **Artifacts**.
+
+        <!-- Add setup details and test results here. -->
