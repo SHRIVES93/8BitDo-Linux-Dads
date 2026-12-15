@@ -203,6 +203,7 @@ class DeviceTests(unittest.TestCase):
             p.run(*self.target, "switch", self.action, self.ready, active)
         self.ready.assert_called_once()
         self.assertEqual(self.virtual.write.call_args_list[-2:], [call(1, p.A, 1), call(1, p.A, 0)])
+        self.assertEqual(self.ev.UInput.call_args.kwargs["name"], "PudgyPad Pro 3")
         self.assertEqual(self.ev.UInput.call_args.kwargs["vendor"], 0x045e)
         self.assertEqual(self.ev.UInput.call_args.kwargs["product"], 0x028e)
         self.assertEqual(set(self.ev.UInput.call_args.args[0]), {p.KEY, p.ABS})

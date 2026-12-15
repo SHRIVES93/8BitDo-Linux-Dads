@@ -91,6 +91,23 @@ class Pro3Tests(unittest.TestCase):
         self.assertEqual(self.apply("off")["current"], "off")
         self.assertFalse(self.target.exists() or self.enabled or self.active)
 
+    def test_previous_preview_layout_is_removable_but_custom_units_are_not(self):
+        self.apply("switch")
+        current = self.target.read_text()
+        self.assertIn("Description=PudgyPad Pro 3 on " + PORT, current)
+        original = current.replace("# PudgyPad managed", "# Button Buddy managed").replace(
+            "Description=PudgyPad ", "Description=Button Buddy ")
+        self.target.write_text(original + "RestartSec=30\n")
+        self.manager.reset_mock()
+        with self.assertRaises(ValueError):
+            self.check()
+        self.manager.assert_not_called()
+        self.target.write_text(original)
+        self.select.side_effect = ValueError("Disconnected")
+        self.assertEqual(self.check()["current"], "switch")
+        self.apply("off")
+        self.assertFalse(self.target.exists() or self.enabled or self.active)
+
     def test_mismatched_approval_or_inactive_session_refused(self):
         initial = self.check()
         with self.assertRaises(api.RequestError):

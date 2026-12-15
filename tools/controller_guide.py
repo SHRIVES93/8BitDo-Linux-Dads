@@ -22,17 +22,17 @@ GUIDES = {("pro-3", "receiver"): "pro3.md"}
 STEPS = {
     "receiver": (
         "Plug the controller’s own receiver into a known USB port. Select the manufacturer’s "
-        "receiver mode, power on and wait for pairing. Compare `button-buddy devices` before and "
+        "receiver mode, power on and wait for pairing. Compare `pudgypad devices` before and "
         "after power-on. Record the active USB ID, driver and any hub. A light alone cannot confirm input."
     ),
     "wired": (
         "Choose the manufacturer’s USB mode and use a data cable directly at the PC. "
-        "Compare `button-buddy devices` with the cable connected and disconnected. "
+        "Compare `pudgypad devices` with the cable connected and disconnected. "
         "Check the driver and input node. Charging alone cannot confirm input."
     ),
     "bluetooth": (
         "Use the manufacturer’s pairing controls and pair in your desktop’s Bluetooth settings. "
-        "Check the active connection with `button-buddy bluetooth list`. Keep addresses private. "
+        "Check the active connection with `pudgypad bluetooth list`. Keep addresses private. "
         "A Bluetooth adapter’s USB wake setting can affect every device using that radio."
     ),
 }
@@ -124,7 +124,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     inputs = parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--event", type=Path, help="GitHub issues event JSON")
-    inputs.add_argument("--report", type=Path, help="completed button-buddy hardware JSON")
+    inputs.add_argument("--report", type=Path, help="completed PudgyPad hardware report (JSON)")
     args = parser.parse_args()
     try:
         if args.report:

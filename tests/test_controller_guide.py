@@ -36,6 +36,10 @@ class ControllerGuideTests(unittest.TestCase):
             self.assertRegex(text, r"https://(?:raw\.githubusercontent\.com|github\.com)/"
                              r"SHRIVES93/pudgypad/(?:blob/|raw/)?main/assets/" + image.replace(".", r"\."))
         self.assertIn("https://github.com/SHRIVES93/pudgypad/blob/main/docs/wake.md", text)
+        self.assertIn("PudgyPad Pro 3", text)
+        self.assertIn("pudgypad pro3 disable", text)
+        self.assertIn("https://github.com/SHRIVES93/pudgypad/blob/main/docs/controllers/README.md#add-your-controller", text)
+        self.assertNotRegex(text, r"\(\.\.?/")
         self.assertIn("Home + X", text)
         self.assertIn("Unverified", text)
         self.assertRegex(text, r"\|[^\n]*Trial 1[^\n]*\|[^\n]*Trial 2[^\n]*\|")
@@ -98,6 +102,8 @@ class ControllerGuideTests(unittest.TestCase):
                 text = self.generate(issue("Ultimate 2 Wireless Controller", connection))
                 self.assertIn("ultimate-2-wireless.png", text)
                 self.assertIn("https://www.8bitdo.com/ultimate-2-wireless-controller/", text)
+                command = "bluetooth list" if connection == "Bluetooth" else "devices"
+                self.assertIn(f"`pudgypad {command}`", text)
                 self.assertIn(step, text)
                 self.assertEqual("| Receiver connection |" in text, connection == "2.4 GHz receiver")
                 self.assertNotIn("pro-3.png", text)

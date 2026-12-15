@@ -9,7 +9,7 @@ import tempfile
 import threading
 import time
 
-from . import ROOT, config, display, pro3_input, reconnect, session, steam, systemd, usb
+from . import APP_NAME, ROOT, config, display, pro3_input, reconnect, session, steam, systemd, usb
 
 
 IDS = ("2dc8:310b", "2dc8:3109")
@@ -39,11 +39,11 @@ def path(port):
     return reconnect.DIRECTORY / ("button-buddy-pro3-" + reconnect.device_port(port) + ".service")
 
 
-def unit_text(port, identity, layout):
+def unit_text(port, identity, layout, *, brand=APP_NAME):
     reconnect.device_port(port)
     if identity not in IDS or layout not in LAYOUTS:
         raise ValueError("Invalid Pro 3 layout or receiver.")
-    return ("# Button Buddy managed Pro 3 layout\n[Unit]\nDescription=Button Buddy Pro 3 on " + port +
+    return (f"# {brand} managed Pro 3 layout\n[Unit]\nDescription={brand} Pro 3 on " + port +
             "\nPartOf=graphical-session.target\nConditionFileIsExecutable=" + str(TOOL).replace("%", "%%") +
             "\n\n[Service]\nType=simple\nNotifyAccess=main\nExecStart=" + reconnect.quote(TOOL) +
             f" pro3 watch --port {port} --id {identity} --layout {layout}\n"
@@ -59,8 +59,10 @@ def saved(port, identity):
     if stat.S_ISREG(info.st_mode) and info.st_size <= 8192:
         content = target.read_bytes()
         for layout in LAYOUTS:
-            if content == unit_text(port, identity, layout).encode():
-                return layout
+            # Accept only exact generated files, including the original preview.
+            for brand in (APP_NAME, "Button Buddy"):
+                if content == unit_text(port, identity, layout, brand=brand).encode():
+                    return layout
     raise ValueError("A different or edited Pro 3 service exists on this port. Review it before making changes.")
 
 

@@ -8,7 +8,7 @@ import select
 import stat
 import time
 
-from . import usb
+from . import APP_NAME, usb
 
 # Linux input-event-codes.h. Keep the optional evdev import out of app startup.
 SYN, KEY, ABS = 0, 1, 3
@@ -164,7 +164,7 @@ def run(node, port, identity, layout, action, ready, keep_running):
         raise ValueError("Choose the Switch Pro or XInput button layout.")
     with _physical(node, port, identity) as (evdev, pad, source, caps):
         try:
-            virtual = evdev.UInput(caps, name="Button Buddy Pro 3", vendor=0x045e, product=0x028e,
+            virtual = evdev.UInput(caps, name=f"{APP_NAME} Pro 3", vendor=0x045e, product=0x028e,
                                    version=0x0114, bustype=3, phys="button-buddy/" + port, max_effects=0)
         except evdev.UInputError as exc:
             raise RuntimeError(f"Could not create the virtual gamepad. {exc}") from exc
