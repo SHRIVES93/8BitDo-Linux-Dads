@@ -437,8 +437,15 @@ test('existing shortcut key stays authoritative and Decky is checked only on req
   ).toBeDisabled();
   const mapping = page.locator('.steam-mapping');
   await mapping.locator('summary').click();
-  await expect(mapping.locator('kbd')).toHaveText('Ctrl + Alt + Shift + C');
-  await expect(mapping).toContainText('Alt, Shift, and C');
+  await expect(mapping.locator('kbd')).toHaveText(['Ctrl + Alt + Shift + C', 'C']);
+  await expect(mapping).toContainText('Add Control, then C');
+  const captures = mapping.locator('img');
+  await expect(captures).toHaveCount(4);
+  for (const capture of await captures.all()) {
+    await capture.scrollIntoViewIfNeeded();
+    await expect(capture).toBeVisible();
+    await capture.evaluate((image: HTMLImageElement) => image.decode());
+  }
   await page.getByRole('button', { name: 'Help & recovery', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Check Decky', exact: true })).toBeVisible();
   expect(state.calls.filter((call) => call.action === 'decky_check')).toHaveLength(0);
@@ -470,7 +477,7 @@ test('TV shortcut preparation requires review and leaves the Steam assignment fo
   await dialog.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
   const mapping = page.locator('.steam-mapping');
   await expect(mapping).toHaveAttribute('open', '');
-  await expect(mapping.locator('kbd')).toHaveText('Ctrl + Alt + Shift + C');
+  await expect(mapping.locator('kbd')).toHaveText(['Ctrl + Alt + Shift + C', 'C']);
   await expect(mapping).toContainText(
     'Assigning and saving the controller buttons is a separate step in Steam.',
   );
@@ -487,7 +494,7 @@ test('TV shortcut preparation requires review and leaves the Steam assignment fo
 
   await page.getByRole('combobox', { name: 'Interface size' }).selectOption('200');
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(mapping.locator('kbd')).toHaveText('Ctrl + Alt + Shift + C');
+  await expect(mapping.locator('kbd')).toHaveText(['Ctrl + Alt + Shift + C', 'C']);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
   ).toBe(true);
