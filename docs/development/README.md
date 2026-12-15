@@ -7,7 +7,6 @@ Keep changes reversible and report the hardware you actually tried.
 - [Local browser service and recovery](browser-service.md)
 - [Full browser action API](browser-api.md)
 - [Release criteria](../releases.md)
-- [0.30.1 candidate acceptance](../release-acceptance-0.30.1.md)
 - [Packaging](../../packaging/README.md)
 - [Decky plugin and validation](../decky.md)
 - [Publishing](../publishing.md)
@@ -16,12 +15,18 @@ Keep changes reversible and report the hardware you actually tried.
 
 ## Documentation owners
 
-**Give each task one walkthrough.** Search for the old label or command before
-editing. Update the page below that owns the task. Replace other walkthroughs
-with a sentence about when to use it and a link to the exact section.
+**Write for a first install.** Assume the reader has never used PudgyPad.
+Describe what they can do in this checkout. When a feature changes, replace
+the old steps everywhere. Leave superseded interfaces, migrations, version
+comparisons and previous names in Git history.
 
-- **README and indexes** help people pick the right guide for their build.
-  Send installed releases to their tagged guides. Label development features.
+**Give each task one walkthrough.** Search for the old label or command.
+Update the page below that owns the task. Elsewhere, explain when to use
+it and link directly to the steps.
+
+- **README and indexes** lead to the first useful action. Keep download
+  instructions accurate about what’s available. A package name, service or
+  file path must match the actual installation.
 - **User guides** start with the result. Use short steps, exact button names
   and a visible sign of success. Keep warnings beside the action and link
   to recovery. Update affected F1 help and recapture outdated screenshots.
@@ -35,7 +40,7 @@ with a sentence about when to use it and a link to the exact section.
 
 | Information | Canonical source |
 | --- | --- |
-| Installing, upgrading and removing a build | [Installation](../getting-started/install.md) |
+| Installation, service checks and removal | [Installation](../getting-started/install.md) |
 | First setup, daily controls and Steam mapping | [Illustrated user guide](../user-guide.md); F1 gives concise help for the current screen |
 | Event handlers, shared services and compatibility constraints | [Architecture](../architecture/README.md) |
 | Browser authentication, process lifetime and interrupted-request recovery | [Browser service](browser-service.md); action shapes live in [browser API](browser-api.md) |
@@ -51,7 +56,7 @@ with a sentence about when to use it and a link to the exact section.
 | Detailed hardware evidence and badge meanings | [Hardware reports](../hardware-notes.md) and [Pudgy Approved](../pudgy-approved.md#what-the-badges-mean) |
 | Distro starting configurations and automated testing limits | [Adjacent configurations](../configurations.md); keep CI coverage aligned with the linked workflow and smoke tests |
 | Future scope, completed changes and release gates | [Roadmap](../roadmap.md), [changelog](../../CHANGELOG.md) and [release criteria](../releases.md) respectively |
-| 0.30.1 candidate identity, field checklist and promotion evidence | [Candidate acceptance](../release-acceptance-0.30.1.md); link completed human reports without changing the tested tag |
+| Candidate testing and promotion evidence | [Field checklist](../releases.md#field-validation) and [acceptance records](../acceptance/README.md) |
 | Stable/nightly selection and terminal commands | [Release channels](../release-channels.md); maintainer workflow in [publishing](../publishing.md#maintain-release-channels) |
 
 ### Review the change
@@ -60,10 +65,13 @@ Read the shortest path from the README to the task. Can someone do it,
 check the result and recover? Can a maintainer trace the claim to code or
 a field report? Record the relevant symbols, tests and limits in the change note.
 
-`python3 -B -m unittest discover -s tests -p test_documentation.py` checks local files, images and links to plain Markdown headings or explicit anchors. Check external links separately. Historical change notes are excluded.
+`python3 -B -m unittest discover -s tests -p test_documentation.py` checks local files, images and section links. It also flags replaced launch commands and links to version-specific setup guides. Check external destinations separately. Historical notes are excluded.
 
-## Historical context
+## Change history
 
-The [original setup notes](../session-notes.md) preserve the experiments that started the project. `docs/commits` and `docs/history` preserve change context; they are historical records, not extra copies of current instructions. Leave their descriptions of earlier behavior intact.
+Use `git log -- <path>` and the notes in `docs/commits` and `docs/history` to
+understand prior decisions. Keep those records intact. In active guides,
+retain exact build identifiers where a test result, release check or
+technical contract depends on them.
 
 [Back to PudgyPad](../../README.md)

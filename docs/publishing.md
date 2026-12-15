@@ -4,106 +4,121 @@
 
 # Publishing PudgyPad
 
-Use the [release plan](releases.md) for feature boundaries, rollback and field reports. The [build guide](../packaging/README.md) lists the tools for each distribution. The package identifier is `8bitdo-linux`. The repository URL and the existing systemd unit name remain compatible with the original project.
+Publish a fixed candidate for testing. Promote the same files once the
+[release checklist](releases.md#field-validation) is complete. The
+[build guide](../packaging/README.md) covers the `8bitdo-linux` packages.
 
 ## Publish a preview
 
-1. Make a focused commit with a three-part version in `VERSION`. Update the user guides and file a compatibility note for any newly observed hardware. Do not generate release artwork for a preview or prepare speculative stable artwork.
-2. Open a pull request against main and review the commit checks, Setup AppImage and [Linux packages](https://github.com/SHRIVES93/pudgypad/actions/workflows/packages.yml), including the Decky build. The required `check` job validates any committed infographic manifests and files; a version change without artwork is valid. The package build jobs have read-only repository access. They build the committed source once and use that archive for all native packages. After successful main-push builds, isolated jobs attest the tested Linux bundle and AppImage without executing the downloaded application code.
-3. Download the `linux-release` artifact for that commit and compare the SHA-256 manifest with its contents. Check package contents, dependencies and the executable file modes. Use a real desktop to record the [field validation](releases.md#field-validation) results separately.
-4. After the pull request merges, confirm the tested commit is on main. Download the Setup AppImage artifact from the same revision and check its SHA-256 sidecar. Tag the build commit as `vX.Y.Z` and publish the archive, packages, source RPM, AUR metadata, Decky ZIP and `SHA256SUMS` in a GitHub prerelease. Record unresolved issues, supported installation formats and hardware evidence. Include the AppImage with its checksum file. Compare all published asset digests to the files you tested. A checksum detects corruption. It does not replace a maintainer signature.
-5. Use text release notes with clickable guide links. Make preview status and unverified or experimental functionality clear. Existing historical release artwork may remain published; do not generate new preview graphics.
+1. Set a three-part version in `VERSION`, check the guides and document any verified hardware results. Open a PR against `main`. Check commit context, [Linux packages](https://github.com/SHRIVES93/pudgypad/actions/workflows/packages.yml), browser, Decky and Setup AppImage jobs.
+2. After merge, pick one `main` commit with successful push builds. Download its `linux-release` and `setup-appimage` artifacts. Verify `SHA256SUMS` and the AppImage and Decky checksum files. Check package contents, dependencies and executable modes.
+3. Tag that commit `vX.Y.Z` and publish a GitHub prerelease with the source archive, distribution packages, source RPM, AUR metadata, Setup AppImage, Decky ZIP and all checksum files. Compare the published digests with the files you tested.
+4. Write text release notes with links to the guides, supported installation methods and hardware evidence. Identify experimental features and unresolved issues. Keep previews and nightlies free of new release artwork.
 
-Never replace the source archive underneath a published PKGBUILD. Ship an updated version if any bytes change.
+Never replace a published archive or change a fixed tag. A change to the
+downloaded files requires a new version and another round of testing.
 
 ## Prepare and promote a stable candidate
 
-A stable candidate uses the preview publication steps above and remains a prerelease while acceptance is pending. A `0.x` version may be selected for stable after the [release criteria](releases.md#field-validation) are met; changing the GitHub classification does not make an experimental feature or an untested platform validated. The [0.30.1 checklist](release-acceptance-0.30.1.md) records the intended reference setup, exact candidate and evidence still needed.
+1. Keep the release marked as a prerelease while running the [field checklist](releases.md#field-validation). Record the exact files, results and limitations in the human report.
+2. Submit the [acceptance record](acceptance/README.md) in a focused documentation PR. It must be reviewed and merged to `main`. Link the report and the record in the release notes.
+3. Once approved, update only the release title, notes and prerelease classification. Keep the tag and downloads fixed. The [channel workflow](#maintain-release-channels) verifies the files and acceptance before it marks the release as GitHub’s Latest and updates `stable-latest`.
 
-Do not prepare new candidate or staged stable artwork. The previously
-committed v0.30.1 images are historical assets; retain them without making
-them promotion prerequisites.
-
-Test the published candidate, then record the exact tag, full commit, tested package and results in the human field report. Add the report and a [structured acceptance record](acceptance/README.md) through a focused documentation PR and link them from the release notes. The publisher requires `docs/acceptance/vX.Y.Z.json` on reviewed main to identify the exact files, reviewer, evidence and accepted feature/environment scopes. Failed, uncertain and untested outcomes remain in that record. This later evidence commit does not move the candidate tag or require rebuilding its files. Complete the existing release checks and resolve the acceptance decision before promotion.
-
-Once accepted, edit only the existing release's title, notes and prerelease classification. Preserve the source archive, packages, AppImage, plugin ZIP, checksums and tag. The stable-channel workflow verifies those payloads against retained CI artifacts, or verified exact-build attestations when those artifacts have expired, before updating GitHub's Latest selection and `stable-latest`. If any packaged bytes must change, prepare a new version and validate that candidate instead.
-
-After successful stable synchronization, create a consolidated infographic
-only if this release introduces fully tested user-facing features. Follow
-the [infographic guide](development/release-infographics.md), commit artwork
-separately through a documentation PR and pin the release-note image to
-that merged documentation commit. Do not retag, rebuild or replace tested
-software assets. A stable fix-only or maintenance release does not require
-new artwork.
+Only consider new artwork after stable synchronization for fully tested,
+user-facing features. Follow the [infographic guide](development/release-infographics.md).
+Reuse accurate artwork first. For a new overview, submit a separate
+documentation PR and pin its release-note link to the merged commit. Maintenance releases need no new artwork. The commit
+check validates any committed manifests and assets independently of promotion.
 
 ## Maintain release channels
 
-The [channel guide](release-channels.md) owns user-facing installation commands and channel selection. Fixed `vX.Y.Z` releases and `nightly-YYYYMMDD-HHMMSS-COMMIT` snapshots retain their original tags and assets. The only moving tags are `stable-latest` and `nightly-latest`; they are annotated discovery pointers, with no separate release assets attached to them.
+[Installation commands](release-channels.md) use two moving Git tags,
+`nightly-latest` and `stable-latest`. Each annotated tag identifies a fixed
+release and its URL. Keep releases, source URLs and AUR checksums pinned to
+fixed tags.
 
-The **Release channels** workflow runs daily at 06:17 UTC and supports manual dispatch. Its publication job has `contents: write`, `actions: read` and `attestations: read`; package and AppImage build jobs remain read-only. Separate main-push signing jobs have only read access to repository contents plus the OIDC and attestation write permissions needed to sign already-tested bytes. It runs trusted publisher code from main, never pull-request code with a publishing token. One concurrency group serializes channel updates and queues pending requests so a nightly cannot replace a waiting stable refresh.
+The [Release channels workflow](https://github.com/SHRIVES93/pudgypad/actions/workflows/channels.yml)
+runs trusted code from `main` with `contents: write`, `actions: read` and
+`attestations: read`. One queue serializes updates. The build jobs have
+read-only repository access. Separate signing jobs on pushes to `main`
+use OIDC and attestation write access to sign the tested files without
+running the downloaded application.
 
-For a nightly, the publisher selects main once and requires successful **push** runs of both `packages.yml` and `portable.yml` for that exact SHA. It verifies artifact archive digests, internal checksums, the source commit and host/plugin/API pairing. It copies the source, AppImage and plugin from those successful builds into a draft, adds checksums and `channel.json`, and verifies uploaded digests before publication. The prerelease is explicitly excluded from GitHub's stable Latest selection. Only a complete published snapshot may advance `nightly-latest`; unchanged code is skipped, and an older run cannot move the channel backward. If a build is incomplete or unsuccessful, fix or finish that build and run the channel workflow again.
+Both channels require successful `main` push runs of `packages.yml` and
+`portable.yml` for the exact commit. The publisher checks artifact digests,
+internal checksums, source identity and matching host, plugin and API versions.
+It rejects backward movement of the channel tags.
 
-Nightlies use concise text notes describing the exact source commit, build
-identity and pending physical validation. They do not generate, require or
-embed release infographics. The nightly and stable publishers validate
-software payloads independently of artwork; any committed infographic
-manifests are still checked by the commit-context job.
+### Nightly
 
-Nightly native packages and AUR metadata are deliberately excluded: the current numeric version and package revision would otherwise assign different code the same package identity. Continue testing those formats. Implement and verify distinct package-version ordering before adding them as nightly downloads. Never change a versioned release's archive or point an AUR source URL at a moving channel alias.
-
-To refresh nightly manually from an authenticated maintainer checkout:
+The workflow checks daily at 06:17 UTC. To run it manually, use an
+authenticated maintainer checkout.
 
 ```sh
 gh workflow run channels.yml --ref main -f channel=nightly
 ```
 
-Stable remains a human release decision. Complete the [field validation](releases.md#field-validation), versioned release checks and notes, and publish or promote the selected `vX.Y.Z` release as **non-prerelease** using the [candidate procedure](#prepare-and-promote-a-stable-candidate). The release event verifies the payloads against the matching CI artifacts, marks that approved release as GitHub's Latest, and refreshes `stable-latest`. It does not rebuild the candidate, change a preview's classification, or bypass those release requirements. For releases that predate this workflow, or to retry the pointer update, specify an already-published stable tag:
+The publisher selects `main` once, verifies the build and uploads the source,
+AppImage, plugin, checksums and `channel.json` to a draft. It compares the
+uploaded digests, publishes a prerelease excluded from GitHub’s Latest
+selection and only then advances `nightly-latest`. A retry verifies a
+published snapshot or completes a matching draft. Check the workflow log
+before retrying a failed run.
+
+Keep testing distribution packages and AUR metadata in CI. Their numeric
+versions can identify multiple nightly builds. Publish them only with fixed
+versioned releases until distinct nightly version ordering is available.
+
+### Stable
+
+Publishing a full release triggers synchronization. To retry or synchronize
+a release created with `GITHUB_TOKEN`, replace `vX.Y.Z` with the approved
+tag and dispatch the workflow explicitly.
 
 ```sh
-gh workflow run channels.yml --ref main -f channel=stable -f release_tag=v1.0.0
+gh workflow run channels.yml --ref main -f channel=stable -f release_tag=vX.Y.Z
 ```
 
-The stable publisher refuses drafts, prereleases, incomplete assets, missing or pending acceptance, commits outside main and backward pointer movement. Retained CI artifacts are compared byte for byte. When an artifact is missing or expired, every published payload must instead have a valid GitHub/Sigstore build-provenance attestation bound to this repository, the exact source and signer commit, `refs/heads/main`, the expected packages/AppImage workflow and a GitHub-hosted runner. An integrity error in an available CI download never selects this fallback. Older unsigned candidates still fail closed after CI evidence expires; there is no checksum-only exception or rebuilding of published bytes. Successful exact-commit push runs and reviewed hardware acceptance remain required in both paths. A stable release published by another workflow using `GITHUB_TOKEN` does not trigger a second release workflow; invoke this synchronization explicitly in that case.
-
-Do not create `stable-latest` merely to make a download command succeed. Until a stable candidate is approved, leave that channel unavailable. A failure after creating a draft leaves the previous latest pointer intact; inspect the workflow log and retry instead of replacing an existing published snapshot.
+Drafts, prereleases, incomplete downloads, commits outside `main` and
+missing or pending acceptance block synchronization. The publisher compares
+the release files with the retained CI artifacts. Only missing or expired
+artifacts permit the [attestation check](#verify-durable-build-provenance).
+An integrity failure stops publication. Keep the channel unavailable until
+a candidate passes every check.
 
 ## Distribution channels
 
 | Channel | Path to users |
 | --- | --- |
-| CachyOS and Arch | Install the package archive with pacman. Maintainers can submit the generated PKGBUILD and .SRCINFO through the [AUR process](../packaging/README.md#prepare-an-aur-submission). |
-| Debian and Ubuntu | Install the local .deb with apt. A maintained archive or Ubuntu PPA needs separate source packaging and repository signing. |
-| Fedora | Use the local noarch RPM. The source RPM can also serve as input to a [COPR](https://copr.fedorainfracloud.org/) project. |
-| openSUSE and other systemd desktops | Use the home installer. Adapt RPM dependencies and macros in an [OBS](https://openbuildservice.org/) project before advertising a native build. |
-| AppImage | The [x86-64 Setup AppImage](appimage.md) carries the home installer and launches a persistent host installation. |
-| Snap | A sandboxed distribution would need an integration design for host services. No Snap is currently produced. |
-
-The separate [Flatpak checklist is retired](flatpak.md). Flatpak Steam remains supported by the host app. Store listings and stable hardware compatibility are separate milestones from building these packages.
+| CachyOS and Arch | Install with pacman. Maintainers can submit the generated PKGBUILD and .SRCINFO through the [AUR process](../packaging/README.md#prepare-an-aur-submission). |
+| Debian and Ubuntu | Install the local .deb with apt. An archive or Ubuntu PPA needs source packaging and repository signing. |
+| Fedora | Install the noarch RPM. The source RPM can also serve as input to a [COPR](https://copr.fedorainfracloud.org/) project. |
+| openSUSE and other systemd desktops | Use the home installer. Test RPM dependencies and macros in [OBS](https://openbuildservice.org/) before offering a distribution package. |
+| AppImage | The [x86-64 Setup AppImage](appimage.md) runs the home installer and launches PudgyPad. |
+| Snap | A sandboxed package would need a design for host services. No Snap is available. |
 
 ## Verify durable build provenance
 
-New main-push builds publish signed provenance to GitHub's attestation registry,
-separately from expiring Actions artifact archives. Checksums still detect
-corruption; attestations additionally identify the trusted build workflow and
-source commit. They do not certify hardware results or replace package repository
-signing for an eventual APT/RPM repository.
+GitHub stores signed build attestations separately from expiring Actions
+artifacts. If CI artifacts expire, every release payload needs a valid
+attestation from this repository, the matching workflow and a GitHub-hosted
+runner. Both the source and signer commits must match the candidate on
+`refs/heads/main`.
 
-With a current GitHub CLI supporting the documented attestation verification
-flags, a maintainer can inspect a downloaded payload with:
+To inspect a source archive, substitute its version and the full commit
+in this command. Use `portable.yml` for the AppImage.
 
 ```sh
 gh attestation verify ./8bitdo-linux-X.Y.Z.tar.gz \
   --repo SHRIVES93/pudgypad \
   --signer-workflow SHRIVES93/pudgypad/.github/workflows/packages.yml \
   --source-digest FULL_CANDIDATE_COMMIT --signer-digest FULL_CANDIDATE_COMMIT \
-  --source-ref refs/heads/main --deny-self-hosted-runners
+  --source-ref refs/heads/main --deny-self-hosted-runners \
+  --predicate-type https://slsa.dev/provenance/v1
 ```
 
-Use `portable.yml` for an AppImage. The stable publisher enforces these same
-constraints on every payload if retained CI bytes are unavailable. Missing
-attestations, unavailable verification services, unsupported CLI versions or
-failed verification leave the channel pointer unchanged. Keep the published
-fixed tag and assets; do not replace a candidate to manufacture fresh evidence.
-See the [GitHub verification command](https://cli.github.com/manual/gh_attestation_verify)
-and the [upstream attestation action](https://github.com/actions/attest).
+Missing attestations, unavailable verification services, unsupported CLI
+versions or failed verification stop synchronization. Checksums alone cannot
+establish build provenance. Keep hardware review and package repository
+signing separate. See the [GitHub verification command](https://cli.github.com/manual/gh_attestation_verify)
+and [attestation action](https://github.com/actions/attest).
