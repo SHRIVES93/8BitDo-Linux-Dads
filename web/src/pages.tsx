@@ -14,6 +14,7 @@ import {
 } from './components.js';
 import { useApp } from './context.js';
 import { exportReport } from './download.js';
+import { WakeResearch } from './WakeResearch.js';
 import {
   CHECKS,
   dateLabel,
@@ -1482,6 +1483,7 @@ export function HelpPage() {
           </p>
         </details>
       </section>
+      <WakeResearch />
       <section className="panel">
         <h2>Starting the PC from full shutdown</h2>
         <p>

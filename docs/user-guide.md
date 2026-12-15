@@ -146,4 +146,12 @@ For an unknown outcome, inspect the actual current state before choosing **I rev
 
 **Test history** lets you choose one linked controller and **Download support report**. The same export is available in **Help & recovery** and at the end of setup. It contains allowlisted selected-connection diagnostics and observations; review the JSON before sharing. The app uploads nothing. Closing the browser tab does not stop background helpers or cancel a submitted change.
 
+### Explore wake options and contribute a system report
+
+Open **Help & recovery → Explore wake options** to read and **Copy AI prompt**. Paste it into an AI model of your choice to begin hardware-specific Wake-on-LAN research. It asks for the exact motherboard, BIOS and network adapter, requests manufacturer sources, and keeps packet arrival, suspend wake and shutdown power-on separate. The prompt contains no detected system details; decide what to share with that model. [Read the prompt without the app](wake-on-lan-ai-prompt.md).
+
+**Download system report draft** creates a separate JSON template for your whole setup; no controller selection is needed. Fill it in with a text editor, keep unknowns and untested features explicit, and record the BIOS changes, OS changes and added hardware needed for each configuration. Report USB standby power separately from USB wake, and each CEC action separately from display refresh. Review the file before contributing it through the [system report guide](hardware-notes.md#system-capability-reports). The existing selected-controller support report remains available for troubleshooting.
+
+In the native fallback app, use **Troubleshoot → Explore wake options → Copy AI prompt** or **New system report**. If you prefer a physical solution, the [remote power-button section](wake-on-lan.md#physical-remote-power-button) explains how a compatible receiver can operate the motherboard power switch, including the basement-PC/living-room-TV example.
+
 [More troubleshooting](troubleshooting/README.md) · [Back to Button Buddy](../README.md)

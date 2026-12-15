@@ -19,7 +19,7 @@ from uuid import UUID
 
 from . import (VERSION, api, bluetooth, config, controller_catalog, controller_profiles, decky,
                dependencies, display, doctor, operations, power_on, quicksetup,
-               reconnect, session, shortcut, startup, steam, usb, verification, wake)
+               reconnect, session, shortcut, startup, steam, usb, verification, wake, wake_research)
 
 API_VERSION = 1
 MAX_REQUEST = 16384
@@ -27,7 +27,7 @@ READ_ACTIONS = frozenset({
     "status", "operation_status", "operation_list", "catalog", "profiles", "devices", "bluetooth_devices",
     "settings_get", "display_modes", "display_cycle_preview", "setup_check", "wake_preview",
     "dependencies_check", "shortcut_inspect", "verification_history", "support_report",
-    "system_checks", "decky_check", "power_on", "recovery_status",
+    "system_checks", "decky_check", "power_on", "wake_research", "recovery_status",
 })
 MUTATION_ACTIONS = frozenset({
     "settings", "listener", "receiver", "startup", "refresh_display", "open_desktop",
@@ -697,6 +697,9 @@ def dispatch(request):
     if action == "support_report":
         _keys(parameters, ("target",))
         return {"report": verification.support_report(_resolve_target(parameters["target"]))}
+    if action == "wake_research":
+        _keys(parameters, ())
+        return wake_research.guide()
     if action == "system_checks":
         _keys(parameters, ())
         report = doctor.report(include_decky=False)
