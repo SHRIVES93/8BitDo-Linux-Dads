@@ -815,9 +815,20 @@ export function ShortcutTools({
             button instead.
           </li>
           <li>
-            On that button, assign <strong>Ctrl</strong>, then use <strong>Add Sub Command</strong>{' '}
-            for <strong>Alt</strong>, <strong>Shift</strong>, and <strong>{key.slice(-1)}</strong>.
+            On that button, assign <strong>Ctrl</strong> from Keyboard.
+            Open the gear beside Ctrl and choose <strong>Add Sub Command</strong>.
+            Select the new row, then choose <strong>Alt</strong> from Keyboard.
+            Return to the same gear twice more to add <strong>Shift</strong> and then
+            <strong>{key.slice(-1)}</strong>. If Ctrl disappears, you replaced it. Restore Ctrl and add a new row.
             Leave <strong>Cycle Commands</strong> off so all four keys are sent together.
+            <p>Check your layout (X example)</p>
+            <ul>
+              <li>Primary command — <kbd>Ctrl</kbd> ⚙ Add Sub Command</li>
+              <li>Sub command 1 — <kbd>Alt</kbd></li>
+              <li>Sub command 2 — <kbd>Shift</kbd></li>
+              <li>Sub command 3 — <kbd>{key.slice(-1)}</kbd></li>
+            </ul>
+            <p>This refreshes the TV after the PC wakes. USB wake is a separate step.</p>
           </li>
           <li>
             Save the layout. With Steam running, hold <strong>Xbox/Guide/Home</strong> and tap{' '}

@@ -110,7 +110,19 @@ Linux must already be awake. The refresh switches all displays off for two secon
 1. Expand **Optional: repeat TV refresh with Xbox/Guide/Home + X** in the wizard’s **TV & Steam** step, or open **Settings → TV refresh shortcut**. Choose **Prepare shortcut & open Steam**. Button Buddy checks Plasma and shows the exact keyboard shortcut for review. It reuses an existing managed shortcut, including a different letter, and preserves conflicting or modified assignments. You can choose another letter before installing a new shortcut.
 2. Confirm the review. Button Buddy registers the desktop shortcut and requests Steam’s settings together. An existing shortcut uses **Open Steam to map Xbox/Guide/Home + X** instead; it is checked and reused. **Desktop shortcut ready** confirms the keyboard assignment. The Steam controller assignment still needs your review, save and test.
 3. Follow the expanded **Optional: map Xbox/Guide/Home + X for repeat TV refreshes** instructions. In Steam, open **Settings → Controller → Guide Button Chord Layout → Edit Layout → Buttons**. Check X’s current action before changing it; choose an unused button if you want to keep that action. Steam’s wording may vary.
-4. On X or your chosen button, assign **Ctrl** and add **Alt**, **Shift**, and the selected letter with **Add Sub Command**. The default is **Ctrl + Alt + Shift + R**, but the in-app instructions follow the shortcut you actually registered. Leave **Cycle Commands** off so all four keys are sent together, then save.
+4. Select **X → Keyboard → Ctrl**. Open the **⚙ gear beside Ctrl → Add Sub Command**. Select the **new row** and choose **Keyboard → Alt**. Return to the gear beside Ctrl twice more, once for Shift and once for the letter Button Buddy shows. If Ctrl disappears, restore it and add a new row. Leave **Cycle Commands** off so one press sends all four keys together.
+
+   **Check your layout before saving** (default example)
+
+   | Button | Steam command | Keyboard key |
+   | --- | --- | --- |
+   | X | Primary · ⚙ Add Sub Command | **Ctrl** |
+   | X | Sub command 1 | **Alt** |
+   | X | Sub command 2 | **Shift** |
+   | X | Sub command 3 | **R** or your chosen letter |
+
+   Guide is already part of the layout. You only assign keys to X. This refreshes the picture after the PC wakes. [USB wake](#choose-usb-wake-for-each-device) is a separate setup step.
+
 5. With Steam running, hold **Xbox/Guide/Home** and tap **X** or your chosen button. Check whether the TV picture recovered and record the controller-shortcut observation. [Steam mapping details](display.md#map-a-controller-shortcut).
 
 If the Steam settings request cannot be confirmed, the registered keyboard shortcut stays ready. Choose **Try opening Steam again**, or open Steam’s settings yourself and follow the same mapping instructions. A successful launch request does not establish that a controller binding was saved or worked.
