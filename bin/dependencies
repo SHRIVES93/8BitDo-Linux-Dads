@@ -223,7 +223,14 @@ run_manager() {
     if ((EUID == 0)); then
         "$exe" "$@"
     elif [[ -n $approved ]]; then
-        "$(type -P pkexec)" "$exe" "$@"
+        # The graphical installer has no terminal for a fallback password prompt.
+        "$(type -P pkexec)" --disable-internal-agent "$exe" "$@" || {
+            case $? in
+                126) die "Administrator approval was cancelled." ;;
+                127) die "Could not get administrator approval. Check the authentication prompt on your local desktop." ;;
+                *) return 1 ;;
+            esac
+        }
     elif has sudo; then
         "$(type -P sudo)" -- "$exe" "$@"
     elif has pkexec; then

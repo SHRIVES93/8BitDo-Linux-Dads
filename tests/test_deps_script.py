@@ -144,6 +144,22 @@ class DependencyScriptTests(unittest.TestCase):
             self.assertEqual(installed.returncode, 0, installed.stdout)
         self.assertEqual(self.log.read_text().splitlines(), ["-S --needed --noconfirm python-evdev"])
 
+    @unittest.skipIf(os.geteuid() == 0, "Root bypasses graphical authorization")
+    def test_reviewed_install_reports_desktop_authorization_errors(self):
+        self.tool("python3", 'case "$*" in *evdev*) exit 1;; esac')
+        self.manager("pacman")
+        self.tool("pkexec", '''
+            test "$1" = --disable-internal-agent && test "$2" = "$TOOLS/pacman" || exit 99
+            exit "$APPROVAL"
+        ''')
+        for code, reason in (("126", "approval was cancelled"), ("127", "authentication prompt")):
+            with self.subTest(code=code):
+                result = self.invoke("--features", "pro3", "--apply", "--yes", "--approved",
+                                     "python-evdev", APPROVAL=code)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(reason, result.stdout)
+                self.assertFalse(self.log.exists())
+
     def test_automatic_kde_plan_deduplicates_shared_packages(self):
         self.manager("pacman")
         for program in ("systemctl", "busctl", "loginctl", "udevadm"):
