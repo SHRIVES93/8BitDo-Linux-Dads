@@ -6,6 +6,6 @@
   "publish": {
     "tags": ["controllers", "utilities"],
     "description": "Check your controller, refresh the TV, and adjust PudgyPad settings from Big Picture. Requires the PudgyPad desktop application.",
-    "image": "https://raw.githubusercontent.com/SHRIVES93/button-buddy-95/main/assets/8bitdo-linux-social.png"
+    "image": "https://raw.githubusercontent.com/SHRIVES93/pudgypad/main/assets/8bitdo-linux-social.png"
   }
 }

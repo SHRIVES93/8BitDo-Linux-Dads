@@ -9,7 +9,7 @@ A `0.x` version can be approved for stable under those criteria. This does not p
 | Stable | `stable-latest` | `vX.Y.Z` | After a maintainer publishes an approved stable release |
 | Nightly | `nightly-latest` | `nightly-YYYYMMDD-HHMMSS-COMMIT` | Daily, when a new main commit has passed every required build |
 
-**Check the [release page](https://github.com/SHRIVES93/button-buddy-95/releases) for current channel availability.** The [0.30.1 acceptance checklist](release-acceptance-0.30.1.md) defines the evidence needed for that candidate; it remains a prerelease until its hands-on evidence and release review are accepted. `stable-latest` is created only after deliberate approval and never silently installs a preview instead. Until a stable release is available, use a published versioned preview or the nightly channel below. The original v0.30.0 preview retains its own tag and files.
+**Check the [release page](https://github.com/SHRIVES93/pudgypad/releases) for current channel availability.** The [0.30.1 acceptance checklist](release-acceptance-0.30.1.md) defines the evidence needed for that candidate; it remains a prerelease until its hands-on evidence and release review are accepted. `stable-latest` is created only after deliberate approval and never silently installs a preview instead. Until a stable release is available, use a published versioned preview or the nightly channel below. The original v0.30.0 preview retains its own tag and files.
 
 ## Copy and paste: nightly
 
@@ -18,7 +18,7 @@ Run this in a Linux desktop terminal as your regular user. You need Bash, Git an
 ```sh
 bash -c 'set -e
 bb_dir="$(mktemp -d)"
-git clone --quiet --depth 1 --branch nightly-latest https://github.com/SHRIVES93/button-buddy-95.git "$bb_dir"
+git clone --quiet --depth 1 --branch nightly-latest https://github.com/SHRIVES93/pudgypad.git "$bb_dir"
 git -C "$bb_dir" for-each-ref --format="%(contents)" refs/tags/nightly-latest
 bash "$bb_dir/install.sh"'
 ```
@@ -32,7 +32,7 @@ Run the same command again to update to the current nightly. The home installer 
 ```sh
 bash -c 'set -e
 bb_dir="$(mktemp -d)"
-git clone --quiet --depth 1 --branch stable-latest https://github.com/SHRIVES93/button-buddy-95.git "$bb_dir"
+git clone --quiet --depth 1 --branch stable-latest https://github.com/SHRIVES93/pudgypad.git "$bb_dir"
 git -C "$bb_dir" for-each-ref --format="%(contents)" refs/tags/stable-latest
 bash "$bb_dir/install.sh"'
 ```
@@ -57,6 +57,6 @@ The terminal commands install the host only. Save the fixed release URL printed 
 
 ## How publication works
 
-The [Release channels workflow](https://github.com/SHRIVES93/button-buddy-95/actions/workflows/channels.yml) checks daily at **06:17 UTC**, and maintainers can run it manually. It reuses the successful Linux and AppImage artifacts for one exact main commit, verifies them, publishes a complete prerelease snapshot, and only then advances `nightly-latest`. Unchanged code does not need another nightly. Failed or incomplete builds leave the previous channel pointer in place.
+The [Release channels workflow](https://github.com/SHRIVES93/pudgypad/actions/workflows/channels.yml) checks daily at **06:17 UTC**, and maintainers can run it manually. It reuses the successful Linux and AppImage artifacts for one exact main commit, verifies them, publishes a complete prerelease snapshot, and only then advances `nightly-latest`. Unchanged code does not need another nightly. Failed or incomplete builds leave the previous channel pointer in place.
 
 Stable promotion is a deliberate maintainer release decision under the existing [field-validation requirements](releases.md#field-validation). A green nightly never promotes itself to stable. See [publishing and channel maintenance](publishing.md#maintain-release-channels) for the maintainer commands.

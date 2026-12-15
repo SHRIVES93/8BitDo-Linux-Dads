@@ -65,7 +65,7 @@ The investigation did not establish new HDMI-CEC, USB standby-power or USB shutd
 
 ## Reference environment
 
-The [hardware and software list](#my-hardware-and-software) above owns the environment details. The [original power guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.29.0/docs/power/README.md) is the source of the Ultimate 3 description and the owner's report that an Xbox tap after connection restored the picture. It explicitly left the packaged v0.21.0 Xbox watcher unverified. Keep that personal-setup observation separate from the packaged reconnect result above. The original LAN interface was `enp4s0`; interface names and USB port paths are specific to that machine.
+The [hardware and software list](#my-hardware-and-software) above owns the environment details. The [original power guide](https://github.com/SHRIVES93/pudgypad/blob/v0.29.0/docs/power/README.md) is the source of the Ultimate 3 description and the owner's report that an Xbox tap after connection restored the picture. It explicitly left the packaged v0.21.0 Xbox watcher unverified. Keep that personal-setup observation separate from the packaged reconnect result above. The original LAN interface was `enp4s0`; interface names and USB port paths are specific to that machine.
 
 ## USB wake observations
 
@@ -86,7 +86,7 @@ The [hardware and software list](#my-hardware-and-software) above owns the envir
 
 ## Field reports
 
-**Please help confirm other configurations.** Reports from other distributions, desktops, controllers, GPUs and connection paths are welcome, including failures and partial results. Start from the [configuration guide](configurations.md) and use the [configuration report template](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md). A passing automated check does not make a setup personally tested or community-confirmed.
+**Please help confirm other configurations.** Reports from other distributions, desktops, controllers, GPUs and connection paths are welcome, including failures and partial results. Start from the [configuration guide](configurations.md) and use the [configuration report template](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md). A passing automated check does not make a setup personally tested or community-confirmed.
 
 For a whole build's WOL, CEC and power behavior, use [system capability reports](#system-capability-reports). The existing controller format below remains unchanged. Use one controller report per controller, firmware, mode, connection path, desktop and app version. The offline report commands read the application version and your report files. They never scan devices, read personal logs or send a report. With a source checkout you can also use `python3 tools/hardware.py` in place of `button-buddy hardware`.
 
@@ -198,6 +198,6 @@ After recording at least one result, run:
 button-buddy hardware system-check --require-result ~/system-test.json
 ```
 
-This rejects an all-untested draft and requires an evidence description for claimed results, including an affirmative source for `unsupported`. It checks structure and common private-address patterns; it cannot verify the truth, completeness or privacy of arbitrary text. Review the complete file yourself before attaching it to the [configuration report issue](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md). Include any matching public source links in the issue body. Nothing uploads automatically.
+This rejects an all-untested draft and requires an evidence description for claimed results, including an affirmative source for `unsupported`. It checks structure and common private-address patterns; it cannot verify the truth, completeness or privacy of arbitrary text. Review the complete file yourself before attaching it to the [configuration report issue](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md). Include any matching public source links in the issue body. Nothing uploads automatically.
 
 Maintainers should preserve the exact configuration, test date, build, evidence and known limitations when reviewing a submission. Keep conflicting reports, modifications and untested outcomes visible. Validation or moderation does not independently reproduce the hardware test. No automatic overall compatibility or out-of-box certification is generated. A whole-build recommendation needs all of its stated behaviors verified on the same configuration and an explicit, known baseline; unknowns or required tweaks/add-ons must remain visible. The separate controller report can add Steam input, picture and audio observations without changing this format.

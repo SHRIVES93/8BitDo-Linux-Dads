@@ -10,7 +10,7 @@ from . import systemd
 
 
 DECKY_GUIDE_URL = "https://github.com/SteamDeckHomebrew/decky-loader#installation"
-PLUGIN_GUIDE_URL = "https://github.com/SHRIVES93/button-buddy-95/blob/main/docs/decky.md"
+PLUGIN_GUIDE_URL = "https://github.com/SHRIVES93/pudgypad/blob/main/docs/decky.md"
 UNIT = "plugin_loader.service"
 MAX_METADATA = 65536
 MAX_PLUGINS = 256

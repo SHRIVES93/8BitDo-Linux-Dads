@@ -4,9 +4,9 @@ Check the [changelog](../../CHANGELOG.md) for recent changes and the [roadmap](.
 
 Package availability describes an installation path. For personal hardware results, adjacent distro starting points and the limits of automated checks, see [tested hardware](../hardware-notes.md) and [configurations](../configurations.md). Choose the path for your desktop before configuring TV actions.
 
-The [current browser user guide](../user-guide.md) covers this **development checkout**. For the native interface shipped in the **v0.32.0 preview**, use its [tagged guide](https://github.com/SHRIVES93/button-buddy-95/blob/v0.32.0/docs/user-guide.md). Its [release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.32.0) records the exact preview build and publication status.
+The [current browser user guide](../user-guide.md) covers this **development checkout**. For the native interface shipped in the **v0.32.0 preview**, use its [tagged guide](https://github.com/SHRIVES93/pudgypad/blob/v0.32.0/docs/user-guide.md). Its [release page](https://github.com/SHRIVES93/pudgypad/releases/tag/v0.32.0) records the exact preview build and publication status.
 
-For an older installation, use its tagged guide: [v0.31.1](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.1/docs/user-guide.md), [v0.31.0](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.0/docs/user-guide.md), [v0.30.1](https://github.com/SHRIVES93/button-buddy-95/blob/v0.30.1/docs/user-guide.md), [v0.30.0](https://github.com/SHRIVES93/button-buddy-95/blob/v0.30.0/docs/user-guide.md) or [v0.29.0](https://github.com/SHRIVES93/button-buddy-95/blob/v0.29.0/docs/user-guide.md). The earlier v0.30.1 candidate retains its [own acceptance checklist](../release-acceptance-0.30.1.md). **F1** opens help for your installed build.
+For an older installation, use its tagged guide: [v0.31.1](https://github.com/SHRIVES93/pudgypad/blob/v0.31.1/docs/user-guide.md), [v0.31.0](https://github.com/SHRIVES93/pudgypad/blob/v0.31.0/docs/user-guide.md), [v0.30.1](https://github.com/SHRIVES93/pudgypad/blob/v0.30.1/docs/user-guide.md), [v0.30.0](https://github.com/SHRIVES93/pudgypad/blob/v0.30.0/docs/user-guide.md) or [v0.29.0](https://github.com/SHRIVES93/pudgypad/blob/v0.29.0/docs/user-guide.md). The earlier v0.30.1 candidate retains its [own acceptance checklist](../release-acceptance-0.30.1.md). **F1** opens help for your installed build.
 
 The optional experimental [Decky plugin 0.1.0](../decky.md) pairs with host **0.32.0** from the same fixed release. It requires host API 1, introduced in host 0.30.0; v0.29.0 lacks that interface. Installing the plugin ZIP does not install the host application. Keep the host and plugin from the same release when testing a candidate. The setup wizard is in the desktop application.
 
@@ -23,7 +23,7 @@ browser migration is pending. Tagged releases retain their own documented UI.
 
 For a copy/paste command without a version number, choose a [stable or nightly channel](../release-channels.md). Nightly uses the home installer from `nightly-latest`; `stable-latest` is available only after a stable release is approved. The channel command installs the host, and the optional Decky ZIP must come from the same fixed release. For candidate validation, install its fixed version instead of a moving channel.
 
-For native packages, choose a fixed `vX.Y.Z` release from the [downloads](https://github.com/SHRIVES93/button-buddy-95/releases) and replace VERSION with its number. Nightly builds use the home installer or Setup AppImage. Use one installation method per machine. Download the matching package file and use its actual path in place of the example.
+For native packages, choose a fixed `vX.Y.Z` release from the [downloads](https://github.com/SHRIVES93/pudgypad/releases) and replace VERSION with its number. Nightly builds use the home installer or Setup AppImage. Use one installation method per machine. Download the matching package file and use its actual path in place of the example.
 
 | System | Install a downloaded package |
 | --- | --- |
@@ -44,8 +44,8 @@ If PudgyPad should run actions when Linux wakes, open **Settings → Background 
 Replace VERSION with the release number you downloaded. Run these commands as your regular user in a Linux desktop session with Bash, Git and a running systemd user manager. On CachyOS/Arch, Debian/Ubuntu and Fedora, the installer checks for missing tools up front and asks your package manager to download them together. Review the package list and authenticate when requested.
 
 ```sh
-git clone --branch vVERSION https://github.com/SHRIVES93/button-buddy-95.git
-cd button-buddy-95
+git clone --branch vVERSION https://github.com/SHRIVES93/pudgypad.git
+cd pudgypad
 ./install.sh
 ~/.local/bin/button-buddy status
 ```

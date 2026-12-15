@@ -4,7 +4,7 @@ about: Share whole-build power/CEC results or fixes for a distribution, desktop 
 title: "[Configuration] "
 ---
 
-Thanks for helping test another setup. Successful configurations, failures and partial results are all useful. Use the [starting configurations](https://github.com/SHRIVES93/button-buddy-95/blob/main/docs/configurations.md) and mark anything you did not try **untested**.
+Thanks for helping test another setup. Successful configurations, failures and partial results are all useful. Use the [starting configurations](https://github.com/SHRIVES93/pudgypad/blob/main/docs/configurations.md) and mark anything you did not try **untested**.
 
 ## Setup
 
@@ -29,7 +29,7 @@ Report one configuration per issue. Keep unknown details marked unknown.
 - Selected trigger and any existing resume/TV scripts:
 - Baseline and BIOS changes, OS changes and added hardware, independently yes/no/unknown:
 
-Omit serial numbers, addresses, usernames and private logs. For whole-build WOL, CEC and USB power/wake tests, use the separate [system capability report](https://github.com/SHRIVES93/button-buddy-95/blob/main/docs/hardware-notes.md#system-capability-reports), available as an app draft or through `button-buddy hardware system-new`. The older controller JSON format remains fixed; put context absent from either format here rather than inventing fields. Put public primary-source URLs here, not in JSON text fields.
+Omit serial numbers, addresses, usernames and private logs. For whole-build WOL, CEC and USB power/wake tests, use the separate [system capability report](https://github.com/SHRIVES93/pudgypad/blob/main/docs/hardware-notes.md#system-capability-reports), available as an app draft or through `button-buddy hardware system-new`. The older controller JSON format remains fixed; put context absent from either format here rather than inventing fields. Put public primary-source URLs here, not in JSON text fields.
 
 ## How was this tested?
 
@@ -57,7 +57,7 @@ For **unsupported**, include affirmative documentation for the exact model/actio
 
 ## What happened
 
-Record installation, login/startup, update and removal results if tried. For the controller test, follow the [two-cycle field checklist](https://github.com/SHRIVES93/button-buddy-95/blob/main/docs/hardware-notes.md#field-reports). If you only ran one trial, leave the second untested.
+Record installation, login/startup, update and removal results if tried. For the controller test, follow the [two-cycle field checklist](https://github.com/SHRIVES93/pudgypad/blob/main/docs/hardware-notes.md#field-reports). If you only ran one trial, leave the second untested.
 
 | Outcome | Trial 1 | Trial 2 |
 | --- | --- | --- |

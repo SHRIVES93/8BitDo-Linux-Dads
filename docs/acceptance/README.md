@@ -17,7 +17,7 @@ software identity, not physical results.
 From an authenticated checkout, select the actual fixed prerelease tag:
 
 ```sh
-GITHUB_REPOSITORY=SHRIVES93/button-buddy-95 \
+GITHUB_REPOSITORY=SHRIVES93/pudgypad \
   python3 tools/publish_channels.py acceptance --tag vX.Y.Z > candidate-acceptance.json
 ```
 

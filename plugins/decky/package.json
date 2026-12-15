@@ -8,7 +8,7 @@
   "author": "Chris Shriver",
   "repository": {
     "type": "git",
-    "url": "https://github.com/SHRIVES93/button-buddy-95.git",
+    "url": "https://github.com/SHRIVES93/pudgypad.git",
     "directory": "plugins/decky"
   },
   "engines": { "node": ">=22" },

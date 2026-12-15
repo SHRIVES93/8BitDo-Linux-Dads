@@ -120,7 +120,7 @@ current scope; installing Decky does not add a display backend or hardware wake.
 ## What the automated checks actually cover
 
 This table describes the configured coverage in the repository. Check the
-[workflow runs](https://github.com/SHRIVES93/button-buddy-95/actions) for the result
+[workflow runs](https://github.com/SHRIVES93/pudgypad/actions) for the result
 and exact commit you intend to install. Moving image tags are not fixed distro
 versions; preserve the image version or digest when recording a test result.
 
@@ -133,23 +133,23 @@ versions; preserve the image version or digest when recording a test result.
 | `ubuntu-24.04` runner, Setup AppImage job | Installer packaging and extracted command checks. |
 | `ubuntu-24.04` runner, Decky job | Adapter/frontend tests, type checking, plugin packaging, archive boundaries and checksums. No live Steam or controller navigation. |
 
-The [dependency smoke test](https://github.com/SHRIVES93/button-buddy-95/blob/main/tests/dependencies-smoke.sh) uses real packages
+The [dependency smoke test](https://github.com/SHRIVES93/pudgypad/blob/main/tests/dependencies-smoke.sh) uses real packages
 and installation files but **stubs `systemctl`** for the user manager. It does
 not boot the distribution or demonstrate a real suspend/resume service cycle.
-The [Arch shortcut smoke test](https://github.com/SHRIVES93/button-buddy-95/blob/main/tests/plasma-smoke.sh) runs the real Plasma 6
+The [Arch shortcut smoke test](https://github.com/SHRIVES93/pudgypad/blob/main/tests/plasma-smoke.sh) runs the real Plasma 6
 shortcut registration service under Xvfb with a dummy Wayland value and a
 **stubbed `kscreen-doctor`**. It checks registration, persistence, invocation and
 removal; it does not run a full compositor or refresh a physical display.
 
-The definitions live in [Linux packages](https://github.com/SHRIVES93/button-buddy-95/blob/main/.github/workflows/packages.yml),
-[Setup AppImage](https://github.com/SHRIVES93/button-buddy-95/blob/main/.github/workflows/portable.yml) and
-[Decky](https://github.com/SHRIVES93/button-buddy-95/blob/main/.github/workflows/decky.yml). These checks do not validate firmware,
+The definitions live in [Linux packages](https://github.com/SHRIVES93/pudgypad/blob/main/.github/workflows/packages.yml),
+[Setup AppImage](https://github.com/SHRIVES93/pudgypad/blob/main/.github/workflows/portable.yml) and
+[Decky](https://github.com/SHRIVES93/pudgypad/blob/main/.github/workflows/decky.yml). These checks do not validate firmware,
 USB remote wake, GPU drivers, HDMI handshakes, soundbars or real Steam input.
 
 ## Contribute a working configuration or a useful failure
 
 If you can improve a recipe or confirm a setup on real equipment, please send a
-pull request or open a [controller/configuration report](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md).
+pull request or open a [controller/configuration report](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md).
 Follow the existing [two-trial field checklist](hardware-notes.md#field-reports).
 Include the exact PudgyPad version and commit, distribution and kernel,
 desktop/version/session, GPU/driver, Steam installation type, controller and

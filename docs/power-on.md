@@ -146,7 +146,7 @@ in [LibreHardwareMonitor's motherboard identification code](https://github.com/L
 that code is identification evidence, not evidence of S5 support.
 
 If your model is missing, you can share the local check's output in a
-[hardware report](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md).
+[hardware report](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md).
 Maintainers can use those identifiers to research a catalog entry; a user
 does not need to find a manual before continuing setup. Physical observations
 must identify the controller, firmware and USB path and must remain separate

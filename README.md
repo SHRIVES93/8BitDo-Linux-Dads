@@ -14,7 +14,7 @@ The kids are asleep. The dishes are done. You’ve got 45 minutes before you fal
 
 PudgyPad helps your Linux gaming PC feel more like a console. Set up your 8BitDo controller once, bring the TV picture back with a tap and have Steam Big Picture waiting when your PC resumes.
 
-**[Downloads and release status](https://github.com/SHRIVES93/button-buddy-95/releases) · [Start here: illustrated guide](docs/user-guide.md) · [Customize](docs/customization/README.md) · [Get help](docs/troubleshooting/README.md)**
+**[Downloads and release status](https://github.com/SHRIVES93/pudgypad/releases) · [Start here: illustrated guide](docs/user-guide.md) · [Customize](docs/customization/README.md) · [Get help](docs/troubleshooting/README.md)**
 
 ## What I have actually tested
 
@@ -37,7 +37,7 @@ The [hardware notes](docs/hardware-notes.md) say exactly what worked, what faile
 
 Install the [package for your distribution](docs/getting-started/install.md) or use the [x86-64 Setup AppImage](docs/appimage.md), then follow the **[illustrated first-game guide](docs/user-guide.md#first-setup)**. Home guides you through connected devices, per-device USB wake, optional TV/Steam setup and testing. The desktop opens in TV mode; **Ctrl+Shift+plus** enlarges its controls.
 
-**v0.32.0 is a preview**, with host 0.32.0 and optional Decky plugin 0.1.0. Choose your device once, approve its recommended setup in the app, then answer the guide's test questions. Its [release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.32.0) records the exact build and publication status. Hardware wake and physical couch readability still need testing. The plugin remains experimental, and other configurations keep their documented limits. The earlier v0.30.1 stable candidate remains available with its original files and [separate acceptance checklist](docs/release-acceptance-0.30.1.md).
+**v0.32.0 is a preview**, with host 0.32.0 and optional Decky plugin 0.1.0. Choose your device once, approve its recommended setup in the app, then answer the guide's test questions. Its [release page](https://github.com/SHRIVES93/pudgypad/releases/tag/v0.32.0) records the exact build and publication status. Hardware wake and physical couch readability still need testing. The plugin remains experimental, and other configurations keep their documented limits. The earlier v0.30.1 stable candidate remains available with its original files and [separate acceptance checklist](docs/release-acceptance-0.30.1.md).
 
 Want a terminal command that stays current? Use the **[stable and nightly installation commands](docs/release-channels.md)**. `nightly-latest` follows the newest published development snapshot after its builds pass. `stable-latest` selects an approved stable release and becomes available only after the first approval. Use the fixed candidate for acceptance testing so a nightly update cannot change the build being tested.
 
@@ -121,7 +121,7 @@ See the [roadmap](docs/roadmap.md) for planned controller support, TV input cont
 
 ## Support and contributions
 
-If you can contribute fixes or confirm a working setup on another distribution, desktop or controller, **please do**. [Share your configuration and results](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md), including anything that failed or needed a workaround, or [send a pull request](CONTRIBUTING.md). A partial result is useful; leave anything you did not try marked untested.
+If you can contribute fixes or confirm a working setup on another distribution, desktop or controller, **please do**. [Share your configuration and results](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md), including anything that failed or needed a workaround, or [send a pull request](CONTRIBUTING.md). A partial result is useful; leave anything you did not try marked untested.
 
 Help identify complete living-room builds by sharing a [system capability report](docs/hardware-notes.md#system-capability-reports): Wake-on-LAN, USB standby power and wake, and individual HDMI-CEC actions, with the exact hardware and changes required. Reproducible reports can bring a higher-end Steam Machine-style experience closer; a report does not certify an entire hardware family.
 

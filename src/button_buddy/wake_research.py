@@ -2,9 +2,9 @@
 from . import VERSION, system_report, wol_prompt
 
 
-DOCUMENTATION_URL = "https://github.com/SHRIVES93/button-buddy-95/blob/main/docs/wake-on-lan.md"
+DOCUMENTATION_URL = "https://github.com/SHRIVES93/pudgypad/blob/main/docs/wake-on-lan.md"
 CONTRIBUTION_URL = (
-    "https://github.com/SHRIVES93/button-buddy-95/blob/main/docs/hardware-notes.md#system-capability-reports"
+    "https://github.com/SHRIVES93/pudgypad/blob/main/docs/hardware-notes.md#system-capability-reports"
 )
 
 

@@ -29,9 +29,9 @@ remain intact.
 
 - Template ID: `button-buddy-release-v1`
 - Reference PNG: `assets/releases/templates/release-feature-v1.png`
-- [View the master](https://github.com/SHRIVES93/button-buddy-95/blob/main/assets/releases/templates/release-feature-v1.png)
-- [Manifest example](https://github.com/SHRIVES93/button-buddy-95/blob/main/assets/releases/templates/manifest.example.json)
-- [Copy and caption template](https://github.com/SHRIVES93/button-buddy-95/blob/main/assets/releases/templates/copy.template.md)
+- [View the master](https://github.com/SHRIVES93/pudgypad/blob/main/assets/releases/templates/release-feature-v1.png)
+- [Manifest example](https://github.com/SHRIVES93/pudgypad/blob/main/assets/releases/templates/manifest.example.json)
+- [Copy and caption template](https://github.com/SHRIVES93/pudgypad/blob/main/assets/releases/templates/copy.template.md)
 
 These authoring assets live in the source repository. The PNG is a retained
 visual reference for an image generator or designer, not a layered design
