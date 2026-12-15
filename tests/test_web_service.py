@@ -64,7 +64,7 @@ class TransportTests(unittest.TestCase):
         result = web.Application(
             runner=runner or (lambda _request, mutation=False: SUCCESS),
             read_actions={"status", "operation_status"}, mutation_actions={"change"},
-            assets={"/": (b"<html>Button Buddy</html>", "text/html; charset=utf-8")},
+            assets={"/": (b"<html>PudgyPad</html>", "text/html; charset=utf-8")},
             build="test-build", current=kwargs.pop("current", lambda: True),
             admit=kwargs.pop("admit", lambda _id, _request: True), **kwargs)
         result.port = 48911

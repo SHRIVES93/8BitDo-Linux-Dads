@@ -112,7 +112,7 @@ test('expired authentication asks for the launcher and never submits changes', a
   const state = await mockApp(page, { expired: true });
   await page.goto('/#token=' + TOKEN);
   await expect(
-    page.getByText('Reopen Button Buddy from your launcher.', { exact: true }),
+    page.getByText('Reopen PudgyPad from your launcher.', { exact: true }),
   ).toBeVisible();
   expect(page.url()).not.toContain(TOKEN);
   expect(state.calls).toHaveLength(0);

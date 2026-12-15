@@ -46,7 +46,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     return this.state.failed ? (
       <main className="fatal">
         <img src="/assets/8bitdo-linux-icon.png" width="72" alt="" />
-        <h1>Let’s reopen Button Buddy.</h1>
+        <h1>Let’s reopen PudgyPad.</h1>
         <p>
           The page could not finish displaying. Your saved setup is kept by the local app. Reload to
           check any previous request before trying again.
@@ -287,10 +287,10 @@ export function App({ client, session }: { client: BrowserClient; session: Promi
       </a>
       <div className="app-shell">
         <aside className="sidebar" aria-label="Main navigation">
-          <button className="brand" onClick={() => navigate('home')} aria-label="Button Buddy home">
+          <button className="brand" onClick={() => navigate('home')} aria-label="PudgyPad home">
             <img src="/assets/8bitdo-linux-icon.png" width="46" height="46" alt="" />
             <span>
-              button buddy<span className="brand-year">’95</span>
+              Pudgy<span className="brand-pad">Pad</span>
             </span>
           </button>
           <div className="nav-label">MAKE YOURSELF AT HOME</div>
@@ -324,7 +324,7 @@ export function App({ client, session }: { client: BrowserClient; session: Promi
               <br />
               More gaming.
             </p>
-            <span className="version">Button Buddy {text(status?.version, '’95')}</span>
+            <span className="version">PudgyPad {text(status?.version, '')}</span>
           </div>
         </aside>
         <div className="workspace">
@@ -367,7 +367,7 @@ export function App({ client, session }: { client: BrowserClient; session: Promi
           </div>
           <main id="main" className="main-content">
             {connection.connection === 'expired' && (
-              <Notice tone="warning" title="Reopen Button Buddy from your launcher.">
+              <Notice tone="warning" title="Reopen PudgyPad from your launcher.">
                 This tab’s local session has ended. Your setup and pending request IDs are saved;
                 opening the app again reconnects safely.
               </Notice>
@@ -684,7 +684,7 @@ function Home({
           <div className="mascot-frame">
             <img
               src="/assets/mascot/dad.png"
-              alt="Button Buddy’s friendly gaming companion"
+              alt="Pudgy holding his controller"
               width="1774"
               height="887"
             />

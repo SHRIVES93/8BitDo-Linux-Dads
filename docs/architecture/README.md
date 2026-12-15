@@ -1,4 +1,4 @@
-# Button Buddy internals
+# PudgyPad internals
 
 The local browser app, command line, optional native fallback and Decky interface
 use the Python package in `src/button_buddy`. Keep behavior in that core;

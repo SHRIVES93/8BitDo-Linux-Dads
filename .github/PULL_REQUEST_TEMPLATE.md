@@ -15,7 +15,7 @@ List the checks actually run and any untested hardware.
 
 ## Release and feature graphics
 
-Follow the [infographic guide](https://github.com/SHRIVES93/button-buddy-95/blob/main/docs/development/release-infographics.md).
+Follow the [infographic guide](https://github.com/SHRIVES93/pudgypad/blob/main/docs/development/release-infographics.md).
 
 New graphics are only appropriate for relevant user-facing documentation or fully tested features already promoted to stable. Reuse accurate artwork; no graphics for ordinary changes, preview/nightly releases or version bumps.
 

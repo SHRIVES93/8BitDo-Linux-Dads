@@ -1,4 +1,4 @@
-# Working on Button Buddy ’95
+# Working on PudgyPad
 
 Read CONTRIBUTING.md before committing. For context on a path, run
 `git log --oneline -- <path>`, then `git show --stat <sha>`. Read the

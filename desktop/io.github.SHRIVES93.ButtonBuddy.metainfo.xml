@@ -3,7 +3,7 @@
   <id>io.github.SHRIVES93.ButtonBuddy</id>
   <metadata_license>MIT</metadata_license>
   <project_license>MIT</project_license>
-  <name>Button Buddy ’95</name>
+  <name>PudgyPad</name>
   <summary>Set up 8BitDo controllers for couch gaming on Linux</summary>
   <description>
     <p>Review an automatic setup plan for your 8BitDo USB receiver or pair controllers manually over Bluetooth. Open Steam Big Picture when your desktop resumes.</p>
@@ -14,7 +14,7 @@
     <binary>button-buddy</binary>
     <binary>8bitdo-linux</binary>
   </provides>
-  <url type="homepage">https://github.com/SHRIVES93/button-buddy-95</url>
-  <url type="bugtracker">https://github.com/SHRIVES93/button-buddy-95/issues</url>
+  <url type="homepage">https://github.com/SHRIVES93/pudgypad</url>
+  <url type="bugtracker">https://github.com/SHRIVES93/pudgypad/issues</url>
   <content_rating type="oars-1.1"/>
 </component>

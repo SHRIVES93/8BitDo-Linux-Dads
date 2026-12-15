@@ -1,8 +1,8 @@
 <p align="center">
-  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="PudgyPad home"></a>
 </p>
 
-# Button Buddy ’95 release plan
+# PudgyPad release plan
 
 This page owns release acceptance, field validation and rollback. Planned features live in the [roadmap](roadmap.md); completed changes live in the [changelog](../CHANGELOG.md). The [historical milestone table](#historical-preview-milestones) is retained below for context.
 
@@ -12,9 +12,9 @@ The [configuration guide](configurations.md) distinguishes candidate setups, aut
 
 ## Current feature preview — 0.32.0
 
-Host 0.32.0 provides a [single-device setup wizard](https://github.com/SHRIVES93/button-buddy-95/blob/v0.32.0/docs/user-guide.md#first-setup),
+Host 0.32.0 provides a [single-device setup wizard](https://github.com/SHRIVES93/pudgypad/blob/v0.32.0/docs/user-guide.md#first-setup),
 with the unchanged optional Decky plugin 0.1.0 and API 1. The
-[v0.32.0 release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.32.0)
+[v0.32.0 release page](https://github.com/SHRIVES93/pudgypad/releases/tag/v0.32.0)
 records publication status and the fixed packaged build. Home keeps the chosen
 device through reviewed wake and TV/Steam actions, then records your answers
 to the physical checks for this app session. Those answers are not formal
@@ -33,10 +33,10 @@ and files. This preview does not submit or validate the Decky or Armada stores.
 
 ## Earlier maintenance preview — 0.31.1
 
-Host 0.31.1 improves the [guided adapter and USB wake flow](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.1/docs/user-guide.md#first-setup)
-and [desktop scaling](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.1/docs/user-guide.md#reading-from-the-couch), with the unchanged
+Host 0.31.1 improves the [guided adapter and USB wake flow](https://github.com/SHRIVES93/pudgypad/blob/v0.31.1/docs/user-guide.md#first-setup)
+and [desktop scaling](https://github.com/SHRIVES93/pudgypad/blob/v0.31.1/docs/user-guide.md#reading-from-the-couch), with the unchanged
 optional Decky plugin 0.1.0 and API 1. Use the fixed
-[v0.31.1 release](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.31.1)
+[v0.31.1 release](https://github.com/SHRIVES93/pudgypad/releases/tag/v0.31.1)
 when testing these fixes. In Home, choose the adapter and use the guided action
 to enable wake and remember it. Setup verifies the resulting policy before
 continuing. Manual on/off and restoration remain in Customize.
@@ -54,11 +54,11 @@ exact-build evidence against the field criteria below.
 
 ## Earlier stable candidate — 0.30.1
 
-Host 0.30.1 pairs with the optional Decky plugin 0.1.0 and host API 1. This version is prepared as a stable candidate: follow the [acceptance checklist](release-acceptance-0.30.1.md) and record results against its exact packaged commit. Preparing the candidate does not establish new hardware results or add application features. Publish it as a GitHub prerelease and retain that classification until the required evidence and release review are complete. The [v0.30.1 release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.1) records its current publication status.
+Host 0.30.1 pairs with the optional Decky plugin 0.1.0 and host API 1. This version is prepared as a stable candidate: follow the [acceptance checklist](release-acceptance-0.30.1.md) and record results against its exact packaged commit. Preparing the candidate does not establish new hardware results or add application features. Publish it as a GitHub prerelease and retain that classification until the required evidence and release review are complete. The [v0.30.1 release page](https://github.com/SHRIVES93/pudgypad/releases/tag/v0.30.1) records its current publication status.
 
 Stable selection is permitted for a `0.x` release after these acceptance requirements are met; it does not require a change to `1.0.0`. Keep product maturity, release-channel selection and individual feature validation distinct. The optional Decky companion remains experimental, and Steam Deck Gaming Mode, Armada and other untested configurations remain unverified. Use the [manual Decky guide](decky.md) for its separate validation. Existing hardware reports retain their original version scope.
 
-The original [v0.30.0 preview](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.0) remains available with its original tag and files. It introduced host 0.30.0 and plugin 0.1.0; host v0.29.0 packages lack the required plugin command interface. See the [changelog](../CHANGELOG.md) for the application changes. Store listings remain separate submissions.
+The original [v0.30.0 preview](https://github.com/SHRIVES93/pudgypad/releases/tag/v0.30.0) remains available with its original tag and files. It introduced host 0.30.0 and plugin 0.1.0; host v0.29.0 packages lack the required plugin command interface. See the [changelog](../CHANGELOG.md) for the application changes. Store listings remain separate submissions.
 
 ## Path to 1.0 — Bedtime Is Game Time
 
@@ -73,7 +73,7 @@ A confirmed failure to wake from a particular receiver is a useful result. Keep 
 
 ## Rolling back
 
-If you created a new TV shortcut in Button Buddy ’95, remove it from the wizard before downgrading to 0.9.0. The older wizard only recognizes its original launcher name.
+If you created a new TV shortcut in PudgyPad, remove it from the wizard before downgrading to 0.9.0. The older wizard only recognizes its original launcher name.
 
 Before reverting to a release without the wizard, [remove the shortcut](display.md#remove-the-shortcut) that the wizard installed. Existing personal shortcuts are independent of the wizard.
 
@@ -116,7 +116,7 @@ These rows record the original scope of earlier previews. Use the [current user 
 | 0.7.0 | Install a packaged release | Ship a source archive and Arch, Debian and RPM builds with checksums. Make package activation explicit per user. Document the path to distribution repositories and limitations of sandboxed formats. |
 | 0.8.0 | Refresh a TV without changing resolution | Reproduce the two-second Plasma DPMS shortcut on demand or after resume. Default to preview for the manual command. Test recovery from interruption and alert users to an existing Big Picture hook. |
 | 0.9.0 | Set up Xbox/Guide/Home + X from the desktop | Check for conflicts, register a user shortcut in Plasma 6, or keep the existing TV script. Guide the user through Steam Input and separate keyboard and controller tests. Verify the binding after a shortcut service restart and provide removal. |
-| 0.10.0 | Find Button Buddy ’95 in the applications menu | Introduce the 8BitDo Linux Dads mascot and new app name. Preserve package IDs, service names, settings and TV shortcuts from 0.9.0. |
+| 0.10.0 | Find PudgyPad in the applications menu | Introduce the 8BitDo Linux Dads mascot and new app name. Preserve package IDs, service names, settings and TV shortcuts from 0.9.0. |
 | 0.11.0 | [Install missing dependencies](dependencies.md) in one pass | Check desktop, Bluetooth, USB and Plasma tools before the home install. Fetch missing packages through pacman, APT or DNF and verify the results. Offer repairs in the app and CLI, an offline path and optional Steam installation. |
 | 0.11.1 | Installer safeguards | Reject conflicting feature flags before downloading packages and complete the history index. |
 | 0.12.0 | Modular desktop | Share Python package staging, split the desktop panels and separate Steam selection from the session listener. |

@@ -60,7 +60,7 @@ function Content() {
       <PanelSectionRow>
         <div style={textStyle} role="status" aria-live="polite">
           {state.busy ? "Checking or applying your request…" : state.message ?? "Less tinkering. More gaming."}
-          {status && <div>Button Buddy {status.version} · {status.diagnostics.desktop} · {status.diagnostics.session}</div>}
+          {status && <div>PudgyPad {status.version} · {status.diagnostics.desktop} · {status.diagnostics.session}</div>}
         </div>
       </PanelSectionRow>
       {state.error && <PanelSectionRow><div role="alert" style={textStyle}>{state.error}</div></PanelSectionRow>}
@@ -68,7 +68,7 @@ function Content() {
         Refresh status
       </ButtonItem></PanelSectionRow>
       {!status && <PanelSectionRow><div style={textStyle}>
-        Install or update Button Buddy on the desktop, complete setup there, then refresh this panel.
+        Install or update PudgyPad on the desktop, complete setup there, then refresh this panel.
         The desktop application works independently of Decky.
       </div></PanelSectionRow>}
       {status && <PanelSectionRow><div style={textStyle}>
@@ -150,7 +150,7 @@ function Content() {
           && typeof SteamClient.UI?.ExitBigPictureMode === "function" && <PanelSectionRow>
           <ButtonItem layout="below" disabled={state.busy}
             description="Return to your existing desktop to see the app window."
-            onClick={() => confirm("Leave Big Picture?", "Return to your current desktop session? Button Buddy's background services will keep running.",
+            onClick={() => confirm("Leave Big Picture?", "Return to your current desktop session? PudgyPad's background services will keep running.",
               () => SteamClient.UI.ExitBigPictureMode())}>Exit Big Picture</ButtonItem>
         </PanelSectionRow>}
         <PanelSectionRow><div style={textStyle}>
@@ -166,8 +166,8 @@ function Content() {
 }
 
 export default definePlugin(() => ({
-  name: "Button Buddy",
-  titleView: <>Button Buddy ’95</>,
+  name: "PudgyPad",
+  titleView: <>PudgyPad</>,
   content: <Content />,
   icon: <FaGamepad />,
 }));

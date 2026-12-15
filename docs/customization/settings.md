@@ -24,7 +24,7 @@ Settings live at `~/.config/resume-display/config` or under `XDG_CONFIG_HOME`. T
 
 ## Repair settings at login
 
-Automatic setup offers login repair as part of the reviewed plan. For an existing setup, choose **Customize → Recovery → Save setup for login** once or run `button-buddy startup enable`. This takes a private snapshot of your current resume preferences, enabled Button Buddy services, controller ID, trigger and managed Plasma shortcut. It registers a check at **graphical desktop login**. The controller can be off. A healthy login leaves running services alone. Repair never runs the resume action, starts Steam or cycles the TV.
+Automatic setup offers login repair as part of the reviewed plan. For an existing setup, choose **Customize → Recovery → Save setup for login** once or run `button-buddy startup enable`. This takes a private snapshot of your current resume preferences, enabled PudgyPad services, controller ID, trigger and managed Plasma shortcut. It registers a check at **graphical desktop login**. The controller can be off. A healthy login leaves running services alone. Repair never runs the resume action, starts Steam or cycles the TV.
 
 | Command | What it does |
 | --- | --- |
@@ -35,7 +35,7 @@ Automatic setup offers login repair as part of the reviewed plan. For an existin
 
 Use **Repair now** on **Recovery** to check the saved setup immediately. **Turn off login repair** stops these checks. The separate **Run actions after resume** toggle only controls the resume listener.
 
-Changes made through Button Buddy update the saved copy. Stopping the watcher, disabling the listener or removing the app’s shortcut through Button Buddy takes that item out of repair. If you edit files or use systemctl directly, run `button-buddy startup enable` afterward to keep your edits. Otherwise the next login can undo them.
+Changes made through PudgyPad update the saved copy. Stopping the watcher, disabling the listener or removing the app’s shortcut through PudgyPad takes that item out of repair. If you edit files or use systemctl directly, run `button-buddy startup enable` afterward to keep your edits. Otherwise the next login can undo them.
 
 The snapshot lives beside your config in `~/.config/resume-display/startup.json`. The launcher lives in `~/.config/autostart/io.github.SHRIVES93.ButtonBuddy.Restore.desktop`. Both follow `XDG_CONFIG_HOME`. Repair backs up changed settings as `config.before-login-*` before writing. If the snapshot or launcher itself is lost, check your settings and enable repair again.
 

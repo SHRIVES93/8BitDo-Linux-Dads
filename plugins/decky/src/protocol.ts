@@ -20,7 +20,7 @@ const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const incompatible = () => new CompanionError(
   "incompatible_response",
-  "Button Buddy returned an incompatible response. Update the application and Decky plugin together.",
+  "PudgyPad returned an incompatible response. Update the application and Decky plugin together.",
 );
 
 function parseEnvelope(response: unknown): Envelope {

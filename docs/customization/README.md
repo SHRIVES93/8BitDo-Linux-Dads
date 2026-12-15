@@ -8,4 +8,4 @@ The default TV action is one Xbox/Guide/Home tap after connection. Change one se
 
 Use the [screen map](../user-guide.md#find-a-screen) to find each control. For package prerequisites or the optional Decky check, open **Troubleshoot → System checks**.
 
-[Back to Button Buddy](../../README.md)
+[Back to PudgyPad](../../README.md)

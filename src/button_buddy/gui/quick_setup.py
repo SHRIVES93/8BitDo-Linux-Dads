@@ -97,7 +97,7 @@ class QuickSetup:
                                       wraplength=650, justify="left")
         self.wake_summary.pack(fill="x", pady=5)
         self.wake_summary.bind("<Configure>", lambda event: self.wake_summary.configure(wraplength=max(160, event.width - 4)))
-        message(self.tv_page, "Button Buddy checks TV refresh and Steam setup for the device you chose. "
+        message(self.tv_page, "PudgyPad checks TV refresh and Steam setup for the device you chose. "
                 "Review the changes below, then apply them here. This optional step keeps your existing "
                 "preferences where possible; you can also skip it.")
         self.tv_device = ttk.Label(self.tv_page, foreground=CYAN, width=1, anchor="w",
@@ -604,12 +604,12 @@ class QuickSetup:
         self.plan = plan
         self.portrait.configure(image=self.app.poses["inspect" if plan.blockers else "setup"])
         if plan.actions and not plan.blockers:
-            self._text("\n".join(["Button Buddy will make these changes", *plan.actions, "", "Checks", *plan.checks]))
+            self._text("\n".join(["PudgyPad will make these changes", *plan.actions, "", "Checks", *plan.checks]))
         else:
             self._text("\n".join([*plan.blockers, "", *plan.checks]) if plan.blockers else plan.summary())
         if hasattr(self, "plan_summary"):
             summary = ("\n".join(plan.blockers) if plan.blockers else
-                       "Button Buddy will make these changes:\n" + "\n".join(plan.actions) if plan.actions else
+                       "PudgyPad will make these changes:\n" + "\n".join(plan.actions) if plan.actions else
                        "Your TV setup is configured. Continue to try it on your hardware.")
             self.plan_summary.configure(text=summary)
         self.submit.state(["disabled"])

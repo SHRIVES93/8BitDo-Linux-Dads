@@ -2,7 +2,7 @@
 
 This check is new in the unreleased source after v0.32.0. It appears beside
 the USB wake controls on **Home** and under **Customize → USB & receiver**.
-Button Buddy reads the motherboard, system model and BIOS details itself and
+PudgyPad reads the motherboard, system model and BIOS details itself and
 compares them with an offline catalog of manufacturer documentation. You do
 not need to collect model numbers or search for a BIOS manual to run it.
 
@@ -30,7 +30,7 @@ When a source does not specify a BIOS version range, the app says so and
 reports model documentation rather than claiming verification of that BIOS.
 
 The source links are available for review, but all matching and displayed
-steps work offline. Updating Button Buddy brings updated catalog entries.
+steps work offline. Updating PudgyPad brings updated catalog entries.
 
 ## Shutdown is separate from sleep
 
@@ -48,7 +48,7 @@ establish that the same controller can power on the PC from S5. The receiver
 must issue a usable wake signal, and the motherboard and USB path must accept
 it. See [Linux USB power management](https://docs.kernel.org/driver-api/usb/power-management.html).
 
-Button Buddy and Steam are not running after shutdown. A software controller
+PudgyPad and Steam are not running after shutdown. A software controller
 shortcut cannot provide the initial power-on. The app therefore keeps
 motherboard documentation, firmware settings and the receiver's physical
 result separate. Opening the card does not change BIOS settings, flash
@@ -146,7 +146,7 @@ in [LibreHardwareMonitor's motherboard identification code](https://github.com/L
 that code is identification evidence, not evidence of S5 support.
 
 If your model is missing, you can share the local check's output in a
-[hardware report](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md).
+[hardware report](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md).
 Maintainers can use those identifiers to research a catalog entry; a user
 does not need to find a manual before continuing setup. Physical observations
 must identify the controller, firmware and USB path and must remain separate

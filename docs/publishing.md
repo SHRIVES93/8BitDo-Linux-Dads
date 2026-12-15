@@ -1,15 +1,15 @@
 <p align="center">
-  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="PudgyPad home"></a>
 </p>
 
-# Publishing Button Buddy ’95
+# Publishing PudgyPad
 
 Use the [release plan](releases.md) for feature boundaries, rollback and field reports. The [build guide](../packaging/README.md) lists the tools for each distribution. The package identifier is `8bitdo-linux`. The repository URL and the existing systemd unit name remain compatible with the original project.
 
 ## Publish a preview
 
 1. Make a focused commit with a three-part version in `VERSION`. Update the user guides and file a compatibility note for any newly observed hardware. Do not generate release artwork for a preview or prepare speculative stable artwork.
-2. Open a pull request against main and review the commit checks, Setup AppImage and [Linux packages](https://github.com/SHRIVES93/button-buddy-95/actions/workflows/packages.yml), including the Decky build. The required `check` job validates any committed infographic manifests and files; a version change without artwork is valid. The package build jobs have read-only repository access. They build the committed source once and use that archive for all native packages. After successful main-push builds, isolated jobs attest the tested Linux bundle and AppImage without executing the downloaded application code.
+2. Open a pull request against main and review the commit checks, Setup AppImage and [Linux packages](https://github.com/SHRIVES93/pudgypad/actions/workflows/packages.yml), including the Decky build. The required `check` job validates any committed infographic manifests and files; a version change without artwork is valid. The package build jobs have read-only repository access. They build the committed source once and use that archive for all native packages. After successful main-push builds, isolated jobs attest the tested Linux bundle and AppImage without executing the downloaded application code.
 3. Download the `linux-release` artifact for that commit and compare the SHA-256 manifest with its contents. Check package contents, dependencies and the executable file modes. Use a real desktop to record the [field validation](releases.md#field-validation) results separately.
 4. After the pull request merges, confirm the tested commit is on main. Download the Setup AppImage artifact from the same revision and check its SHA-256 sidecar. Tag the build commit as `vX.Y.Z` and publish the archive, packages, source RPM, AUR metadata, Decky ZIP and `SHA256SUMS` in a GitHub prerelease. Record unresolved issues, supported installation formats and hardware evidence. Include the AppImage with its checksum file. Compare all published asset digests to the files you tested. A checksum detects corruption. It does not replace a maintainer signature.
 5. Use text release notes with clickable guide links. Make preview status and unverified or experimental functionality clear. Existing historical release artwork may remain published; do not generate new preview graphics.
@@ -94,8 +94,8 @@ flags, a maintainer can inspect a downloaded payload with:
 
 ```sh
 gh attestation verify ./8bitdo-linux-X.Y.Z.tar.gz \
-  --repo SHRIVES93/button-buddy-95 \
-  --signer-workflow SHRIVES93/button-buddy-95/.github/workflows/packages.yml \
+  --repo SHRIVES93/pudgypad \
+  --signer-workflow SHRIVES93/pudgypad/.github/workflows/packages.yml \
   --source-digest FULL_CANDIDATE_COMMIT --signer-digest FULL_CANDIDATE_COMMIT \
   --source-ref refs/heads/main --deny-self-hosted-runners
 ```

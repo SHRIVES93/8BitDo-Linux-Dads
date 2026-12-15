@@ -10,7 +10,7 @@ export interface State {
 
 function messageFor(error: unknown): string {
   return error instanceof CompanionError ? error.message
-    : "Could not reach Button Buddy. Check the desktop installation, then refresh status.";
+    : "Could not reach PudgyPad. Check the desktop installation, then refresh status.";
 }
 
 export type OperationStore = Pick<Storage, "getItem" | "setItem" | "removeItem" | "length" | "key">;
@@ -82,7 +82,7 @@ export class CompanionClient {
       return;
     }
     if (!status.capabilities.operations) {
-      this.update({ error: "Update Button Buddy to check the previous request before starting another action." });
+      this.update({ error: "Update PudgyPad to check the previous request before starting another action." });
       return;
     }
     for (const id of [...this.pendingOperations]) {

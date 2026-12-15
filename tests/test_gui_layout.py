@@ -77,7 +77,7 @@ class LayoutTests(unittest.TestCase):
                 self.root.update()
                 self.assert_reachable(app.setup.pane, (
                     "Check again", "Install missing packages", "Copy terminal command",
-                    "Check Decky", "Decky install / recovery", "Button Buddy plugin guide"))
+                    "Check Decky", "Decky install / recovery", "PudgyPad plugin guide"))
 
     def test_resume_actions_and_save_remain_reachable_with_full_display_options(self):
         app = self.app

@@ -7,7 +7,7 @@ from .components import BG, CYAN, INK, MINT, MUTED, PANEL, ScrollablePage, row
 
 
 POWER_ON_HELP = ("Power on after shutdown",
-    "Button Buddy reads the local motherboard and BIOS details automatically and compares them with "
+    "PudgyPad reads the local motherboard and BIOS details automatically and compares them with "
     "reviewed manufacturer guidance. The card distinguishes documented motherboard support, an explicit "
     "manufacturer restriction and an unknown model. Choose Show power-on guidance for the applicable "
     "BIOS steps and a separate optional shutdown test. The app does not change firmware or shut down "
@@ -21,7 +21,7 @@ TOPICS = {
         ("Choose a picture, name and color",
          "Choose your controller's photo or I’m not sure / another controller. The catalog uses bundled "
          "manufacturer photos and works offline; a catalog entry is not a claim of tested support. "
-         "Continue lets you set a name, a color in Button Buddy and a preferred player. Save & connect "
+         "Continue lets you set a name, a color in PudgyPad and a preferred player. Save & connect "
          "stores a private local label without changing hardware or Steam. Colors do not change LEDs. "
          "Home shows your saved cards when you return; Edit changes a label and Add a controller creates another."),
         ("Find the Xbox/Guide/Home button",
@@ -36,7 +36,7 @@ TOPICS = {
          "controller can use its USB adapter when the physical connection is known. The guide keeps "
          "this device selected for the following steps; it never substitutes another receiver."),
         ("2   USB wake",
-         "Off means USB wake is disabled. Choose Use this adapter and enable wake. Button Buddy "
+         "Off means USB wake is disabled. Choose Use this adapter and enable wake. PudgyPad "
          "enables this adapter and the external hubs shown, remembers the choice after restart and "
          "checks the result before continuing. Approve the desktop administrator prompt. If wake "
          "is already On, choose Use this adapter and save wake. Shared hubs can affect other devices. "
@@ -45,7 +45,7 @@ TOPICS = {
         POWER_ON_HELP,
         ("3   TV & Steam",
          "For the selected 8BitDo USB receiver on Plasma Wayland, choose Apply recommended setup "
-         "after reading what Button Buddy will change. It installs supported missing tools, loads "
+         "after reading what PudgyPad will change. It installs supported missing tools, loads "
          "the system driver if needed and configures its services, then verifies the result. Approve "
          "the desktop administrator prompt if requested. Check again after fixing a blocker. "
          "Optional Xbox/Guide/Home + X shortcut opens here too. You can skip this step and keep existing TV settings."),
@@ -80,7 +80,7 @@ TOPICS = {
          "Refresh devices and select a row. USB ports distinguish receivers with the same ID. "
          "Show other USB devices too includes unidentified devices without claiming controller support. "
          "Bluetooth wake belongs to the adapter and can affect its paired devices together. Choose "
-         "Guided setup to carry this device into Home, where Button Buddy reviews and applies supported "
+         "Guided setup to carry this device into Home, where PudgyPad reviews and applies supported "
          "actions for you. There is no wake preview command to paste."),
         ("USB wake on or off",
          "Use Turn USB wake on or Turn USB wake off for this device. Remember after restart saves "
@@ -189,7 +189,7 @@ TOPICS = {
          "Choose Check again to verify the tools, then return to Home. Clearing a checkbox "
          "leaves installed software in place."),
         ("Optional Decky integration",
-         "The Decky section checks its loader service and Button Buddy plugin files separately. "
+         "The Decky section checks its loader service and PudgyPad plugin files separately. "
          "Choose Check Decky when you need it, and use the installation guides if needed. A running service "
          "does not confirm Steam loaded the tab or plugin; check the Quick Access Menu too. "
          "Desktop package checks run without scanning optional Decky installations."),
@@ -201,7 +201,7 @@ class UserGuide:
     def __init__(self, app):
         self.app = app
         self.window = win = tk.Toplevel(app.root)
-        win.title("User guide  ·  Button Buddy ’95")
+        win.title("User guide  ·  PudgyPad")
         win.transient(app.root)
         win.configure(bg=BG)
         scale = app.zoom.percent / 100

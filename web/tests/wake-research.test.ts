@@ -16,8 +16,8 @@ const resources = {
       wol_shutdown: { status: 'not_tested', basis: 'unknown', evidence: 'unknown' },
     },
   },
-  documentation_url: 'https://github.com/SHRIVES93/button-buddy-95/blob/main/docs/wake-on-lan.md',
-  contribution_url: 'https://github.com/SHRIVES93/button-buddy-95/blob/main/docs/hardware-notes.md',
+  documentation_url: 'https://github.com/SHRIVES93/pudgypad/blob/main/docs/wake-on-lan.md',
+  contribution_url: 'https://github.com/SHRIVES93/pudgypad/blob/main/docs/hardware-notes.md',
 };
 
 function client(result: Data, calls: Data[] = []) {

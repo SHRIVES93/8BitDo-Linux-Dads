@@ -5,10 +5,10 @@ cd "$(dirname "$0")/../.."
 dialog() {
     local kind=$1 text=$2
     if command -v kdialog >/dev/null; then
-        kdialog --title "Button Buddy ’95" "--$kind" "$text"
+        kdialog --title "PudgyPad" "--$kind" "$text"
     elif command -v zenity >/dev/null; then
         [[ $kind != yesno ]] || kind=question
-        zenity "--$kind" --no-markup --title="Button Buddy ’95" --text="$text"
+        zenity "--$kind" --no-markup --title="PudgyPad" --text="$text"
     else
         python3 -I - "$kind" "$text" <<'PY'
 from tkinter import Tk, messagebox
@@ -16,8 +16,8 @@ import sys
 root = Tk()
 root.withdraw()
 if sys.argv[1] == "yesno":
-    sys.exit(0 if messagebox.askyesno("Button Buddy ’95", sys.argv[2]) else 1)
-messagebox.showerror("Button Buddy ’95", sys.argv[2])
+    sys.exit(0 if messagebox.askyesno("PudgyPad", sys.argv[2]) else 1)
+messagebox.showerror("PudgyPad", sys.argv[2])
 PY
     fi
 }
@@ -34,7 +34,7 @@ details=$(printf '%s\n' "$plan" | tail -n +2)
 if [[ $ready != 1 && ( $status != 1 || $available != 1 || -z $packages ) ]]; then
     fail "Check your installation tools. $details"
 fi
-dialog yesno "Install Button Buddy ’95 for this account and open automatic setup?
+dialog yesno "Install PudgyPad for this account and open automatic setup?
 
 $details
 
@@ -43,5 +43,5 @@ if [[ $ready != 1 ]]; then
     ./bin/dependencies --apply --yes --approved "$packages" || fail "Package installation did not finish. Check your repositories and try again."
 fi
 ./bin/dependencies --check || fail "Tools changed. Reopen the installer to review them."
-python3 -IB packaging/home.py stage-desktop || fail "Installation failed. Check the installation log in your Button Buddy state folder."
+python3 -IB packaging/home.py stage-desktop || fail "Installation failed. Check the installation log in your PudgyPad state folder."
 exec "$HOME/.local/bin/8bitdo-linux" gui

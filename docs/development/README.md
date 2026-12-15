@@ -42,4 +42,4 @@ Link to the owner instead of copying its procedure into another page. Keep READM
 
 The [original setup notes](../session-notes.md) preserve the experiments that started the project. `docs/commits` and `docs/history` preserve change context; they are historical records, not extra copies of current instructions. Leave their descriptions of earlier behavior intact.
 
-[Back to Button Buddy](../../README.md)
+[Back to PudgyPad](../../README.md)

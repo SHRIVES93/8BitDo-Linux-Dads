@@ -2,9 +2,9 @@
 pkgname=8bitdo-linux
 pkgver=@VERSION@
 pkgrel=1
-pkgdesc='Button Buddy ’95 for 8BitDo controller setup, USB wake and TV refresh'
+pkgdesc='PudgyPad for 8BitDo controller setup, USB wake and TV refresh'
 arch=('any')
-url='https://github.com/SHRIVES93/button-buddy-95'
+url='https://github.com/SHRIVES93/pudgypad'
 license=('MIT' 'ZPL-2.1')
 depends=('bash' 'coreutils' 'grep' 'sed' 'python>=3.9' 'glib2' 'systemd' 'xdg-utils' 'bluez' 'bluez-utils' 'kmod' 'polkit')
 optdepends=(

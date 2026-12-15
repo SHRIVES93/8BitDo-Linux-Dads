@@ -171,7 +171,7 @@ jobs:
 
   attest:
     needs: bundle
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'SHRIVES93/button-buddy-95'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_id == '1494636265'
     runs-on: ubuntu-24.04
     permissions:
       contents: read

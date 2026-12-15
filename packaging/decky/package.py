@@ -36,7 +36,7 @@ def _metadata(files):
     if not isinstance(plugin.get("name"), str) or not plugin["name"].strip():
         raise ValueError("Decky plugin name is required.")
     if plugin.get("flags") != []:
-        raise ValueError("The Button Buddy plugin must run without root flags.")
+        raise ValueError("The PudgyPad plugin must run without root flags.")
     return version
 
 

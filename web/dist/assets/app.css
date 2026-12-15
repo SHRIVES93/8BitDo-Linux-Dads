@@ -229,13 +229,8 @@ code {
   letter-spacing: -0.04em;
   white-space: nowrap;
 }
-.brand-year {
-  display: inline-block;
-  font-size: 0.7rem;
+.brand-pad {
   color: var(--mint);
-  vertical-align: super;
-  margin-left: 0.15rem;
-  letter-spacing: 0;
 }
 .nav-label {
   color: #8ba29f;

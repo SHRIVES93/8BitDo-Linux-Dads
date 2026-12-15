@@ -11,7 +11,7 @@ are not part of the published v0.32.0 package yet; use that release's tagged
 guide when following the existing preview.
 
 Choose a product photo (or **I’m not sure / another controller**), then give the
-controller a name, a color in Button Buddy and an optional preferred player.
+controller a name, a color in PudgyPad and an optional preferred player.
 **Save & connect** saves a private label and opens the connection guide. Photos
 are bundled for offline use. A catalog entry identifies a model; it does not
 certify Linux, wake or TV support. The exact Rare 40th Anniversary model is
@@ -115,14 +115,14 @@ individual settings, diagnostics and recovery.
   unchanged** later. A saved resolution switch requires review before
   starting an inactive listener. The existing executable Steam sleep hook at
   `/usr/lib/systemd/system-sleep/steam-bigpicture` remains the owner of its
-  Big Picture request, and Button Buddy disables its duplicate request.
+  Big Picture request, and PudgyPad disables its duplicate request.
 - Otherwise, if the selected Steam client is installed and Big Picture is
   enabled in settings, setup starts the resume listener at login. It respects
   the choice about starting Steam when closed. Steam remains optional.
 - After verification, it saves a private [login repair profile](customization/settings.md#repair-settings-at-login)
   for preferences, enabled services and the managed TV shortcut. Repeating
   setup respects an existing decision to turn off login repair.
-- If an unchanged Button Buddy controller service is saved on disk but has
+- If an unchanged PudgyPad controller service is saved on disk but has
   not been registered by the desktop service manager, setup can review and
   perform that registration refresh itself. It checks the exact service again
   before starting it. Customized, foreign or unexpectedly active services still

@@ -29,9 +29,9 @@ remain intact.
 
 - Template ID: `button-buddy-release-v1`
 - Reference PNG: `assets/releases/templates/release-feature-v1.png`
-- [View the master](https://github.com/SHRIVES93/button-buddy-95/blob/main/assets/releases/templates/release-feature-v1.png)
-- [Manifest example](https://github.com/SHRIVES93/button-buddy-95/blob/main/assets/releases/templates/manifest.example.json)
-- [Copy and caption template](https://github.com/SHRIVES93/button-buddy-95/blob/main/assets/releases/templates/copy.template.md)
+- [View the master](https://github.com/SHRIVES93/pudgypad/blob/main/assets/releases/templates/release-feature-v1.png)
+- [Manifest example](https://github.com/SHRIVES93/pudgypad/blob/main/assets/releases/templates/manifest.example.json)
+- [Copy and caption template](https://github.com/SHRIVES93/pudgypad/blob/main/assets/releases/templates/copy.template.md)
 
 These authoring assets live in the source repository. The PNG is a retained
 visual reference for an image generator or designer, not a layered design
@@ -43,9 +43,9 @@ Use the [current icon](../../assets/8bitdo-linux-icon.png) and
 [portraits](../../assets/mascot/dad.png) for the penguin's appearance
 alongside the retained layout master. His open gray cardigan takes
 precedence over the clothing in older artwork. Keep it fully unbuttoned,
-with separate front panels leaving his pixel heart and white belly visible.
-Keep his glasses, orange beak, white socks, lime-green clogs, gray controller
-and neon pixel heart recognizable.
+with separate front panels leaving his plain white belly visible.
+Keep his glasses, orange beak, white socks, lime-green clogs, and gray controller
+recognizable. Only the PudgyPad wordmark carries a hanging pixel heart.
 Use a near-black background, cream headline and lime/cyan accents. Change
 the penguin's pose to explain the feature.
 Keep **Less tinkering. More gaming.** as the tagline.
@@ -115,16 +115,17 @@ for his appearance, and the completed brief. Use the available
 image-generation capability, or have a designer follow the same visual
 system. A reusable prompt is:
 
-> Create a Button Buddy ’95 release or feature infographic using the retained
+> Create a PudgyPad release or feature infographic using the retained
 > template PNG as the layout and style reference. Use the current mascot
 > reference for his cozy heather-gray cardigan, fully unbuttoned from neck
 > to hem with separate front panels, small dark buttons along the edge,
-> pockets and ribbed trim. Leave his pixel heart and white belly unobstructed
-> by the cardigan, with no fastened buttons or closed placket across them.
+> pockets and ribbed trim. Leave his plain white belly unobstructed
+> by the cardigan, with no fastened buttons or closed placket across it.
 > This overrides older clothing in the template. Preserve his glasses,
 > orange beak, white socks, lime-green clogs,
-> gray controller and neon pixel heart, with cream lettering, a dark pixel
-> background and lime/cyan accents.
+> and gray controller, with cream lettering, a dark pixel
+> background and lime/cyan accents. Use a heart only as a charm hanging
+> from the final d in the PudgyPad wordmark.
 > Change the penguin's activity to illustrate the supplied feature. Use the
 > completed brief as the only source of feature facts. Keep the headline,
 > short benefit, version, availability label, panel row, requirements strip,

@@ -14,6 +14,7 @@ install:
 	install -Dm755 src/button_buddy/wake_helper.py "$(BASE)/libexec/button-buddy-wake-helper"
 	ln -sfn ../lib/8bitdo-linux/bin/8bitdo-linux "$(BASE)/bin/8bitdo-linux"
 	ln -sfn 8bitdo-linux "$(BASE)/bin/button-buddy"
+	ln -sfn 8bitdo-linux "$(BASE)/bin/pudgypad"
 	install -d "$(BASE)/share/metainfo"
 	install -m644 desktop/*.metainfo.xml "$(BASE)/share/metainfo/"
 	bash packaging/install-python.sh "$(APP)"

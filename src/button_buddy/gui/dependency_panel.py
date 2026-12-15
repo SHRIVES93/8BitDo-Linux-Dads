@@ -40,18 +40,18 @@ class DependencyPanel:
         self.summary.pack(fill="both", expand=True, pady=(8, 0))
         optional = ttk.Frame(content, padding=(0, 12, 0, 0))
         optional.pack(fill="both", expand=True)
-        ttk.Label(optional, text="Optional: Button Buddy in Steam", font=("sans", 12, "bold")).pack(anchor="w")
-        message(optional, "Decky adds Button Buddy to Steam. Desktop setup works without it.")
+        ttk.Label(optional, text="Optional: PudgyPad in Steam", font=("sans", 12, "bold")).pack(anchor="w")
+        message(optional, "Decky adds PudgyPad to Steam. Desktop setup works without it.")
         links = row(optional)
         self.decky_check_btn = button(links, "Check Decky", self.check_decky)
         self.decky_guide_btn = button(links, "Decky install / recovery",
                                       lambda: self.open_guide(decky.DECKY_GUIDE_URL))
-        self.plugin_guide_btn = button(links, "Button Buddy plugin guide",
+        self.plugin_guide_btn = button(links, "PudgyPad plugin guide",
                                        lambda: self.open_guide(decky.PLUGIN_GUIDE_URL))
         self.decky_summary = ScrolledText(optional, height=5, bg=PANEL, fg=INK, relief="flat",
                                           padx=10, pady=10, font=("sans", 10), wrap="word", state="disabled")
         self.decky_summary.pack(fill="both", expand=True)
-        self.write_decky("Optional: choose Check Decky to inspect its loader and Button Buddy plugin. "
+        self.write_decky("Optional: choose Check Decky to inspect its loader and PudgyPad plugin. "
                          "This check is separate from desktop requirements.")
         self.reset()
 

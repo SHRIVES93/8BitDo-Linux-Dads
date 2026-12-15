@@ -35,7 +35,7 @@ def update_environment():
 def desktop_problem(*, require_active=True):
     """Explain why the user's shared environment cannot safely target a desktop."""
     if not (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY")):
-        return "No desktop display is available. Open Button Buddy from your local desktop."
+        return "No desktop display is available. Open PudgyPad from your local desktop."
     from . import doctor
 
     desktops = []
@@ -52,9 +52,9 @@ def desktop_problem(*, require_active=True):
         if properties.get("Remote") == "no" and properties.get("Type") in ("x11", "wayland"):
             desktops.append(properties)
     if not desktops:
-        return "No local graphical session was found for this user. Sign in to your desktop and reopen Button Buddy."
+        return "No local graphical session was found for this user. Sign in to your desktop and reopen PudgyPad."
     if len(desktops) != 1:
-        return "More than one local desktop session is open for this user. Close the extra sessions and reopen Button Buddy."
+        return "More than one local desktop session is open for this user. Close the extra sessions and reopen PudgyPad."
     active = desktops[0]
     if active.get("Active") == "no":
         if require_active:
@@ -64,12 +64,12 @@ def desktop_problem(*, require_active=True):
         # KRDP can leave a logged-in desktop behind the physical greeter while
         # sharing its virtual display. Opening the UI must not switch that seat.
         if active.get("State") != "online":
-            return "The inactive desktop could not be confirmed as logged in. Open Button Buddy from a running desktop."
+            return "The inactive desktop could not be confirmed as logged in. Open PudgyPad from a running desktop."
     elif active.get("Active") != "yes":
-        return "The login manager could not confirm an active desktop session. Reopen Button Buddy from your local desktop."
+        return "The login manager could not confirm an active desktop session. Reopen PudgyPad from your local desktop."
     kind = "wayland" if os.getenv("WAYLAND_DISPLAY") else "x11"
     if active["Type"] != kind:
-        return "Button Buddy's display type does not match the active desktop. Reopen it from that desktop."
+        return "PudgyPad's display type does not match the active desktop. Reopen it from that desktop."
     reported = active.get("Desktop", "").lower()
     expected = doctor._desktop().lower()
     if expected == "plasma":
@@ -77,11 +77,11 @@ def desktop_problem(*, require_active=True):
     else:
         matches = expected != "other" and reported == expected
     if not matches:
-        return ("Button Buddy's desktop environment could not be matched to the active login. "
+        return ("PudgyPad's desktop environment could not be matched to the active login. "
                 "Reopen it from your desktop; sign out and back in if the desktop environment has changed.")
     if (kind == "x11" and active.get("Display")
             and active["Display"].removesuffix(".0") != os.getenv("DISPLAY", "").removesuffix(".0")):
-        return "Button Buddy points to a different X11 display. Reopen it from the active desktop."
+        return "PudgyPad points to a different X11 display. Reopen it from the active desktop."
     return None
 
 

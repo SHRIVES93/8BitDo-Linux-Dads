@@ -1,4 +1,4 @@
-# Button Buddy ’95 Setup for x86-64 Linux
+# PudgyPad Setup for x86-64 Linux
 
 The Setup AppImage carries a copy of the home installer, the compiled browser
 interface and its pinned Python server. On first launch from a graphical desktop,
