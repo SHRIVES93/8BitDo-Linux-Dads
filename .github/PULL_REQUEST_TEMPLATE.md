@@ -11,6 +11,7 @@ Describe the resulting behavior and any compatibility or migration details.
 List the checks actually run and any untested hardware.
 
 - [ ] Atomic Conventional Commits include their completed change notes.
+- [ ] If docs or behavior changed, I used the [documentation map](https://github.com/SHRIVES93/pudgypad/blob/main/docs/development/README.md#documentation-owners) to check for duplicate steps, current controls and evidence for this build.
 - [ ] The commit range check passes and required build checks are green.
 
 ## Release and feature graphics
