@@ -36,7 +36,8 @@ install:
 		install -Dm644 -t "$(DOC)/docs/$$section" docs/$$section/*.md; \
 	done
 	install -m644 docs/acceptance/schema.json "$(DOC)/docs/acceptance/"
-	install -Dm644 -t "$(DOC)/assets/guides" assets/guides/*.png
+	install -Dm644 -t "$(DOC)/assets/guides" assets/guides/*.png assets/guides/README.md
+	ln -sfn ../../../../lib/8bitdo-linux/assets/controllers "$(DOC)/assets/controllers"
 	for image in assets/steam-*.webp; do \
 		test -f "$image" || continue; \
 		install -m644 "$image" "$(DOC)/assets/" && install -m644 "$image" "$(APP)/assets/" || exit 1; \

@@ -1,12 +1,14 @@
 # 8BitDo Pro 3 over 2.4 GHz
 
-This experimental setup uses the **Pro 3 Bluetooth Gamepad** with its own USB receiver. The model name includes Bluetooth even when you use 2.4 GHz. Pick the Pro 3 photo, separate from the Ultimate 3-mode Rare edition.
+Use the [8BitDo Pro 3 Bluetooth Gamepad](https://www.8bitdo.com/pro3/) with its own **2.4 GHz USB receiver**. Bluetooth is part of the model name. In Button Buddy, pick the orange Pro 3 photo even if yours is a different color. The Ultimate 3-mode Rare edition has a separate entry.
 
-Use the current browser app from a local KDE Plasma Wayland session with systemd and KScreen. Physical input, sleep, wake, reboot and TV behavior still need a Pro 3 test.
+![Orange Pro 3 on its dock, as shown in Button Buddy’s controller picker](../../assets/controllers/pro-3.png)
+
+This setup is experimental. Use the current browser app from a local KDE Plasma Wayland session with systemd and KScreen. Physical input, sleep, wake, reboot and TV behavior still need a Pro 3 test.
 
 ## Connect and choose the layout
 
-1. Plug in the receiver. Take the controller off its dock, set the rear switch to **S/X**, press **Start** and wait for a steady light. See the [8BitDo manual](https://download.8bitdo.com/Manual/Controller/Pro3/8BItDo-Pro-3-Bluetooth-Gamepad-for-EN.pdf).
+1. Plug in the receiver and lift the controller off its dock. On the [back of the Pro 3](https://shop.8bitdo.com/cdn/shop/files/3_c6887bb9-9ab9-4cbd-91da-2dc79ff58b73.jpg?v=1760433854&width=1946), slide the switch below the three gold contacts all the way right to **S/X**. Leave it there for either layout. Press **Start** and wait for a steady light. The [8BitDo manual](https://download.8bitdo.com/Manual/Controller/Pro3/8BItDo-Pro-3-Bluetooth-Gamepad-for-EN.pdf) shows the controls and adapter compartment.
 2. In Button Buddy, select **Pro 3 Bluetooth Gamepad**, name it and choose **Save & connect**. At **Connect**, choose **Look again**. Select the **8BitDo Pro 3 Receiver** that shows controller input. If two look alike, unplug just that receiver, scan, reconnect and scan again.
 3. If prompted, choose **Review input tools**. Review the optional [Python evdev package](../dependencies.md) and approve installation. The desktop account also needs access to the gamepad and to Linux's virtual input device, `/dev/uinput`. If permission is missing, check your distribution's Steam device rules and sign back in. Keep Button Buddy running as your regular user.
 4. Close any game. Choose **Nintendo Switch Pro** or **XInput**, review the USB port, layout and sleep shortcut, then choose **Apply layout**. This starts the helper immediately and enables it at desktop login. Check for **Active**. You can also skip this choice and keep the original input.
@@ -21,6 +23,10 @@ Follow the positions in the table if the physical caps differ. Both options crea
 
 ## Test before relying on it
 
+![Gray Pro 3 from the top, front and bottom. The Home button is below the face buttons, beside the right stick.](../../assets/guides/pro3-views.png)
+
+Use **Home (♥)** as Guide. Look just to the right of the right stick. **Start** powers on the controller, and the star button sits beside the left stick.
+
 1. With Linux awake, open Steam's controller test. Verify each face button once, both sticks, the D-pad and triggers. Avoid a second Nintendo layout swap in Steam. If Steam also sees the original through raw HID, check which controller responds. Turn off the layout if one press produces two inputs.
 2. Wait for the connection. The **first solo Home (♥)** tap refreshes all screens once. Hold **Home** first and tap **X** within three seconds for a repeatable refresh and Big Picture request. All screens go dark for about two seconds. HDMI audio can pause. Steam launch preferences still apply.
 3. Save your work and keep a keyboard or the power button handy. Hold **Home** and tap **B** within three seconds to suspend immediately. Reconnect the controller, wait for a steady light and try **Home + X**. Firmware, USB power and the receiver must wake Linux before the helper can refresh the TV. If the PC stays asleep, wake it another way and test the shortcut again.
@@ -28,6 +34,7 @@ Follow the positions in the table if the physical caps differ. Both options crea
 
 ## If the layout is unavailable
 
+- **The controller won’t connect.** Check that you’re using its own adapter. Each adapter supports one controller at a time. See the [8BitDo Pro 3 FAQ](https://support.8bitdo.com/faq/pro3.html).
 - **Only Nintendo Switch Pro appears.** Fully exit Steam, reconnect the receiver in S/X, power on the pad, then choose **Look again** before reopening Steam. Button Buddy requires the named 8BitDo receiver and one Linux gamepad. It cannot safely identify a generic Nintendo USB device. A Steam name alone cannot determine the Linux driver.
 - **The receiver ID changed.** The [Pro 3 device report](https://github.com/libsdl-org/SDL/issues/14252) shows `2dc8:3109` while docked and `2dc8:310b` while active. Other products can share those IDs. The helper waits for the approved port, ID, product and gamepad to return. An active-ID wake rule does not cover a different idle ID. Record both IDs if wake fails.
 - **Undo or change ports.** Reopen the saved Pro 3 setup and choose **Turn off layout** under **Connect**. This works even with the saved receiver disconnected. Remove the old layout before moving the receiver, deleting its label or uninstalling. USB wake has its own restore action. For recovery, use `button-buddy pro3 disable --port 1-11.4 --id 2dc8:310b --apply` with your saved port and ID.

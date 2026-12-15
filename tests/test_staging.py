@@ -59,11 +59,16 @@ class PackageLayoutTests(unittest.TestCase):
                 if path.is_file():
                     self.assertFalse(path.is_symlink())
                     self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)
+            documentation = usr / "share/doc/8bitdo-linux"
+            for asset in ("controllers/pro-3.png", "guides/pro3-views.png", "guides/README.md"):
+                with self.subTest(asset=asset):
+                    installed = documentation / "assets" / asset
+                    self.assertEqual(installed.read_bytes(), (ROOT / "assets" / asset).read_bytes())
             for source in (ROOT / "docs").rglob("*.md"):
                 relative = source.relative_to(ROOT)
                 if relative.parts[1] in ("commits", "history"):
                     continue
-                installed = usr / "share/doc/8bitdo-linux" / relative
+                installed = documentation / relative
                 self.assertTrue(installed.is_file(), f"Missing installed documentation: {relative}")
                 self.assertEqual(source.read_bytes(), installed.read_bytes())
             exe = str(usr / "bin/8bitdo-linux")

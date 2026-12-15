@@ -7,3 +7,18 @@ These illustrations use an Xbox-marked controller. In the instructions, **Xbox/G
 ![Hold Xbox/Guide/Home and tap X to repeat the configured TV refresh.](../8bitdo-linux-xbox-x-comic.png)
 
 ![Controller power, connection, and TV refresh illustrated with an Xbox-marked controller.](../8bitdo-linux-steps.png)
+
+## Pro 3 identification photos
+
+The [Pro 3 setup guide](../../docs/controllers/pro3.md) uses two 8BitDo product photos.
+The orange controller on its dock comes from the [controller catalog](../controllers/README.md).
+Its source and checksum are in the [catalog manifest](../controllers/manifest.json).
+
+[pro3-views.png](pro3-views.png) shows the gray Pro 3 from the top, front and bottom.
+It is the unmodified [8BitDo Gray PNG](https://www.8bitdo.com/images/2025/pro3/pro3-grey.png)
+from the [Pro 3 technical specifications](https://www.8bitdo.com/pro3/) (1200 × 175 pixels).
+Its SHA-256 is `6b1d2dfd5eaa3bfdb7a2d9d4725ccf73f863c2a2528f642dd4d299a63c1af9a9`.
+
+8BitDo and the respective rights holders retain the rights to these photos and marks.
+The project's MIT license does not cover them. Their use for identification does
+not imply endorsement.
