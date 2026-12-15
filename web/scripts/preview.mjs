@@ -8,6 +8,7 @@ const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
+  '.webp': 'image/webp',
   '.png': 'image/png',
   '.txt': 'text/plain; charset=utf-8',
 };
@@ -18,6 +19,8 @@ createServer(async (request, response) => {
     if (path === '/') file = resolve('dist/index.html');
     else if (['/assets/app.js', '/assets/app.css', '/THIRD_PARTY_LICENSES.txt'].includes(path))
       file = resolve('dist', '.' + path);
+    else if (/^\/assets\/steam-(controller|chords|menu|binding)\.webp$/.test(path))
+      file = resolve('..', '.' + path);
     else if (
       /^\/assets\/(controllers\/[a-z0-9-]+\.png|mascot\/dad\.png|8bitdo-linux-icon\.png)$/.test(
         path,
