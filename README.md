@@ -15,12 +15,10 @@ PudgyPad helps your Linux gaming PC feel more like a console. Set up your 8BitDo
 ## Get started
 
 1. [Install PudgyPad](docs/getting-started/install.md) on your Linux gaming PC.
-2. Open **PudgyPad** from the applications menu. It runs locally in your browser, without an account.
+2. Open **PudgyPad** from the applications menu. It runs locally in your browser, without an account. Press **F1** for help.
 3. Choose **Set up a controller** and [try it while the PC is awake](docs/user-guide.md#first-setup). You can skip USB wake and Steam.
 
 Automatic TV refresh needs a supported 8BitDo USB receiver and a local Plasma Wayland session. [Using another desktop?](docs/configurations.md#partial-feature-path-for-gnome-cinnamon-and-other-desktops)
-
-Press **F1** for help or **Ctrl+Shift+plus** to make the controls easier to read from the couch.
 
 ## What I have actually tested
 

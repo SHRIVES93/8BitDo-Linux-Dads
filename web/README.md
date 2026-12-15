@@ -66,7 +66,7 @@ The fixture tests intercept only their own page's API calls. They cover reviewed
 setup, explicit physical observations, disconnect/reload without duplicate
 mutations, expiry, configuration conflicts, Bluetooth identity/trust,
 selected-report download, server-side recovery discovery, keyboard/gamepad
-navigation, mobile reflow, TV sizing, and absence of third-party requests.
+navigation, mobile reflow, interface scaling, and absence of third-party requests.
 Screenshots are written to `test-results` and the HTML report to
 `playwright-report`; failed cases retain their trace. These tests do not access
 the user's browser or any real hardware.

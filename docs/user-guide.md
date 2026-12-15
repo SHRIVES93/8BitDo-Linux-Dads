@@ -2,15 +2,7 @@
 
 Open **PudgyPad** from the applications menu or run `pudgypad gui`. The app opens in your default browser and works offline on this PC. You don’t need an account. If your session expires, reopen the launcher.
 
-[First setup](#first-setup) · [TV sizing](#reading-from-the-couch) · [USB wake](#choose-usb-wake-for-each-device) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox/Guide/Home + X](#repeat-the-refresh-with-xboxguidehome--x) · [Troubleshooting](#troubleshooting)
-
-## Reading from the couch
-
-The browser interface starts at **150%**. Use **Size** at the top to choose 100%, 125%, 150%, or 200%. This preference is remembered by the browser for the local app address. The page scrolls and its cards reflow when controls need more room. Your browser’s own zoom and full-screen controls also remain available.
-
-**Ctrl+Shift++** enlarges the app (hold Ctrl and Shift and press the **=** key on a US keyboard). **Ctrl+Shift+-** shrinks it; **Ctrl+Shift+0** restores 150%. Ordinary Ctrl-plus/minus remains the browser’s zoom control. **F1** opens the local **Help & recovery** panel without discarding the current setup page or its draft. **Esc** closes help or a confirmation dialog. Choosing a different page through navigation leaves that page’s unsaved draft behind; saved settings and labels are retained.
-
-Use **Tab**, **Shift+Tab**, and arrow keys to move, then **Enter** to choose. Text fields and menus retain their normal keyboard behavior. A standard-mapped gamepad can use the D-pad or left stick to move, **A** to select, and **B** to go back. Press a controller button while this page is active if the browser has not exposed the gamepad yet. A keyboard or pointer remains useful for names and text entry.
+[First setup](#first-setup) · [USB wake](#choose-usb-wake-for-each-device) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox/Guide/Home + X](#repeat-the-refresh-with-xboxguidehome--x) · [Troubleshooting](#troubleshooting)
 
 ## First setup
 
@@ -51,7 +43,7 @@ Open your controller’s setup and select its connection. On **USB wake**, check
 
 ## Find a screen
 
-Use the navigation bar or **F1** for offline **Help & recovery**. The F1 panel can be closed with **Close help**, **Esc**, or the controller’s **B** button. Opening help does not apply an action.
+Press **F1** for offline **Help & recovery**. Opening help keeps your draft and applies no changes. Choose **Close help**, press **Esc** or tap **B** to return. Save your work before switching pages.
 
 | I want to… | Open |
 | --- | --- |
@@ -64,6 +56,10 @@ Use the navigation bar or **F1** for offline **Help & recovery**. The F1 panel c
 | Register the optional TV shortcut | **Settings → TV refresh shortcut** |
 | Review observations and export a selected report | **Test history** |
 | Check prerequisites, motherboard guidance, or an interrupted action | **Help & recovery** |
+
+Use **Tab**, **Shift+Tab** or the arrow keys to move and **Enter** to select. On a standard gamepad, use the D-pad or left stick to move, **A** to select and **B** to go back. If the controller doesn’t respond, press a button with the browser tab active. Use a keyboard for text entry. **Esc** closes a confirmation dialog.
+
+The **Size** menu at the top offers 100%, 125%, 150% (default) and 200%. Your browser remembers the setting for this local address. Hold **Ctrl+Shift** and press **+** or **−** to resize the app, or **0** to reset it. Browser zoom works independently.
 
 ## TV controls
 

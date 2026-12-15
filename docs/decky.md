@@ -2,7 +2,7 @@
 
 The optional Decky plugin lets you refresh the TV, change controller triggers
 and adjust Steam preferences from the Quick Access Menu. Use PudgyPad in your
-browser for first setup, USB wake, TV sizing and diagnostics. Both interfaces
+browser for first setup, USB wake and diagnostics. Both interfaces
 share the same settings and services.
 
 **Experimental.** The first test target is CachyOS with KDE Plasma on Wayland

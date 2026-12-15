@@ -1498,7 +1498,7 @@ export function HelpPage() {
           </p>
         </details>
         <details>
-          <summary>Can I use a controller or a TV-sized interface?</summary>
+          <summary>How do I move around the app?</summary>
           <p>
             Choose Size at the top for a larger interface. Tab and arrow keys move between controls;
             Enter activates them. A connected standard-mapped gamepad can use the D-pad or left
