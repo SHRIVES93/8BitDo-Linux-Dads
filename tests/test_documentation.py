@@ -44,16 +44,35 @@ def section_ids(markdown):
     return ids
 
 
+def active_pages():
+    for name in ("README.md", "CONTRIBUTING.md", "AGENTS.md", "CHANGELOG.md",
+                 "packaging/README.md", "web/README.md", ".github/PULL_REQUEST_TEMPLATE.md",
+                 ".github/ISSUE_TEMPLATE/controller-report.md"):
+        yield ROOT / name
+    for page in (ROOT / "docs").rglob("*.md"):
+        if page.relative_to(ROOT / "docs").parts[0] not in {"commits", "history"}:
+            yield page
+
+
 class DocumentationTests(unittest.TestCase):
+    def test_guides_describe_the_current_app(self):
+        # Keep build identifiers in evidence and release checks. Walkthroughs
+        # should always follow the checkout in which someone is reading them.
+        pinned_guide = re.compile(
+            r"/SHRIVES93/pudgypad/blob/(?!main/)[^/]+/docs/"
+            r"(?:user-guide|quick-setup|wake|appimage|getting-started/install)\.md$", re.I)
+        for page in active_pages():
+            with self.subTest(page=str(page.relative_to(ROOT))):
+                text = page.read_text(encoding="utf-8")
+                self.assertNotRegex(text, r"\bgui\s+--native\b", "Use the browser setup flow")
+                for target in destinations(text):
+                    self.assertNotRegex(urlsplit(target).path, pinned_guide,
+                                        "Link to the guide in this checkout")
+
     def test_active_document_and_image_paths_exist(self):
-        pages = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", ROOT / "packaging/README.md",
-                 ROOT / "AGENTS.md", ROOT / ".github/PULL_REQUEST_TEMPLATE.md",
-                 *(ROOT / "docs").rglob("*.md")]
         checked = 0
         sections = {}
-        for page in pages:
-            if any(directory in page.parents for directory in (ROOT / "docs/commits", ROOT / "docs/history")):
-                continue
+        for page in active_pages():
             for target in destinations(page.read_text(encoding="utf-8")):
                 url = urlsplit(target)
                 if url.scheme or url.netloc or not (url.path or url.fragment):

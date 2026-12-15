@@ -18,7 +18,7 @@ are starting points that the maintainer hasn't personally tested.
 - **A whole PC** — Use a [system capability report](docs/hardware-notes.md#system-capability-reports)
   for each configuration. Separate sleep from shutdown, USB power from wake,
   and each HDMI-CEC action. Include any changes or extra hardware.
-  Run `button-buddy hardware system-check --require-result PATH` before sharing.
+  Run `pudgypad hardware system-check --require-result PATH` before sharing.
 
 Review the full file for private data. Put extra context and source URLs in
 the issue. For bugs, include the distro, desktop session, systemd version,
@@ -32,6 +32,10 @@ physical behavior.
 Before proposing a default display-mode cycle, document its effect on HDMI audio, HDR, VRR, color range, resolution, refresh rate, and multi-display layouts.
 
 ## Send changes through a pull request
+
+Write for someone setting up PudgyPad for the first time. When the steps
+change, update the [main walkthrough](docs/development/README.md#documentation-owners)
+and remove outdated directions from related pages.
 
 Use a topic branch and open a pull request against `main`, including for maintainer changes. The [main branch rules](https://github.com/SHRIVES93/pudgypad/rules/29402164) require the commit context check, Linux source and native builds, the checksum bundle and Setup AppImage. The bundle also requires successful Decky validation. Use a merge commit so the reviewed commits and their notes keep their IDs. When retiring a distribution artifact, remove its obsolete required check only after verifying that every remaining build is still gated.
 
