@@ -4,12 +4,9 @@
 
 # Recover a blank display on KDE Plasma
 
-For the usual controller routine, start with the [user guide's TV controls](user-guide.md#tv-controls). This reference covers display commands, optional shortcuts and advanced recovery.
+If Linux is awake but the TV is blank, try these commands in your local Plasma Wayland session with `kscreen-doctor` installed. If the controller vibrates but the PC is still asleep, start with [USB wake](wake.md).
 
-Use these commands in your logged-in desktop session with `kscreen-doctor` installed.
-They can help when Linux has resumed but a TV is still blank. A controller vibrating
-only confirms a connection to its receiver. For a sleeping PC, start with
-[USB wake](wake.md).
+[Use a controller to refresh the TV](user-guide.md#tv-controls) · [Set up a repeatable shortcut](#map-a-controller-shortcut)
 
 ## Try waking the screens first
 
@@ -17,47 +14,38 @@ On Plasma Wayland, request power on for **all screens** without changing their
 resolution or refresh rate.
 
 ```sh
-button-buddy display wake
+pudgypad display wake
 ```
 
-If that works, enable the same request on resume.
+If that works, save the same request for the [resume helper](customization/settings.md#resume-actions).
 
 ```sh
-button-buddy config WAKE_DISPLAY=1 REFRESH_DISPLAY_DPMS=0 REFRESH_DISPLAY_MODE=0
+pudgypad config WAKE_DISPLAY=1 REFRESH_DISPLAY_DPMS=0 REFRESH_DISPLAY_MODE=0
 ```
 
-This sends a DPMS request. Whether the TV responds depends on the display and its
+The wake action sends a DPMS request. Whether the TV responds depends on the display and its
 power settings. It does not switch the TV's input or send HDMI-CEC commands.
 
 ## Refresh all screens for two seconds
 
-If waking the screens leaves your TV blank, try the sequence from the
-[CachyOS TV shortcut](hardware-notes.md#hdmidisplay-observations). On Plasma
-Wayland it asks KScreen to turn **all screens** off, waits two seconds, then
-asks KScreen to turn them back on. It leaves resolution, refresh rate and
-audio settings alone. HDMI audio may briefly drop out. The reference user
-reports quiet operation with their local setup. Other equipment can behave
-differently.
+This turns **all screens** off for two seconds, then back on. It leaves resolution, refresh rate and audio settings alone. HDMI audio may briefly drop out. The [CachyOS test](hardware-notes.md#hdmidisplay-observations) was quiet with this method. Check your own equipment.
 
 Preview the request without touching the display or starting Steam.
 
 ```sh
-button-buddy display refresh
+pudgypad display refresh
 ```
 
-When ready for every screen to go dark briefly, run the shortcut once.
+When ready for every screen to go dark briefly, run the refresh once.
 
 ```sh
-button-buddy display refresh --apply
+pudgypad display refresh --apply
 ```
 
-In the desktop app, choose **After resume → Plasma display action → Refresh
-all screens**. **Test screen refresh** asks for confirmation and only tests
-the display. Choose **Save settings** to repeat it on resume with the listener
-enabled. The equivalent configuration is
+For the same action on resume, select **Settings → Display → Refresh screen power for two seconds**. Turn off the other display actions, then [save your preferences and enable the resume helper](user-guide.md#big-picture). This command saves the same preference.
 
 ```sh
-button-buddy config WAKE_DISPLAY=0 REFRESH_DISPLAY_DPMS=1 REFRESH_DISPLAY_MODE=0
+pudgypad config WAKE_DISPLAY=0 REFRESH_DISPLAY_DPMS=1 REFRESH_DISPLAY_MODE=0
 ```
 
 The default is off. The helper rejects combining this action with wake-only
@@ -68,24 +56,17 @@ cannot confirm that the TV is showing a picture.
 
 ## Keep an existing Big Picture hook
 
-The original CachyOS setup has a separate `steam-bigpicture` system sleep
-hook. It waits five seconds after sleep and asks native Steam to open Big
-Picture. It never runs the TV script. The login entry starts Steam normally.
+If a system sleep hook already opens Steam Big Picture, let it handle Steam. You can run the manual display command without enabling the resume helper. From a checkout, use `./bin/8bitdo-linux display refresh --apply`.
 
-If that hook is already working, you can use the manual display command
-without enabling the helper's service. To try it from an extracted release
-without installing anything, run `./bin/8bitdo-linux display refresh --apply`.
-
-If you want automatic display refresh alongside the hook, disable the helper's
-Steam action before enabling the service. From a native package, run
+For an automatic TV refresh alongside the hook, turn off PudgyPad’s Steam request before enabling the resume helper. Use these commands for a distribution package.
 
 ```sh
-button-buddy config OPEN_STEAM_BIG_PICTURE=0 WAKE_DISPLAY=0 REFRESH_DISPLAY_DPMS=1 REFRESH_DISPLAY_MODE=0
-button-buddy enable
+pudgypad config OPEN_STEAM_BIG_PICTURE=0 WAKE_DISPLAY=0 REFRESH_DISPLAY_DPMS=1 REFRESH_DISPLAY_MODE=0
+pudgypad enable
 ```
 
 For a source install, use `./bin/8bitdo-linux config` with the same settings
-before `./install.sh`. The installer starts the service immediately. The helper
+before `./install.sh`. The installer starts the service immediately. PudgyPad
 warns about an executable `/usr/lib/systemd/system-sleep/steam-bigpicture`
 when enabling or checking status with both Steam actions enabled. It never
 edits that file or your shortcut.
@@ -95,7 +76,7 @@ request Big Picture after five seconds, even if native Steam is closed.
 The TV refresh remains a manual shortcut.
 
 ```sh
-button-buddy config RESUME_DELAY=5 OPEN_STEAM_BIG_PICTURE=1 STEAM_CLIENT=native START_STEAM=1 WAKE_DISPLAY=0 REFRESH_DISPLAY_DPMS=0 REFRESH_DISPLAY_MODE=0
+pudgypad config RESUME_DELAY=5 OPEN_STEAM_BIG_PICTURE=1 STEAM_CLIENT=native START_STEAM=1 WAKE_DISPLAY=0 REFRESH_DISPLAY_DPMS=0 REFRESH_DISPLAY_MODE=0
 ```
 
 With both automatic actions enabled in the helper, it waits for the resume
@@ -104,26 +85,22 @@ display interval adds to the delay before Steam opens.
 
 ## Optional HDMI mode cycle
 
-> **Audio warning** — Changing HDMI modes can cause a loud soundbar pop even
-> with PipeWire muted. This happened in earlier tests on the
-> [reference PC](hardware-notes.md#hdmidisplay-observations), which now resumes
-> quietly. Disconnect affected audio equipment before experimenting. If you
-> hear a pop, leave mode cycling off.
+> **Audio warning** — Changing HDMI modes can cause a loud soundbar pop even when muted. The [CachyOS test](hardware-notes.md#hdmidisplay-observations) reproduced this with PipeWire muted. Disconnect affected audio equipment before testing. If you hear a pop, leave mode cycling off.
 
 List active outputs and their modes. An asterisk marks the current mode. Pick a
 **different** resolution or refresh rate supported by the same output. For example,
 on a 4K TV that also accepts 1080p at 60 Hz, preview the change first.
 
 ```sh
-button-buddy display list
-button-buddy display cycle HDMI-A-1 1920x1080@60
+pudgypad display list
+pudgypad display cycle HDMI-A-1 1920x1080@60
 ```
 
 Without `--apply` the command only displays the proposed change. If the preview
 matches your setup, the following command switches for about two seconds.
 
 ```sh
-button-buddy display cycle HDMI-A-1 1920x1080@60 --apply
+pudgypad display cycle HDMI-A-1 1920x1080@60 --apply
 ```
 
 Use `1920x1080@59.94` for 59.94 Hz. If two modes have the same timing, you can
@@ -131,11 +108,12 @@ use a mode ID from the current listing for a manual cycle. IDs can change when
 devices reconnect, so save a unique timing in your configuration.
 
 To run a cycle after every resume, explicitly enable the audio-sensitive option.
-This example clears the old return-mode guard and captures the actual active
-mode on each resume.
+This example leaves the return-mode guard empty so PudgyPad captures the
+active mode on each resume. Check picture, audio, HDR, VRR, color, refresh rate
+and other displays after a manual test before saving this setting.
 
 ```sh
-button-buddy config --accept-hdmi-risk WAKE_DISPLAY=0 REFRESH_DISPLAY_DPMS=0 REFRESH_DISPLAY_MODE=1 KSCREEN_OUTPUT=HDMI-A-1 KSCREEN_TEMP_MODE=1920x1080@60 KSCREEN_RETURN_MODE=
+pudgypad config --accept-hdmi-risk WAKE_DISPLAY=0 REFRESH_DISPLAY_DPMS=0 REFRESH_DISPLAY_MODE=1 KSCREEN_OUTPUT=HDMI-A-1 KSCREEN_TEMP_MODE=1920x1080@60 KSCREEN_RETURN_MODE=
 ```
 
 Setting `KSCREEN_RETURN_MODE=3840x2160@60` limits cycling to times when the
@@ -144,57 +122,22 @@ never disables a screen or forces it to a fixed return resolution.
 
 ## Map a controller shortcut
 
-![The penguin sees “No signal”, holds Xbox/Guide/Home and taps X, then cheers as Steam Big Picture returns to the TV.](../assets/8bitdo-linux-xbox-x-comic.png)
+If the picture disappears again while Linux is awake, [map Xbox/Guide/Home + X in Steam](user-guide.md#repeat-the-refresh-with-xboxguidehome--x). Steam Input sends a keyboard shortcut to Plasma. This works even with the resume helper and automatic refresh turned off.
 
-This optional fallback repeats the refresh while the PC is awake, even after
-the first standalone Xbox/Guide/Home tap has been used. Steam Input sends a keyboard
-shortcut to Plasma. The [user guide](user-guide.md#repeat-the-refresh-with-xboxguidehome--x)
-owns the normal Xbox/Guide/Home + X setup; the details below cover existing scripts,
-conflicts and removal.
+Use Plasma 6 Wayland with `busctl` and `kscreen-doctor`. Run `pudgypad deps --features display --apply` if you need those tools.
 
-### 1. Set up the keyboard shortcut
+- If another action uses **Ctrl+Alt+Shift+R**, choose a different letter and select **Check again**.
+- If a keyboard shortcut already runs your own TV script, test the keys first. You can map them directly in Steam. The app leaves personal scripts and Steam Input layouts alone.
+- Registering the shortcut leaves the display unchanged. Pressing it has the same effect as `pudgypad display refresh --apply`. Expect every screen to go dark for two seconds and a possible pause in HDMI audio.
 
-Install the helper and open **PudgyPad → Customize → Shortcut** in your Plasma 6
-Wayland session. Use your regular account. The wizard needs `busctl` from
-systemd and `kscreen-doctor` from KScreen. Choose **Check display tools**
-or run `button-buddy deps --features display --apply` to install missing tools.
-The manual shortcut works with
-automatic display actions off and the resume service disabled.
+### Check keyboard and controller separately
 
-- **New setup** — Choose **Ctrl+Alt+Shift+R** and select **Check shortcut**.
-  If Plasma already uses it, choose a different letter and check again.
-  Select **Create shortcut** and confirm. The wizard registers the shortcut
-  with Plasma, then checks which action owns the key combination.
-- **Working TV script** — Select the combination that already runs your
-  script and choose **Use existing shortcut**. Confirm that the keys work.
-  The wizard skips registration. It can detect an executable
-  `~/.local/bin/refresh-tv.sh` but cannot infer how you mapped it.
-  If the controller already works too, you can skip the Steam changes.
-
-Creating a shortcut does not blank the screens. The command it runs is
-`button-buddy display refresh --apply`. It affects **every screen** for two
-seconds. HDMI audio may briefly drop out.
-
-### 2. Assign X in Steam Input
-
-Connect your controller and select **Open Steam settings**. This can start
-native or Flatpak Steam. The wizard leaves your Steam files alone.
-
-Follow the [Steam mapping in the user guide](user-guide.md#repeat-the-refresh-with-xboxguidehome--x).
-Keep a record of any existing X action so you can restore it, or choose an
-unused button. The Xbox/Guide/Home button is implicit in Steam's chord layout.
-
-### 3. Check keyboard and controller separately
-
-Keep the computer awake. Test the keyboard combination, wait for the picture
-to return, then hold **Xbox/Guide/Home** and tap **X** in Steam. The wizard's **Test
-display only** button runs the display command after confirmation, bypassing
-both mappings. You can close the app after setup.
+With Linux awake, choose **Test display refresh** in **Test & finish** and confirm. That checks only the display action. Then try the keyboard shortcut. Once the picture returns, hold **Xbox/Guide/Home** and tap **X** in Steam.
 
 | What happens | What to check |
 | --- | --- |
 | The display test fails | Check the Plasma Wayland session and `kscreen-doctor`. See [recovery](#recovery-and-troubleshooting). |
-| The display test works but the keyboard does nothing | Run `button-buddy shortcut status`. Check **Refresh TV** under Plasma's **Shortcuts** and confirm the keys match. |
+| The display test works but the keyboard does nothing | Run `pudgypad shortcut status`. Check **Refresh TV** under Plasma's **Shortcuts** and confirm the keys match. |
 | The keyboard works but Xbox/Guide/Home + X does nothing | Check the connected controller's [Guide Button Chord Layout](https://wiki.archlinux.org/title/Steam_Input_Configurator) and confirm all four keys are sent together. |
 | The PC is asleep | See [USB wake](wake.md). The shortcut requires a running desktop session. |
 
@@ -204,9 +147,9 @@ Preview first. Only the command with `--apply` creates a shortcut. You can
 substitute any uppercase letter A through Z, keeping all three modifiers.
 
 ```sh
-button-buddy shortcut status
-button-buddy shortcut install --key Ctrl+Alt+Shift+R
-button-buddy shortcut install --key Ctrl+Alt+Shift+R --apply
+pudgypad shortcut status
+pudgypad shortcut install --key Ctrl+Alt+Shift+R
+pudgypad shortcut install --key Ctrl+Alt+Shift+R --apply
 ```
 
 Use an installed copy. Running from a checkout ties the shortcut to that
@@ -218,24 +161,22 @@ and leaves the shared KDE configuration file to Plasma.
 
 ### Remove the shortcut
 
-Before switching installs or removing the native package, choose **Shortcut →
-Remove shortcut** and confirm. Alternatively, run the following command
-in the same Plasma account.
+Before uninstalling, open **Settings → TV refresh shortcut → Desktop shortcut options**. Choose **Remove shortcut** and confirm. You can also remove it from a terminal in the same Plasma session.
 
 ```sh
-button-buddy shortcut remove --apply
+pudgypad shortcut remove --apply
 ```
 
 Only the helper's matching launcher and binding are removed. For a new
 letter, remove the old shortcut first and repeat setup. If the launcher or
-binding has been edited outside the wizard, review it in Plasma's
+binding has been edited outside PudgyPad, review it in Plasma's
 **Shortcuts**. Restore your previous Xbox/Guide/Home button binding in Steam if desired.
 An existing personal script, keyboard shortcut or sleep hook stays intact.
 
 ## Turn off automatic display actions
 
 ```sh
-button-buddy config WAKE_DISPLAY=0 REFRESH_DISPLAY_DPMS=0 REFRESH_DISPLAY_MODE=0
+pudgypad config WAKE_DISPLAY=0 REFRESH_DISPLAY_DPMS=0 REFRESH_DISPLAY_MODE=0
 ```
 
 ## Recovery and troubleshooting

@@ -29,7 +29,7 @@ Report one configuration per issue. Keep unknown details marked unknown.
 - Selected trigger and any existing resume/TV scripts:
 - Baseline and BIOS changes, OS changes and added hardware, independently yes/no/unknown:
 
-Omit serial numbers, addresses, usernames and private logs. For whole-build WOL, CEC and USB power/wake tests, use the separate [system capability report](https://github.com/SHRIVES93/pudgypad/blob/main/docs/hardware-notes.md#system-capability-reports), available as an app draft or through `button-buddy hardware system-new`. The older controller JSON format remains fixed; put context absent from either format here rather than inventing fields. Put public primary-source URLs here, not in JSON text fields.
+Omit serial numbers, addresses, usernames and private logs. For whole-build WOL, CEC and USB power/wake tests, use the separate [system capability report](https://github.com/SHRIVES93/pudgypad/blob/main/docs/hardware-notes.md#system-capability-reports), available as an app draft or through `pudgypad hardware system-new system-test.json`. Keep each report’s JSON fields intact. Put extra context and public source URLs in this issue.
 
 ## How was this tested?
 
@@ -69,7 +69,7 @@ Record installation, login/startup, update and removal results if tried. For the
 | Big Picture requested exactly once | untested | untested |
 | Optional Xbox/Guide/Home + X shortcut | untested | untested |
 
-A lit receiver does not establish PC wake, and a passing command does not establish a visible picture. Include a reviewed JSON/table from `button-buddy hardware` if available; the field checklist explains how to create and validate one locally.
+A lit receiver alone cannot confirm PC wake. Check PC wake and picture separately. If you made a controller report, review the JSON or the table from `pudgypad hardware matrix controller-test.json` before sharing it.
 
 ## Fixes, workarounds or remaining problems
 

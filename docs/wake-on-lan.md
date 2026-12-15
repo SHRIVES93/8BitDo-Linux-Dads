@@ -1,4 +1,4 @@
-# Wake-on-LAN: find a path that fits your PC
+# Wake your PC over Ethernet
 
 Wake-on-LAN (WOL) sends a network message called a magic packet to a compatible
 Ethernet adapter. Whether the PC wakes also depends on its motherboard,
@@ -9,10 +9,7 @@ It helps you identify your equipment, research its primary documentation and
 choose a small next check. It does not change settings or guarantee support.
 You can use the same checklist yourself without an AI assistant.
 
-The maintainer did not get WOL working during troubleshooting and has chosen
-a [physical remote power button](#physical-remote-power-button) as the next
-approach. **That remote has not been tested.** The unsuccessful WOL attempts
-do not establish that the PC can never support it.
+I couldn’t get WOL to wake my PC. My [test results](hardware-notes.md#wake-on-lan-investigation-on-december-14-2026) show what I tried. I’ve chosen a [physical remote power button](#physical-remote-power-button) as a fallback and haven’t tested it yet.
 
 ## Keep the evidence separate
 
@@ -31,14 +28,12 @@ audio and Steam readiness separate from the PC's power state.
 
 ## Optional walkthrough: NetworkManager and Home Assistant
 
-Continue here when the hardware research fits your setup: wired Ethernet,
-NetworkManager on the gaming PC and an always-on Home Assistant sender on the
-same LAN. Other network managers, VLANs, VMs and container networks need their
-own checks. Keep traffic local; this walkthrough needs no internet port forwarding.
+These steps assume wired Ethernet, NetworkManager on the gaming PC and an always-on Home Assistant sender on the same LAN. Other network managers, VLANs, VMs and container networks need their
+own checks. Keep traffic local. No internet port forwarding is needed.
 
 ### 1. Identify the target interface
 
-Run this read-only check on the gaming PC:
+Check the gaming PC’s network interfaces without changing them.
 
 ```sh
 nmcli -f DEVICE,TYPE,STATE,CONNECTION device status
@@ -70,15 +65,13 @@ In Home Assistant, add **Wake on LAN** under **Settings → Devices & services �
 Add integration** if it is not already configured. Use the selected adapter's
 MAC and the broadcast destination for its LAN.
 
-On the awake gaming PC, start a short, local capture and leave it running:
+Start a short capture on the awake PC and leave it running.
 
 ```sh
 sudo tcpdump -ni enp5s0 -s 256 -XX 'udp dst port 9'
 ```
 
-In Home Assistant, open **Settings → Tools → Actions** (**Developer tools →
-Actions** on older versions), select `wake_on_lan.send_magic_packet` and use
-**YAML mode**. Replace both placeholders, then select **Perform action** once:
+In Home Assistant, open **Settings → Tools → Actions** and select `wake_on_lan.send_magic_packet`. Switch to **YAML mode**, replace both placeholders, then select **Perform action** once.
 
 ```yaml
 action: wake_on_lan.send_magic_packet
@@ -150,11 +143,7 @@ switched off (G3). A successful suspend trial does not establish S5 support.
 
 ## Physical remote power button
 
-The maintainer's PC is in the basement, with a long HDMI cable carrying its
-picture to the living-room TV. After unsuccessful WOL troubleshooting, the
-maintainer chose a physical remote power button to avoid a trip to the PC.
-**Installation, range and successful power-on are still untested.** This is
-the chosen fallback, not a product recommendation or a confirmed result.
+My PC is in the basement, connected by a long HDMI cable to the living-room TV. I picked a physical remote to save a trip downstairs. **I haven’t tested installation, range or power-on yet.**
 
 A compatible receiver connects to the motherboard's **power-switch header**
 and acts like the case button. A remote that communicates directly with its
@@ -178,7 +167,7 @@ The PC still needs mains power and its PSU switched on. Once it is awake,
 PudgyPad can handle the separately configured controller and display
 actions. Record the exact remote and observed outcomes after testing.
 
-For the maintainer's board, the power-switch contacts are documented under
+My board’s power-switch contacts are documented under
 **F_PANEL** in the [Gigabyte Z390 AORUS MASTER manual](https://download.gigabyte.com/FileList/Manual/mb_manual_z390-aorus-master_1001_190219_e.pdf).
 Use your own motherboard and receiver manuals when checking compatibility.
 

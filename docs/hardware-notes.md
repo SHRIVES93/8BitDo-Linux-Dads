@@ -4,7 +4,7 @@
 
 # My tested setup and recorded results
 
-I built Button Buddy around my own Linux gaming PC. This page records the hardware I used and the individual results I reported. It does not establish that every feature in the current preview has been physically tested. For other distributions, use the [adjacent configurations and their testing limits](configurations.md).
+I built PudgyPad for my Linux gaming PC. These results cover only the features, builds and connections I tested. For other distributions, see [starting configurations and testing limits](configurations.md).
 
 ## My hardware and software
 
@@ -16,56 +16,54 @@ I built Button Buddy around my own Linux gaming PC. This page records the hardwa
 | Kernel in the December 14 investigation | `6.18.67-1-cachyos-lts`; the selected sleep mode was `deep` |
 | Ethernet paths in that investigation | ASUS XG-C100C add-in card with Aquantia AQC113CS, `atlantic` driver and firmware 1.3.31; a separate motherboard Ethernet port was used for the later direct wake test |
 | Display and audio | 4K HDMI TV/display and soundbar chain |
-| Steam | Native Linux Steam running in the logged-in desktop session; the original login entry used `/usr/bin/steam` |
-| Personal controller | **8BitDo Ultimate 3-mode Wireless Controller Rare 40th Anniversary Edition**, confirmed by the owner on December 13, 2026; 2.4 GHz USB receiver and XInput mode |
-| Packaged reconnect test | Gamepad input `2dc8:2031`, named **Generic X-Box pad** by Linux, with Button Buddy **v0.19.0** |
+| Steam | Native Linux Steam in my desktop session. My login entry used `/usr/bin/steam` |
+| Personal controller | **8BitDo Ultimate 3-mode Wireless Controller Rare 40th Anniversary Edition**, confirmed December 13, 2026. I used the 2.4 GHz USB receiver in XInput mode |
+| Packaged reconnect test | Gamepad input `2dc8:2031`, named **Generic X-Box pad** by Linux, with build **v0.19.0** |
 | Other recorded USB paths | **8BitDo Pro 3 Receiver** `2dc8:3109` through a Genesys Logic hub and directly to the motherboard; **Steam Controller Puck** `28de:1304` through a Terminus hub |
 
-The owner clarified the controller's full model name above. The original notes shortened it to Ultimate 3, while one USB device was labeled Pro 3 Receiver. Keep the physical controller name and Linux device labels distinct: this clarification does not establish a new mapping between the reported USB IDs. The observations below keep each USB ID and connection path separate.
+The model printed on my controller and the USB names Linux reports can differ. A receiver label alone cannot identify the controller paired to it. I kept each USB ID and connection path separate.
 
-The earlier controller reports did not record the motherboard, BIOS or kernel. The December 14 details above apply to the [Wake-on-LAN investigation](#wake-on-lan-investigation-on-december-14-2026); they do not retroactively complete an earlier test record. Exact TV, soundbar and HDMI cable models, cable length, controller/receiver firmware, graphics driver and desktop versions remain unknown. These are details to fill in, not hardware requirements. The PC-to-TV layout is described in the [living room setup](roadmap.md#one-pc-and-two-rooms).
+The motherboard, BIOS and kernel details apply only to my [Wake-on-LAN investigation](#wake-on-lan-investigation-on-december-14-2026). I didn’t record those details for the controller tests. Exact TV, soundbar and HDMI cable models, cable length, controller and receiver firmware, graphics driver and desktop versions are unknown.
 
 ## Compatibility matrix
 
-These are observations from the CachyOS/Plasma desktop above. The first rows describe the original setup. The final row records the packaged v0.19.0 reconnect test. A successful result applies only to the listed behavior, version and path.
+Read each row as one result for the listed connection and test.
 
 | Device and connection | Receiver or input | PC wake from suspend | TV refresh and sound |
 | --- | --- | --- | --- |
 | Steam Controller Puck `28de:1304` through a Terminus hub | Puck detected | Woke the PC after enabling wake on the hub | Unverified |
 | 8BitDo Pro 3 receiver `2dc8:3109` through a Genesys hub | Receiver detected | No wake reported after enabling the parent hub | Unverified for this path |
-| 8BitDo receiver connected directly to the motherboard | Owner reported a steady light and vibration | No wake reported | Unverified for this path |
-| Steam Input Xbox + X after the PC wakes | Controller shortcut reached Plasma | Already awake | Personal DPMS script restored the picture without the earlier soundbar pop |
+| 8BitDo receiver connected directly to the motherboard | I saw a steady light and felt the controller vibrate | No wake reported | Unverified for this path |
+| Steam Input Xbox/Guide/Home + X after the PC wakes | Controller shortcut reached Plasma | Already awake | My DPMS script restored the picture without a soundbar pop |
 | Bluetooth or wired 8BitDo controller | Unverified | Unverified | Unverified |
-| Button Buddy v0.19.0, 8BitDo 2.4 GHz gamepad input `2dc8:2031` | Input disappeared when the controller turned off and returned on reconnect | Not established by this test | Owner confirmed automatic reconnect TV refresh worked after package installation. Audio was not separately reported. |
+| Build v0.19.0, 8BitDo 2.4 GHz gamepad input `2dc8:2031` | Input disappeared when the controller turned off and returned on reconnect | Not established by this test | The TV refreshed automatically on reconnect. I did not record an audio result. |
 
-A receiver light confirms only a connection indicator. A blank TV can also hide an awake PC. The historical reports lack paired timestamps for the button and resume events. Use the [field checklist](#field-reports) to test your setup.
+A receiver light can come on while the PC stays asleep. A blank TV can hide an awake PC. I did not record paired timestamps for the button press and resume events. Use the [field checklist](#field-reports) to test your setup.
 
 ## Packaged reconnect test on December 13, 2026
 
-After the manual watcher succeeded, the owner installed the v0.19.0 CachyOS package and received the command `button-buddy reconnect enable --id 2dc8:2031 --apply`. The owner then confirmed that it worked. This records a successful packaged installation and reconnect TV refresh on the reference desktop.
+On CachyOS, I installed package **v0.19.0**, enabled the watcher with `--id 2dc8:2031 --apply` and confirmed [automatic TV refresh on reconnect](reconnect.md). Linux identified the input as **Generic X-Box pad**. It disappeared when I turned off the controller and reappeared when it reconnected to its 2.4 GHz receiver.
 
-The Linux input name was **Generic X-Box pad**. The physical input disappeared while the controller was off and returned after it reconnected to its plugged-in 2.4 GHz receiver. The new input instance provides the trigger for the [automatic reconnect refresh](reconnect.md).
-
-The confirmation did not include a separate audio assessment, two documented suspend trials, a reboot test, firmware versions or a journal-confirmed hardware wake source. Those outcomes remain unverified for v0.19.0. The packaged field result applies to this reported connection and desktop.
+I didn’t record a separate audio result, two suspend trials, a reboot test, firmware versions or a journal-confirmed wake source. This result covers only reconnect on that build and desktop.
 
 ## Wake-on-LAN investigation on December 14, 2026
 
-The owner reported these manual observations on the PC above while trying an add-in NIC and then the motherboard Ethernet port. Firmware wake settings were reported as configured. The onboard port reported magic-packet wake enabled, device wake permission enabled and an active link. Those settings describe configuration, not a successful wake. The exact onboard controller model and driver version were not preserved in this report.
+I tested an add-in network card and the motherboard Ethernet port with firmware wake settings configured. The onboard port showed an active link, magic-packet wake enabled and device wake permission enabled. I didn’t record its exact controller model or driver version.
 
 | Path and test | Recorded observation | What remains untested |
 | --- | --- | --- |
 | Home Assistant in Docker Swarm sending to the add-in NIC or onboard port | No matching packet appeared in the awake PC's packet capture when the configured dashboard button was pressed | Delivery through that application/container path was not established; this is not evidence that either NIC lacks wake support |
-| ASUS add-in NIC, sleep and full-shutdown attempts | The owner reported no wake from either state after enabling device wake permission | Magic-packet delivery for those attempts was not established; the result does not identify a hardware limitation or determine the later direct onboard shutdown result |
+| ASUS add-in NIC, sleep and full-shutdown attempts | Neither attempt woke the PC after I enabled device wake permission | Magic-packet delivery for those attempts was not established; the result does not identify a hardware limitation or determine the later direct onboard shutdown result |
 | Direct Ubuntu `wakeonlan` sender to the onboard port while the PC was awake | A magic packet appeared in the target port's capture | Arrival while awake does not establish wake from sleep or full shutdown |
-| Same direct sender, onboard port, PC asleep | The owner reported that the PC did not resume | A failed attempt on this configuration does not establish universal hardware incompatibility or identify the cause |
+| Same direct sender, onboard port, PC asleep | The PC did not resume | A failed attempt on this configuration does not establish universal hardware incompatibility or identify the cause |
 | Direct sender, onboard port, PC fully shut down | Not tested in the recorded investigation | Full-shutdown wake remains untested even though the awake capture succeeded |
 | Remote power button | Chosen as the next approach | Installation and successful operation were not reported |
 
-The investigation did not establish new HDMI-CEC, USB standby-power or USB shutdown-wake results. Keep the earlier controller sleep observations separate. No exact Button Buddy build was associated with these network tests, and they do not verify this report feature. Network addresses, MAC addresses and raw captures are intentionally omitted. This is a partial field report, not an out-of-box build recommendation.
+These network tests tell us nothing about HDMI-CEC, USB standby power or USB wake after shutdown. I didn’t record an app build or verify report generation during these tests. I’ve omitted network addresses, MAC addresses and raw captures.
 
 ## Reference environment
 
-The [hardware and software list](#my-hardware-and-software) above owns the environment details. The [original power guide](https://github.com/SHRIVES93/pudgypad/blob/v0.29.0/docs/power/README.md) is the source of the Ultimate 3 description and the owner's report that an Xbox tap after connection restored the picture. It explicitly left the packaged v0.21.0 Xbox watcher unverified. Keep that personal-setup observation separate from the packaged reconnect result above. The original LAN interface was `enp4s0`; interface names and USB port paths are specific to that machine.
+I ran a long HDMI cable from the basement PC to the living-room TV. On my setup, tapping Xbox/Guide/Home after the receiver connected restored the picture. I did not verify the packaged v0.21.0 button watcher. The [reconnect test](#packaged-reconnect-test-on-december-13-2026) used a different trigger. My LAN interface was `enp4s0`. Use the interface and USB paths from your own PC.
 
 ## USB wake observations
 
@@ -79,19 +77,19 @@ The [hardware and software list](#my-hardware-and-software) above owns the envir
 
 - Disabling `HDMI-A-1` failed because it was the only active output.
 - Switching `HDMI-A-1` from `3840x2160@60` to `1920x1080@60` and back made the TV reacquire the signal.
-- After the PC wakes, the owner presses [Xbox + X](display.md#map-a-controller-shortcut) to refresh the TV on demand. Steam Input sends the keyboard shortcut that runs `refresh-tv.sh` in Plasma.
-- The owner reports that **the current setup no longer produces the HDMI soundbar pop**. The script runs `kscreen-doctor --dpms off`, waits two seconds and runs `kscreen-doctor --dpms on`. It requests no resolution or volume change. The helper's [screen refresh](display.md#refresh-all-screens-for-two-seconds) reproduces that sequence. The packaged version still needs a hardware test.
-- During earlier mode changes, the soundbar popped even when PipeWire was muted. Resolution cycling remains opt-in. See the [display guide](display.md#optional-hdmi-mode-cycle) for precautions.
+- After the PC wakes, I press [Xbox/Guide/Home + X](display.md#map-a-controller-shortcut) to refresh the TV on demand. Steam Input sends the keyboard shortcut that runs `refresh-tv.sh` in Plasma.
+- **My DPMS script restored the picture without the soundbar pop.** The script runs `kscreen-doctor --dpms off`, waits two seconds and runs `kscreen-doctor --dpms on`. It requests no resolution or volume change. The helper's [screen refresh](display.md#refresh-all-screens-for-two-seconds) reproduces that sequence. The packaged version still needs a hardware test.
+- Switching display modes caused a loud soundbar pop even when PipeWire was muted. Resolution cycling remains opt-in. See the [display guide](display.md#optional-hdmi-mode-cycle) for precautions.
 - Big Picture mode after resume may redraw the desktop UI, but it is not a proven replacement for a GPU modeset or HDMI link reset.
 
 ## Field reports
 
 **Please help confirm other configurations.** Reports from other distributions, desktops, controllers, GPUs and connection paths are welcome, including failures and partial results. Start from the [configuration guide](configurations.md) and use the [configuration report template](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md). A passing automated check does not make a setup personally tested or community-confirmed.
 
-For a whole build's WOL, CEC and power behavior, use [system capability reports](#system-capability-reports). The existing controller format below remains unchanged. Use one controller report per controller, firmware, mode, connection path, desktop and app version. The offline report commands read the application version and your report files. They never scan devices, read personal logs or send a report. With a source checkout you can also use `python3 tools/hardware.py` in place of `button-buddy hardware`.
+For a whole build's WOL, CEC and power behavior, use [system capability reports](#system-capability-reports). Use one controller report per controller, firmware, mode, connection path, desktop and app version. The offline report commands read the application version and your report files. They never scan devices, read personal logs or send a report. From a checkout, `python3 tools/hardware.py new ~/controller-test.json` creates the same draft as the installed command below.
 
 ```sh
-button-buddy hardware new ~/controller-test.json
+pudgypad hardware new ~/controller-test.json
 ```
 
 Edit the JSON locally. Replace `version` with the installed build number if the checkout differs. Use short product names without personal names, serial numbers, URLs or addresses. Put the complete model name in the issue; shorten the JSON label if necessary to fit its 52-character limit. Keep unknown optional values as JSON `null`. Put the exact source commit, test date, installation method, kernel, GPU/driver and relevant firmware/BIOS settings in the issue's **Setup** section; do not add fields to the report JSON, whose schema is fixed.
@@ -103,7 +101,7 @@ Edit the JSON locally. Replace `version` with the installed build number if the 
 | `distribution`, `desktop`, `session` | Distribution and desktop names with versions. Choose `wayland`, `x11` or `other` for the session. |
 | `systemd`, `driver` | Optional systemd version and active driver, such as xpad. |
 | `connection`, `usb_path` | Choose `receiver`, `wired` or `bluetooth`. Use `direct`, `hub` or `unknown` for USB and `none` for Bluetooth. |
-| `usb_id` | Only the relevant vendor and product code from `button-buddy devices`, such as `2dc8:3109`. Use null for Bluetooth or unknown IDs. |
+| `usb_id` | Only the relevant vendor and product code from `pudgypad devices`, such as `2dc8:3109`. Use null for Bluetooth or unknown IDs. |
 | `steam` | Choose `native`, `flatpak` or `absent`. |
 
 ### Repeat the trial twice
@@ -118,8 +116,8 @@ Save your work and keep a second way to wake the computer. Use `pass`, `fail`, `
 ### Review before sharing
 
 ```sh
-button-buddy hardware check ~/controller-test.json
-button-buddy hardware matrix ~/controller-test.json
+pudgypad hardware check ~/controller-test.json
+pudgypad hardware matrix ~/controller-test.json
 ```
 
 The second command produces a Markdown table with one row per trial. Both commands accept multiple files. Validation checks structure and common address formats. Review every label for private details before sharing the table or JSON in a project issue. Leave raw logs, screenshots with personal details and unrelated devices out of the report. A validated file records an observation, and maintainers should review it before updating the reference matrix. When adding a community result, link the report and record the exact configuration, tested build and individual outcomes. Keep failed paths and untested behaviors visible; confirmation of one configuration does not cover a whole distribution or controller family.
@@ -128,14 +126,14 @@ The second command produces a Markdown table with one row per trial. Both comman
 
 **Help identify complete living-room builds that work with their original settings.** Report failures, intermittent behavior and partial tests as well as successes. Record which features needed BIOS settings, OS changes or extra hardware so a successful modified build is distinguishable from one that worked without them. One passing feature does not establish that the rest of the build works.
 
-The app can export a manual system-report draft. These commands are also available in source builds that include system reports:
+Choose **Help & recovery → Explore wake options → Download system report draft**. You can also create and check a draft in the terminal.
 
 ```sh
-button-buddy hardware system-new ~/system-test.json
-button-buddy hardware system-check ~/system-test.json
+pudgypad hardware system-new ~/system-test.json
+pudgypad hardware system-check ~/system-test.json
 ```
 
-The first command creates a new private file and refuses to overwrite an existing one. It uses the application's version and fills hardware and configuration details with `unknown` and every outcome with `not_tested`. It does not inspect the PC, collect addresses or logs, change settings, put the PC to sleep or perform a hardware test. The second command accepts an unfinished draft and checks its structure. Older installed builds may only have the controller-report commands; an updated checkout can use `python3 tools/hardware.py system-new` instead.
+The first command creates a new private file and refuses to overwrite an existing one. It uses the application's version and fills hardware and configuration details with `unknown` and every outcome with `not_tested`. It does not inspect the PC, collect addresses or logs, change settings, put the PC to sleep or perform a hardware test. The second command accepts an unfinished draft and checks its structure. From a checkout, use `python3 tools/hardware.py system-new` with the same file path.
 
 ### Record one build and configuration
 
@@ -143,7 +141,7 @@ Edit the JSON locally. Keep its fixed fields, `kind: "system"` and `schema: 1`. 
 
 | Fields | What to record when known |
 | --- | --- |
-| `version`, `source_commit`, `test_date` | Tested Button Buddy version, exact source commit if relevant, and date as `YYYY-MM-DD`. The draft's version identifies its source build; correct it if the tested build differs. Dates and source commits can remain `unknown`. |
+| `version`, `source_commit`, `test_date` | Tested PudgyPad version, exact source commit if relevant, and date as `YYYY-MM-DD`. The draft's version identifies its source build; correct it if the tested build differs. Dates and source commits can remain `unknown`. |
 | `hardware.system` | CPU and power-supply models. |
 | `hardware.motherboard` | Vendor, complete model, board revision, BIOS version and BIOS date as `YYYY-MM-DD`. |
 | `hardware.network` | Exact NIC model/revision, non-unique PCI or USB vendor/product ID, connection type, driver/version and firmware. Choose `onboard`, `pcie`, `usb`, `other` or `unknown` for `connection`. |
@@ -195,7 +193,7 @@ A configured WOL flag is only a precheck. A packet captured while the PC is awak
 After recording at least one result, run:
 
 ```sh
-button-buddy hardware system-check --require-result ~/system-test.json
+pudgypad hardware system-check --require-result ~/system-test.json
 ```
 
 This rejects an all-untested draft and requires an evidence description for claimed results, including an affirmative source for `unsupported`. It checks structure and common private-address patterns; it cannot verify the truth, completeness or privacy of arbitrary text. Review the complete file yourself before attaching it to the [configuration report issue](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md). Include any matching public source links in the issue body. Nothing uploads automatically.

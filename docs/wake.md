@@ -23,16 +23,11 @@ wake behavior or supported power states.
 
 **Xbox/Guide/Home + X** runs through Steam Input once Linux is awake. If the PC resumes but the TV stays blank, [refresh the display](display.md) instead of changing wake settings.
 
-If you want an Ethernet wake option, start with the
-[hardware-specific WOL research prompt](wake-on-lan-ai-prompt.md). WOL support,
-packet delivery and successful wake need separate checks. The maintainer's
-attempts did not produce a successful WOL wake; the chosen
-[physical remote power button](wake-on-lan.md#physical-remote-power-button)
-is still untested. You can stop troubleshooting and choose another wake method.
+If the controller cannot wake your PC, explore [Wake-on-LAN or a physical remote power button](wake-on-lan.md).
 
 ## Inspect the connection
 
-Run `button-buddy devices` to inspect the [USB inventory](usb.md). Match the port and USB ID, especially if two receivers look alike. A Bluetooth pad uses the matching USB adapter’s wake path when Linux can identify it. Changing that adapter affects its other Bluetooth devices too.
+Run `pudgypad devices` to inspect the [USB inventory](usb.md). Match the port and USB ID, especially if two receivers look alike. A Bluetooth pad uses the matching USB adapter’s wake path when Linux can identify it. Changing that adapter affects its other Bluetooth devices too.
 
 The kernel flag describes the current connection. PudgyPad tracks the saved preference separately.
 
@@ -52,9 +47,7 @@ The 8BitDo receiver did not wake the machine in that recorded configuration.
 
 ### Guided setup
 
-Follow the [browser wake steps](user-guide.md#choose-usb-wake-for-each-device) or the [v0.32.0 native instructions](https://github.com/SHRIVES93/pudgypad/blob/v0.32.0/docs/wake.md#guided-setup) for your build.
-
-The browser previews the plan before asking for approval. When you apply it, PudgyPad rechecks the port, device ID and hub path. It reads back the live flag, saved policy and any included hubs. If verification fails, check the connection and [recovery instructions](#remove-a-plan) before retrying. Test physical wake separately.
+Follow the [USB wake steps](user-guide.md#choose-usb-wake-for-each-device) to review the exact connection before applying changes. PudgyPad rechecks the port, device ID and hub path, then reads back the live flag, saved policy and any included hubs. If verification fails, check the connection and [recovery instructions](#remove-a-plan) before retrying. Test physical wake separately.
 
 ### Individual changes
 
@@ -62,50 +55,44 @@ The browser previews the plan before asking for approval. When you apply it, Pud
 - **External hubs** are optional. Include them through the selected device. Other devices sharing those hubs may wake the PC. Root hubs, host controllers and firmware stay unchanged.
 - **Disable** sets wake off. **Restore** removes the managed choice and recovers the original settings on matching hardware. Both leave a shared hub enabled while another saved device needs it.
 
-The desktop uses polkit for authentication, and never asks you to type a
-password into PudgyPad. Native packages install the small system wake
-helper with the package. A home or Setup AppImage installation requests an
-additional first-use approval to install the same helper before applying a
-wake choice. Subsequent changes use one privileged transaction. The helper
-does not start a background service or add a passwordless authorization rule.
-An upgrade that changes the helper can request another installation approval.
-The managed copy must match its protected installation receipt; edited or
-unrecognized helpers require administrator review before replacement.
+Your desktop handles authentication through polkit. Never enter your password in PudgyPad. Distribution packages include the system wake helper. Home and Setup AppImage installations ask for permission to install it on first use. An updated helper may also require approval.
+
+Each change uses one privileged transaction. The helper creates no background service or passwordless rule. Its installed copy must match its protected receipt. Edited or unrecognized helpers require administrator review before replacement.
 
 ## Terminal controls
 
-The CLI remains available for scripting and diagnosis. Substitute your actual
-port for `1-8.1`; add `--id VVVV:PPPP` to require the expected vendor/product
-identity. Commands without `--apply` only preview their plan.
+Replace `1-8.1` with your port. Add `--id VVVV:PPPP` to require a specific vendor and product ID. Run each command without `--apply` first to preview the plan.
 
 ```sh
-button-buddy wake 1-8.1 --state enabled --parents
-button-buddy wake 1-8.1 --state enabled --parents --apply
-button-buddy wake 1-8.1 --state disabled --apply
+pudgypad wake 1-8.1 --state enabled --parents
+pudgypad wake 1-8.1 --state enabled --parents --apply
 ```
 
-Run as your regular user; the terminal path uses `sudo` for the system helper.
-Add `--graphical` to use the desktop authorization prompt. `--parents` is only
-valid for enabling wake; disabling one receiver must not disable shared hubs
-needed by others. To check required tools, run
-`button-buddy deps --features usb --check`.
+Run as your regular user. The terminal uses `sudo` for the system helper. Add `--graphical` to use the desktop authorization prompt. Check required tools with `pudgypad deps --features usb --check`.
 
-The older `button-buddy wake PORT [--parents]` command still previews an on
-plan. Use an explicit `--state` to replace an existing managed choice without
-losing its original rollback state.
+The default state is `enabled`. Use `--state` explicitly to replace a managed choice and keep its original rollback state. Only include `--parents` when enabling wake through external hubs.
 
-Save work, suspend the PC and try waking it with the controller. Compare the system journal and the power indicator if the display stays black. A working USB wake path and a blank HDMI screen can occur together.
+Save work and keep a keyboard or power button within reach. Suspend the PC and try waking it with the controller. Compare the system journal and the power indicator if the display stays black. A working USB wake path and a blank HDMI screen can occur together.
 
 Linux can reset temporary settings after a disconnect, mode change or reboot.
 The temporary recovery record `/run/8bitdo-linux-1-8.1.wake` lasts until reboot
 or undo. Updating a managed choice retains the original settings for later
 restoration. A device change during authorization stops the operation.
 
+### Turn wake off
+
+To turn off wake for this receiver, preview the change first. Shared hubs stay enabled if another saved device needs them. To return to the original settings instead, [remove the plan](#remove-a-plan).
+
+```sh
+pudgypad wake 1-8.1 --state disabled
+pudgypad wake 1-8.1 --state disabled --apply
+```
+
 ## Keep the setting across boots
 
 ```sh
-button-buddy wake 1-8.1 --state enabled --parents --persist
-button-buddy wake 1-8.1 --state enabled --parents --persist --apply
+pudgypad wake 1-8.1 --state enabled --parents --persist
+pudgypad wake 1-8.1 --state enabled --parents --persist --apply
 ```
 
 The persistent plan writes `/etc/udev/rules.d/91-8bitdo-linux-1-8.1.rules`,
@@ -123,20 +110,17 @@ saved udev policy is separate from user-session login repair.
 ## Remove a plan
 
 ```sh
-button-buddy wake 1-8.1 --undo
-button-buddy wake 1-8.1 --undo --apply
+pudgypad wake 1-8.1 --undo
+pudgypad wake 1-8.1 --undo --apply
 ```
 
-The first command previews restoration; the second applies it and removes the
-managed record. The [restore option in the app](user-guide.md#choose-usb-wake-for-each-device) does the same. Originally enabled flags can be restored to enabled, and originally
-disabled flags to disabled. Hubs needed by another saved controller remain
+The first command previews restoration. The second removes the managed record and restores the original flags, just like the [restore option in the app](user-guide.md#choose-usb-wake-for-each-device). Hubs needed by another saved controller remain
 enabled. Empty ports and changed identities are not written. Edited or unsafe
 records require review rather than being overwritten.
 
 If applying a choice fails, the helper attempts rollback and reports any
 remaining recovery problem. Review that error before retrying or testing
-suspend. If a device was unplugged, its live flag disappears on disconnect;
-the rule still needs removal. Undo can use the original port from a terminal
+suspend. Unplugging a device clears the live flag but leaves the saved rule in place. Undo can use the original port from a terminal
 even when that receiver is no longer listed.
 
 An interrupted transaction keeps a protected recovery journal for the current
