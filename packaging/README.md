@@ -9,8 +9,8 @@ Build the source archive once from the commit you plan to release. The script re
 The builder adds a deterministic `BUILD_COMMIT` file containing that exact
 40-character source SHA. It matches the source tar's Git PAX identity and is
 installed beside `VERSION` in native packages. The Setup AppImage carries the
-same marker in its payload. Do not commit or edit this generated file; archives
-and installations that predate it have an unknown installed source identity.
+same marker in its payload. Leave this file out of Git. A missing marker means
+the installed source revision is unknown.
 
 ```sh
 bash packaging/build.sh source
@@ -24,16 +24,14 @@ Copy `dist/8bitdo-linux-X.Y.Z.tar.gz` to the same path on each builder. Use the 
 | Debian or Ubuntu | `dpkg-dev make tar gzip coreutils` | `bash packaging/build.sh deb` | `_all.deb` |
 | Fedora | `rpm-build make python3 tar gzip coreutils` | `bash packaging/build.sh rpm` | `.noarch.rpm` and `.src.rpm` |
 
-Use a clean `dist/` per version to keep release checksums scoped to a single build. The desktop packages declare Python, xdg-utils, GLib, systemd, BlueZ and USB utilities as dependencies. Leave Plasma and Steam optional. Python Tk is optional for `button-buddy gui --native` during the browser migration. For a command-line home install use `./install.sh --minimal`. See [dependency setup](../docs/dependencies.md).
+Use a clean `dist/` per version to keep release checksums scoped to a single build. The desktop packages declare Python, xdg-utils, GLib, systemd, BlueZ and USB utilities as dependencies. Plasma and Steam are optional. For a command-line home install use `./install.sh --minimal`. See [dependency setup](../docs/dependencies.md).
 
 ## Offline browser runtime
 
-The normal application shortcut and `button-buddy gui` open the locally served
-browser interface in the user's default HTTP browser. Install an intact release
-and configure a desktop browser; Node.js, npm and pip are not needed to install
-or run it. The compiled `web/dist` tree is committed alongside its frontend
-sources. Native and home staging copy it verbatim, and source archives and the
-Setup AppImage carry those same committed files and the existing artwork.
+The application shortcut and `pudgypad gui` open the app in the desktop’s
+default browser. Distro packages, home installs, source archives and the
+Setup AppImage use the same committed `web/dist` tree and bundled artwork.
+End users need no Node.js, npm or pip.
 
 The HTTP server uses the unmodified Waitress wheel in `vendor/python` with its
 license and the SHA-256 pin in `requirements-web.txt`. Staging and runtime verify
@@ -49,23 +47,18 @@ silently during distro packaging.
 
 The package workflow runs `tests/dependencies-smoke.sh` in disposable Arch, Debian, Ubuntu and Fedora containers. It retrieves packages from configured repositories, checks the CLI and desktop report, then installs and reinstalls as a regular user with a simulated systemd user manager. Keep this test inside the disposable containers. It requires root to install packages and create a temporary user.
 
-The same jobs also run `tests/native-package-smoke.sh` with the actual built
-native artifact and a digest-pinned previous v0.30.1 preview package. This
-separate test uses apt/dpkg, dnf/rpm or pacman to install the previous package,
-upgrade to the candidate, reinstall and remove it. It launches the installed CLI
-from a clean user environment, checks package ownership and the exact installed
-source SHA, and checks that user settings and a personal script survive. The
-baseline downloader verifies the size and SHA-256 recorded in
-`tests/native-baseline.json` before exposing a package to the container; an
-unavailable or changed baseline fails the gate. Review and pin a newer real
-baseline when the supported upgrade path changes, without using a moving tag.
+The same jobs run `tests/native-package-smoke.sh` with the built package and
+a pinned baseline. The downloader requires the size and SHA-256 in
+`tests/native-baseline.json`. A missing or changed baseline fails the check.
+Pin the exact artifact when refreshing this fixture.
 
-This native test neither starts a real user systemd manager nor fakes one. It
-does not test enabled-listener activation, login, reboot, suspend, display/audio
-recovery, package downgrade or hardware. Those still need the booted desktop
-and physical acceptance checks. Debian/Ubuntu images use version tags, while
-Fedora and Arch continue to track their existing moving images; this is useful
-compatibility coverage, not a frozen long-term OS support matrix.
+The test runs apt/dpkg, dnf/rpm or pacman through install, upgrade, reinstall
+and removal. It launches the installed CLI in a clean user environment and
+verifies file ownership, source SHA and preservation of settings and a personal
+script. Debian and Ubuntu use versioned images. Fedora and Arch use moving
+images. These jobs provide package coverage only. They omit user service
+activation, login, reboot, suspend, display and audio recovery, downgrades
+and physical hardware tests.
 
 ### Real user service check
 
@@ -97,32 +90,24 @@ fails if the actual user manager is unavailable instead of simulating one.
 
 ## Activate after installing
 
-The browser app starts `button-buddy-web.service` as an on-demand transient
-systemd user unit. It has no login enablement and adds no persistent installer
-journal target. Closing a tab leaves accepted work running. Opening the shortcut
-again reuses the service when its build and desktop environment still match.
-An idle older instance shuts down gracefully before the installed version starts;
-an active operation is allowed to finish first. Existing resume and reconnect
-services keep their established names and settings.
+The launcher starts `button-buddy-web.service` on demand as a transient
+systemd user unit. It requires no login enablement or installer journal entry.
+A matching build and desktop environment can reuse a running service.
+Closing the tab leaves accepted work running. A build or environment change
+requires an idle restart. Authentication tokens stay in the private runtime
+directory and must never appear in journals or terminal examples.
 
-Before updating or removing native packages, run `button-buddy web-stop` in the
-desktop user's terminal. It refuses to stop a service with active or queued work.
-The home installer performs the same idle-only check before replacing its files,
-using its existing installation lock and version 1 recovery journal. Its launcher
-also refuses to start across an unfinished installation transaction. After an
-upgrade, reopen the shortcut to start the installed browser service. Authentication
-tokens remain in the private runtime directory and are never printed in a journal
-or terminal command example.
+The home installer checks for idle shutdown before replacing files. It uses
+an installation lock and a version 1 recovery journal. The launcher refuses
+to start during an unfinished transaction. Use one installation method per
+machine because a home unit overrides a packaged unit. Follow the
+[service and removal guide](../docs/getting-started/install.md#service-and-removal)
+for idle shutdown and login repair before removing packages.
 
-The [TV shortcut wizard](../docs/display.md#map-a-controller-shortcut) works without the listener. If you want automatic resume actions, each desktop user can enable the listener independently. The package manager installs the unit and leaves activation to the user.
-
-```sh
-button-buddy enable
-```
-
-Repeat the command after an upgrade to restart an enabled listener. If you already use a Steam sleep hook, [avoid duplicate requests](../docs/display.md#keep-an-existing-big-picture-hook) before enabling.
-
-When switching from a home-directory install, run the original checkout’s `./uninstall.sh` first. Otherwise the user unit in the home directory can override the packaged unit. Before package removal, follow the [canonical removal steps](../docs/getting-started/install.md#service-and-removal), including turning off login repair before stopping managed services.
+The [TV shortcut](../docs/display.md#map-a-controller-shortcut) works without the
+resume listener. Distro packages install the unit and leave activation to each
+desktop user. [Check for duplicate Steam requests](../docs/display.md#keep-an-existing-big-picture-hook)
+before enabling it with `pudgypad enable`.
 
 ## Prepare an AUR submission
 
@@ -135,7 +120,7 @@ The Arch job emits `8bitdo-linux-X.Y.Z-aur.tar.gz`. On Arch, `bash packaging/bui
 
 ## Distribution repositories
 
-These builds produce downloadable packages. An AUR listing, a Debian or Ubuntu archive submission, and a Fedora COPR project each require a maintainer to publish through that channel. For openSUSE, use the Fedora spec as a starting point for a native [Open Build Service](https://openbuildservice.org/) project. Check the target’s xdg-utils, optional Tk, GLib and KDE dependency names, RPM macros and service policy there before advertising openSUSE support.
+These builds produce downloadable packages. An AUR listing, a Debian or Ubuntu archive submission, and a Fedora COPR project each require a maintainer to publish through that channel. For openSUSE, use the Fedora spec as a starting point for a native [Open Build Service](https://openbuildservice.org/) project. Check the target’s xdg-utils, GLib and KDE dependency names, RPM macros and service policy there before advertising openSUSE support.
 
 ## Build the Decky plugin
 
@@ -147,10 +132,15 @@ python3 -B -m unittest discover -s packaging/decky -p 'test_*.py' -v
 python3 -B packaging/decky/package.py --verify dist/button-buddy-decky-0.1.0.zip
 ```
 
-The build installs the exact JavaScript dependencies in `plugins/decky/package-lock.json`, runs frontend tests and the TypeScript build, then creates `dist/button-buddy-decky-0.1.0.zip` with a neighboring SHA-256 file. Its version comes from the plugin's `package.json`. Packaging uses the current working tree, so prepare releases from a clean reviewed commit. The host application is installed separately; this ZIP requires its version 1 command interface. The first public preview pairs **host 0.30.0 with plugin 0.1.0** from the v0.30.0 release. Host v0.29.0 packages lack that interface. Use both artifacts from the same revision when testing development builds.
+The build uses `plugins/decky/package-lock.json`, runs frontend tests and
+the TypeScript build, then creates the ZIP and a SHA-256 file. The filename
+uses the version from `plugins/decky/package.json`. Run packaging from a
+clean reviewed commit. The separately installed host must support
+[companion API 1](../docs/development/companion-api.md). Build both components
+from the same revision.
 
 The archive contains one `ButtonBuddy/` directory with `plugin.json`, `package.json`, `main.py`, `LICENSE`, `dist/index.js` and `bridge.py` when present. The explicit file list excludes source maps, tests, caches, credentials and `node_modules`. Fixed entry ordering, timestamps and permissions make repeated packaging of the same built bytes reproducible. The verifier checks the layout, metadata, ZIP integrity and checksum.
 
-The reusable Decky workflow tests and builds the ZIP and uploads **decky-plugin**. The Linux packages workflow runs it alongside the host **source** tests so each can report failures independently. An explicit Python 3.9/3.15 matrix also runs the host and Decky packaging tests. The required **bundle** job waits for the native packages, Decky and both Python versions, runs even when a dependency fails or is skipped, and explicitly requires every result to be successful. The final **linux-release** artifact includes the plugin ZIP and its checksum. The other required build checks continue to run.
+The reusable Decky workflow tests and builds the ZIP and uploads **decky-plugin**. The Linux packages workflow runs it alongside the host **source** tests so each can report failures independently. An explicit Python 3.9/3.15 matrix also runs the host and Decky packaging tests. The required **bundle** job waits for the native packages, browser checks, Decky and both Python versions, runs even when a dependency fails or is skipped, and explicitly requires every result to be successful. The final **linux-release** artifact includes the plugin ZIP and its checksum.
 
-The ZIP is suitable for manual installation through Decky. Plugin Store submission is a separate review process; see [Decky's template and distribution guidance](https://github.com/SteamDeckHomebrew/decky-plugin-template#distribution). Follow the [preview guide](../docs/decky.md) for installation and hardware validation.
+The ZIP is suitable for manual installation through Decky. Plugin Store submission is a separate review process; see [Decky's template and distribution guidance](https://github.com/SteamDeckHomebrew/decky-plugin-template#distribution). Follow the [Decky guide](../docs/decky.md) for installation and hardware validation.

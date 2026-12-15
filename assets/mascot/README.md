@@ -13,5 +13,4 @@ The 1774 × 887 sheet has four columns and two rows, read left to right:
 | Top | `setup` | `settings` | `inspect` | `sleep` |
 | Bottom | `coffee` | `ready` | `family` | `play` |
 
-Keep the image dimensions, cell order and pose placement stable. The
-desktop app crops this grid and scales each portrait for its interface.
+Keep the image dimensions, cell order and pose placement stable.
