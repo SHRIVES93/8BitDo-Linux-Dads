@@ -13,6 +13,7 @@
 | Follow stable or nightly with a copy/paste command | [Release channels](release-channels.md) |
 | Choose USB wake for each connected controller or receiver | [Guided wake controls](user-guide.md#choose-usb-wake-for-each-device) |
 | Test the 0.30.1 candidate before stable approval | [Candidate acceptance checklist](release-acceptance-0.30.1.md) |
+| Check what each hardware badge means | [Pudgy Approved](pudgy-approved.md#what-the-badges-mean) |
 | Compare my setup with the tested hardware and other distro starting points | [Recorded hardware](hardware-notes.md) and [adjacent configurations](configurations.md) |
 | Understand what automatic setup changes | [Setup reference](quick-setup.md) |
 | Fix a missing controller, blank TV or changed setup | [Troubleshooting](troubleshooting/README.md) |
