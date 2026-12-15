@@ -2,6 +2,11 @@
 
 **Start with the [illustrated user guide](user-guide.md)** for installation, guided controller setup and your first game. Press **F1** in the desktop app for offline help about the screen you are using.
 
+<p align="center">
+  <img src="../assets/guides/guide-wizard.jpg" width="480" alt="Button Buddy’s penguin dad, dressed as Gandalf, pores over a scroll by candlelight with a controller nearby."><br>
+  <em>“It’s here somewhere. I bookmarked it in ’95.”</em>
+</p>
+
 | I need to… | Guide |
 | --- | --- |
 | Install, update or remove Button Buddy | [Installation](getting-started/install.md) |
