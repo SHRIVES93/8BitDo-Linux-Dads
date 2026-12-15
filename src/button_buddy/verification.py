@@ -91,7 +91,7 @@ def _service_context(name):
 
 def contexts(target, checks):
     """One bounded probe shared by the requested checks; run outside the Tk thread."""
-    from . import doctor, reconnect, session
+    from . import doctor, pro3, reconnect, session
     if not set(checks) <= set(CHECKS):
         raise ValueError("Choose supported verification checks.")
     settings = config.load()
@@ -128,9 +128,21 @@ def contexts(target, checks):
     if set(checks) & {"picture", "audio"}:
         services["listener"] = _service_context(session.UNIT)
     wake = _usb_context(target) if set(checks) & {"wake", "picture", "audio"} else None
+    layout = None
+    if (target.get("id") in pro3.IDS and target.get("port")
+            and set(checks) & {"input", "trigger", "picture", "audio"}):
+        try:
+            if pro3.saved(target["port"], target["id"]) != "off":
+                state = pro3.inspect(target["port"], target["id"])
+                layout = {"layout": state["current"], "active": pro3.running(state)}
+        except pro3.ERRORS:
+            layout = {"layout": "unknown", "active": False}
     result = {}
     for check in checks:
         facts = {**common, "settings": {key: settings[key] for key in RELEVANT[check]}, "complete": True}
+        if layout and check != "wake":
+            facts["pro3"] = layout
+            facts["complete"] &= layout["active"]
         if check in {"trigger", "picture", "audio"}:
             facts.update(watcher=watcher, services={"watcher": services["watcher"]})
             facts["complete"] &= services["watcher"]["complete"] and watcher_readable

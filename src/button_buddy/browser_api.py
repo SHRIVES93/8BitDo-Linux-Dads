@@ -18,20 +18,20 @@ import time
 from uuid import UUID
 
 from . import (VERSION, api, bluetooth, config, controller_catalog, controller_profiles, decky,
-               dependencies, display, doctor, operations, power_on, quicksetup,
+               dependencies, display, doctor, operations, power_on, pro3, quicksetup,
                reconnect, session, shortcut, startup, steam, usb, verification, wake, wake_research)
 
 API_VERSION = 1
 MAX_REQUEST = 16384
 READ_ACTIONS = frozenset({
     "status", "operation_status", "operation_list", "catalog", "profiles", "devices", "bluetooth_devices",
-    "settings_get", "display_modes", "display_cycle_preview", "setup_check", "wake_preview",
+    "pro3_check", "settings_get", "display_modes", "display_cycle_preview", "setup_check", "wake_preview",
     "dependencies_check", "shortcut_inspect", "verification_history", "support_report",
     "system_checks", "decky_check", "power_on", "wake_research", "recovery_status",
 })
 MUTATION_ACTIONS = frozenset({
     "settings", "listener", "receiver", "startup", "refresh_display", "open_desktop",
-    "profile_save", "profile_delete", "profile_steam_player", "setup_apply", "wake_apply",
+    "pro3_apply", "profile_save", "profile_delete", "profile_steam_player", "setup_apply", "wake_apply",
     "settings_save", "display_cycle", "bluetooth_scan", "bluetooth_connect",
     "shortcut_install", "shortcut_remove", "shortcut_prepare", "steam_launch", "steam_controller_settings",
     "suspend", "resume_test", "verification_record", "dependencies_install",
@@ -213,6 +213,67 @@ def _profile_save(parameters):
     profile, revision = controller_profiles.save(changes, profile_id=parameters.get("id"),
                                                 expected_revision=parameters["revision"])
     return {"profile": profile, "revision": revision, "message": "Controller label saved."}
+
+
+def _pro3_check(binding):
+    port, identity = binding["port"], binding["id"]
+    state = pro3.inspect(port, identity)
+    result = {"current": state["current"], "running": pro3.running(state), "source": "",
+              "problem": "", "needs_evdev": False, "choices": {}}
+    receiver = f"Pro 3 · USB {port} · {identity}"
+    if state["current"] != "off":
+        result["choices"]["off"] = {
+            "summary": f"{receiver}\nStop the virtual gamepad and remove its login service. "
+                       "Keep USB wake and other controllers unchanged.",
+            "review": _fingerprint("pro3_off", [binding, state])}
+    try:
+        node = pro3.receiver(port, identity)
+        if not dependencies.check(["pro3"])["ready"]:
+            result["needs_evdev"] = True
+            raise ValueError("Check the optional Python evdev tools for this controller.")
+        result["source"] = pro3.pro3_input.probe(node, port, identity)
+        if not api._display_available():
+            raise ValueError("Home shortcuts need KDE Plasma on Wayland with kscreen-doctor.")
+    except _ERRORS as exc:
+        result["problem"] = str(exc)
+        result["running"] = False
+        return state, result
+    if state["active"] and not result["running"]:
+        result["problem"] = state["status"] or "Waiting for the selected gamepad."
+    for layout, name in pro3.LAYOUTS.items():
+        buttons = "B on the bottom, X on top" if layout == "switch" else "B on the right, X on the left"
+        result["choices"][layout] = {
+            "review": _fingerprint("pro3_" + layout, [binding, state, node, result["source"]]),
+            "summary": f"{receiver}\n{name} layout · {buttons}.\n"
+                       "At login and reconnect, route this gamepad through an Xbox-compatible virtual pad. "
+                       "Steam may still see the original via raw HID. Rumble, gyro and extra buttons are not forwarded.\n"
+                       "Home + B suspends the PC immediately. Home + X refreshes all screens for two seconds "
+                       "and requests Big Picture according to your Steam settings. The first solo Home tap also "
+                       "refreshes the screens. HDMI audio may pause. USB wake is separate."}
+    return state, result
+
+
+def _pro3(action, parameters):
+    change = action == "pro3_apply"
+    _keys(parameters, ("target", "layout", "review", "confirm") if change else ("target",))
+    binding = _binding(parameters["target"])
+    if binding["kind"] != "usb" or binding["id"] not in pro3.IDS:
+        raise RequestError("invalid_request", "Select the active Pro 3 2.4 GHz USB receiver.")
+    if not change:
+        return _pro3_check(binding)[1]
+    _confirm(parameters)
+    api._require_graphical()
+    layout = parameters["layout"]
+    if layout not in ("switch", "xinput", "off"):
+        raise RequestError("invalid_request", "Choose Nintendo Switch Pro, XInput or off.")
+    with config.transaction():
+        state, result = _pro3_check(binding)
+        choice = result["choices"].get(layout)
+        if not choice:
+            raise RequestError("device_changed", result["problem"] or "Check the receiver again.")
+        _review(choice["review"], parameters["review"])
+        pro3.apply(binding["port"], binding["id"], layout, state)
+        return _pro3_check(binding)[1]
 
 
 def _setup_plan(target):
@@ -579,6 +640,8 @@ def dispatch(request):
     if action == "devices":
         _keys(parameters, (), ("all",))
         return _devices(_boolean(parameters, "all") if "all" in parameters else False)
+    if action in {"pro3_check", "pro3_apply"}:
+        return _pro3(action, parameters)
     if action in {"setup_check", "setup_apply"}:
         _keys(parameters, ("target",) if action == "setup_check" else ("target", "review", "confirm"))
         if action == "setup_apply":

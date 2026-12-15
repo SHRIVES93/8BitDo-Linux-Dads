@@ -154,6 +154,22 @@ class SetupTests(unittest.TestCase):
             setup.apply(plan)
         self.manager.assert_not_called()
 
+    def test_pro3_layout_keeps_the_rare_watcher_and_login_repair(self):
+        previous = reconnect.unit_text(self.pad["id"], "xbox", "1-11.3")
+        self.target.write_text(previous)
+        self.states[reconnect.UNIT].update(LoadState="loaded", UnitFileState="enabled", ActiveState="active")
+        self.pad.update(id="2dc8:310b", name="8BitDo Pro 3 Receiver")
+        layout = setup.pro3.unit_text(self.pad["port"], self.pad["id"], "xinput")
+        setup.pro3.path(self.pad["port"]).write_text(layout)
+        live = {"current": "xinput", "active": True, "enabled": True, "status": "Mapping xinput"}
+        with patch.object(setup.pro3, "inspect", return_value=live):
+            plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+            self.assertFalse(plan.watcher)
+            self.assertTrue(setup.apply(plan).ready)
+        self.guide.assert_not_called()
+        self.assertEqual(self.target.read_text(), previous)
+        self.assertEqual(setup.startup.read_profile()["receiver"], ["2dc8:2031", "xbox", "1-11.3"])
+
     def test_multiple_pads_and_no_auto_selection_of_steam(self):
         self.devices.return_value += [dict(self.pad, port="1-9"), dict(self.pad, id="28de:1304", port="1-3")]
         self.assertTrue(setup.check().blockers)
