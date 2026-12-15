@@ -1,8 +1,10 @@
 # PudgyPad user guide
 
-Choose your controller’s picture, give it a familiar name and color, then follow its connection, USB wake, TV and Steam setup, and a real-world test. PudgyPad opens in your ordinary browser and keeps its work on this PC. There is no account, cloud dashboard, or required internet connection for the interface.
+This guide covers the **development browser app**. Using the native preview? Open the [v0.32.0 guide](https://github.com/SHRIVES93/pudgypad/blob/v0.32.0/docs/user-guide.md) or [find another version](getting-started/install.md#choose-your-guide).
 
-These instructions cover this **development checkout**, including the local browser application. They do not announce a new stable release. Open the Linux applications-menu entry or run `button-buddy gui`. The launcher starts the local service and opens an authenticated browser tab; use the launcher again if a tab says its session has ended. The optional `button-buddy gui --native` command keeps the older Tk interface available during the transition. Its detailed controls are described in the [pre-browser guide](https://github.com/SHRIVES93/pudgypad/blob/7007a5acfde8a4783d1ab5a1cb33eabe0cce9fe4/docs/user-guide.md). For an installed **v0.32.0**, use that [tagged guide](https://github.com/SHRIVES93/pudgypad/blob/v0.32.0/docs/user-guide.md) and its [release page](https://github.com/SHRIVES93/pudgypad/releases/tag/v0.32.0); for **v0.31.1**, use its [tagged guide](https://github.com/SHRIVES93/pudgypad/blob/v0.31.1/docs/user-guide.md).
+Open PudgyPad from the applications menu or run `button-buddy gui`. The launcher starts a local service and opens an authenticated tab in your default browser. If the session expires, reopen the launcher. The interface works offline without an account.
+
+To use the optional Tk interface with this build, install the `native-gui` dependencies and run `button-buddy gui --native`. See the [native controls](https://github.com/SHRIVES93/pudgypad/blob/7007a5acfde8a4783d1ab5a1cb33eabe0cce9fe4/docs/user-guide.md).
 
 [First setup](#first-setup) · [TV sizing](#reading-from-the-couch) · [USB wake](#choose-usb-wake-for-each-device) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox/Guide/Home + X](#repeat-the-refresh-with-xboxguidehome--x) · [Troubleshooting](#troubleshooting)
 

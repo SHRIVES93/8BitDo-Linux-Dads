@@ -1,6 +1,6 @@
 # PudgyPad guides
 
-**Start with the [illustrated user guide](user-guide.md)** for installation, guided controller setup and your first game. Press **F1** in the desktop app for offline help about the screen you are using.
+**[Choose the guide for your build](getting-started/install.md#choose-your-guide)** or go straight to [browser setup](user-guide.md#first-setup). Press **F1** for offline help.
 
 <p align="center">
   <img src="../assets/guides/guide-wizard.jpg" width="480" alt="Pudgy, dressed as Gandalf, pores over a scroll by candlelight with a controller nearby."><br>

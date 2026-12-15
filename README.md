@@ -10,7 +10,7 @@ The kids are asleep. The dishes are done. You’ve got 45 minutes before you fal
 
 PudgyPad helps your Linux gaming PC feel more like a console. Set up your 8BitDo controller once, bring the TV picture back with a tap and have Steam Big Picture waiting when your PC resumes.
 
-**[Downloads and release status](https://github.com/SHRIVES93/pudgypad/releases) · [Start here: illustrated guide](docs/user-guide.md) · [Customize](docs/customization/README.md) · [Get help](docs/troubleshooting/README.md)**
+**[Downloads and release status](https://github.com/SHRIVES93/pudgypad/releases) · [Start here](#download-a-release) · [Customize](docs/customization/README.md) · [Get help](docs/troubleshooting/README.md)**
 
 ## What I have actually tested
 
@@ -31,37 +31,19 @@ The [hardware notes](docs/hardware-notes.md) say exactly what worked, what faile
 
 ## Download a release
 
-Install the [package for your distribution](docs/getting-started/install.md) or use the [x86-64 Setup AppImage](docs/appimage.md), then follow the **[illustrated first-game guide](docs/user-guide.md#first-setup)**. Home guides you through connected devices, per-device USB wake, optional TV/Steam setup and testing. The desktop opens in TV mode; **Ctrl+Shift+plus** enlarges its controls.
+Choose a [package for your distribution](docs/getting-started/install.md#install-a-package) or the [x86-64 Setup AppImage](docs/appimage.md). Use one installation method per PC.
 
-**v0.32.0 is a preview**, with host 0.32.0 and optional Decky plugin 0.1.0. Choose your device once, approve its recommended setup in the app, then answer the guide's test questions. Its [release page](https://github.com/SHRIVES93/pudgypad/releases/tag/v0.32.0) records the exact build and publication status. Hardware wake and physical couch readability still need testing. The plugin remains experimental, and other configurations keep their documented limits. The earlier v0.30.1 stable candidate remains available with its original files and [separate acceptance checklist](docs/release-acceptance-0.30.1.md).
+- **[v0.32.0 preview](https://github.com/SHRIVES93/pudgypad/releases/tag/v0.32.0)** opens the native app. Follow its [illustrated setup guide](https://github.com/SHRIVES93/pudgypad/blob/v0.32.0/docs/user-guide.md#first-setup). The [Decky plugin](docs/decky.md) is optional and experimental.
+- **Already installed?** Press **F1** for help or [find your version’s guide](docs/getting-started/install.md#choose-your-guide).
+- **Prefer the terminal?** See the [stable and nightly commands](docs/release-channels.md). Stable becomes available after approval. For [v0.30.1 acceptance testing](docs/release-acceptance-0.30.1.md), use the fixed build.
 
-Want a terminal command that stays current? Use the **[stable and nightly installation commands](docs/release-channels.md)**. `nightly-latest` follows the newest published development snapshot after its builds pass. `stable-latest` selects an approved stable release and becomes available only after the first approval. Use the fixed candidate for acceptance testing so a nightly update cannot change the build being tested.
-
-Need a hand in the app? Choose **User guide** or press **F1** for offline help about the current screen.
-
-Steam is optional. Leave it running for Big Picture on resume unless you enable starting it when closed.
+Steam is optional. For Big Picture on resume, leave Steam running or enable starting it when closed. Use **Ctrl+Shift+plus** to enlarge the controls.
 
 ### Current development build: local browser interface
 
-Current source opens PudgyPad in your default browser from the existing
-applications-menu entry or `pudgypad gui`. The interface and controller
-photos are bundled locally. A small service runs as your desktop user on this
-PC; closing the tab leaves controller/resume services and an accepted action
-running. Reopen the launcher to reconnect. No account, cloud service or Node.js
-installation is needed to use it.
+If PudgyPad opens in your browser, use the [development guide](docs/user-guide.md#first-setup) even if the version reads **0.32.0**. Launch PudgyPad from the applications menu or run `pudgypad gui` after installation. No account or Node.js setup is needed. Closing the tab leaves accepted actions running. Reopen the launcher to check the result.
 
-The browser interface includes the photo picker, controller labels, reviewed
-wake and TV setup, Bluetooth, settings, shortcuts, test history and recovery.
-It starts at TV size; **Size** and **Ctrl+Shift+plus/minus** adjust it, and **F1**
-opens **Help & recovery**. Saved operation records let it recover results after
-a lost connection or service update without repeating commands. The original
-interface remains available as `pudgypad gui --native` when Tk is installed.
-
-These are development changes. Existing **v0.32.0** release files retain their
-original native interface. Use the [current source guide](docs/user-guide.md)
-for this build and the tagged guides for older releases. Automated browser and
-package checks do not establish physical wake or TV/audio results; stable
-promotion still requires the [exact-build acceptance checks](docs/releases.md).
+Physical wake, HDMI audio and readability from the couch still need [hands-on testing](docs/releases.md#field-validation).
 
 ## How to get back into a game
 

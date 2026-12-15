@@ -1,5 +1,7 @@
 # PudgyPad Setup for x86-64 Linux
 
+Downloaded the **v0.32.0 native preview**? Follow its [native AppImage instructions](https://github.com/SHRIVES93/pudgypad/blob/v0.32.0/docs/appimage.md). The steps below cover the development browser build.
+
 The Setup AppImage carries a copy of the home installer, the compiled browser
 interface and its pinned Python server. On first launch from a graphical desktop,
 it shows the package plan through KDialog, Zenity or Python Tk and opens the
@@ -19,12 +21,13 @@ chmod +x ButtonBuddy-Setup-*-x86_64.AppImage
 
 Choose one matching image. For upgrades of an existing home installation, repeat
 the last command. The installer asks you to finish active browser work
-before replacing files; retry once that work has completed. For a native
-installation, run `button-buddy web-stop` in your desktop terminal and use your
-distribution package manager instead. The installer checks dependencies and
-enables the resume listener; the browser service starts on demand. Review any
-existing Steam sleep hook first. Follow [the installation guide](dependencies.md)
-for offline options and administrator prompts.
+before replacing files; retry once that work has completed. For a native package,
+follow the [upgrade instructions](getting-started/install.md#service-and-removal)
+and use your distribution package manager.
+
+The installer checks dependencies and enables the resume listener. Review any
+[existing Steam sleep hook](display.md#keep-an-existing-big-picture-hook) first.
+The browser service starts on demand. See [offline options and administrator prompts](dependencies.md).
 
 You can run `devices`, `status`, `deps` and `--version` directly from the image on a host with Python 3.9+. For a system without FUSE, put `--appimage-extract-and-run` before the arguments. To remove a home installation, undo saved TV shortcuts and wake rules first, then pass `--uninstall`. Removing the downloaded image alone leaves the installed files in place.
 
