@@ -29,7 +29,7 @@ Use **Home (♥)** as Guide. Look just to the right of the right stick. **Start*
 
 1. With Linux awake, open Steam's controller test. Verify each face button once, both sticks, the D-pad and triggers. Avoid a second Nintendo layout swap in Steam. If Steam also sees the original through raw HID, check which controller responds. Turn off the layout if one press produces two inputs.
 2. Wait for the connection. The **first solo Home (♥)** tap refreshes all screens once. Hold **Home** first and tap **X** within three seconds for a repeatable refresh and Big Picture request. All screens go dark for about two seconds. HDMI audio can pause. Steam launch preferences still apply.
-3. Save your work and keep a keyboard or the power button handy. Hold **Home** and tap **B** within three seconds to suspend immediately. Reconnect the controller, wait for a steady light and try **Home + X**. Firmware, USB power and the receiver must wake Linux before the helper can refresh the TV. If the PC stays asleep, wake it another way and test the shortcut again.
+3. Save your work and keep a keyboard or the power button handy. Hold **Home** and tap **B** within three seconds to suspend immediately. Reconnect the controller and wait for a steady light. Check whether Linux wakes and Big Picture opens automatically. The helper can refresh the TV only after Linux wakes. If the PC stays asleep, wake it another way. Once Linux is awake, try **Home + X** and record that manual request separately.
 4. Dock and undock, then reboot and sign in. Use the same USB port. Check the saved layout under **Connect** and repeat the Steam test. Record input, shortcut, wake, picture and audio separately under **Test & finish**. Follow the [controller reporting steps](./README.md#add-your-controller) to share results.
 
 ## If the layout is unavailable
@@ -37,4 +37,10 @@ Use **Home (♥)** as Guide. Look just to the right of the right stick. **Start*
 - **The controller won’t connect.** Check that you’re using its own adapter. Each adapter supports one controller at a time. See the [8BitDo Pro 3 FAQ](https://support.8bitdo.com/faq/pro3.html).
 - **Only Nintendo Switch Pro appears.** Fully exit Steam, reconnect the receiver in S/X, power on the pad, then choose **Look again** before reopening Steam. The helper requires the named 8BitDo receiver and one Linux gamepad. It cannot safely identify a generic Nintendo USB device. A Steam name alone cannot determine the Linux driver.
 - **The receiver ID changed.** The [Pro 3 device report](https://github.com/libsdl-org/SDL/issues/14252) shows `2dc8:3109` while docked and `2dc8:310b` while active. Other products can share those IDs. The helper waits for the approved port, ID, product and gamepad to return. An active-ID wake rule does not cover a different idle ID. Record both IDs if wake fails.
-- **Undo or change ports.** Reopen the saved Pro 3 setup and choose **Turn off layout** under **Connect**. This works even with the saved receiver disconnected. Remove the old layout before moving the receiver, deleting its label or uninstalling. USB wake has its own restore action. For recovery, use `pudgypad pro3 disable --port 1-11.4 --id 2dc8:310b --apply` with your saved port and ID.
+- **No saved connection.** If you left after **Apply layout**, reconnect the receiver to its original port and select it again.
+
+## Turn off a layout
+
+Before moving the receiver, removing its label or uninstalling PudgyPad, open the Pro 3 card and choose **Connect → Turn off layout**. If you saved the connection with **Use this connection**, you can do this with the receiver unplugged. The original input returns. USB wake has a [separate restore action](../wake.md#remove-a-plan).
+
+For terminal recovery, substitute the port and ID from your layout review in `pudgypad pro3 disable --port 1-11.4 --id 2dc8:310b --apply`.
