@@ -424,6 +424,10 @@ def static_assets(root=ROOT):
         "/assets/8bitdo-linux-icon.png": (root / "assets/8bitdo-linux-icon.png", "image/png"),
         "/assets/mascot/dad.png": (root / "assets/mascot/dad.png", "image/png"),
     }
+    for name in ("controller", "chords", "menu", "binding"):
+        relative = f"assets/steam-{name}.webp"
+        if (root / relative).is_file():
+            files["/" + relative] = (root / relative, "image/webp")
     for controller in CONTROLLERS:
         relative = controller["image"]
         files["/" + relative] = (root / relative, "image/png")
