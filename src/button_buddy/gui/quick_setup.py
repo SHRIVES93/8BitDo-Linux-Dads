@@ -67,8 +67,10 @@ class QuickSetup:
         self.go(0, check=False)
 
     def _devices_page(self):
-        message(self.device_page, "Plug in your receiver or cable and turn on the controller. Choose its connection "
-                "below. We’ll review wake and TV settings next. Selecting a device makes no hardware changes.")
+        message(self.device_page, "Set up and test on the TV or monitor you’ll play on. Over Remote Desktop "
+                "(RDP) or SSH, PudgyPad may see the receiver but lack permission to read your button presses.")
+        message(self.device_page, "Plug in your receiver or cable, turn on the controller and choose its connection below. "
+                "Selecting a device makes no hardware changes.")
         self.device_cards = ttk.Frame(self.device_page)
         self.device_cards.pack(fill="x")
         bar = row(self.device_page)

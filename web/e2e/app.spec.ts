@@ -51,6 +51,9 @@ test('guided controller setup reviews exact changes and records only explicit ob
   await page.screenshot({ path: info.outputPath('controller-picker.png'), fullPage: true });
   await page.getByRole('button', { name: 'Save & connect' }).click();
   await expect(page.getByRole('heading', { name: 'Connect your controller.' })).toBeVisible();
+  const advice = page.locator('.notice').filter({ hasText: 'Remote Desktop (RDP) or SSH' });
+  await expect(advice).toContainText('TV or monitor');
+  await expect(advice).toContainText('permission');
   await page.getByRole('button', { name: /8BitDo Receiver/ }).click();
   await page.getByRole('button', { name: 'Use this connection' }).click();
   await expect(page.getByRole('heading', { name: 'Wake up, ready to play.' })).toBeVisible();
@@ -68,6 +71,8 @@ test('guided controller setup reviews exact changes and records only explicit ob
   ).toBeVisible();
   await page.getByRole('button', { name: 'Continue to testing' }).click();
   await expect(page.getByRole('heading', { name: 'Give it a real-world try.' })).toBeVisible();
+  await expect(page.locator('.page-heading')).toContainText('TV or monitor');
+  await expect(page.locator('.page-heading')).toContainText('picture and sound');
   await page
     .getByRole('group', { name: 'Controller input', exact: true })
     .getByLabel('Worked', { exact: true })
@@ -237,6 +242,10 @@ test('TV sizing shortcuts and offline help work at 200 percent on a narrow scree
   await expect(page.locator('html')).toHaveAttribute('data-zoom', '200');
   await page.keyboard.press('F1');
   await expect(page.getByRole('heading', { name: 'A little help, right here.' })).toBeVisible();
+  const remote = page.getByRole('dialog').locator('details').filter({ hasText: 'RDP or SSH' });
+  await remote.locator('summary').click();
+  await expect(remote.locator('p')).toContainText('sign-in screen');
+  await expect(remote.locator('p')).toContainText('unlock');
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -314,6 +323,7 @@ test('switching the exact connection clears unsaved and saved physical answers',
   const state = await mockApp(page, { secondDevice: true });
   await page.goto('/#token=' + TOKEN);
   await page.locator('.profile-main').click();
+  await expect(page.getByText(/Remote Desktop \(RDP\) or SSH/)).toBeVisible();
   await page.getByRole('button', { name: 'Use this connection' }).click();
   await page.getByRole('button', { name: 'Skip USB wake' }).click();
   await page.getByRole('button', { name: 'Continue to testing' }).click();

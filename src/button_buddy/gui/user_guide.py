@@ -18,6 +18,10 @@ POWER_ON_HELP = ("Power on after shutdown",
 # Keys are the exact destination names used by the desktop notebooks.
 TOPICS = {
     "Home": ("setup", "Set up your controllers", (
+        ("Using Remote Desktop (RDP) or SSH?",
+         "Set up and test on the TV or monitor you’ll play on. If the PC is at the sign-in screen, "
+         "Linux may give that screen control of the gamepad. If you see “Permission denied,” unlock "
+         "your desktop at the PC, reopen PudgyPad there and choose Refresh devices."),
         ("Choose a picture, name and color",
          "Choose your controller's photo or I’m not sure / another controller. The catalog uses bundled "
          "manufacturer photos and works offline; a catalog entry is not a claim of tested support. "

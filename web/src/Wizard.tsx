@@ -451,6 +451,10 @@ export function Wizard() {
               </button>
             }
           >
+            <Notice title="Set up and test on the TV or monitor you’ll play on">
+              Over Remote Desktop (RDP) or SSH, PudgyPad may see the receiver but lack permission
+              to read your button presses.
+            </Notice>
             {modelId === 'pro-3' ? (
               <>
                 For 2.4 GHz, plug in the Pro 3 receiver, undock the controller and set its rear
@@ -828,7 +832,8 @@ export function Wizard() {
       {step === 4 && (
         <>
           <Heading eyebrow="THE PART THAT COUNTS" title="Give it a real-world try.">
-            Try the actions below, then tell PudgyPad what actually happened on this connection.
+            Run these tests on the TV or monitor you’ll play on. Check the picture and sound
+            there, then record what happened.
           </Heading>
           {modelId === 'pro-3' && target?.kind === 'usb' && (
             <Notice title="Test your Pro 3 layout with the PC awake first">

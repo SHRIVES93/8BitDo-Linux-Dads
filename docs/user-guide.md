@@ -6,6 +6,8 @@ Open **PudgyPad** from the applications menu or run `pudgypad gui`. The app open
 
 ## First setup
 
+**Use the TV or monitor you’ll play on for setup and testing.** Over [Remote Desktop (RDP) or SSH](troubleshooting/README.md#using-the-browser-app-through-remote-desktop), PudgyPad may find the receiver but get a permission error when it tries to read the controller.
+
 [Install PudgyPad](getting-started/install.md), open it and choose **Set up a controller** on Home. To add another, choose **My controllers → Add a controller**.
 
 1. **Your controller** — Search by model or edition. Pick a photo or **Another controller / I’m not sure**. Choose a name, color and optional preferred player, then **Save & connect**. The photo is a label. [Check tested hardware](hardware-notes.md) for compatibility.
