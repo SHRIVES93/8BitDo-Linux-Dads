@@ -12,6 +12,9 @@ I built Button Buddy around my own Linux gaming PC. This page records the hardwa
 | --- | --- |
 | PC and graphics | Desktop PC with NVIDIA RTX 4090 |
 | Distribution and session | CachyOS, KDE Plasma on Wayland, systemd |
+| Motherboard and BIOS, recorded December 14, 2026 | Gigabyte Z390 AORUS MASTER-CF, BIOS F11l dated September 16, 2020; board revision not recorded |
+| Kernel in the December 14 investigation | `6.18.67-1-cachyos-lts`; the selected sleep mode was `deep` |
+| Ethernet paths in that investigation | ASUS XG-C100C add-in card with Aquantia AQC113CS, `atlantic` driver and firmware 1.3.31; a separate motherboard Ethernet port was used for the later direct wake test |
 | Display and audio | 4K HDMI TV/display and soundbar chain |
 | Steam | Native Linux Steam running in the logged-in desktop session; the original login entry used `/usr/bin/steam` |
 | Personal controller | **8BitDo Ultimate 3-mode Wireless Controller Rare 40th Anniversary Edition**, confirmed by the owner on December 13, 2026; 2.4 GHz USB receiver and XInput mode |
@@ -20,7 +23,7 @@ I built Button Buddy around my own Linux gaming PC. This page records the hardwa
 
 The owner clarified the controller's full model name above. The original notes shortened it to Ultimate 3, while one USB device was labeled Pro 3 Receiver. Keep the physical controller name and Linux device labels distinct: this clarification does not establish a new mapping between the reported USB IDs. The observations below keep each USB ID and connection path separate.
 
-Exact motherboard, TV, soundbar and HDMI cable models, cable length, controller/receiver firmware, kernel, graphics driver and desktop versions were not recorded in these reports. These are unknowns to fill in, not hardware requirements. The PC-to-TV layout is described in the [living room setup](roadmap.md#one-pc-and-two-rooms).
+The earlier controller reports did not record the motherboard, BIOS or kernel. The December 14 details above apply to the [Wake-on-LAN investigation](#wake-on-lan-investigation-on-december-14-2026); they do not retroactively complete an earlier test record. Exact TV, soundbar and HDMI cable models, cable length, controller/receiver firmware, graphics driver and desktop versions remain unknown. These are details to fill in, not hardware requirements. The PC-to-TV layout is described in the [living room setup](roadmap.md#one-pc-and-two-rooms).
 
 ## Compatibility matrix
 
@@ -44,6 +47,21 @@ After the manual watcher succeeded, the owner installed the v0.19.0 CachyOS pack
 The Linux input name was **Generic X-Box pad**. The physical input disappeared while the controller was off and returned after it reconnected to its plugged-in 2.4 GHz receiver. The new input instance provides the trigger for the [automatic reconnect refresh](reconnect.md).
 
 The confirmation did not include a separate audio assessment, two documented suspend trials, a reboot test, firmware versions or a journal-confirmed hardware wake source. Those outcomes remain unverified for v0.19.0. The packaged field result applies to this reported connection and desktop.
+
+## Wake-on-LAN investigation on December 14, 2026
+
+The owner reported these manual observations on the PC above while trying an add-in NIC and then the motherboard Ethernet port. Firmware wake settings were reported as configured. The onboard port reported magic-packet wake enabled, device wake permission enabled and an active link. Those settings describe configuration, not a successful wake. The exact onboard controller model and driver version were not preserved in this report.
+
+| Path and test | Recorded observation | What remains untested |
+| --- | --- | --- |
+| Home Assistant in Docker Swarm sending to the add-in NIC or onboard port | No matching packet appeared in the awake PC's packet capture when the configured dashboard button was pressed | Delivery through that application/container path was not established; this is not evidence that either NIC lacks wake support |
+| ASUS add-in NIC, sleep and full-shutdown attempts | The owner reported no wake from either state after enabling device wake permission | Magic-packet delivery for those attempts was not established; the result does not identify a hardware limitation or determine the later direct onboard shutdown result |
+| Direct Ubuntu `wakeonlan` sender to the onboard port while the PC was awake | A magic packet appeared in the target port's capture | Arrival while awake does not establish wake from sleep or full shutdown |
+| Same direct sender, onboard port, PC asleep | The owner reported that the PC did not resume | A failed attempt on this configuration does not establish universal hardware incompatibility or identify the cause |
+| Direct sender, onboard port, PC fully shut down | Not tested in the recorded investigation | Full-shutdown wake remains untested even though the awake capture succeeded |
+| Remote power button | Chosen as the next approach | Installation and successful operation were not reported |
+
+The investigation did not establish new HDMI-CEC, USB standby-power or USB shutdown-wake results. Keep the earlier controller sleep observations separate. No exact Button Buddy build was associated with these network tests, and they do not verify this report feature. Network addresses, MAC addresses and raw captures are intentionally omitted. This is a partial field report, not an out-of-box build recommendation.
 
 ## Reference environment
 
@@ -70,7 +88,7 @@ The [hardware and software list](#my-hardware-and-software) above owns the envir
 
 **Please help confirm other configurations.** Reports from other distributions, desktops, controllers, GPUs and connection paths are welcome, including failures and partial results. Start from the [configuration guide](configurations.md) and use the [configuration report template](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md). A passing automated check does not make a setup personally tested or community-confirmed.
 
-Use one report per controller, firmware, mode, connection path, desktop and app version. The offline tool reads the application version and your report files. It never scans devices, reads personal logs or sends a report. With a source checkout you can also use `python3 tools/hardware.py` in place of `button-buddy hardware`.
+For a whole build's WOL, CEC and power behavior, use [system capability reports](#system-capability-reports). The existing controller format below remains unchanged. Use one controller report per controller, firmware, mode, connection path, desktop and app version. The offline report commands read the application version and your report files. They never scan devices, read personal logs or send a report. With a source checkout you can also use `python3 tools/hardware.py` in place of `button-buddy hardware`.
 
 ```sh
 button-buddy hardware new ~/controller-test.json
@@ -105,3 +123,81 @@ button-buddy hardware matrix ~/controller-test.json
 ```
 
 The second command produces a Markdown table with one row per trial. Both commands accept multiple files. Validation checks structure and common address formats. Review every label for private details before sharing the table or JSON in a project issue. Leave raw logs, screenshots with personal details and unrelated devices out of the report. A validated file records an observation, and maintainers should review it before updating the reference matrix. When adding a community result, link the report and record the exact configuration, tested build and individual outcomes. Keep failed paths and untested behaviors visible; confirmation of one configuration does not cover a whole distribution or controller family.
+
+## System capability reports
+
+**Help identify complete living-room builds that work with their original settings.** Report failures, intermittent behavior and partial tests as well as successes. Record which features needed BIOS settings, OS changes or extra hardware so a successful modified build is distinguishable from one that worked without them. One passing feature does not establish that the rest of the build works.
+
+The app can export a manual system-report draft. These commands are also available in source builds that include system reports:
+
+```sh
+button-buddy hardware system-new ~/system-test.json
+button-buddy hardware system-check ~/system-test.json
+```
+
+The first command creates a new private file and refuses to overwrite an existing one. It uses the application's version and fills hardware and configuration details with `unknown` and every outcome with `not_tested`. It does not inspect the PC, collect addresses or logs, change settings, put the PC to sleep or perform a hardware test. The second command accepts an unfinished draft and checks its structure. Older installed builds may only have the controller-report commands; an updated checkout can use `python3 tools/hardware.py system-new` instead.
+
+### Record one build and configuration
+
+Edit the JSON locally. Keep its fixed fields, `kind: "system"` and `schema: 1`. Unknowns are the literal string `unknown`, not a guessed value, an empty string or `null`. A report describes one configuration: use another file if you change a BIOS setting, driver, NIC, receiver, USB path or adapter between tests. Do not combine successes from different configurations into an all-working build.
+
+| Fields | What to record when known |
+| --- | --- |
+| `version`, `source_commit`, `test_date` | Tested Button Buddy version, exact source commit if relevant, and date as `YYYY-MM-DD`. The draft's version identifies its source build; correct it if the tested build differs. Dates and source commits can remain `unknown`. |
+| `hardware.system` | CPU and power-supply models. |
+| `hardware.motherboard` | Vendor, complete model, board revision, BIOS version and BIOS date as `YYYY-MM-DD`. |
+| `hardware.network` | Exact NIC model/revision, non-unique PCI or USB vendor/product ID, connection type, driver/version and firmware. Choose `onboard`, `pcie`, `usb`, `other` or `unknown` for `connection`. |
+| `hardware.usb` | Controller and receiver models/firmware, relevant vendor/product USB ID, host-controller model, the tested port and intervening hub model. Record only the path being tested. |
+| `hardware.display` | GPU/driver, TV/firmware, AV receiver or soundbar/firmware, any CEC adapter, and the connection order. HDMI picture recovery is not itself a CEC test. |
+| `hardware.power_button` | Optional remote power-button model and connection. A planned device can remain unknown and its result must remain untested. |
+| `software` | Distribution, kernel, desktop, session, selected sleep mode, systemd and installation method. Keep public version labels; omit private build suffixes. |
+| `changes` | Independently record `yes`, `no` or `unknown` for `bios`, `os` and `add_on_hardware`. Several can be `yes`. In `details`, describe the baseline and the actual settings or additions. Use `no` only when you know that category was unchanged. |
+
+Use short reviewed product/version text, not serial numbers, hostnames, usernames, MAC/IP addresses or raw command output. Product fields allow up to 120 plain ASCII characters; `evidence` and change `details` allow up to 500 on one line. Public PCI/USB vendor-product codes such as `1234:abcd` are useful; unique device identifiers are not. **URLs and primary-source links belong in the issue body**, because the JSON text validator rejects URLs. A reference in JSON can name a public manual, revision, page and applicable model; include the matching source link when sharing the issue.
+
+### Keep each behavior separate
+
+| Result keys | Scope of the test |
+| --- | --- |
+| `wol_sleep`, `wol_shutdown` | A magic packet actually resumes the PC from sleep or starts it after full OS shutdown. Record the sender and delivery path in the evidence, without addresses. |
+| `usb_power_sleep`, `usb_power_shutdown` | The selected USB port supplies power in that state. This does not establish that input can wake the PC. |
+| `usb_wake_sleep`, `usb_wake_shutdown` | Input through the named controller/receiver and port actually wakes or starts the PC. |
+| `cec_tv_power`, `cec_input_switch` | A CEC action actually powers on the TV or selects the intended input. Record the direction and adapter/TV path. |
+| `cec_pc_wake_sleep`, `cec_pc_wake_shutdown` | A CEC action from the named TV/remote path actually wakes or starts the PC in the stated power state. |
+| `remote_power_button_shutdown` | The optional remote button starts a fully shut-down PC. Merely buying or installing it is not a successful test. |
+
+`shutdown` means full OS shutdown (S5) with standby power still available. It does not mean sleep, hibernation, a reboot or removal of mains power. `sleep` can use different modes; record `deep`, `s2idle`, `other` or `unknown` in the software context. Save work and keep a fallback way to wake or start the PC before doing any voluntary power test. The reporting commands perform none of these tests.
+
+Each result contains `status`, `basis` and `evidence`:
+
+| Status | Required basis and useful evidence |
+| --- | --- |
+| `not_tested` | No functional result. `basis` starts as `unknown`. A `precheck` can describe a wake flag, powered receiver or awake packet capture while the functional outcome stays untested. Documentation can also be recorded without claiming a successful test. |
+| `works` | `observation`: describe the action, power state and observed response. Include the number of attempts if known; one success does not establish reliability. |
+| `intermittent` | `observation`: describe both successes and failures on the same unchanged configuration, with attempt counts when known. |
+| `fails` | `observation`: describe the attempted action and what failed. An unsuccessful attempt does not establish missing hardware capability. |
+| `unsupported` | `documentation`: identify affirmative evidence excluding that exact model/action/state. Name the source and scope in `evidence` and supply its primary-source link in the issue body. A failed test alone is insufficient. |
+
+For example, an observed sleep failure can be recorded as:
+
+```json
+"wol_sleep": {
+  "status": "fails",
+  "basis": "observation",
+  "evidence": "One direct LAN attempt after sleep; PC remained asleep until the case button was used."
+}
+```
+
+A configured WOL flag is only a precheck. A packet captured while the PC is awake establishes that delivery path at that time; it does not establish sleep or shutdown wake. If a Home Assistant/container path delivers no packet, record that limitation without treating it as a definitive NIC-wake failure. Likewise, USB power is separate from USB wake, and a GPU/firmware capability claim is separate from an observed CEC action.
+
+### Review and contribute the system report
+
+After recording at least one result, run:
+
+```sh
+button-buddy hardware system-check --require-result ~/system-test.json
+```
+
+This rejects an all-untested draft and requires an evidence description for claimed results, including an affirmative source for `unsupported`. It checks structure and common private-address patterns; it cannot verify the truth, completeness or privacy of arbitrary text. Review the complete file yourself before attaching it to the [configuration report issue](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md). Include any matching public source links in the issue body. Nothing uploads automatically.
+
+Maintainers should preserve the exact configuration, test date, build, evidence and known limitations when reviewing a submission. Keep conflicting reports, modifications and untested outcomes visible. Validation or moderation does not independently reproduce the hardware test. No automatic overall compatibility or out-of-box certification is generated. A whole-build recommendation needs all of its stated behaviors verified on the same configuration and an explicit, known baseline; unknowns or required tweaks/add-ons must remain visible. The separate controller report can add Steam input, picture and audio observations without changing this format.

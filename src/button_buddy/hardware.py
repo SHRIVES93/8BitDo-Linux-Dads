@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import re
 
-from . import ROOT, compatibility, power_on
+from . import ROOT, compatibility, power_on, system_report
 
 RESULTS = ("untested", "pass", "fail", "uncertain")
 WAKE = ("untested", "controller-journal", "fallback-journal", "uncertain")
@@ -124,6 +124,11 @@ def configure(parser):
     catalog.add_argument("identity", nargs="?")
     new = commands.add_parser("new", help="create a private draft without overwriting any file")
     new.add_argument("path", type=Path)
+    system_new = commands.add_parser("system-new", help="create an untested whole-system draft without probing hardware")
+    system_new.add_argument("path", type=Path)
+    system_check = commands.add_parser("system-check", help="validate a manually completed whole-system report or draft")
+    system_check.add_argument("path", type=Path)
+    system_check.add_argument("--require-result", action="store_true", help="require a finding before manual contribution review")
     for name in ("check", "matrix"):
         command = commands.add_parser(name, help="validate reports" if name == "check" else "validate and print Markdown")
         command.add_argument("paths", nargs="+", type=Path)
@@ -143,6 +148,15 @@ def handle(parser, args):
             return
         if args.action == "list":
             print(compatibility.lookup(args.identity) if args.identity else "\n".join(compatibility.matrix()))
+            return
+        if args.action == "system-new":
+            version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+            system_report.write_draft(args.path, version)
+            print("Untested system draft saved locally. See docs/hardware-notes.md#system-capability-reports. Review before sharing.")
+            return
+        if args.action == "system-check":
+            system_report.load(args.path, require_result=args.require_result)
+            print("System report structure checked. This does not verify hardware or privacy; review before sharing.")
             return
         if args.action == "new":
             version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
