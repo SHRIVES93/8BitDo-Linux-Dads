@@ -116,6 +116,34 @@ class DependencyScriptTests(unittest.TestCase):
         self.assertEqual(native.stdout.splitlines()[0].split("\t"), ["0", "1", "tk"])
         self.assertFalse(self.log.exists())
 
+    def test_pro3_evdev_is_opt_in_and_uses_distribution_package(self):
+        self.tool("python3", 'case "$*" in *evdev*) exit 1;; esac')
+        for distro, manager, package in (("cachyos", "pacman", "python-evdev"),
+                                         ("debian", "apt-get", "python3-evdev"),
+                                         ("ubuntu", "apt-get", "python3-evdev"),
+                                         ("fedora", "dnf", "python3-evdev")):
+            with self.subTest(distro=distro):
+                self.release.write_text(f"ID={distro}\n")
+                self.manager(manager)
+                self.assertNotIn("evdev", self.invoke("--report", XDG_CURRENT_DESKTOP="KDE").stdout)
+                plan = self.invoke("--features", "usb,pro3", "--report")
+                self.assertEqual(plan.returncode, 1, plan.stdout)
+                self.assertEqual(plan.stdout.splitlines()[0].split("\t"), ["0", "1", package])
+                self.assertIn("Missing: Python evdev", plan.stdout)
+                self.assertFalse(self.log.exists())
+
+    def test_pro3_install_rechecks_evdev_and_respects_review(self):
+        self.tool("python3", 'case "$*" in *evdev*) test -f "$HOME/evdev";; esac')
+        self.tool("pacman", 'echo "$*" >> "$LOG"; : > "$HOME/evdev"')
+        args = ("--features", "pro3", "--apply", "--yes", "--approved")
+        stale = self.invoke(*args, "some-other-package")
+        self.assertIn("package list changed", stale.stdout)
+        self.assertFalse(self.log.exists())
+        for _ in range(2):
+            installed = self.invoke(*args, "python-evdev")
+            self.assertEqual(installed.returncode, 0, installed.stdout)
+        self.assertEqual(self.log.read_text().splitlines(), ["-S --needed --noconfirm python-evdev"])
+
     def test_automatic_kde_plan_deduplicates_shared_packages(self):
         self.manager("pacman")
         for program in ("systemctl", "busctl", "loginctl", "udevadm"):

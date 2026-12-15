@@ -31,7 +31,7 @@ The exit status still describes the selected core requirements; an optional Deck
 
 ## What gets downloaded
 
-Native packages ask your package manager for the desktop, Bluetooth and USB runtime dependencies. Use the repair command for optional tools such as Plasma display control or a missing `sudo`. The home installer checks all the groups below by default and includes display control when it detects KDE Plasma.
+Native packages ask your package manager for the desktop, Bluetooth and USB runtime dependencies. Use the repair command for optional tools such as Plasma display control or a missing `sudo`. The home installer checks core, gui, Bluetooth and USB by default. It includes display control on KDE Plasma. Choose the Pro 3 group only when using its optional layout helper.
 
 | Group | What it checks | CachyOS / Arch | Debian / Ubuntu | Fedora |
 | --- | --- | --- | --- | --- |
@@ -40,6 +40,7 @@ Native packages ask your package manager for the desktop, Bluetooth and USB runt
 | `native-gui` | Optional native fallback (`gui --native`) | tk | python3-tk | python3-tkinter |
 | `bluetooth` | BlueZ daemon and controller tools | bluez, bluez-utils | bluez | bluez |
 | `usb` | Module and wake utilities, system Python and graphical authorization | kmod, systemd, sudo, python, polkit | kmod, udev, sudo, python3, pkexec | kmod, systemd-udev, sudo, python3, polkit |
+| `pro3` | Optional Pro 3 gamepad input and virtual output | python-evdev | python3-evdev | python3-evdev |
 | `display` | `kscreen-doctor` | libkscreen | libkscreen-bin or libkf5screen-bin | libkscreen |
 
 The source installer needs Bash and a running systemd user session. It also checks basic utilities from coreutils, grep and sed. Your distribution may pull in additional dependencies. The shortcut wizard needs a running Plasma 6 Wayland desktop. Installing KScreen alone cannot provide that session.
