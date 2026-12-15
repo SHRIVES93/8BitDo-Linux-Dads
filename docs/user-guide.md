@@ -109,9 +109,26 @@ Linux must already be awake. The refresh switches all displays off for two secon
 
 1. Expand **Optional: repeat TV refresh with Xbox/Guide/Home + X** in the wizard’s **TV & Steam** step, or open **Settings → TV refresh shortcut**. Choose **Prepare shortcut & open Steam**. Button Buddy checks Plasma and shows the exact keyboard shortcut for review. It reuses an existing managed shortcut, including a different letter, and preserves conflicting or modified assignments. You can choose another letter before installing a new shortcut.
 2. Confirm the review. Button Buddy registers the desktop shortcut and requests Steam’s settings together. An existing shortcut uses **Open Steam to map Xbox/Guide/Home + X** instead; it is checked and reused. **Desktop shortcut ready** confirms the keyboard assignment. The Steam controller assignment still needs your review, save and test.
-3. Follow the expanded **Optional: map Xbox/Guide/Home + X for repeat TV refreshes** instructions. In Steam, open **Settings → Controller → Guide Button Chord Layout → Edit Layout → Buttons**. Check X’s current action before changing it; choose an unused button if you want to keep that action. Steam’s wording may vary.
-4. On X or your chosen button, assign **Ctrl** and add **Alt**, **Shift**, and the selected letter with **Add Sub Command**. The default is **Ctrl + Alt + Shift + R**, but the in-app instructions follow the shortcut you actually registered. Leave **Cycle Commands** off so all four keys are sent together, then save.
-5. With Steam running, hold **Xbox/Guide/Home** and tap **X** or your chosen button. Check whether the TV picture recovered and record the controller-shortcut observation. [Steam mapping details](display.md#map-a-controller-shortcut).
+3. In **Steam Settings → Controller**, scroll down to **Non-Game Controller Layouts**.
+
+   ![Controller selected in Steam Settings](../assets/steam-controller.webp)
+
+4. Turn on **Enable Guide Button Chords for controllers**. Choose **Edit** beside **Guide Button Chord Layout**. Desktop Layout is the row above it.
+
+   ![The Guide Button Chords toggle and the lower Edit button](../assets/steam-chords.webp)
+
+5. Open **Edit Layout → Buttons**. Check what X does first. If you want to keep that action, use an unused button instead. Select **X → Keyboard → Right Shift** for **Command 1**.
+6. Open the gear beside **Command 1** and choose **Add sub command**, directly below **Add extra command**. Select the new row and choose **Keyboard → Alt**. If Right Shift disappears, restore it and select the new row.
+
+   ![The X gear menu showing Add sub command between Add extra command and Edit multi-binding timing](../assets/steam-menu.webp)
+
+7. Return to the same gear twice more. Add **Control**, then **R** or the letter Button Buddy shows. Leave **Cycle Commands** off. Expand X and check for **one Command 1 and three indented Sub Command rows**. Save the layout.
+
+   ![X expanded with Right Shift as Command 1 and Alt, Control and R as sub commands](../assets/steam-binding.webp)
+
+   This shortcut refreshes the TV after the PC resumes. [USB wake](#choose-usb-wake-for-each-device) is a separate setup step.
+
+8. With Steam running, hold **Xbox/Guide/Home** and tap **X** or your chosen button. Check whether the TV picture recovered and record the controller-shortcut observation. [Steam mapping details](display.md#map-a-controller-shortcut).
 
 If the Steam settings request cannot be confirmed, the registered keyboard shortcut stays ready. Choose **Try opening Steam again**, or open Steam’s settings yourself and follow the same mapping instructions. A successful launch request does not establish that a controller binding was saved or worked.
 
@@ -145,5 +162,13 @@ Choose **Help & recovery → Run checks again** and treat PC wake, picture, soun
 For an unknown outcome, inspect the actual current state before choosing **I reviewed the current setup**. That button only acknowledges the uncertain receipt; it does not retry or cancel an action. A queued or running request cannot be dismissed this way. Current-state reads and recovery guidance remain available while new changes are blocked.
 
 **Test history** lets you choose one linked controller and **Download support report**. The same export is available in **Help & recovery** and at the end of setup. It contains allowlisted selected-connection diagnostics and observations; review the JSON before sharing. The app uploads nothing. Closing the browser tab does not stop background helpers or cancel a submitted change.
+
+### Explore wake options and contribute a system report
+
+Open **Help & recovery → Explore wake options** to read and **Copy AI prompt**. Paste it into an AI model of your choice to begin hardware-specific Wake-on-LAN research. It asks for the exact motherboard, BIOS and network adapter, requests manufacturer sources, and keeps packet arrival, suspend wake and shutdown power-on separate. The prompt contains no detected system details; decide what to share with that model. [Read the prompt without the app](wake-on-lan-ai-prompt.md).
+
+**Download system report draft** creates a separate JSON template for your whole setup; no controller selection is needed. Fill it in with a text editor, keep unknowns and untested features explicit, and record the BIOS changes, OS changes and added hardware needed for each configuration. Report USB standby power separately from USB wake, and each CEC action separately from display refresh. Review the file before contributing it through the [system report guide](hardware-notes.md#system-capability-reports). The existing selected-controller support report remains available for troubleshooting.
+
+In the native fallback app, use **Troubleshoot → Explore wake options → Copy AI prompt** or **New system report**. If you prefer a physical solution, the [remote power-button section](wake-on-lan.md#physical-remote-power-button) explains how a compatible receiver can operate the motherboard power switch, including the basement-PC/living-room-TV example.
 
 [More troubleshooting](troubleshooting/README.md) · [Back to Button Buddy](../README.md)

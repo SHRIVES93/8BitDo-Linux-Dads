@@ -104,6 +104,7 @@ Hold **Xbox/Guide/Home** and tap **X**. This brings an already open Big Picture 
 | Pair a different controller or check a driver | [Controllers](docs/controllers/README.md) |
 | Change Steam, delay or display preferences | [Settings](docs/customization/settings.md) |
 | Use Button Buddy inside Steam Big Picture | [Optional Decky plugin preview](docs/decky.md) |
+| Research network wake or a physical remote power button | [Wake-on-LAN starting point](docs/wake-on-lan.md) and [copyable AI prompt](docs/wake-on-lan-ai-prompt.md) |
 | Fix a problem or restore an install | [Troubleshooting](docs/troubleshooting/README.md) |
 
 ## Roadmap
@@ -117,6 +118,8 @@ See the [roadmap](docs/roadmap.md) for planned controller support, TV input cont
 ## Support and contributions
 
 If you can contribute fixes or confirm a working setup on another distribution, desktop or controller, **please do**. [Share your configuration and results](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md), including anything that failed or needed a workaround, or [send a pull request](CONTRIBUTING.md). A partial result is useful; leave anything you did not try marked untested.
+
+Help identify complete living-room builds by sharing a [system capability report](docs/hardware-notes.md#system-capability-reports): Wake-on-LAN, USB standby power and wake, and individual HDMI-CEC actions, with the exact hardware and changes required. Reproducible reports can bring a higher-end Steam Machine-style experience closer; a report does not certify an entire hardware family.
 
 We’re independent fans, unaffiliated with 8BitDo, Valve or the Linux Foundation. The source code uses the [MIT license](LICENSE). Bundled manufacturer product photos retain their original rights; see the [controller photo credits](assets/controllers/README.md).
 

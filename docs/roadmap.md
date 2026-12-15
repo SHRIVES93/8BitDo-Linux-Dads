@@ -73,7 +73,7 @@ Include a couch-side checklist for three look-alike problems. Is the [PC still a
 
 ## A printable Wake-on-LAN button
 
-**Press Start before you pick up the controller.** The [Home Assistant phone button](wake-on-lan.md) is available today. The next step is a physical remote you can leave on the coffee table.
+**Press Start before you pick up the controller.** The [Wake-on-LAN guide](wake-on-lan.md) offers hardware-specific research and an optional Home Assistant example. A printable network button remains a proposed sender for a setup with a confirmed wake path. A [physical remote connected to the motherboard power switch](wake-on-lan.md#physical-remote-power-button) is a separate fallback for people who choose it.
 
 - **Prototype** a USB-powered ESP32 with a momentary arcade button. Try [ESPHome Wake-on-LAN](https://esphome.io/components/button/wake_on_lan/) to send a magic packet over local Wi-Fi to the PC’s wired Ethernet adapter. Also document how a button can trigger the existing Home Assistant action instead.
 - **Make it printable.** Publish an enclosure and button cap as STL files, editable design files, a parts list, wiring diagram, sample configuration and assembly instructions. Keep network credentials and the actual PC address out of shared files.
@@ -84,3 +84,5 @@ Include a couch-side checklist for three look-alike problems. Is the [PC still a
 **Have another 2.4 GHz controller?** Open **Troubleshoot → New test report**, follow the [two-cycle checklist](hardware-notes.md#field-reports) and [share a reviewed report](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md). Include the model printed on the controller, receiver ID, firmware if known and which trigger you tried. Failed tests help too.
 
 **Want to test CEC?** [Describe your TV setup](https://github.com/SHRIVES93/button-buddy-95/issues/new) with the TV model, any CEC adapter, the HDMI connection path and whether you want power, input switching or both. Omit serial numbers, personal details and raw logs.
+
+**Have a complete living-room build?** Contribute a [system capability report](hardware-notes.md#system-capability-reports) for the same hardware, firmware and software configuration. Report WOL from sleep and shutdown, USB power and wake, and each CEC action separately. Show what worked with unchanged settings and what required BIOS changes, OS configuration, an adapter or another workaround. The long-term goal is a reproducible higher-end Steam Machine-style PC with dependable couch controls; no complete build is certified by this roadmap. Failed and partial results are useful steps toward that goal.

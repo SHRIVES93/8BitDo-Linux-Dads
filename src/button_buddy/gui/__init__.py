@@ -16,6 +16,7 @@ from .controllers import ControllerHome
 from .settings import DISPLAY_ACTIONS, DISPLAY_KEYS, REFRESH_NOTICE, ResumePage
 from .shortcut_wizard import ShortcutWizard
 from .user_guide import UserGuide
+from .wake_research import WakeResearch
 from .zoom import DesktopZoom
 
 
@@ -139,6 +140,7 @@ class App(DevicePages, ResumePage):
         button(bar, "System checks", self.open_system_checks)
         button(bar, "Test TV refresh", self.test_refresh)
         button(bar, "New test report", self.new_report)
+        button(row(self.overview), "Explore wake options", self.open_wake_research)
         self.fixes = row(self.overview)
         self.health = ScrolledText(self.overview, bg=PANEL, fg=INK, height=9, relief="flat",
                                    padx=12, pady=10, wrap="word", state="disabled")
@@ -175,6 +177,15 @@ class App(DevicePages, ResumePage):
         if path:
             self.run("Creating private draft", lambda: command("hardware", "new", path),
                      lambda _: self.notice("Draft saved locally. Fill in both trials and review before sharing."))
+
+    def open_wake_research(self):
+        if self.busy:
+            self.root.bell()
+            return
+        window = getattr(self, "wake_research_window", None)
+        if window is None or not window.window.winfo_exists():
+            window = self.wake_research_window = WakeResearch(self)
+        window.show()
 
     def repair(self, target):
         if self.busy:

@@ -4,6 +4,26 @@ import type { Data, Profile } from '../src/types.js';
 export const TOKEN = 'fixture-launch-token-kept-out-of-storage-123456';
 export const PROOF = 'fixture-csrf-proof-scoped-to-this-origin-123456';
 export const target = { kind: 'usb', port: '1-2', id: '2dc8:3106' };
+export const wakeResearch = {
+  prompt:
+    'Ask for my exact motherboard, network adapter and BIOS.\n\nSeparate packet arrival, sleep wake and shutdown power-on.',
+  report: {
+    schema: 1,
+    kind: 'system',
+    version: 'test-build',
+    hardware: { motherboard: { model: 'unknown' }, network: { model: 'unknown' } },
+    changes: { bios_changes: 'unknown', os_changes: 'unknown', extra_hardware: 'unknown' },
+    results: {
+      wol_sleep: { status: 'not_tested', basis: 'unknown', evidence: 'unknown' },
+      wol_shutdown: { status: 'not_tested', basis: 'unknown', evidence: 'unknown' },
+      usb_power_shutdown: { status: 'not_tested', basis: 'unknown', evidence: 'unknown' },
+      usb_wake_sleep: { status: 'not_tested', basis: 'unknown', evidence: 'unknown' },
+      cec_tv_power: { status: 'not_tested', basis: 'unknown', evidence: 'unknown' },
+    },
+  },
+  documentation_url: 'https://github.com/SHRIVES93/button-buddy-95/blob/main/docs/wake-on-lan.md',
+  contribution_url: 'https://github.com/SHRIVES93/button-buddy-95/blob/main/docs/hardware-notes.md',
+};
 export const model = {
   id: 'ultimate-3-mode-rare',
   name: '8BitDo Ultimate 3-mode Controller — Rare 40th Anniversary Edition',
@@ -412,6 +432,7 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       return {
         guidance: 'Check motherboard USB standby power for shutdown wake. This remains untested.',
       };
+    if (action === 'wake_research') return wakeResearch;
     if (action === 'recovery_status')
       return { summary: 'Managed setup available for login recovery.' };
     if (action.startsWith('dependencies_'))

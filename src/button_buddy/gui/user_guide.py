@@ -170,6 +170,12 @@ TOPICS = {
          "Check After resume, its status and the selected Steam client. "
          "Use System checks for missing software. New test report saves a private draft for "
          "you to review before sharing."),
+        ("Research wake options and share a build",
+         "Explore wake options has a copyable AI starting prompt for your exact motherboard, BIOS "
+         "and network adapter, plus a physical remote power-button fallback. New system report "
+         "creates a separate manual draft for network wake, USB power and wake, and individual "
+         "HDMI-CEC actions. Record actual tests and needed changes; unknowns are useful. "
+         "Review the file before sharing. Nothing is uploaded automatically."),
     )),
     "System checks": ("coffee", "Check your tools", (
         ("Choose features",

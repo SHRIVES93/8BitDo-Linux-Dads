@@ -20266,21 +20266,114 @@ function installNavigation(back) {
     };
 }
 
+function downloadJson(report, filename) {
+    const blob = new Blob([JSON.stringify(report, null, 2) + '\n'], {
+        type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob), link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 /** The server supplies an allowlisted report for one selected connection. */
 async function exportReport(client, target) {
     const result = await client.read('support_report', { target });
     if (!object(result.report))
         throw new Error('The selected support report could not be read. Refresh its current state and try again.');
-    const blob = new Blob([JSON.stringify(result.report, null, 2) + '\n'], {
-        type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob), link = document.createElement('a');
-    link.href = url;
-    link.download = `button-buddy-report-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadJson(result.report, `button-buddy-report-${new Date().toISOString().slice(0, 10)}.json`);
+}
+/** Keep the manual draft exactly as supplied; no test or hardware result is inferred. */
+function downloadSystemReport(report) {
+    if (!object(report))
+        throw new Error('A system report draft is not available. Reload it first.');
+    downloadJson(report, `button-buddy-system-report-${new Date().toISOString().slice(0, 10)}.json`);
+}
+
+function documentLink(value) {
+    if (typeof value !== 'string')
+        return false;
+    try {
+        return new URL(value).protocol === 'https:';
+    }
+    catch {
+        return false;
+    }
+}
+/** This is a blank contribution draft, independent of controller diagnostics. */
+async function readWakeResearch(client) {
+    const result = await client.read('wake_research');
+    if (typeof result.prompt !== 'string' ||
+        !result.prompt.trim() ||
+        !object(result.report) ||
+        !documentLink(result.documentation_url) ||
+        !documentLink(result.contribution_url))
+        throw new Error('The wake research resources could not be read. Reopen Button Buddy from your launcher and try again.');
+    return {
+        prompt: result.prompt,
+        report: result.report,
+        documentation_url: result.documentation_url,
+        contribution_url: result.contribution_url,
+    };
+}
+
+function WakeResearch() {
+    const app = useApp(), [resources, setResources] = reactExports.useState(null), [loading, setLoading] = reactExports.useState(true), [expanded, setExpanded] = reactExports.useState(false), [selectPrompt, setSelectPrompt] = reactExports.useState(false), [copyMessage, setCopyMessage] = reactExports.useState(''), prompt = reactExports.useRef(null), promptId = reactExports.useId();
+    const load = reactExports.useCallback(async () => {
+        setLoading(true);
+        try {
+            setResources(await readWakeResearch(app.client));
+        }
+        catch (error) {
+            app.report(error);
+        }
+        finally {
+            setLoading(false);
+        }
+    }, [app.client, app.report]);
+    reactExports.useEffect(() => {
+        void load();
+    }, [load]);
+    reactExports.useEffect(() => {
+        if (selectPrompt && expanded) {
+            prompt.current?.focus();
+            prompt.current?.select();
+            setSelectPrompt(false);
+        }
+    }, [expanded, selectPrompt]);
+    async function copyPrompt() {
+        if (!resources)
+            return;
+        try {
+            if (!navigator.clipboard?.writeText)
+                throw new Error('Clipboard unavailable');
+            await navigator.clipboard.writeText(resources.prompt);
+            setCopyMessage('Prompt copied. Paste it into the AI tool you choose.');
+        }
+        catch {
+            setExpanded(true);
+            setSelectPrompt(true);
+            setCopyMessage('Copy was unavailable. The prompt is selected below; copy it manually.');
+        }
+    }
+    const remoteGuide = resources ? new URL(resources.documentation_url) : null;
+    if (remoteGuide)
+        remoteGuide.hash = 'physical-remote-power-button';
+    return (jsxRuntimeExports.jsxs("section", { className: "panel", "aria-labelledby": "wake-research-title", children: [jsxRuntimeExports.jsx("h2", { id: "wake-research-title", children: "Explore wake options" }), jsxRuntimeExports.jsx("p", { children: "Interested in Wake-on-LAN? This starting prompt asks an AI to learn your exact motherboard, network adapter, BIOS, and Linux setup, then find the relevant manufacturer instructions. It keeps packet delivery, wake from sleep, and power-on after shutdown as separate tests." }), loading && !resources ? (jsxRuntimeExports.jsx(Loader, { label: "Loading wake resources\u2026" })) : resources ? (jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [jsxRuntimeExports.jsxs("div", { className: "button-row", children: [jsxRuntimeExports.jsx("button", { className: "button secondary", onClick: () => {
+                                    void copyPrompt();
+                                }, children: "Copy AI prompt" }), jsxRuntimeExports.jsxs("a", { href: resources.documentation_url, className: "text-button", target: "_blank", rel: "noreferrer", children: ["Read the wake guide ", jsxRuntimeExports.jsx(Icon, { name: "arrow" })] })] }), copyMessage && jsxRuntimeExports.jsx("p", { role: "status", children: copyMessage }), jsxRuntimeExports.jsxs("details", { className: "details", open: expanded, onToggle: (event) => setExpanded(event.currentTarget.open), children: [jsxRuntimeExports.jsx("summary", { children: "Read or select the AI prompt" }), jsxRuntimeExports.jsx("label", { className: "field", htmlFor: promptId, children: "Wake-on-LAN starting prompt" }), jsxRuntimeExports.jsx("textarea", { id: promptId, ref: prompt, readOnly: true, rows: 12, value: resources.prompt })] }), jsxRuntimeExports.jsx("p", { className: "subtle", children: "The prompt contains no collected hardware details. Button Buddy does not send it to an AI service. Review any details you choose to share with that service." }), jsxRuntimeExports.jsx("h3", { children: "Share what your whole setup can do" }), jsxRuntimeExports.jsx("p", { children: "Download a system report draft and fill in your reviewed hardware models and test results. Record Wake-on-LAN, USB standby power, USB wake, and each HDMI-CEC action separately, including what failed or remains untested. Include any BIOS changes, OS changes, and extra hardware needed on that same build." }), jsxRuntimeExports.jsxs("div", { className: "button-row", children: [jsxRuntimeExports.jsxs("button", { className: "button secondary", onClick: () => {
+                                    try {
+                                        downloadSystemReport(resources.report);
+                                        app.message('System report draft downloaded. Fill it in and review before sharing.');
+                                    }
+                                    catch (error) {
+                                        app.report(error);
+                                    }
+                                }, children: [jsxRuntimeExports.jsx(Icon, { name: "download" }), "Download system report draft"] }), jsxRuntimeExports.jsxs("a", { href: resources.contribution_url, className: "text-button", target: "_blank", rel: "noreferrer", children: ["How to contribute a result ", jsxRuntimeExports.jsx(Icon, { name: "arrow" })] })] }), jsxRuntimeExports.jsx(Notice, { title: "Your observations help the next builder.", children: "Every feature starts as not tested. Working builds, partial results, and documented limitations are all useful. Review the file before sharing it; nothing is uploaded." }), jsxRuntimeExports.jsx("h3", { children: "A physical remote is another option" }), jsxRuntimeExports.jsx("p", { children: "A compatible remote power-button receiver connects to the motherboard\u2019s power-switch header and acts like the case button. Check its motherboard connection and standby power requirements. This can help when the PC is in another room; a standalone remote does not require Home Assistant." }), jsxRuntimeExports.jsx("a", { href: remoteGuide.href, target: "_blank", rel: "noreferrer", children: "Read about the remote power-button fallback" })] })) : (jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: loading, onClick: () => {
+                    void load();
+                }, children: "Try loading wake resources again" }))] }));
 }
 
 const descriptions = {
@@ -20595,7 +20688,7 @@ function ShortcutTools({ compact = false, onStart, }) {
                             ? 'Try opening Steam again'
                             : data?.state === 'installed'
                                 ? 'Open Steam to map Xbox/Guide/Home + X'
-                                : 'Prepare shortcut & open Steam' }) }), jsxRuntimeExports.jsxs("details", { className: "details steam-mapping", open: mappingOpen, onToggle: (event) => setMappingOpen(event.currentTarget.open), children: [jsxRuntimeExports.jsx("summary", { children: "Optional: map Xbox/Guide/Home + X for repeat TV refreshes" }), jsxRuntimeExports.jsxs("p", { children: ["After preparing the desktop shortcut above, map Xbox/Guide/Home + X to", ' ', jsxRuntimeExports.jsx("kbd", { children: key.split('+').join(' + ') }), " in Steam. If you stop here, the installed keyboard shortcut still works by itself."] }), jsxRuntimeExports.jsxs("ol", { children: [jsxRuntimeExports.jsxs("li", { children: ["In Steam\u2019s settings, open", ' ', jsxRuntimeExports.jsx("strong", { children: "Controller \u2192 Guide Button Chord Layout \u2192 Edit Layout \u2192 Buttons" }), "."] }), jsxRuntimeExports.jsxs("li", { children: ["Check the current action on ", jsxRuntimeExports.jsx("strong", { children: "X" }), ". If you want to keep it, use an unused button instead."] }), jsxRuntimeExports.jsxs("li", { children: ["On that button, assign ", jsxRuntimeExports.jsx("strong", { children: "Ctrl" }), ", then use ", jsxRuntimeExports.jsx("strong", { children: "Add Sub Command" }), ' ', "for ", jsxRuntimeExports.jsx("strong", { children: "Alt" }), ", ", jsxRuntimeExports.jsx("strong", { children: "Shift" }), ", and ", jsxRuntimeExports.jsx("strong", { children: key.slice(-1) }), ". Leave ", jsxRuntimeExports.jsx("strong", { children: "Cycle Commands" }), " off so all four keys are sent together."] }), jsxRuntimeExports.jsxs("li", { children: ["Save the layout. With Steam running, hold ", jsxRuntimeExports.jsx("strong", { children: "Xbox/Guide/Home" }), " and tap", ' ', jsxRuntimeExports.jsx("strong", { children: "X" }), " (or your chosen button), then record whether the TV picture recovered in the setup wizard."] })] }), jsxRuntimeExports.jsx("p", { children: "Button Buddy prepares the desktop shortcut and requests Steam\u2019s settings. Assigning and saving the controller buttons is a separate step in Steam. Steam\u2019s wording and available controls may vary by installation and controller." })] }), jsxRuntimeExports.jsxs("details", { className: "details", children: [jsxRuntimeExports.jsx("summary", { children: "Desktop shortcut options" }), jsxRuntimeExports.jsx("p", { children: "Set up the keyboard shortcut on its own, or remove Button Buddy\u2019s desktop assignment." }), jsxRuntimeExports.jsxs("div", { className: "button-row", children: [jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: !app.canChange || loading || !data || data.state !== 'available', onClick: install, children: "Install desktop shortcut" }), data?.state === 'installed' && (jsxRuntimeExports.jsx("button", { className: "text-button danger-text", disabled: !app.canChange || loading, onClick: () => app.confirm({
+                                : 'Prepare shortcut & open Steam' }) }), jsxRuntimeExports.jsxs("details", { className: "details steam-mapping", open: mappingOpen, onToggle: (event) => setMappingOpen(event.currentTarget.open), children: [jsxRuntimeExports.jsx("summary", { children: "Optional: map Xbox/Guide/Home + X for repeat TV refreshes" }), jsxRuntimeExports.jsxs("p", { children: ["After preparing the desktop shortcut above, map Xbox/Guide/Home + X to", ' ', jsxRuntimeExports.jsx("kbd", { children: key.split('+').join(' + ') }), " in Steam. If you stop here, the installed keyboard shortcut still works by itself."] }), jsxRuntimeExports.jsxs("ol", { children: [jsxRuntimeExports.jsxs("li", { children: ["In Steam Settings, choose ", jsxRuntimeExports.jsx("strong", { children: "Controller" }), " and scroll down.", jsxRuntimeExports.jsx("img", { src: "/assets/steam-controller.webp", alt: "Steam Settings with Controller selected in the sidebar", loading: "lazy", width: "100%" })] }), jsxRuntimeExports.jsxs("li", { children: ["Turn on ", jsxRuntimeExports.jsx("strong", { children: "Enable Guide Button Chords for controllers" }), ". Under Non-Game Controller Layouts, choose ", jsxRuntimeExports.jsx("strong", { children: "Edit" }), " beside Guide Button Chord Layout.", jsxRuntimeExports.jsx("img", { src: "/assets/steam-chords.webp", alt: "Guide Button Chords enabled and Edit beside Guide Button Chord Layout", loading: "lazy", width: "100%" })] }), jsxRuntimeExports.jsxs("li", { children: ["Open ", jsxRuntimeExports.jsx("strong", { children: "Edit Layout \u2192 Buttons" }), ". Check X first. If you want to keep its action, use an unused button instead. Choose Keyboard \u2192 Right Shift for Command 1."] }), jsxRuntimeExports.jsxs("li", { children: ["Open the gear beside Command 1. Choose ", jsxRuntimeExports.jsx("strong", { children: "Add sub command" }), " directly below Add extra command. Select the new row and choose Keyboard \u2192 Alt.", jsxRuntimeExports.jsx("img", { src: "/assets/steam-menu.webp", alt: "X gear menu with Add sub command directly below Add extra command", loading: "lazy", width: "100%" })] }), jsxRuntimeExports.jsxs("li", { children: ["Return to the same gear twice more. Add Control, then ", jsxRuntimeExports.jsx("kbd", { children: key.slice(-1) }), ". If Right Shift disappears, restore it and select the new row. Leave Cycle Commands off. Expand X and check for one Command 1 and three indented Sub Command rows. The example shows R. Use the letter shown above for your shortcut.", jsxRuntimeExports.jsx("img", { src: "/assets/steam-binding.webp", alt: "X expanded with Right Shift, Alt, Control and R under Command 1", loading: "lazy", width: "100%" })] }), jsxRuntimeExports.jsxs("li", { children: ["This refreshes the picture after the PC wakes. Set up USB wake separately. Save the layout. With Steam running, hold ", jsxRuntimeExports.jsx("strong", { children: "Xbox/Guide/Home" }), " and tap", ' ', jsxRuntimeExports.jsx("strong", { children: "X" }), " (or your chosen button), then record whether the TV picture recovered in the setup wizard."] })] }), jsxRuntimeExports.jsx("p", { children: "Button Buddy prepares the desktop shortcut and requests Steam\u2019s settings. Assigning and saving the controller buttons is a separate step in Steam. Steam\u2019s wording and available controls may vary by installation and controller." })] }), jsxRuntimeExports.jsxs("details", { className: "details", children: [jsxRuntimeExports.jsx("summary", { children: "Desktop shortcut options" }), jsxRuntimeExports.jsx("p", { children: "Set up the keyboard shortcut on its own, or remove Button Buddy\u2019s desktop assignment." }), jsxRuntimeExports.jsxs("div", { className: "button-row", children: [jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: !app.canChange || loading || !data || data.state !== 'available', onClick: install, children: "Install desktop shortcut" }), data?.state === 'installed' && (jsxRuntimeExports.jsx("button", { className: "text-button danger-text", disabled: !app.canChange || loading, onClick: () => app.confirm({
                                     title: 'Remove the TV refresh shortcut?',
                                     description: 'Remove Button Buddy’s managed Plasma shortcut. Any Steam Input chord you assigned remains yours to edit in Steam.',
                                     button: 'Remove shortcut',
@@ -20783,7 +20876,7 @@ function HelpPage() {
                                             await load();
                                         }
                                     },
-                                }), children: "Review & install tools" }))] }))] }), jsxRuntimeExports.jsx(AutomationControls, {}), jsxRuntimeExports.jsxs("section", { className: "panel troubleshooting", children: [jsxRuntimeExports.jsx("h2", { children: "Common questions" }), jsxRuntimeExports.jsxs("details", { open: true, children: [jsxRuntimeExports.jsx("summary", { children: "The controller appears, but buttons do nothing." }), jsxRuntimeExports.jsx("p", { children: "Check the model\u2019s mode switch, turn the controller on, and verify its exact connection in My controllers. A receiver can be present before controller input is available. Test in Steam and record the observed input result separately from USB detection." }), jsxRuntimeExports.jsxs("button", { className: "text-button", onClick: () => app.navigate('controllers'), children: ["Open my controllers ", jsxRuntimeExports.jsx(Icon, { name: "arrow" })] })] }), jsxRuntimeExports.jsxs("details", { children: [jsxRuntimeExports.jsx("summary", { children: "The PC wakes, but the TV stays black." }), jsxRuntimeExports.jsx("p", { children: "Wake, picture, and audio are separate tests. Check that the TV is on the correct input, then try a reviewed display refresh from your controller\u2019s setup. Automatic TV refresh requires the supported Plasma Wayland session and display tools. Inspect the saved routine before trying advanced display mode changes." }), jsxRuntimeExports.jsxs("button", { className: "text-button", onClick: () => app.navigate('settings'), children: ["Review display preferences ", jsxRuntimeExports.jsx(Icon, { name: "arrow" })] })] }), jsxRuntimeExports.jsxs("details", { children: [jsxRuntimeExports.jsx("summary", { children: "Steam opens twice after wake." }), jsxRuntimeExports.jsx("p", { children: "Another existing Steam sleep hook may also open Big Picture. Review the local diagnostics and choose one source for that action. Turn off Button Buddy\u2019s Open Steam Big Picture preference if your existing hook already handles it." })] }), jsxRuntimeExports.jsxs("details", { children: [jsxRuntimeExports.jsx("summary", { children: "The page disconnects or an action is interrupted." }), jsxRuntimeExports.jsx("p", { children: "Reopen Button Buddy from the desktop launcher. The page checks saved request IDs and never automatically repeats a change. If a result remains unknown, inspect the actual current state and acknowledge the request before deliberately starting another action." }), jsxRuntimeExports.jsx("p", { children: "If the page reports an unreadable saved request ID, preserve the current setup and use the browser\u2019s site-data tools for this local Button Buddy address only. After reviewing that no operation is still running, clear the damaged local site data and reopen the launcher. Clearing data is not a way to cancel a running action." })] }), jsxRuntimeExports.jsxs("details", { children: [jsxRuntimeExports.jsx("summary", { children: "Can I use a controller or a TV-sized interface?" }), jsxRuntimeExports.jsx("p", { children: "Choose Size at the top for a larger interface. Tab and arrow keys move between controls; Enter activates them. A connected standard-mapped gamepad can use the D-pad or left stick to move, A to choose, and B to go back. Press a controller button while this page is active if the browser has not exposed it yet. Keyboard and pointer controls remain available." })] }), jsxRuntimeExports.jsxs("details", { children: [jsxRuntimeExports.jsx("summary", { children: "Can I close this tab?" }), jsxRuntimeExports.jsx("p", { children: "Yes. Applied settings, device labels, and test history belong to the local app. Background helpers do not depend on the page staying open. A submitted change keeps its own request ID; reopen the app to check its outcome." })] })] }), jsxRuntimeExports.jsxs("section", { className: "panel", children: [jsxRuntimeExports.jsx("h2", { children: "Starting the PC from full shutdown" }), jsxRuntimeExports.jsx("p", { children: "Sleep wake and power-on from shutdown are different capabilities. Motherboard firmware, USB standby power, and the connection determine what can work." }), power && (jsxRuntimeExports.jsx(Details, { title: "Read this PC\u2019s motherboard guidance", value: text(power.guidance) || humanSummary(power) })), jsxRuntimeExports.jsx("p", { className: "subtle", children: "Button Buddy reports guidance and does not change firmware settings. A software check cannot establish physical shutdown wake." })] }), jsxRuntimeExports.jsxs("section", { className: "panel", children: [jsxRuntimeExports.jsx("h2", { children: "Optional: Decky companion" }), jsxRuntimeExports.jsx("p", { children: "Check an existing Decky Loader and Button Buddy plugin installation when you use that companion. This optional check is separate from your controller setup." }), jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: checkingDecky, onClick: async () => {
+                                }), children: "Review & install tools" }))] }))] }), jsxRuntimeExports.jsx(AutomationControls, {}), jsxRuntimeExports.jsxs("section", { className: "panel troubleshooting", children: [jsxRuntimeExports.jsx("h2", { children: "Common questions" }), jsxRuntimeExports.jsxs("details", { open: true, children: [jsxRuntimeExports.jsx("summary", { children: "The controller appears, but buttons do nothing." }), jsxRuntimeExports.jsx("p", { children: "Check the model\u2019s mode switch, turn the controller on, and verify its exact connection in My controllers. A receiver can be present before controller input is available. Test in Steam and record the observed input result separately from USB detection." }), jsxRuntimeExports.jsxs("button", { className: "text-button", onClick: () => app.navigate('controllers'), children: ["Open my controllers ", jsxRuntimeExports.jsx(Icon, { name: "arrow" })] })] }), jsxRuntimeExports.jsxs("details", { children: [jsxRuntimeExports.jsx("summary", { children: "The PC wakes, but the TV stays black." }), jsxRuntimeExports.jsx("p", { children: "Wake, picture, and audio are separate tests. Check that the TV is on the correct input, then try a reviewed display refresh from your controller\u2019s setup. Automatic TV refresh requires the supported Plasma Wayland session and display tools. Inspect the saved routine before trying advanced display mode changes." }), jsxRuntimeExports.jsxs("button", { className: "text-button", onClick: () => app.navigate('settings'), children: ["Review display preferences ", jsxRuntimeExports.jsx(Icon, { name: "arrow" })] })] }), jsxRuntimeExports.jsxs("details", { children: [jsxRuntimeExports.jsx("summary", { children: "Steam opens twice after wake." }), jsxRuntimeExports.jsx("p", { children: "Another existing Steam sleep hook may also open Big Picture. Review the local diagnostics and choose one source for that action. Turn off Button Buddy\u2019s Open Steam Big Picture preference if your existing hook already handles it." })] }), jsxRuntimeExports.jsxs("details", { children: [jsxRuntimeExports.jsx("summary", { children: "The page disconnects or an action is interrupted." }), jsxRuntimeExports.jsx("p", { children: "Reopen Button Buddy from the desktop launcher. The page checks saved request IDs and never automatically repeats a change. If a result remains unknown, inspect the actual current state and acknowledge the request before deliberately starting another action." }), jsxRuntimeExports.jsx("p", { children: "If the page reports an unreadable saved request ID, preserve the current setup and use the browser\u2019s site-data tools for this local Button Buddy address only. After reviewing that no operation is still running, clear the damaged local site data and reopen the launcher. Clearing data is not a way to cancel a running action." })] }), jsxRuntimeExports.jsxs("details", { children: [jsxRuntimeExports.jsx("summary", { children: "Can I use a controller or a TV-sized interface?" }), jsxRuntimeExports.jsx("p", { children: "Choose Size at the top for a larger interface. Tab and arrow keys move between controls; Enter activates them. A connected standard-mapped gamepad can use the D-pad or left stick to move, A to choose, and B to go back. Press a controller button while this page is active if the browser has not exposed it yet. Keyboard and pointer controls remain available." })] }), jsxRuntimeExports.jsxs("details", { children: [jsxRuntimeExports.jsx("summary", { children: "Can I close this tab?" }), jsxRuntimeExports.jsx("p", { children: "Yes. Applied settings, device labels, and test history belong to the local app. Background helpers do not depend on the page staying open. A submitted change keeps its own request ID; reopen the app to check its outcome." })] })] }), jsxRuntimeExports.jsx(WakeResearch, {}), jsxRuntimeExports.jsxs("section", { className: "panel", children: [jsxRuntimeExports.jsx("h2", { children: "Starting the PC from full shutdown" }), jsxRuntimeExports.jsx("p", { children: "Sleep wake and power-on from shutdown are different capabilities. Motherboard firmware, USB standby power, and the connection determine what can work." }), power && (jsxRuntimeExports.jsx(Details, { title: "Read this PC\u2019s motherboard guidance", value: text(power.guidance) || humanSummary(power) })), jsxRuntimeExports.jsx("p", { className: "subtle", children: "Button Buddy reports guidance and does not change firmware settings. A software check cannot establish physical shutdown wake." })] }), jsxRuntimeExports.jsxs("section", { className: "panel", children: [jsxRuntimeExports.jsx("h2", { children: "Optional: Decky companion" }), jsxRuntimeExports.jsx("p", { children: "Check an existing Decky Loader and Button Buddy plugin installation when you use that companion. This optional check is separate from your controller setup." }), jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: checkingDecky, onClick: async () => {
                             setCheckingDecky(true);
                             try {
                                 setDecky(await app.client.read('decky_check'));

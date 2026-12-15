@@ -26,6 +26,8 @@ Keep changes reversible and report the hardware you actually tried.
 | Optional integration states and installation | [Decky guide](../decky.md) |
 | Current hardware summary | `src/button_buddy/compatibility.py`; run `python3 tools/hardware_docs.py update`, then `python3 tools/hardware_docs.py check` |
 | Motherboard/BIOS evidence for USB power-on after shutdown | `src/button_buddy/power_on_catalog.py`; [assessment and catalog policy](../power-on.md) |
+| Copyable Wake-on-LAN research prompt | `src/button_buddy/wol_prompt.py`; regenerate [the prompt page](../wake-on-lan-ai-prompt.md) with `python3 -m src.button_buddy.wol_prompt > docs/wake-on-lan-ai-prompt.md` |
+| Manual whole-system capability report format | `src/button_buddy/system_report.py`; [contributor instructions](../hardware-notes.md#system-capability-reports). Keep controller trial reports and recorded observations compatible. |
 | Detailed hardware evidence | [Hardware notes and reports](../hardware-notes.md) |
 | Distro starting configurations and automated testing limits | [Adjacent configurations](../configurations.md); keep CI coverage aligned with the linked workflow and smoke tests |
 | Future scope, completed changes and release gates | [Roadmap](../roadmap.md), [changelog](../../CHANGELOG.md) and [release criteria](../releases.md) respectively |

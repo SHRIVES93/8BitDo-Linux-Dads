@@ -20,14 +20,23 @@ sleep independently of that result.
 
 ## Check the BIOS or UEFI first
 
+Use the manufacturer manual for your exact motherboard model, hardware
+revision and BIOS. Similar names on another board do not establish the same
+wake behavior or supported power states.
+
 1. Restart the PC and enter firmware setup using the key shown at startup (often **Delete** or **F2**). Note the original settings before changing anything.
-2. Under **Power Management**, **ACPI** or **Wake Up Event Setup**, enable **Wake from USB**, **Resume by USB Device** or the equivalent for sleep. Some boards handle this automatically. Check your motherboard manual for the supported sleep states and ports.
+2. Follow the documented USB-wake steps for the sleep state and port you use. A board may offer **Wake from USB** or **Resume by USB Device** under a power-management menu, or handle it automatically. These names are examples, not settings every board has.
 3. Use a USB port that keeps standby power during sleep. Try a rear motherboard port directly while testing. If the manual says **ErP** or **Deep Sleep** cuts power in the state you need, disable that option only if necessary. Standby power consumption may increase.
 4. Save and restart. Follow the Linux checks below, then test from suspend. A powered receiver can still lack wake support. If a USB keyboard wakes the PC on the same port but the controller does not, check the receiver's wake capability before changing more settings.
 
 **Xbox/Guide/Home + X** runs through Steam Input once Linux is awake. If the PC resumes but the TV stays blank, [refresh the display](display.md) instead of changing wake settings.
 
-**We recommend enabling Wake-on-LAN** as a backup if your PC uses Ethernet. [Set up a Home Assistant wake button](wake-on-lan.md) to wake the PC from your phone even if the receiver cannot.
+If you want an Ethernet wake option, start with the
+[hardware-specific WOL research prompt](wake-on-lan-ai-prompt.md). WOL support,
+packet delivery and successful wake need separate checks. The maintainer's
+attempts did not produce a successful WOL wake; the chosen
+[physical remote power button](wake-on-lan.md#physical-remote-power-button)
+is still untested. You can stop troubleshooting and choose another wake method.
 
 ## Inspect the connection
 
