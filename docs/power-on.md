@@ -1,10 +1,6 @@
 # Power on after shutdown over USB
 
-This check is new in the unreleased source after v0.32.0. It appears beside
-the USB wake controls on **Home** and under **Customize → USB & receiver**.
-PudgyPad reads the motherboard, system model and BIOS details itself and
-compares them with an offline catalog of manufacturer documentation. You do
-not need to collect model numbers or search for a BIOS manual to run it.
+In development builds after v0.32.0, PudgyPad checks your motherboard, system model and BIOS against an offline catalog of manufacturer documentation. You can run the check without collecting model numbers or searching for a manual.
 
 Initial coverage is limited to the exact MSI models named in the linked
 Z390 and A520/B550/X570 FAQs, Intel NUC 12 Extreme / Pro X models, ASRock
@@ -13,9 +9,9 @@ entries do not establish support for an entire manufacturer or chipset.
 
 ## Read the result
 
-Open **Show power-on guidance** under **Power on after shutdown**. The card
-shows the detected model and BIOS, the available manufacturer evidence,
-applicable firmware steps and any limits on that evidence.
+In the browser app, open **Help & recovery → Starting the PC from full shutdown → Read this PC’s motherboard guidance**. From USB wake, **Read power-on guidance** takes you to Help. The native fallback uses **Show power-on guidance** beside the USB wake controls.
+
+Check the detected model and BIOS, manufacturer evidence and any firmware steps. PudgyPad leaves firmware settings unchanged.
 
 | Assessment | Meaning | Next step |
 | --- | --- | --- |

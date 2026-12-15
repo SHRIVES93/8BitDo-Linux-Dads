@@ -1,11 +1,9 @@
 # Set up PudgyPad
 
-The **[illustrated user guide](user-guide.md#first-setup)** is the main setup walkthrough. Open **Home** and follow **Devices → USB wake → TV & Steam → Test & finish**. The controls are part of the guide, so USB wake and optional TV setup can be completed in place. The [setup reference](quick-setup.md) explains what changes, what stays under your control and how to undo setup.
+Use [first setup](user-guide.md#first-setup) for the browser app or the [v0.32.0 guide](https://github.com/SHRIVES93/pudgypad/blob/v0.32.0/docs/user-guide.md#first-setup) for the native preview. Check [what setup changes and how to undo it](quick-setup.md) before applying a plan.
 
 ## Individual controls
 
-Use **Customize** to change one part of an existing setup. The [screen map](user-guide.md#find-a-screen) points to controller triggers, Bluetooth, resume actions, login repair and the optional Xbox/Guide/Home + X shortcut. Use **Troubleshoot → System checks** for missing tools and the optional Decky check.
-
-**F1** opens offline help for the current screen. Returning to Home reads the current setup; moving between steps does not apply changes.
+[Find a screen](user-guide.md#find-a-screen) to change a setting or press **F1** for help in the app. [Troubleshoot a problem](user-guide.md#troubleshooting) if a check fails.
 
 [Back to the user guide](user-guide.md) · [All guides](README.md)

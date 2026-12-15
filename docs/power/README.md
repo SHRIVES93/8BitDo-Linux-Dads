@@ -27,11 +27,7 @@ You can choose that route without continuing WOL troubleshooting.
 
 ## Power on after shutdown
 
-The unreleased source after v0.32.0 checks your motherboard/system and BIOS
-against manufacturer documentation automatically. Open **Show power-on
-guidance** beside the USB wake controls for the assessment and available
-firmware steps. Shutdown power-on and waking from sleep are separate
-capabilities. [Read the assessment and testing limits](../power-on.md).
+[Check documented USB power-on support](../power-on.md#read-the-result) for your motherboard and BIOS in development builds after v0.32.0. A successful wake from sleep leaves power-on after shutdown untested.
 
 ## What we tested
 

@@ -12,7 +12,7 @@ The command reads local settings, USB sysfs, tool availability and systemd unit 
 | --- | --- |
 | USB present without gamepad input | Power on the controller and wait for it to connect. Check the receiver mode, then run `button-buddy devices` locally. |
 | Wake policy enabled | Test a real suspend and resume separately. A receiver can reconnect while the PC stays asleep. |
-| Power-on support documented, unsupported or unknown | Read **Show power-on guidance** beside the USB wake controls for matched motherboard/BIOS evidence and available next steps. This is separate from Linux wake policy and the receiver's physical result. |
+| Power-on support documented, unsupported or unknown | Check the [motherboard and BIOS evidence](power-on.md#read-the-result). Test the receiver separately. |
 | Desktop other than Plasma Wayland | You can still use USB, Bluetooth and Steam. The TV shortcut wizard needs Plasma 6 Wayland. |
 | BlueZ inactive | For Bluetooth pairing, check the system Bluetooth service and enable the radio in desktop settings. |
 | Listener inactive | The manual TV shortcut can still work. Enable the listener only if you want automatic resume actions. |

@@ -13,9 +13,9 @@ button-buddy devices
 button-buddy devices --json
 ```
 
-The scan reads Linux sysfs. It never opens the input events or captures button presses. It identifies devices that expose gamepad input, known controller receivers and USB Bluetooth adapters. A powered receiver can appear even while its controller is off. An unfamiliar receiver without active gamepad input may need the explicit **Show other USB devices too** option in the app, or `button-buddy devices --all`. Those additional rows are labeled as other USB devices; their presence is not a claim of controller support. External hubs are identified separately and are not offered as standalone wake targets.
+The scan reads Linux sysfs. It never opens the input events or captures button presses. It identifies devices that expose gamepad input, known controller receivers and USB Bluetooth adapters. A powered receiver can appear even while its controller is off. An unfamiliar receiver without active gamepad input may need the explicit **Show all USB devices** option in the browser app, or `button-buddy devices --all`. Those additional rows are labeled as other USB devices; their presence is not a claim of controller support. External hubs are identified separately and are not offered as standalone wake targets.
 
-**Home → Devices** also lists connected Bluetooth controllers reported by BlueZ. Their USB wake setting, when available, belongs to the USB Bluetooth adapter. The command above is a USB inventory; use the app's Bluetooth controls for pairing. See the [guided wake controls](user-guide.md#choose-usb-wake-for-each-device).
+The browser’s **Connect** step also lists connected Bluetooth controllers reported by BlueZ. Their USB wake setting, when available, belongs to the USB Bluetooth adapter. The command above is a USB inventory; use the app's Bluetooth controls for pairing. See the [guided wake controls](user-guide.md#choose-usb-wake-for-each-device).
 
 | Field | How to use it |
 | --- | --- |
