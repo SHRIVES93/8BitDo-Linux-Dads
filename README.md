@@ -145,11 +145,11 @@ I used AI to help develop Button Buddy ’95, write the documentation, and creat
 
 I spent hours trying to get this working on my own. With kids, a full-time job, spending time with and supporting my amazing wife, and keeping the house somewhat in order, time to play was already hard to come by. More nights than I can count, I’d finally sit down on the couch, spend the whole evening troubleshooting, and go to bed without playing a single game.
 
-All I wanted was to pick up my 8BitDo controller and play on my Linux desktop from the living room couch for less than the cost of a Steam Controller.
+All I wanted was to pick up my controller and play on my Linux desktop from the living room couch with as little friction as possible. No keyboard, no futzing with HDMI nonsense - just something that worked.
 
 If you’re another tired adult, especially a parent who just got the kids to bed, I hope this gives you a little relief and some good vibes. If even one of you gets to spend that time playing a game, I think it was worth it.
 
-Peace, Love and call your parents <3
+Take Care of Each Other <3
 
 -Chris (@SHRIVES93) Shriver
 
