@@ -1016,6 +1016,8 @@ function Pro3Controls({ target, onChange }: { target: Target; onChange: () => vo
   const app = useApp();
   const [state, setState] = useState<Pro3State | null>(null);
   const [busy, setBusy] = useState(false);
+  const [checkError, setCheckError] = useState('');
+  const [toolsError, setToolsError] = useState('');
   const generation = useRef(0);
   const supported = target.kind === 'usb' && ['2dc8:310b', '2dc8:3109'].includes(target.id);
   const check = useCallback(async () => {
@@ -1023,15 +1025,20 @@ function Pro3Controls({ target, onChange }: { target: Target; onChange: () => vo
     const id = ++generation.current;
     setBusy(true);
     setState(null);
+    setCheckError('');
     try {
       const next = await app.client.read<Pro3State>('pro3_check', { target });
-      if (id === generation.current) setState(next);
+      if (id === generation.current) {
+        setState(next);
+        if (!next.needs_evdev) setToolsError('');
+      }
     } catch (error) {
-      if (id === generation.current) app.report(error);
+      if (id === generation.current)
+        setCheckError(error instanceof Error ? error.message : 'Could not check the receiver.');
     } finally {
       if (id === generation.current) setBusy(false);
     }
-  }, [supported, target, app.client, app.report]);
+  }, [supported, target, app.client]);
   useEffect(() => {
     void check();
     return () => {
@@ -1042,27 +1049,40 @@ function Pro3Controls({ target, onChange }: { target: Target; onChange: () => vo
   async function tools() {
     const id = ++generation.current;
     setBusy(true);
+    setToolsError('');
+    const reportFailure = (error: unknown) => {
+      if (id === generation.current)
+        setToolsError(error instanceof Error ? error.message : 'Could not verify the input tools.');
+    };
     try {
       const plan = await app.client.read<Plan>('dependencies_check', { features: ['pro3'] });
       if (id !== generation.current) return;
       if (plan.ready) return void check();
-      if (!plan.can_install) return app.message(plan.summary);
+      if (!plan.can_install) return setToolsError(plan.summary);
       app.confirm({
         title: 'Install the Pro 3 input tools?',
         description: 'Review the system packages. Your desktop may ask for administrator approval.',
         summary: plan.summary,
         button: 'Install tools',
         onConfirm: async () => {
-          await app.run(
-            'dependencies_install',
-            { features: plan.features, review: plan.review, confirm: true },
-            'Install Pro 3 tools',
-          );
-          if (id === generation.current) await check();
+          if (id !== generation.current) return;
+          try {
+            // Keep the actual install error beside the receiver, even at TV zoom.
+            const result = await app.client.mutate<Plan>(
+              'dependencies_install',
+              { features: plan.features, review: plan.review, confirm: true },
+              'Install Pro 3 tools',
+            );
+            if (id !== generation.current) return;
+            if (!result.ready) return setToolsError(result.summary || 'Input tools are still missing.');
+            await check();
+          } catch (error) {
+            reportFailure(error);
+          }
         },
       });
     } catch (error) {
-      app.report(error);
+      reportFailure(error);
     } finally {
       if (id === generation.current) setBusy(false);
     }
@@ -1119,7 +1139,25 @@ function Pro3Controls({ target, onChange }: { target: Target; onChange: () => vo
         {state?.source && ' · Linux driver ' + state.source}
       </p>
       {busy && <Loader label="Checking the receiver…" />}
-      {state?.problem && <Notice tone="warning">{state.problem}</Notice>}
+      {checkError ? (
+        <div role="alert">
+          <Notice tone="warning">{checkError}</Notice>
+        </div>
+      ) : state?.needs_evdev && toolsError ? (
+        <div role="alert">
+          <Notice tone="warning" title="Check the Pro 3 input tools">
+            {toolsError}
+            {app.canChange && (
+              <p>
+                If desktop installation fails, run <code>pudgypad deps --features pro3 --apply</code>{' '}
+                in a terminal as your desktop user. Then choose Check again.
+              </p>
+            )}
+          </Notice>
+        </div>
+      ) : state?.problem ? (
+        <Notice tone="warning">{state.problem}</Notice>
+      ) : null}
       {state?.needs_evdev && (
         <button className="button secondary" disabled={!app.canChange || busy} onClick={() => void tools()}>
           Review input tools

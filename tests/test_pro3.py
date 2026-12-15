@@ -138,13 +138,22 @@ class Pro3Tests(unittest.TestCase):
         self.manager.assert_not_called()
 
     def test_tools_and_input_permissions_are_independent(self):
-        self.deps.return_value = {"ready": False}
+        self.deps.return_value = {"ready": False, "packages": ("python-evdev",)}
         self.assertTrue(self.check()["needs_evdev"])
         self.probe.assert_not_called()
         self.deps.return_value = {"ready": True}
         self.probe.side_effect = RuntimeError("No uinput access")
-        self.assertIn("uinput", self.check()["problem"])
-        self.assertFalse(self.check()["choices"])
+        status = self.check()
+        self.assertIn("uinput", status["problem"])
+        self.assertFalse(status["needs_evdev"])
+        self.assertFalse(status["choices"])
+
+    def test_other_missing_prerequisites_are_not_reported_as_evdev(self):
+        self.deps.return_value = {"ready": False, "packages": ("glib2",), "summary": "Missing: gdbus"}
+        status = self.check()
+        self.assertFalse(status["needs_evdev"])
+        self.assertIn("gdbus", status["problem"])
+        self.probe.assert_not_called()
 
     def test_service_must_have_reported_a_live_pad_or_roll_back(self):
         self.fail = True

@@ -228,9 +228,13 @@ def _pro3_check(binding):
             "review": _fingerprint("pro3_off", [binding, state])}
     try:
         node = pro3.receiver(port, identity)
-        if not dependencies.check(["pro3"])["ready"]:
-            result["needs_evdev"] = True
-            raise ValueError("Check the optional Python evdev tools for this controller.")
+        tools = dependencies.check(["pro3"])
+        if not tools["ready"]:
+            # The pro3 group also checks the core desktop tools.
+            if {"evdev", "python-evdev", "python3-evdev"}.intersection(tools["packages"]):
+                result["needs_evdev"] = True
+                raise ValueError("PudgyPad needs Python evdev to use this layout.")
+            raise ValueError("Check the background helpers in Help & recovery. " + tools["summary"])
         result["source"] = pro3.pro3_input.probe(node, port, identity)
         if not api._display_available():
             raise ValueError("Home shortcuts need KDE Plasma on Wayland with kscreen-doctor.")

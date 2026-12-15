@@ -67,3 +67,56 @@ test('a receiver name alone does not opt the Rare controller into Pro 3 controls
   await expect(page.getByRole('heading', { name: 'Wake up, ready to play.' })).toBeVisible();
   expect(state.calls.filter(({ action }) => action.startsWith('pro3_'))).toHaveLength(0);
 });
+
+for (const evdev of ['missing', 'denied', 'unavailable', 'incomplete'] as const) {
+  test(`Pro 3 input tools show the local result when evdev is ${evdev}`, async ({ page }) => {
+    const state = await mockApp(page, { empty: true, pro3: true, evdev });
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const panel = page.getByRole('region', { name: 'Pro 3 controls' });
+    const dialog = page.getByRole('dialog');
+    const installs = () => state.calls.filter(({ action }) => action === 'dependencies_install');
+
+    await page.goto('/#token=' + TOKEN);
+    await button('Set up a controller').first().click();
+    await page.getByRole('button', { name: /Pro 3 Bluetooth Gamepad/ }).click();
+    await button('Save & connect').click();
+    await page.getByRole('button', { name: /8BitDo Pro 3 Receiver/ }).click();
+    await button('Review input tools').click();
+
+    if (evdev === 'unavailable') {
+      await expect(panel.getByRole('alert')).toContainText('Graphical authorization is unavailable');
+      await expect(dialog).toHaveCount(0);
+      expect(installs()).toHaveLength(0);
+      return;
+    }
+    await expect(dialog).toContainText('python-evdev');
+    await button('Cancel').click();
+    expect(installs()).toHaveLength(0);
+    await button('Review input tools').click();
+    await button('Install tools').click();
+    await expect(dialog).toHaveCount(0);
+    expect(installs()).toHaveLength(1);
+    expect(installs()[0]?.parameters).toMatchObject({
+      features: ['pro3'],
+      review: 'b'.repeat(64),
+      confirm: true,
+    });
+    if (evdev !== 'missing') {
+      const reason = evdev === 'denied' ? 'Administrator approval was cancelled' : 'Missing Python evdev';
+      await expect(panel.getByRole('alert')).toContainText(reason);
+      await expect(button('XInput')).toHaveCount(0);
+      await panel.getByRole('button', { name: 'Check again' }).click();
+      await expect(button('Review input tools')).toBeEnabled();
+      await expect(panel.getByRole('alert')).toContainText(reason);
+      // A separate package install should be detected without resubmitting the mutation.
+      state.evdev = undefined;
+      await panel.getByRole('button', { name: 'Check again' }).click();
+    }
+    await expect(button('XInput')).toBeEnabled();
+    await expect(button('Nintendo Switch Pro')).toBeEnabled();
+    await expect(panel.getByRole('alert')).toHaveCount(0);
+    await expect(button('Review input tools')).toHaveCount(0);
+    expect(installs()).toHaveLength(1);
+    expect(state.calls.some(({ action }) => action === 'pro3_apply')).toBe(false);
+  });
+}

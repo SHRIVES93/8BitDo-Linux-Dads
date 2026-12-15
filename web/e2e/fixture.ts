@@ -98,6 +98,7 @@ const success = (result: Data) => ({ api_version: 1, ok: true, result });
 export interface FixtureOptions {
   empty?: boolean;
   pro3?: boolean;
+  evdev?: 'missing' | 'denied' | 'unavailable' | 'incomplete';
   expired?: boolean;
   disconnectOn?: string;
   conflict?: boolean;
@@ -128,6 +129,7 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     steamRequestFails: !!options.steamRequestFails,
     steamSettingsRequests: 0,
     layout: 'off',
+    evdev: options.evdev,
   };
   const usb = () => ({
     target: receiver,
@@ -190,6 +192,15 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
   });
   function result(action: string, params: Data): Data {
     if (options.pro3 && (action === 'pro3_check' || action === 'pro3_apply')) {
+      if (state.evdev)
+        return {
+          current: 'off',
+          running: false,
+          source: '',
+          problem: 'Python evdev is unavailable.',
+          needs_evdev: true,
+          choices: {},
+        };
       if (action === 'pro3_apply') state.layout = String(params.layout);
       const choice = (layout: keyof typeof pro3Reviews) => ({
         review: pro3Reviews[layout],
@@ -475,6 +486,21 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     if (action === 'wake_research') return wakeResearch;
     if (action === 'recovery_status')
       return { summary: 'Managed setup available for login recovery.' };
+    if (action.startsWith('dependencies_') && options.evdev) {
+      if (action === 'dependencies_install' && state.evdev === 'missing') state.evdev = undefined;
+      return {
+        features: params.features,
+        review,
+        ready: !state.evdev,
+        can_install: state.evdev !== 'unavailable',
+        packages: state.evdev ? ['python-evdev'] : [],
+        summary: !state.evdev
+          ? 'All selected tools are installed.'
+          : state.evdev === 'unavailable'
+            ? 'Graphical authorization is unavailable.'
+            : 'Missing Python evdev. Install python-evdev via pacman.',
+      };
+    }
     if (action.startsWith('dependencies_'))
       return {
         features: params.features,
@@ -556,7 +582,7 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       const id = String(parameters.operation_id);
       if (action === 'shortcut_prepare' && parameters.target)
         result('verification_record', { target: parameters.target, answers: { input: 'skip' } });
-      const outcome =
+      let outcome =
         options.conflict && action === 'settings_save'
           ? {
               api_version: 1,
@@ -579,6 +605,12 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
                 },
               }
             : success(result(action, parameters));
+      if (action === 'dependencies_install' && state.evdev === 'denied')
+        outcome = {
+          api_version: 1,
+          ok: false,
+          error: { code: 'action_failed', message: 'Administrator approval was cancelled.' },
+        };
       state.receipts.set(id, { operation_id: id, state: 'completed', result: outcome });
       state.operations.set(id, {
         operation_id: id,
