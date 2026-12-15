@@ -36,7 +36,7 @@ Keep changes reversible and report the hardware you actually tried.
 
 Link to the owner instead of copying its procedure into another page. Keep README and section indexes short. When a label changes, update the user guide and its matching F1 topic together; capture current screenshots before embedding them. Distinguish unreleased source behavior from the guide at the installed release tag.
 
-`python3 -B -m unittest discover -s tests -p test_documentation.py` checks local document and image paths in active guides. It skips external URLs, fragments and historical change notes.
+`python3 -B -m unittest discover -s tests -p test_documentation.py` checks local files, images and links to plain Markdown headings or explicit anchors. Check external links separately. Historical change notes are excluded.
 
 ## Historical context
 
