@@ -1,21 +1,17 @@
 # Power on after shutdown over USB
 
-This check is new in the unreleased source after v0.32.0. It appears beside
-the USB wake controls on **Home** and under **Customize → USB & receiver**.
-PudgyPad reads the motherboard, system model and BIOS details itself and
-compares them with an offline catalog of manufacturer documentation. You do
-not need to collect model numbers or search for a BIOS manual to run it.
+PudgyPad checks your motherboard, system model and BIOS against an offline catalog of manufacturer documentation. You can run the check without collecting model numbers or searching for a manual.
 
-Initial coverage is limited to the exact MSI models named in the linked
+The catalog covers only the exact MSI models named in the linked
 Z390 and A520/B550/X570 FAQs, Intel NUC 12 Extreme / Pro X models, ASRock
 970 Pro3 R2.0 and Dell OptiPlex 5050. Other models can remain unknown. These
 entries do not establish support for an entire manufacturer or chipset.
 
 ## Read the result
 
-Open **Show power-on guidance** under **Power on after shutdown**. The card
-shows the detected model and BIOS, the available manufacturer evidence,
-applicable firmware steps and any limits on that evidence.
+Open **Help & recovery → Starting the PC from full shutdown → Read this PC’s motherboard guidance**. From USB wake, **Read power-on guidance** takes you to Help.
+
+Check the detected model and BIOS, manufacturer evidence and any firmware steps. PudgyPad leaves firmware settings unchanged.
 
 | Assessment | Meaning | Next step |
 | --- | --- | --- |
@@ -71,26 +67,18 @@ the app never guesses a firmware menu for an unidentified model.
    as unsuccessful for this configuration, not proof that every USB device or
    the motherboard is unsupported.
 
-The guidance does not run a shutdown command or save a successful result for
-you. Home's **Try suspend** and **Controller wake** questions still test sleep,
-not shutdown. Keep those results separate when describing what worked. A
-firmware update, changed USB path, different receiver or different firmware
-settings warrants another physical test.
+You control shutdown and record the result yourself. **Test sleep & wake** in the controller setup tests only sleep. Repeat the shutdown test after changing receivers, ports, firmware or BIOS settings.
 
 ## Terminal and diagnostics
 
-The app performs the check automatically. These read-only commands expose
-the same assessment for troubleshooting and scripts:
+PudgyPad checks the motherboard automatically. Use these read-only commands to see the assessment or export it as JSON.
 
 ```sh
-button-buddy hardware power-on
-button-buddy hardware power-on --json
+pudgypad hardware power-on
+pudgypad hardware power-on --json
 ```
 
-`button-buddy doctor` also includes the assessment. Its JSON adds a `power_on`
-object without changing the existing diagnostic schema or the companion API
-version. A completed check exits successfully even when the result is unknown
-or unsupported; that status is data, not a failed system operation.
+`pudgypad doctor --json` includes the assessment in `power_on`. A completed check exits successfully even if the result is unknown or unsupported.
 
 Only allowlisted system/motherboard vendor, model and revision fields and
 BIOS vendor, version and date are read from local DMI files. Missing,
@@ -98,8 +86,8 @@ unreadable or placeholder values remain unavailable. The check does not read
 serial numbers or UUIDs, invoke `dmidecode`, contact a server or upload a
 hardware report. These model and firmware fields are included when you
 choose to copy or share diagnostic output, so review it before posting.
-Creating an ordinary `hardware new` field-report draft still collects no
-machine details automatically.
+To create a blank report without collecting machine details, run
+`pudgypad hardware new controller-test.json`.
 
 ## Evidence and catalog maintenance
 
@@ -109,7 +97,7 @@ the documented-support or unsupported category only with explicit evidence
 for USB wake from **S5**. Evidence about sleep, USB charging or another model
 from the same manufacturer is insufficient.
 
-The manufacturer sources include:
+The catalog uses these manufacturer sources.
 
 - [MSI's Z390 USB wake FAQ](https://us.msi.com/faq/mb-3483), which explicitly
   includes S5 and names the firmware option for its listed models.

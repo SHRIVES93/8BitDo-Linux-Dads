@@ -9,13 +9,15 @@ Connect a controller with a USB data cable, or plug in its paired receiver and t
 Run either command as your normal user.
 
 ```sh
-button-buddy devices
-button-buddy devices --json
+pudgypad devices
+pudgypad devices --json
 ```
 
-The scan reads Linux sysfs. It never opens the input events or captures button presses. It identifies devices that expose gamepad input, known controller receivers and USB Bluetooth adapters. A powered receiver can appear even while its controller is off. An unfamiliar receiver without active gamepad input may need the explicit **Show other USB devices too** option in the app, or `button-buddy devices --all`. Those additional rows are labeled as other USB devices; their presence is not a claim of controller support. External hubs are identified separately and are not offered as standalone wake targets.
+PudgyPad reads Linux sysfs to find gamepad input, known receivers and USB Bluetooth adapters. It never captures button presses during a scan. Receivers can appear while their controllers are off.
 
-**Home → Devices** also lists connected Bluetooth controllers reported by BlueZ. Their USB wake setting, when available, belongs to the USB Bluetooth adapter. The command above is a USB inventory; use the app's Bluetooth controls for pairing. See the [guided wake controls](user-guide.md#choose-usb-wake-for-each-device).
+If you don't see your receiver, choose **Show all USB devices** in the **Connect** step or run `pudgypad devices --all`. This also lists devices with no confirmed controller support. External hubs appear separately. You can include a hub in a controller’s wake settings.
+
+The app also shows connected Bluetooth controllers from BlueZ. Their [USB wake settings](user-guide.md#choose-usb-wake-for-each-device) belong to the adapter. The terminal commands above list only USB devices.
 
 | Field | How to use it |
 | --- | --- |
@@ -35,17 +37,17 @@ On the reference PC the receiver appeared as `2dc8:3109` with a HID interface. A
 2. If the scan reports an unbound Xbox interface, preview the driver request using your actual port.
 
    ```sh
-   8bitdo-linux driver 1-11.4
+   pudgypad driver 1-11.4
    ```
 
 3. To load the distribution's existing `xpad` module, use the following commands.
 
    ```sh
-   8bitdo-linux driver 1-11.4 --apply
-   button-buddy devices
+   pudgypad driver 1-11.4 --apply
+   pudgypad devices
    ```
 
-   Run `button-buddy deps --features usb --apply` if you need `sudo` or `modprobe` from kmod. Loading a kernel module is system-wide. Linux decides which devices to bind. The tool leaves existing bindings, module configuration and USB ID tables alone. If the module is missing, install the module package matching your running kernel through your distribution. A kernel update may require a restart.
+   Run `pudgypad deps --features usb --apply` if you need `sudo` or `modprobe` from kmod. Loading a kernel module is system-wide. Linux decides which devices to bind. The tool leaves existing bindings, module configuration and USB ID tables alone. If the module is missing, install the module package matching your running kernel through your distribution. A kernel update may require a restart.
 
 4. When you see a gamepad event, use Steam → Settings → Controller to check the buttons. If only your game misses input, review its Steam Input setting. A working gamepad can still lack USB wake support.
 

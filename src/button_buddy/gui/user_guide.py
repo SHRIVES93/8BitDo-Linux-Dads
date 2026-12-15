@@ -67,13 +67,10 @@ TOPICS = {
          "Show technical details expands the TV setup checks. Customize has individual settings and "
          "Troubleshoot has diagnostics and recovery. Save for later returns to your saved cards. "
          "If another window changes the labels, Reload controller labels discards your form and reads "
-         "the current saved data. Removing a label leaves hardware and Steam settings intact."),
-        ("Read it from the couch",
-         "The desktop starts in TV mode. Ctrl+Shift+plus enlarges tables, headings, controls and "
-         "this guide; Ctrl+minus makes them smaller, and Ctrl+0 restores the default TV size. "
-         "Scroll or use Tab when enlarged controls need more room. The percentage button switches "
-         "to desktop size. These size choices last until you close the app. System authentication "
-         "prompts follow your desktop's accessibility settings."),
+         "the current saved data. Removing a label leaves hardware and Steam settings intact.\n\n"
+         "Use Ctrl+Shift+plus to zoom in, Ctrl+minus to zoom out and Ctrl+0 to reset. "
+         "The percentage button switches to desktop size. Changes last until you close the app. "
+         "System prompts follow your desktop's accessibility settings."),
     )),
     "USB & receiver": ("play", "Choose wake and TV controls", (
         ("Choose one connected USB device",

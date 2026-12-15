@@ -5,6 +5,14 @@ Read CONTRIBUTING.md before committing. For context on a path, run
 corresponding note with `git show <sha>:docs/commits/<slug>.md`.
 Check current code before relying on historical decisions.
 
+Before changing docs or user-visible behavior, follow the
+[writing rules and ownership map](docs/development/README.md#documentation-owners).
+Write for a first install. When behavior changes, replace obsolete instructions
+throughout the active docs. Keep the previous workflow in Git history.
+For capability questions, start with the [event map](docs/architecture/README.md#events-and-actions).
+Trace the action to its implementation and tests at the relevant tag or commit.
+Cite the paths and symbols you checked. Identify what still needs a hardware test.
+
 Create infographics only for user-facing documentation updates where a visual
 meaningfully improves understanding, or for fully tested features after the
 exact release has been accepted and promoted to the stable channel. See

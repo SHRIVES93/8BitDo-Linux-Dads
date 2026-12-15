@@ -1,36 +1,32 @@
-<a id="refresh-the-tv-with-the-xbox-button"></a>
-
 # Refresh the TV with the Xbox/Guide/Home button
 
-**Wait for the dongle to connect, then tap Xbox/Guide/Home once.** Connection by itself leaves the TV alone. On Plasma Wayland the first standalone tap switches all screens off for two seconds and back on. HDMI audio may briefly cut out. Linux must already be awake. [Hardware wake](wake.md) and [Wake-on-LAN](wake-on-lan.md) are separate.
-
-**Xbox/Guide/Home** is the system button labeled Xbox, Guide, or Home on your controller.
+With the default TV trigger enabled, wait for the controller to connect and tap **Xbox/Guide/Home** alone. Use the system button on your model. On Plasma Wayland, all displays go dark for two seconds and HDMI audio may pause. Linux must already be awake. For a sleeping PC, see [USB wake](wake.md) or [Wake-on-LAN](wake-on-lan.md).
 
 ## Turn it on
 
-Open **Home → Set everything up for me**. To change only the trigger, select the gamepad under **Customize → USB & receiver**, set **Refresh TV when** to **First Xbox/Guide/Home tap after connection**, then choose **Apply trigger**. Either method runs one watcher at login, bound to the selected receiver's USB ID and physical USB port. A second receiver with the same USB ID on another port cannot trigger it.
+Follow [first setup](user-guide.md#first-setup) or [choose the trigger manually](user-guide.md#tv-controls). One background service watches the selected receiver’s USB ID and port. A receiver with the same ID on a different port cannot trigger it.
 
-On upgrade, an already running watcher keeps its old behavior until restarted. Run automatic setup again with the controller connected to review and save its exact USB port. Setup keeps an explicit reconnect trigger. A v0.19 or v0.20 service without a trigger uses the Xbox/Guide/Home default the next time it starts. You can change it under **Customize → USB & receiver**.
-
-Older services without `--port` still work when there is only one matching receiver. With several matching receivers attached, they pause and ask you to select a port. Unplugging the extra receiver does not count as an automatic reconnect event. Save the selected port to avoid this ambiguity, including when another receiver has no active controller input.
-
-Use your own ID and port from `button-buddy devices` in place of `2dc8:2031` and `1-11.2`. The first command previews the service, the second applies it and the third checks its status.
+Use your own ID and port from `pudgypad devices` in place of `2dc8:2031` and `1-11.2`. The first command previews the service, the second applies it and the third checks its status.
 
 ```sh
-button-buddy reconnect enable --id 2dc8:2031 --port 1-11.2
-button-buddy reconnect enable --id 2dc8:2031 --port 1-11.2 --apply
-button-buddy reconnect status
+pudgypad reconnect enable --id 2dc8:2031 --port 1-11.2
+pudgypad reconnect enable --id 2dc8:2031 --port 1-11.2 --apply
+pudgypad reconnect status
 ```
 
-Omitting `--port` when enabling retains an existing saved connection, or selects the only matching attached receiver for a new setup. Ambiguous or disconnected new targets require an explicit selection and a connected receiver. An existing saved connection can remain configured while disconnected; another receiver on a different port is never adopted automatically.
+Without `--port`, PudgyPad keeps the saved port for that ID or selects the only matching receiver. Connect the receiver for first setup. With several matches, specify the port explicitly.
 
-The saved identity describes a USB connection, not a hardware serial number. Moving the receiver, changing its USB mode or changing the hub path requires selecting it again. An identical receiver plugged into the same saved port is indistinguishable. Recheck the selected connection after changing USB topology.
+The USB ID and port identify a connection. Swapping identical receivers in the same port can look like the same device. Select the receiver again if you move it, change its USB mode or change the hub path. A disconnected receiver keeps its saved port.
 
 ## Test without changing the display
 
-The command-line option remains `--trigger xbox` for this button on every supported controller.
+If the TV watcher is running, [stop it](#stop-and-remove-it) first so it cannot trigger a refresh during the test. Run the preview with your USB ID and port. The `xbox` option means the system button on any supported controller.
 
-To try a standalone Xbox/Guide/Home tap, run `button-buddy reconnect watch --id 2dc8:2031 --port 1-11.2 --trigger xbox` with your own USB ID and port. Connect the controller to the dongle, then press and release Xbox/Guide/Home once. The preview prints a detection message without changing your screens. Stop it with Ctrl+C. To save this trigger at login, run `button-buddy reconnect enable --id 2dc8:2031 --port 1-11.2 --trigger xbox --apply`.
+```sh
+pudgypad reconnect watch --id 2dc8:2031 --port 1-11.2 --trigger xbox
+```
+
+Connect the controller, then press and release **Xbox/Guide/Home** alone. Look for a detection message and stop the preview with **Ctrl+C**. The preview leaves the displays alone. To enable the tap trigger again, use the [setup command](#turn-it-on).
 
 PudgyPad reads the selected physical joystick's button map and ignores startup state and button combinations. Each controller gets one successful refresh per connection. The watcher releases the joystick afterward. Starting the watcher with the controller already connected also arms the first tap. Steam can still see the button and may open its overlay. The helper never changes Steam bindings or requests exclusive access.
 
@@ -38,16 +34,18 @@ If the preview reports a missing button or unreadable joystick, check XInput mod
 
 ## Automatic reconnect instead
 
-Under **USB & receiver**, set **Refresh TV when** to **Controller reconnects**, then choose **Apply trigger**, or run the following command. It replaces the button trigger. The receiver must remove its gamepad input when the controller turns off and recreate it on connection.
+To refresh without a button press, select **When the controller connects** in the [TV controls](user-guide.md#tv-controls) or run the command below. This replaces the tap trigger. The receiver must remove its gamepad input when the controller turns off and recreate it on connection.
 
 ```sh
-button-buddy reconnect enable --id 2dc8:2031 --port 1-11.2 --trigger connect --apply
+pudgypad reconnect enable --id 2dc8:2031 --port 1-11.2 --trigger connect --apply
 ```
 
-The automatic mode waits for one second of stable input, skips existing devices at startup and uses a ten-second cooldown. [The v0.19.0 field report](hardware-notes.md#packaged-reconnect-test-on-december-13-2026) covers this mode before port scoping was added. Both modes ignore Steam virtual controllers and follow physical gamepad inputs belonging to the saved USB ID and port. Joystick node reuse is checked before the Guide button is read.
+Automatic refresh waits for one second of stable input, skips devices present at startup and uses a ten-second cooldown. Both triggers ignore Steam virtual controllers. PudgyPad checks the physical joystick identity before reading the system button.
+
+The [recorded reconnect result](hardware-notes.md#compatibility-matrix) covers one setup. Selecting between identical receivers by port still needs a hardware test.
 
 ## Stop and remove it
 
-Use **USB & receiver → Turn off controller refresh** or run `button-buddy reconnect disable --apply`. Stop the watcher before removing or downgrading PudgyPad. The separate resume listener can still open Big Picture. Leave its display action off to avoid duplicate refreshes.
+Choose **Settings → Background helpers & recovery → Stop shortcut** or run `pudgypad reconnect disable --apply`. This removes the watcher while keeping the controller label and USB wake settings. Stop it before uninstalling PudgyPad.
 
-Saving a scoped receiver updates an enabled login-repair profile to version 2. Current builds still read version 1 profiles and recognize older generated services. Version 1 login repair cannot overwrite a newer scoped watcher with a broader selection. Builds predating port support cannot read the new profile or run its `--port` service: disable controller refresh and login repair with the current build before downgrading, then review and save the setup in the older build. Hardware behavior for port scoping still needs a field test; automated tests use simulated USB devices and services.
+The [resume helper](customization/settings.md#resume-actions) can still open Big Picture. Keep its display actions off if the controller handles TV refresh.

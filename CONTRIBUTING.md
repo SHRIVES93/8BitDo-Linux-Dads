@@ -4,27 +4,38 @@
 
 # Contributing
 
-See the [release plan and validation matrix](docs/releases.md) and [package build instructions](packaging/README.md). For hardware reports, record whether the OS resumed, whether the screen lit up and whether Steam received input separately. Include only the affected device. Remove Bluetooth addresses, nearby device names and any private journal entries.
-
-Please include the distribution, desktop environment/session type, systemd version, Steam installation type, controller/receiver USB IDs, and relevant service journal when reporting a problem. Redact usernames, serial numbers, IP addresses, and other private data.
-
-Hardware-specific wake behavior should be reported as an observation with the exact model and connection path, not as a guarantee for an entire controller brand.
-
-Before proposing a default display-mode cycle, document its effect on HDMI audio, HDR, VRR, color range, resolution, refresh rate, and multi-display layouts.
+[Build packages](packaging/README.md) · [Check release criteria](docs/releases.md) · [Edit the right guide](docs/development/README.md#documentation-owners)
 
 ## Help confirm another configuration
 
-If you can contribute changes or confirm a working setup on another distribution, desktop, GPU or controller, please do. The [adjacent configurations](docs/configurations.md) are starting points for testing. The maintainer has not personally tested them. Automated tests and distro containers check specific software paths; they do not establish physical controller wake, TV recovery or audio behavior.
+Tried a different controller, desktop or distro? [Share what happened](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md).
+Failures and partial results help too. The [other configurations](docs/configurations.md)
+are starting points that the maintainer hasn't personally tested.
 
-Use the [configuration report](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md) and [field checklist](docs/hardware-notes.md#field-reports). Record the exact distribution and desktop versions, session, kernel, controller/receiver and firmware when known, GPU/driver, Steam type, installation method, test date and PudgyPad version or source commit. Include fixes, workarounds, failures and partial results. Mark anything you did not try untested. Put context absent from the existing JSON schema in the issue body.
+- **One controller** — Follow the [field checklist](docs/hardware-notes.md#field-reports).
+  Record the exact build, hardware and connection. Report PC wake, picture,
+  audio and Steam input separately. Mark anything you skipped as untested.
+- **A whole PC** — Use a [system capability report](docs/hardware-notes.md#system-capability-reports)
+  for each configuration. Separate sleep from shutdown, USB power from wake,
+  and each HDMI-CEC action. Include any changes or extra hardware.
+  Run `pudgypad hardware system-check --require-result PATH` before sharing.
 
-For a complete living-room build, use the separate [system capability report](docs/hardware-notes.md#system-capability-reports). The app exports a manual draft; the CLI provides `button-buddy hardware system-new PATH` and `system-check PATH`. Record motherboard/BIOS, CPU/PSU, NIC/driver, USB path and display/CEC/audio-chain models and firmware when known. Keep WOL, USB power and USB wake results separate for sleep and full shutdown; record specific CEC actions and any optional remote power button independently. Distinguish not tested, works, intermittent, fails and documented unsupported outcomes. BIOS changes, OS changes and added hardware can all apply to one build, so record each separately and keep one configuration per report.
+Review the full file for private data. Put extra context and source URLs in
+the issue. For bugs, include the distro, desktop session, systemd version,
+Steam installation, affected USB IDs and only relevant journal excerpts.
+Remove addresses, usernames, serial numbers and unrelated device names.
 
-Before contributing the JSON, run `button-buddy hardware system-check --require-result PATH` and review the full file for personal information. A configured capability, enabled wake flag, generated draft or awake packet capture is not a successful hardware test. Unsupported claims need an affirmative source for the exact model/action/state; name the manual and page in JSON and put its matching primary-source URL in the issue body, because JSON text fields reject URLs. Partial and failed reports are welcome; unknowns need not be invented. Nothing uploads automatically, and neither validation nor manual review certifies an entire build as working out of the box. Existing controller reports and dated observation history retain their own formats.
+When updating compatibility, link the human report for the exact build and
+setup. Keep conflicting results visible. Software checks alone cannot confirm
+physical behavior.
 
-To add a community-confirmed result, link the human field report and state which outcomes worked on that exact configuration and build. Retain conflicting reports and known failures. A passing build, generated report, AI review or container check must not promote a whole distribution or controller family to confirmed. Follow the [documentation ownership map](docs/development/README.md#documentation-owners) when updating the configuration guide, detailed evidence or generated controller summary.
+Before proposing a default display-mode cycle, document its effect on HDMI audio, HDR, VRR, color range, resolution, refresh rate, and multi-display layouts.
 
 ## Send changes through a pull request
+
+Write for someone setting up PudgyPad for the first time. When the steps
+change, update the [main walkthrough](docs/development/README.md#documentation-owners)
+and remove outdated directions from related pages.
 
 Use a topic branch and open a pull request against `main`, including for maintainer changes. The [main branch rules](https://github.com/SHRIVES93/pudgypad/rules/29402164) require the commit context check, Linux source and native builds, the checksum bundle and Setup AppImage. The bundle also requires successful Decky validation. Use a merge commit so the reviewed commits and their notes keep their IDs. When retiring a distribution artifact, remove its obsolete required check only after verifying that every remaining build is still gated.
 

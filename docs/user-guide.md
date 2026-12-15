@@ -1,38 +1,22 @@
 # PudgyPad user guide
 
-Choose your controller’s picture, give it a familiar name and color, then follow its connection, USB wake, TV and Steam setup, and a real-world test. PudgyPad opens in your ordinary browser and keeps its work on this PC. There is no account, cloud dashboard, or required internet connection for the interface.
+Open **PudgyPad** from the applications menu or run `pudgypad gui`. The app opens in your default browser and works offline on this PC. You don’t need an account. If your session expires, reopen the launcher.
 
-These instructions cover this **development checkout**, including the local browser application. They do not announce a new stable release. Open the Linux applications-menu entry or run `button-buddy gui`. The launcher starts the local service and opens an authenticated browser tab; use the launcher again if a tab says its session has ended. The optional `button-buddy gui --native` command keeps the older Tk interface available during the transition. Its detailed controls are described in the [pre-browser guide](https://github.com/SHRIVES93/pudgypad/blob/7007a5acfde8a4783d1ab5a1cb33eabe0cce9fe4/docs/user-guide.md). For an installed **v0.32.0**, use that [tagged guide](https://github.com/SHRIVES93/pudgypad/blob/v0.32.0/docs/user-guide.md) and its [release page](https://github.com/SHRIVES93/pudgypad/releases/tag/v0.32.0); for **v0.31.1**, use its [tagged guide](https://github.com/SHRIVES93/pudgypad/blob/v0.31.1/docs/user-guide.md).
-
-[First setup](#first-setup) · [TV sizing](#reading-from-the-couch) · [USB wake](#choose-usb-wake-for-each-device) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox/Guide/Home + X](#repeat-the-refresh-with-xboxguidehome--x) · [Troubleshooting](#troubleshooting)
-
-## Reading from the couch
-
-The browser interface starts at **150%**. Use **Size** at the top to choose 100%, 125%, 150%, or 200%. This preference is remembered by the browser for the local app address. The page scrolls and its cards reflow when controls need more room. Your browser’s own zoom and full-screen controls also remain available.
-
-**Ctrl+Shift++** enlarges the app (hold Ctrl and Shift and press the **=** key on a US keyboard). **Ctrl+Shift+-** shrinks it; **Ctrl+Shift+0** restores 150%. Ordinary Ctrl-plus/minus remains the browser’s zoom control. **F1** opens the local **Help & recovery** panel without discarding the current setup page or its draft. **Esc** closes help or a confirmation dialog. Choosing a different page through navigation leaves that page’s unsaved draft behind; saved settings and labels are retained.
-
-Use **Tab**, **Shift+Tab**, and arrow keys to move, then **Enter** to choose. Text fields and menus retain their normal keyboard behavior. A standard-mapped gamepad can use the D-pad or left stick to move, **A** to select, and **B** to go back. Press a controller button while this page is active if the browser has not exposed the gamepad yet. A keyboard or pointer remains useful for names and text entry.
+[First setup](#first-setup) · [USB wake](#choose-usb-wake-for-each-device) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox/Guide/Home + X](#repeat-the-refresh-with-xboxguidehome--x) · [Troubleshooting](#troubleshooting)
 
 ## First setup
 
-**Xbox/Guide/Home** means the controller’s system button. Use the Xbox, Guide, or Home button on your model; the illustrations show an Xbox-marked example.
+[Install PudgyPad](getting-started/install.md), open it and choose **Set up a controller** on Home. To add another, choose **My controllers → Add a controller**.
 
-USB wake controls use the Linux settings exposed by the detected devices. Optional TV setup targets a supported 8BitDo USB receiver in a local KDE Plasma Wayland session. See [recorded hardware results](hardware-notes.md) and [adjacent configurations](configurations.md). A successful software check does not establish physical wake, TV, or audio behavior.
+1. **Your controller** — Search by model or edition. Pick a photo or **Another controller / I’m not sure**. Choose a name, color and optional preferred player, then **Save & connect**. The photo is a label. [Check tested hardware](hardware-notes.md) for compatibility.
+2. **Connect** — Plug in your receiver or data cable and turn on the controller in the [right mode](usb.md). Select **Look again**, pick the matching card and choose **Use this connection**. For Bluetooth, [pair your controller](#bluetooth-and-missing-tools).
+3. **USB wake** — Want to wake the PC with this controller? [Review and apply wake settings](#choose-usb-wake-for-each-device). Otherwise choose **Skip USB wake**. Skipping leaves any previous changes in place.
+4. **TV & Steam** — Automatic TV setup needs a supported 8BitDo USB receiver and a local Plasma Wayland session. Choose **Review the complete plan**. If there are [changes to make](quick-setup.md#what-tv--steam-setup-changes) and no blockers, choose **Apply reviewed setup** and confirm. Select **Continue to testing** when ready or to skip TV setup on [another desktop](configurations.md#partial-feature-path-for-gnome-cinnamon-and-other-desktops).
+5. **Test & finish** — With the PC awake and the default TV trigger enabled, wait for the receiver to connect. Tap **Xbox/Guide/Home** alone. This refreshes all displays once per connection. Expect two seconds of darkness and a possible pause in HDMI audio. Check that picture and sound return. If you use Steam, choose **Open Steam Big Picture** and test the buttons.
+6. If you want to test sleep, **save your work** and keep a keyboard or the power button within reach. Check [firmware support](wake.md#check-the-bios-or-uefi-first), then choose **Test sleep & wake** and confirm. Try waking the PC with the controller. If you needed the fallback, mark controller wake **Didn’t work**.
+7. Choose **Worked**, **Didn’t work** or **Not tested** for each result. Select **Save my observations**, then **Finish setup** to see the summary. **Back home** returns to your controller cards.
 
-1. [Install PudgyPad](getting-started/install.md), open the launcher, and choose **Set up a controller** on Home, or **My controllers → Add a controller**.
-2. **Your controller:** choose its photo, or **Another controller / I’m not sure**. Search by model or edition when similar controllers look alike. Give it a name, label color, and optional preferred player, then choose **Save & connect**. Pictures identify models; neither the picture nor the label determines hardware settings or establishes support.
-3. **Connect:** plug in the receiver or data-capable cable and turn on the controller. Choose **Look again**, select its detected connection card, and choose **Use this connection**. Each card has **Connection details**; **Show all USB devices** includes other devices. This saves the exact USB port/ID or Bluetooth address/adapter link without changing hardware settings.
-4. **USB wake:** choose whether to **Keep this wake setting after reconnects and restarts** and whether to **Include supported external USB hubs**. Choose **Review wake settings**, read the listed connection and changes, then **Apply wake settings**. Your desktop may ask for administrator approval. PudgyPad reads back the live flags and saved policy; physical wake is tested later. Hubs are included only when selected, and other devices on those hubs may also wake the PC. **Skip USB wake** makes no further change and does not undo an earlier attempt. **Continue to TV & Steam** only navigates.
-5. **TV & Steam:** review the checks, changes, and any blockers. **Review the complete plan** shows the full local summary. Choose **Apply reviewed setup**, review the confirmation, then apply. The app rechecks the exact connection and plan before supported package, driver, service, trigger, or login-recovery changes. Changed conditions require a new review. A Bluetooth adapter or unsupported connection is never replaced with a different receiver. The optional TV shortcut appears in a separate disclosure. **Continue to testing** makes no hidden changes.
-6. **Test & finish:** first check input in Steam and the controller shortcut while Linux is awake. **Open Steam Big Picture**, **Open Steam controller settings**, **Test display refresh**, **Test saved resume routine**, and **Test sleep & wake** perform only the selected trial. Display and sleep trials require a specific confirmation. Save open work and keep a keyboard or power-button fallback before sleep. For each of controller input, controller shortcut, wake, picture, and audio, choose **Worked**, **Didn’t work**, or **Not tested**, then **Save my observations**.
-7. **Finish setup** shows the saved label and latest recorded observations. Finish does not save unanswered drafts as a pass or apply remaining setup changes. **Open Steam** starts a new input trial; **Back home** returns to your controller cards.
-
-The default receiver trigger performs one TV refresh per connection after a press and release of **Xbox/Guide/Home** alone. Every display briefly goes dark for two seconds, and HDMI audio may pause. Testing display refresh directly checks the display action; it does not prove that the controller trigger worked. Likewise, a keyboard or power button waking the PC does not count as successful controller wake.
-
-Saved observations belong to the exact connection and include their date and setup context. Relevant settings, kernel, app build, wake-policy, or service changes mark affected results for rechecking. Names and label colors do not. Starting another trial preserves older history and marks its affected current checks **Not tested** before the action begins. A command finishing successfully never creates a **Worked** observation.
-
-The interface performs supported commands for you. You still handle physical steps such as connecting the controller, choosing its hardware mode, accepting the desktop’s administrator prompt, checking firmware wake settings, or mapping the optional Steam chord. See [what setup changes and preserves](quick-setup.md).
+[What each test checks](quick-setup.md#answer-the-test-questions) · [Fix a problem](#troubleshooting) · [Set up the optional Xbox/Guide/Home + X shortcut](#repeat-the-refresh-with-xboxguidehome--x)
 
 ## Your saved controllers
 
@@ -44,21 +28,22 @@ In **Edit → Steam player & connection**, choose the player you actually checke
 
 ## Choose USB wake for each device
 
-Open the saved controller’s setup, select the exact detected connection, and continue to **USB wake**. This screen displays the current wake setting and whether a policy was saved. A failed or cancelled administrator prompt leaves the result unconfirmed. Reconnect a missing device and use **Connect → Look again** before retrying. If a saved USB receiver is absent, **Connect → Review saved wake policy restore** still lets you review removing its previous policy. This does not enable wake or unlock physical tests for missing hardware.
+Open your controller’s setup and select its connection. On **USB wake**, check the device and port. For Bluetooth, the setting applies to every device sharing that USB adapter. If the adapter has no usable USB wake path, keep another way to wake the PC.
 
-**Review wake settings** enables wake for the reviewed USB connection. Leaving **Keep this wake setting after reconnects and restarts** checked saves the policy for the exact path and device; clearing it makes a temporary trial. Enabling a currently enabled setting can save that existing choice without a deliberate off/on toggle.
+1. Leave **Keep this wake setting after reconnects and restarts** checked to save it for this device and port. Clear it for a temporary test.
+2. **Include supported external USB hubs** is off by default. Select it only if you want to enable the hubs shown in the review. Other devices on those hubs may wake the PC too.
+3. Choose **Review wake settings** to see what will change. Check the list, then choose **Apply wake settings**. Approve any administrator prompt on your desktop. The browser never asks for your password.
+4. Look for **Wake settings were verified**. That confirms the Linux settings. Choose **Continue to TV & Steam** and test physical wake in **Test & finish**. If approval failed or you cancelled, check the current setting before retrying.
 
-**Include supported external USB hubs** adds only the capable external hubs shown in the review. Under **Disable or restore USB wake**, **Review disable wake** deliberately turns the selected device’s wake permission off. **Review restore policy** removes PudgyPad’s managed choice and restores its prior settings on matching hardware. Turning one controller off leaves hubs enabled if another saved policy still needs them. Root hubs and host controllers remain observational.
+**To turn wake off**, expand **Disable or restore USB wake**, choose **Review disable wake**, then **Apply wake settings**. **To undo PudgyPad’s changes**, choose **Review restore policy**, then **Restore wake policy**. This restores the previous settings, which may have allowed wake.
 
-A Bluetooth controller can use the USB wake path of its exact detected adapter. That radio is shared by its Bluetooth devices, so changing its wake setting can affect them all. A non-USB or unmatched radio has no separate USB wake control; continue without this step and retain another wake method. Devices without a usable wake flag remain visible with their reported state and guidance.
+**Receiver missing?** Reconnect it and choose **Connect → Look again**. To remove a saved policy while the receiver is unplugged, use **Connect → Review saved wake policy restore**. Reconnect the receiver before testing.
 
-A home or Setup AppImage installation can request an additional approval on first use to install the narrow system wake helper. The browser never collects your administrator password. An **enabled** flag is a configured permission, not a successful wake test. See [USB wake, persistence, and recovery](wake.md).
-
-**Help & recovery → Starting the PC from full shutdown → Read this PC’s motherboard guidance** reports the existing motherboard and firmware assessment. It can show documented manufacturer support, an explicit exclusion, or an unknown result, with available firmware steps. It does not edit firmware, shut down the PC, or establish that this receiver has passed a power-on test. Unknown shutdown support does not prevent sleep-wake setup. [What the assessment can establish](power-on.md).
+[Check firmware, saved rules and recovery](wake.md) · [Starting from full shutdown](power-on.md#read-the-result)
 
 ## Find a screen
 
-Use the navigation bar or **F1** for offline **Help & recovery**. The F1 panel can be closed with **Close help**, **Esc**, or the controller’s **B** button. Opening help does not apply an action.
+Press **F1** for offline **Help & recovery**. Opening help keeps your draft and applies no changes. Choose **Close help**, press **Esc** or tap **B** to return. Save your work before switching pages.
 
 | I want to… | Open |
 | --- | --- |
@@ -71,6 +56,10 @@ Use the navigation bar or **F1** for offline **Help & recovery**. The F1 panel c
 | Register the optional TV shortcut | **Settings → TV refresh shortcut** |
 | Review observations and export a selected report | **Test history** |
 | Check prerequisites, motherboard guidance, or an interrupted action | **Help & recovery** |
+
+Use **Tab**, **Shift+Tab** or the arrow keys to move and **Enter** to select. On a standard gamepad, use the D-pad or left stick to move, **A** to select and **B** to go back. If the controller doesn’t respond, press a button with the browser tab active. Use a keyboard for text entry. **Esc** closes a confirmation dialog.
+
+The **Size** menu at the top offers 100%, 125%, 150% (default) and 200%. Your browser remembers the setting for this local address. Hold **Ctrl+Shift** and press **+** or **−** to resize the app, or **0** to reset it. Browser zoom works independently.
 
 ## TV controls
 
@@ -169,6 +158,6 @@ Open **Help & recovery → Explore wake options** to read and **Copy AI prompt**
 
 **Download system report draft** creates a separate JSON template for your whole setup; no controller selection is needed. Fill it in with a text editor, keep unknowns and untested features explicit, and record the BIOS changes, OS changes and added hardware needed for each configuration. Report USB standby power separately from USB wake, and each CEC action separately from display refresh. Review the file before contributing it through the [system report guide](hardware-notes.md#system-capability-reports). The existing selected-controller support report remains available for troubleshooting.
 
-In the native fallback app, use **Troubleshoot → Explore wake options → Copy AI prompt** or **New system report**. If you prefer a physical solution, the [remote power-button section](wake-on-lan.md#physical-remote-power-button) explains how a compatible receiver can operate the motherboard power switch, including the basement-PC/living-room-TV example.
+If you prefer a physical solution, the [remote power-button section](wake-on-lan.md#physical-remote-power-button) explains how a compatible receiver can operate the motherboard power switch, including the basement-PC/living-room-TV example.
 
 [More troubleshooting](troubleshooting/README.md) · [Back to PudgyPad](../README.md)

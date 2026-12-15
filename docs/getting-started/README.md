@@ -1,11 +1,9 @@
 # Your first game
 
-Check the [personally tested setup](../hardware-notes.md) and [starting configurations for other distributions](../configurations.md). The automatic TV setup below targets Plasma Wayland; the configuration guide gives other desktops a path with display actions off.
+1. [Install PudgyPad](install.md).
+2. Open PudgyPad, [set up your controller](../user-guide.md#first-setup) and test it while Linux is awake.
+3. [Check wake support](../power/README.md) before trying sleep.
 
-1. [Install PudgyPad](install.md) using the package for your distribution or the Setup AppImage.
-2. Follow [first setup in the illustrated guide](../user-guide.md#first-setup). It takes you through Home's automatic setup and a test while Linux is awake.
-3. Use the guide's [screen map](../user-guide.md#find-a-screen) when you want to change a setting or fix a problem.
+The automatic TV setup targets Plasma Wayland. Check the [tested setup](../hardware-notes.md) or [options for other desktops](../configurations.md).
 
-For individual controls, open **Customize**. The [setup reference](../quick-setup.md) explains planned changes, preserved preferences and undo steps. [Bluetooth pairing](../controllers.md) and [PC wake](../power/README.md) have their own hardware requirements.
-
-[Back to PudgyPad](../../README.md)
+[Find a screen](../user-guide.md#find-a-screen) · [Bluetooth pairing](../controllers.md) · [What changes and how to undo it](../quick-setup.md) · [Back to PudgyPad](../../README.md)
