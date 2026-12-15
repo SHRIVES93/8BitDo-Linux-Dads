@@ -104,3 +104,18 @@ class ControllerGuideTests(unittest.TestCase):
         for label in ("receiver", "Xbox", "8BitDo Pro 3 Receiver", "Other Pro 3"):
             with self.subTest(label=label):
                 self.assertNotIn("![", self.generate(issue(label)))
+
+    def test_both_submission_templates_supply_the_expected_fields(self):
+        templates = ROOT / ".github/ISSUE_TEMPLATE"
+        form = (templates / "device-verification.yml").read_text(encoding="utf-8")
+        report = (templates / "controller-report.md").read_text(encoding="utf-8")
+        for label in ("Controller model for verification", "Connection to test"):
+            self.assertIn(f"label: {label}\n", form)
+            self.assertIn(f"- {label}:\n", report)
+        for connection in ("2.4 GHz receiver", "USB cable", "Bluetooth"):
+            self.assertIn(f"- {connection}\n", form)
+        event = {"issue": {"number": 42, "body": report}}
+        self.assertEqual(self.generate(event), "")
+        event["issue"]["body"] = report.replace("verification:\n", "verification: 8BitDo Pro 3\n").replace(
+            "Connection to test:\n", "Connection to test: 2.4 GHz receiver\n")
+        self.assertEqual(self.generate(event), self.generate(issue()))

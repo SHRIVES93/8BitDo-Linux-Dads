@@ -28,6 +28,12 @@ Open **Customize → USB & receiver** and select a device to see its notes. Alte
 
 ## Add your controller
 
+1. [Request controller verification](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=device-verification.yml) with the printed model and **one** connection. You can start before testing. For an unlisted model, include official product and manual links and a sourced PNG if available.
+2. Open [Controller guides](https://github.com/SHRIVES93/button-buddy-95/actions/workflows/controller-guide.yml) and choose the run with your issue number. Read the guide in **Summary** or download `controller-guide-<number>` under **Artifacts**. Editing or reopening the issue creates a new run. Use the latest one.
+3. Test the guide twice and share the results on the issue. A draft stays **unverified** until a maintainer reviews the physical evidence. New links and photos need review before they appear in guides.
+
+Already have results? The [configuration report](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md) also generates a guide when you fill in its controller and connection fields.
+
 Use **Troubleshoot → New test report** to save a private JSON draft and follow the [two-cycle checklist](../hardware-notes.md#field-reports). Validate the completed draft with `button-buddy hardware check controller-test.json`. Review the contents before [sharing the results](https://github.com/SHRIVES93/button-buddy-95/issues/new?template=controller-report.md). Nothing uploads automatically.
 
 ### Preview a guide locally

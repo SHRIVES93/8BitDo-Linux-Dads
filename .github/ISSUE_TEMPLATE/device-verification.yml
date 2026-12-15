@@ -1,0 +1,38 @@
+name: Request controller verification
+description: Get a draft setup guide and a two-trial checklist for one controller and connection.
+title: "[Device verification] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use one issue per controller and connection. You can request a guide before testing.
+        After submitting, open [Controller guides](https://github.com/SHRIVES93/button-buddy-95/actions/workflows/controller-guide.yml) and select the run with your issue number. Read the summary or download the Markdown file. Edit the model or connection to regenerate it.
+        This is a public issue. Omit serial numbers, addresses, usernames and private logs.
+  - type: input
+    id: model
+    attributes:
+      label: Controller model for verification
+      description: Use the printed brand and model or the exact Button Buddy picker name. Leave mode and firmware for the notes.
+      placeholder: 8BitDo Pro 3
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection to test
+      options:
+        - 2.4 GHz receiver
+        - Bluetooth
+        - USB cable
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: Manufacturer references
+      description: Link the official product page, manual and a PNG with its source if available. A maintainer reviews new links and photos.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Setup and observations
+      description: Include the mode, firmware, Linux desktop, Button Buddy build and anything you tried. You can return later with your two trials.

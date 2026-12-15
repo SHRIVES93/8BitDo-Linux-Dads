@@ -1,0 +1,34 @@
+name: Controller guides
+run-name: "Controller guide for issue #${{ github.event.issue.number }}"
+on:
+  issues:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  guide:
+    if: contains(github.event.issue.body, 'Controller model for verification') && contains(github.event.issue.body, 'Connection to test')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Render the unverified guide
+        id: draft
+        run: |
+          python3 -B tools/controller_guide.py --event "$GITHUB_EVENT_PATH" > controller-guide.md
+          if test -s controller-guide.md; then
+            cat controller-guide.md >> "$GITHUB_STEP_SUMMARY"
+            echo "generated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No guide generated. Fill in one model and one supported connection to request a draft." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: steps.draft.outputs.generated == 'true'
+        with:
+          name: controller-guide-${{ github.event.issue.number }}
+          path: controller-guide.md
+          if-no-files-found: error

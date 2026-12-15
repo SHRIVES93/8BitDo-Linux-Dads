@@ -30,7 +30,7 @@ Use **Home (♥)** as Guide. Look just to the right of the right stick. **Start*
 1. With Linux awake, open Steam's controller test. Verify each face button once, both sticks, the D-pad and triggers. Avoid a second Nintendo layout swap in Steam. If Steam also sees the original through raw HID, check which controller responds. Turn off the layout if one press produces two inputs.
 2. Wait for the connection. The **first solo Home (♥)** tap refreshes all screens once. Hold **Home** first and tap **X** within three seconds for a repeatable refresh and Big Picture request. All screens go dark for about two seconds. HDMI audio can pause. Steam launch preferences still apply.
 3. Save your work and keep a keyboard or the power button handy. Hold **Home** and tap **B** within three seconds to suspend immediately. Reconnect the controller, wait for a steady light and try **Home + X**. Firmware, USB power and the receiver must wake Linux before the helper can refresh the TV. If the PC stays asleep, wake it another way and test the shortcut again.
-4. Dock and undock, then reboot and sign in. Use the same USB port. Check the saved layout under **Connect** and repeat the Steam test. Record input, shortcut, wake, picture and audio separately under **Test & finish**.
+4. Dock and undock, then reboot and sign in. Use the same USB port. Check the saved layout under **Connect** and repeat the Steam test. Record input, shortcut, wake, picture and audio separately under **Test & finish**. Follow the [controller reporting steps](./README.md#add-your-controller) to share results.
 
 ## If the layout is unavailable
 
