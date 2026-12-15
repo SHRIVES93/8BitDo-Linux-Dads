@@ -4,10 +4,6 @@
 
 **Less tinkering. More gaming.**
 
-Meet **Pudgy**, the penguin in the gray cardigan. He’s here to help you get from the desktop to the couch.
-
-**Coming from Button Buddy ’95?** This is the same project. New builds add `pudgypad` alongside `button-buddy` and `8bitdo-linux`. Your settings, shortcuts and package name stay the same. Earlier releases still show Button Buddy and use the older commands.
-
 ## Who is this for?
 
 The kids are asleep. The dishes are done. You’ve got 45 minutes before you fall asleep on the couch. Let’s spend them playing.
@@ -142,6 +138,16 @@ Sometimes you’ve got just enough time before bedtime for one more race. We bui
 | [<img src="https://focusonfathers.phmc.org/images/Focus-on-Fathers-horiz_rgb.jpg" width="150" alt="Focus on Fathers">](https://focusonfathers.phmc.org/what-we-do) | **[Focus on Fathers](https://focusonfathers.phmc.org/what-we-do)**<br>Organizes outings in Philadelphia where dads and kids can spend time together. [Ask how to support the program](https://focusonfathers.phmc.org/contact-us). |
 
 *We’re independent fans of these programs. Gifts go through the organizations directly.*
+
+## Meet Pudgy
+
+![Pudgy chases his two laughing sons past controllers scattered on the living room floor. The TV behind them reads “No Signal.”](assets/meet-pudgy.png)
+
+*Tonight, the boys picked tag.*
+
+Pudgy’s a dad of two and your guide to PudgyPad. He’ll help you connect your controller, get the picture back on your TV, and find your way into a game. I spent enough nights figuring this stuff out for both of us.
+
+When you see [**Pudgy Approved**](docs/pudgy-approved.md), it means I’ve personally tested that feature on the setup listed. You can see exactly what worked, what didn’t, and what I still need to test.
 
 ## AI disclosure and a note from a tired dad
 
