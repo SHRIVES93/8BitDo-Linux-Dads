@@ -451,8 +451,18 @@ export function Wizard() {
               </button>
             }
           >
-            Plug in its receiver or USB cable, or connect it over Bluetooth. Choose the connection
-            that belongs to {profile?.nickname || 'your controller'}.
+            {modelId === 'pro-3' ? (
+              <>
+                For 2.4 GHz, plug in the Pro 3 receiver, undock the controller and set its rear
+                switch to S/X. Press Start and wait for a solid light. Choose Look again, then
+                select the receiver with controller input. Home (♥) is your Guide button.
+              </>
+            ) : (
+              <>
+                Plug in its receiver or USB cable, or connect it over Bluetooth. Choose the connection
+                that belongs to {profile?.nickname || 'your controller'}.
+              </>
+            )}
           </Heading>
           <div className="split-layout">
             <section className="device-section">
@@ -526,6 +536,13 @@ export function Wizard() {
               </button>
             </aside>
           </div>
+          {modelId === 'pro-3' && target && (
+            <Pro3Controls
+              key={targetKey(target)}
+              target={target}
+              onChange={invalidateTrial}
+            />
+          )}
           <div className="wizard-actions">
             <span>
               {target ? targetLabel(target) : 'Choose a detected connection to continue.'}
@@ -548,6 +565,12 @@ export function Wizard() {
             Let this USB connection request wake from sleep. Your PC, receiver, and controller still
             need to support it.
           </Heading>
+          {modelId === 'pro-3' && target?.kind === 'usb' && (
+            <Notice>
+              Docking can change the Pro 3 USB ID. A saved wake setting covers only the selected
+              ID and port. Test wake with another way to turn the PC on nearby.
+            </Notice>
+          )}
           <div className="split-layout">
             <section className="panel wake-panel">
               <div className="feature-symbol">
@@ -787,6 +810,12 @@ export function Wizard() {
               above.
             </Notice>
           )}
+          {modelId === 'pro-3' && target?.kind === 'usb' ? (
+            <Notice>
+              If you enabled a Pro 3 layout in Connect, Home + X already handles TV refresh.
+              Skip the separate Steam shortcut to avoid running it twice.
+            </Notice>
+          ) : null}
           <ShortcutTools compact onStart={invalidateTrial} />
           <div className="wizard-actions">
             <span>Continue whenever you’re ready to test. Navigation makes no changes.</span>
@@ -801,6 +830,13 @@ export function Wizard() {
           <Heading eyebrow="THE PART THAT COUNTS" title="Give it a real-world try.">
             Try the actions below, then tell Button Buddy what actually happened on this connection.
           </Heading>
+          {modelId === 'pro-3' && target?.kind === 'usb' && (
+            <Notice title="Test your Pro 3 layout with the PC awake first">
+              Check A, B, X and Y in Steam. With a layout active, hold Home (♥) and tap X to
+              refresh. Save your work before Home + B. Reconnect, wait for the light, then try
+              Home + X again. Check wake, picture and sound separately.
+            </Notice>
+          )}
           <TrialTools
             target={target}
             onStart={invalidateTrial}
@@ -962,6 +998,176 @@ export function Wizard() {
         </>
       )}
     </div>
+  );
+}
+
+type Pro3Layout = 'xinput' | 'switch' | 'off';
+
+interface Pro3State {
+  current: Pro3Layout;
+  running: boolean;
+  source: string;
+  problem: string;
+  needs_evdev: boolean;
+  choices: Partial<Record<Pro3Layout, Plan>>;
+}
+
+function Pro3Controls({ target, onChange }: { target: Target; onChange: () => void }) {
+  const app = useApp();
+  const [state, setState] = useState<Pro3State | null>(null);
+  const [busy, setBusy] = useState(false);
+  const generation = useRef(0);
+  const supported = target.kind === 'usb' && ['2dc8:310b', '2dc8:3109'].includes(target.id);
+  const check = useCallback(async () => {
+    if (!supported) return;
+    const id = ++generation.current;
+    setBusy(true);
+    setState(null);
+    try {
+      const next = await app.client.read<Pro3State>('pro3_check', { target });
+      if (id === generation.current) setState(next);
+    } catch (error) {
+      if (id === generation.current) app.report(error);
+    } finally {
+      if (id === generation.current) setBusy(false);
+    }
+  }, [supported, target, app.client, app.report]);
+  useEffect(() => {
+    void check();
+    return () => {
+      generation.current++;
+    };
+  }, [check]);
+
+  async function tools() {
+    const id = ++generation.current;
+    setBusy(true);
+    try {
+      const plan = await app.client.read<Plan>('dependencies_check', { features: ['pro3'] });
+      if (id !== generation.current) return;
+      if (plan.ready) return void check();
+      if (!plan.can_install) return app.message(plan.summary);
+      app.confirm({
+        title: 'Install the Pro 3 input tools?',
+        description: 'Review the system packages. Your desktop may ask for administrator approval.',
+        summary: plan.summary,
+        button: 'Install tools',
+        onConfirm: async () => {
+          await app.run(
+            'dependencies_install',
+            { features: plan.features, review: plan.review, confirm: true },
+            'Install Pro 3 tools',
+          );
+          if (id === generation.current) await check();
+        },
+      });
+    } catch (error) {
+      app.report(error);
+    } finally {
+      if (id === generation.current) setBusy(false);
+    }
+  }
+
+  function choose(layout: Pro3Layout) {
+    const plan = state?.choices[layout];
+    if (!plan) return;
+    const id = generation.current;
+    const off = layout === 'off';
+    app.confirm({
+      title: off ? 'Return to the receiver’s original input?' : 'Use this layout and Home shortcuts?',
+      description: off
+        ? 'Close your game before changing controllers.'
+        : 'Save your game first. This takes over the selected gamepad and enables a sleep shortcut.',
+      summary: plan.summary,
+      button: off ? 'Turn off layout' : 'Apply layout',
+      danger: !off,
+      onConfirm: async () => {
+        if (id !== generation.current) return;
+        onChange();
+        const next = await app.run<Pro3State>(
+          'pro3_apply',
+          { target, layout, review: plan.review, confirm: true },
+          'Update Pro 3 layout',
+        );
+        if (id !== generation.current) return;
+        if (next) setState(next);
+        else await check();
+      },
+    });
+  }
+
+  if (!supported)
+    return (
+      <Notice title="Choose the 2.4 GHz receiver">
+        If Linux shows only a generic Switch Pro, fully exit Steam. Leave the rear switch on S/X,
+        reconnect the receiver and power the controller back on. Choose Look again. Select the
+        named Pro 3 receiver with controller input before reopening Steam. A generic Switch device
+        cannot be identified safely.
+      </Notice>
+    );
+
+  return (
+    <section className="panel" aria-label="Pro 3 controls">
+      <div className="section-heading">
+        <h2>Pro 3 button layout</h2>
+        <button className="text-button" disabled={busy} onClick={() => void check()}>
+          Check again
+        </button>
+      </div>
+      <p className="subtle">
+        {targetLabel(target)}
+        {state?.source && ' · Linux driver ' + state.source}
+      </p>
+      {busy && <Loader label="Checking the receiver…" />}
+      {state?.problem && <Notice tone="warning">{state.problem}</Notice>}
+      {state?.needs_evdev && (
+        <button className="button secondary" disabled={!app.canChange || busy} onClick={() => void tools()}>
+          Review input tools
+        </button>
+      )}
+      {state && (
+        <>
+          <p>
+            {state.current === 'off'
+              ? 'Original input · no layout saved'
+              : (state.running ? 'Active' : 'Saved, waiting for input') +
+                ' · ' +
+                (state.current === 'switch' ? 'Nintendo Switch Pro' : 'XInput')}
+          </p>
+          {state.choices.xinput && (
+            <p>
+              Choose where A goes. Nintendo puts A on the right and X on top. XInput puts A on
+              the bottom and X on the left. Both use an Xbox-compatible virtual pad at login.
+              The receiver firmware and Steam settings stay unchanged.
+            </p>
+          )}
+          <div className="button-row">
+            {(['switch', 'xinput', 'off'] as const).map(
+              (layout) =>
+                state.choices[layout] && (
+                  <button
+                    key={layout}
+                    className={layout === state.current ? 'button primary' : 'button secondary'}
+                    aria-pressed={layout === state.current}
+                    disabled={!app.canChange || busy || (layout === state.current && state.running)}
+                    onClick={() => choose(layout)}
+                  >
+                    {layout === 'switch' ? 'Nintendo Switch Pro' : layout === 'xinput' ? 'XInput' : 'Turn off layout'}
+                  </button>
+                ),
+            )}
+          </div>
+          {state.current !== 'off' && (
+            <Notice>
+              Hold Home (♥). Within three seconds, tap B to sleep or X to refresh the TV and request Big Picture.
+              {state.current === 'switch' ? ' B is below, X is on top.' : ' B is on the right, X is on the left.'}
+              {' '}After sleep, reconnect first. USB wake depends on your hardware. If Steam gets
+              double presses, turn off the layout.
+            </Notice>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 

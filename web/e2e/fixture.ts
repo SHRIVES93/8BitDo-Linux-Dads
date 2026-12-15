@@ -4,6 +4,8 @@ import type { Data, Profile } from '../src/types.js';
 export const TOKEN = 'fixture-launch-token-kept-out-of-storage-123456';
 export const PROOF = 'fixture-csrf-proof-scoped-to-this-origin-123456';
 export const target = { kind: 'usb', port: '1-2', id: '2dc8:3106' };
+export const pro3Target = { ...target, id: '2dc8:310b' };
+export const pro3Reviews = { xinput: '1'.repeat(64), switch: '2'.repeat(64), off: '3'.repeat(64) };
 export const wakeResearch = {
   prompt:
     'Ask for my exact motherboard, network adapter and BIOS.\n\nSeparate packet arrival, sleep wake and shutdown power-on.',
@@ -95,6 +97,7 @@ const success = (result: Data) => ({ api_version: 1, ok: true, result });
 
 export interface FixtureOptions {
   empty?: boolean;
+  pro3?: boolean;
   expired?: boolean;
   disconnectOn?: string;
   conflict?: boolean;
@@ -106,6 +109,7 @@ export interface FixtureOptions {
   missingDevice?: boolean;
 }
 export async function mockApp(page: Page, options: FixtureOptions = {}) {
+  const receiver = options.pro3 ? pro3Target : target;
   const state = {
     calls: [] as { action: string; parameters: Data }[],
     profiles: options.empty ? ([] as Profile[]) : [{ ...defaultProfile }],
@@ -123,12 +127,13 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     shortcutConflict: !!options.shortcutConflict,
     steamRequestFails: !!options.steamRequestFails,
     steamSettingsRequests: 0,
+    layout: 'off',
   };
   const usb = () => ({
-    target,
-    port: target.port,
-    id: target.id,
-    name: '8BitDo Receiver',
+    target: receiver,
+    port: receiver.port,
+    id: receiver.id,
+    name: options.pro3 ? '8BitDo Pro 3 Receiver' : '8BitDo Receiver',
     kind: 'controller',
     drivers: ['xpad'],
     gamepads: ['event-test'],
@@ -184,6 +189,28 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       'USB 1-2 · 2dc8:3106\nEnable the Xbox/Guide/Home button TV shortcut and save the managed setup for login.',
   });
   function result(action: string, params: Data): Data {
+    if (options.pro3 && (action === 'pro3_check' || action === 'pro3_apply')) {
+      if (action === 'pro3_apply') state.layout = String(params.layout);
+      const choice = (layout: keyof typeof pro3Reviews) => ({
+        review: pro3Reviews[layout],
+        summary:
+          layout === 'off'
+            ? 'USB 1-2 · Remove the saved layout.'
+            : `USB 1-2 · ${layout} · Home + B to sleep, Home + X to refresh.`,
+      });
+      return {
+        current: state.layout,
+        running: state.layout !== 'off',
+        source: 'xpad',
+        problem: '',
+        needs_evdev: false,
+        choices: {
+          switch: choice('switch'),
+          xinput: choice('xinput'),
+          ...(state.layout !== 'off' ? { off: choice('off') } : {}),
+        },
+      };
+    }
     if (action === 'status')
       return {
         version: 'test-build',
@@ -223,6 +250,19 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       return {
         controllers: [
           model,
+          ...(options.pro3
+            ? [
+                {
+                  ...model,
+                  id: 'pro-3',
+                  name: '8BitDo Pro 3 Bluetooth Gamepad',
+                  family: 'Pro',
+                  image: '/assets/controllers/pro-3.png',
+                  aliases: ['Pro 3'],
+                  evidence: 'Not personally tested',
+                },
+              ]
+            : []),
           {
             ...model,
             id: 'pro-2',

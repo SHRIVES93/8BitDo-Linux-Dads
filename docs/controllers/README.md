@@ -2,6 +2,7 @@
 
 Start with your connection type. A USB receiver can be present even when the controller is off.
 
+- [Pro 3 over 2.4 GHz, layouts and Home shortcuts](pro3.md)
 - [USB receivers and drivers](../usb.md)
 - [Bluetooth and controller modes](../controllers.md)
 - [Tested configurations and reporting](../hardware-notes.md)
