@@ -281,7 +281,7 @@ class ControllerHome:
         self.name_entry = ttk.Entry(self.body, textvariable=self.nickname)
         self.name_entry.pack(fill="x")
         self.controls.append(self.name_entry)
-        ttk.Label(self.body, text="Color in Button Buddy", font=("sans", 11, "bold")).pack(anchor="w", pady=(18, 8))
+        ttk.Label(self.body, text="Color in PudgyPad", font=("sans", 11, "bold")).pack(anchor="w", pady=(18, 8))
         colors = ttk.Frame(self.body)
         colors.pack(anchor="w")
         for index, (name, color) in enumerate(profiles.COLORS.items()):
@@ -413,7 +413,7 @@ class ControllerHome:
             return
         self.active_id = identity
         self._screen("steam", "STEAM PLAYER", "Check your player in Steam.", item["nickname"])
-        message(self.body, "Button Buddy cannot read or change Steam’s live controller order. A preferred player "
+        message(self.body, "PudgyPad cannot read or change Steam’s live controller order. A preferred player "
                 "is your own label. The check below records what you observe, with a date.")
         self._button(row(self.body), "Open Steam Big Picture", self.quick.launch, True)
         message(self.body, "In Steam’s Controller settings, identify this controller by testing its buttons. "

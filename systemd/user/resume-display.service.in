@@ -1,5 +1,5 @@
 [Unit]
-Description=Button Buddy ’95 resume actions
+Description=PudgyPad resume actions
 
 [Service]
 Type=simple

@@ -10,7 +10,7 @@ import urllib.request
 
 
 MANIFEST = Path(__file__).with_name("native-baseline.json")
-RELEASES = "https://github.com/SHRIVES93/button-buddy-95/releases/download/"
+RELEASES = "https://github.com/SHRIVES93/pudgypad/releases/download/"
 MAX_PACKAGE = 64 * 1024 * 1024
 
 

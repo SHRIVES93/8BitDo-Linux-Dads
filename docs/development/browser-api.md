@@ -1,10 +1,10 @@
 # Local browser application API
 
-The browser calls the authenticated local service with one versioned request.
-The service invokes `button-buddy web-api` as the logged-in user in an isolated
-child process. The adapter imports the same modules used by the native app and
-CLI; it does not import Tk, run browser-provided commands, accept file paths, or
-write BIOS settings. The companion `api` command retains its existing contract.
+The browser sends a versioned JSON request to the [local service](browser-service.md).
+The service runs the `web-api` handler in an isolated child process as the
+logged-in user. It uses the same Python core as the CLI. Browser clients
+cannot supply commands or file paths or write BIOS settings. Decky uses the
+[companion API](companion-api.md).
 
 ```json
 {"api_version":1,"action":"profiles","parameters":{}}
@@ -25,7 +25,7 @@ admits the UUID, canonical request fingerprint and action name. It stores no
 replayable job or parameters. An already admitted ID is queried, never queued
 again automatically, including after a crash before execution began.
 
-The existing operation ledger records running state before validation or effects
+The [operation ledger](operation-records.md) records running state before validation or effects
 and stores the complete successful or failed envelope. Repeating an executed ID
 with the same parameters returns its receipt; changing parameters produces
 `operation_conflict`. The service owns queue lifetime.
@@ -57,13 +57,12 @@ any server record, after ruling out an actual running receipt.
 
 Reviewed changes return a `review` SHA-256 fingerprint. Apply sends the original
 choice fields plus `review` and `confirm:true`. The server rebuilds the plan from
-live state and compares it before invoking existing checks and transactions.
+live state and compares it before applying any changes.
 Review includes relevant device identity, topology, settings, package choices,
 service state and desktop environment. No client-supplied `Plan` is accepted.
 Fingerprint mismatch is `review_changed`; missing review is `review_required`.
-The fingerprint is a freshness check, not an authentication secret; the service
-owns authentication. Existing privileged helpers independently recheck their
-bounded requests after administrator approval.
+The fingerprint checks freshness. The service handles authentication.
+Privileged helpers recheck requests after administrator approval.
 
 ## Exact connections
 
@@ -90,12 +89,12 @@ Optional parameters are followed by `?`. Omitted parameter objects are `{}`.
 
 | Action | Parameters | Result |
 | --- | --- | --- |
-| `status` | none | Existing companion health, settings/revision, services, capabilities and warnings. |
+| `status` | none | Companion health, settings/revision, services, capabilities and warnings. |
 | `operation_status` | `id` | Durable operation receipt described above. |
 | `operation_list` | `limit?:integer,cursor?:string` | `{operations:[{operation_id,action,state,created_at,updated_at?}],next_cursor}`. Default limit 100; range 1–200. Timestamps are Unix seconds. Read every page, passing the opaque next cursor unchanged until it is null. |
 | `catalog` | `query?` | `{controllers,unknown,colors}`. Records contain `id,name,family,image,product_url,connections,connection_note,aliases,evidence,evidence_path`. `image` is an absolute local `/assets/controllers/<id>.png` URL or null. `colors` maps six names to hex colors. |
 | `profiles` | none | `{profiles,revision}`. Each record contains `id,model_id,nickname,color,preferred_player,binding,steam_player,steam_confirmed_at`. Players are 1–4 or null; observation dates are UTC or null. |
-| `devices` | `all?:boolean` | `{usb,bluetooth,problems}`. USB records retain `port,id,name,kind,drivers,inputs,gamepads,xpad_candidate,wakeup,parents`, plus `target,wake_policy`. Bluetooth records contain `address,name,adapter,paired,connected,trusted,usb_port?,usb_id?,target,wake_target`. Errors are separate strings; a failed source is never presented as a successful empty scan. |
+| `devices` | `all?:boolean` | `{usb,bluetooth,problems}`. USB records contain `port,id,name,kind,drivers,inputs,gamepads,xpad_candidate,wakeup,parents`, plus `target,wake_policy`. Bluetooth records contain `address,name,adapter,paired,connected,trusted,usb_port?,usb_id?,target,wake_target`. Errors are separate strings; a failed source is never presented as a successful empty scan. |
 | `bluetooth_devices` | `adapter?` | `{adapters,devices,default_adapter}`. Adapters have `adapter,address,name,powered,discovering,is_default`. Devices have `address,name,paired,connected,trusted,adapter,target`. Cached and nearby devices are not hardware certification. |
 | `pro3_check` | `target` | Exact USB receiver only. Returns `current,running,source,problem,needs_evdev,choices`. Every available choice has its own summary and review. The off choice stays available for a saved, disconnected receiver. |
 | `setup_check` | `target` | `{target,review,ready,checks,actions,blockers,summary,instruction}`. The three lists contain plain strings. Unsupported TV connections return blockers while keeping wake available. |
@@ -103,14 +102,14 @@ Optional parameters are followed by `?`. Omitted parameter objects are `{}`.
 | `settings_get` | none | `{settings,settings_revision,revision,fields,hdmi_warning}`. Both revision fields are identical. Metadata is described below. |
 | `display_modes` | none | `{outputs:[{name,current,current_timing,modes:[{id,timing}]}]}` for active outputs. |
 | `display_cycle_preview` | `output,temporary,expected?` | `{review,output,temporary,expected,summary}`. The returned `temporary`/`expected` are human-readable timings. Preserve the original choice fields when applying its review. |
-| `dependencies_check` | `features?` | `{features,review,ready,can_install,packages,summary}`. Groups are `core,gui,bluetooth,usb,display,native-gui,pro3`; defaults follow the active desktop. |
+| `dependencies_check` | `features?` | `{features,review,ready,can_install,packages,summary}`. The browser offers `core`, `usb`, `bluetooth` and `display`. The Pro 3 layout review requests `pro3` separately. See `browser_api._FEATURES` for accepted values. Omit `features` for desktop defaults. |
 | `shortcut_inspect` | `key?` | `{state,key,message,legacy,keys}`. Keys are Ctrl+Alt+Shift plus one uppercase A–Z; default R. |
 | `verification_history` | `target` | `{checks,history,latest}`. Checks are `input,trigger,wake,picture,audio`. Each saved record has `id,device,check,answer,date,context,fingerprint`; latest is keyed by check and adds `stale`. |
-| `support_report` | `target` | `{report}` using the existing allowlisted selected-device export. Download this JSON in the browser; no server filename is accepted. |
+| `support_report` | `target` | `{report}` using the allowlisted selected-device export. Download this JSON in the browser; no server filename is accepted. |
 | `wake_research` | none | `{prompt,report,documentation_url,contribution_url}`. Offline AI starting text and a fresh manual system-capability draft. Requires no selected controller, collects no system identity, runs no wake test, and writes no server file. |
-| `system_checks` | none | `{report,repairs:[{label,page}]}` from existing diagnostics. |
+| `system_checks` | none | `{report,repairs:[{label,page}]}` from local diagnostics. |
 | `decky_check` | none | `{report,summary}` from the optional Decky Loader/plugin inspection. Explicit and read-only; does not install Loader, scan during normal readiness checks, or establish Steam UI compatibility. |
-| `power_on` | none | Existing read-only motherboard report plus plain `guidance`. Firmware settings and physical shutdown wake remain untested. |
+| `power_on` | none | Read-only motherboard report plus plain `guidance`. Firmware settings and physical shutdown wake remain untested. |
 | `recovery_status` | none | `{summary}` for saved setup and login repair. |
 
 `wake_policy` contains `state,saved_state,persistent,managed,manageable,reason,
@@ -128,27 +127,27 @@ specific UI review; the server never infers consent from navigation.
 | `profile_delete` | `id,revision,confirm:true` | `{revision,message}`; removes only the label. |
 | `profile_steam_player` | `id,player,revision,confirm:true` | `{profile,revision,message}`. Player 1–4 records the user's dated observation; null clears it. Never changes or discovers Steam's actual player order. |
 | `pro3_apply` | `target,layout,review,confirm:true` | Rechecks the selected layout (`switch`, `xinput` or `off`) and service under the settings lock. Returns fresh `pro3_check` data. |
-| `setup_apply` | `target,review,confirm:true` | Same shape as `setup_check`, freshly read after the existing setup transaction. |
+| `setup_apply` | `target,review,confirm:true` | Same shape as `setup_check`, freshly read after the setup transaction. |
 | `wake_apply` | Same wake preview choices plus `review,confirm:true` | `{message,verified,device,plan}`. `verified` means wake flags/saved policy were checked, never physical wake. Restore can verify removal without a currently connected original device. |
 | `settings_save` | `changes,revision,accept_hdmi_risk?,display_review?` | Settings result plus `message`; exact optimistic revision required. Mode-cycle settings require explicit HDMI acceptance and a current display review. |
-| `display_cycle` | Original preview choices plus `review,confirm:true,accept_hdmi_risk:true,target?` | `{message,outputs}`. Existing bounded temporary modeset always attempts restoration. |
+| `display_cycle` | Original preview choices plus `review,confirm:true,accept_hdmi_risk:true,target?` | `{message,outputs}`. The temporary display test always attempts to restore the original timing. |
 | `bluetooth_scan` | `adapter?,seconds?` | Same shape as `bluetooth_devices`; 1–60 seconds, default 10. Discovery is a mutation because it starts a temporary BlueZ session. |
 | `bluetooth_connect` | `adapter,address,pair:boolean,trust:boolean,confirm:true` | `{device,message}` after rereading exact device state. Pair=false requires an already paired device. Trust is a separate explicit choice. |
 | `dependencies_install` | `features,review,confirm:true` | Same shape as check. Server rederives package IDs; package commands and client-supplied lists are never accepted. |
-| `shortcut_install` | `key?,confirm:true` | Existing `{state,key,message,legacy}` report. Does not edit Steam Input mappings. |
+| `shortcut_install` | `key?,confirm:true` | `{state,key,message,legacy}`. Does not edit Steam Input mappings. |
 | `shortcut_prepare` | `key?,confirm:true,target?` | `{state,key,message,legacy,steam_requested}`. Installs or reuses the matching owned Plasma shortcut, then requests Steam settings. Registration/conflict failures stop before Steam. An unconfirmed launch returns `state:"installed"` and `steam_requested:false`, preserving the prepared shortcut for a deliberate retry; a timeout does not prove Steam stayed closed. True confirms only the launch request; the user still assigns and saves the Steam chord and tests it. An optional target invalidates its input observation before the action; preparation never records a successful controller test. |
-| `shortcut_remove` | `confirm:true` | Existing shortcut report; refuses modified or foreign assignments. |
-| `steam_launch` | `target?` | `{message}`; launches requested Big Picture using existing installation selection. |
+| `shortcut_remove` | `confirm:true` | Returns the shortcut report. Refuses modified or foreign assignments. |
+| `steam_launch` | `target?` | `{message}`; launches requested Big Picture using the selected Steam installation. |
 | `steam_controller_settings` | `target?` | `{message}`; opens Steam settings for manual Controller / Guide Button Chord Layout work. |
 | `suspend` | `confirm:true,target?` | `{message}` after requesting suspend. UI confirmation must tell the user to save work and retain a keyboard/power-button fallback. |
 | `resume_test` | `confirm:true,revision,target?,accept_hdmi_risk?,display_review?` | Runs a captured, revision-checked saved configuration; mode cycle requires the same risk and review fields as settings save. |
 | `verification_record` | `target,answers` | `{observations,latest,message}`. Answers is a non-empty subset of five check names to `yes`, `no`, or `skip`. |
-| `listener` | `enabled:boolean` | Existing companion listener action. |
-| `receiver` | `enabled:boolean,id?,port?,trigger?` | Existing companion exact receiver action. Enabling supplies ID, explicit port and `xbox` or `connect` trigger. |
-| `startup` | `operation:'enable'|'restore'|'disable',confirm:true` | Existing save/repair/disable behavior. Recovery remains possible with unreadable settings where supported. |
-| `refresh_display` | `confirm:true,target?` | Existing DPMS refresh; briefly blanks all displays and may interrupt HDMI audio. |
-| `settings` | `changes,revision` | Unchanged limited companion settings action for compatibility. |
-| `open_desktop` | none | Existing deliberate desktop launch request. |
+| `listener` | `enabled:boolean` | Enables or disables the resume listener. |
+| `receiver` | `enabled:boolean,id?,port?,trigger?` | Controls one receiver. Enabling requires ID, explicit port and the `xbox` or `connect` trigger. |
+| `startup` | `operation,confirm:true` | Use `enable`, `restore` or `disable` for login repair. Recovery remains possible with unreadable settings where supported. |
+| `refresh_display` | `confirm:true,target?` | Runs the DPMS refresh. It briefly blanks all displays and may interrupt HDMI audio. |
+| `settings` | `changes,revision` | Saves only the preferences in the [companion settings contract](companion-api.md#operations). |
+| `open_desktop` | none | Requests the browser app in the desktop session. |
 
 The separate `BOOKKEEPING_ACTIONS` set contains `operation_ack`. Its parameters
 are exactly `{id,confirm:true}` and its result is
@@ -162,7 +161,7 @@ suspend invalidates wake, picture and audio; resume test invalidates picture and
 audio. A failed or completed command never records `yes`. If observations cannot
 be saved, the trial does not start. Users explicitly answer after testing.
 
-The existing BlueZ scanner follows the desktop's default adapter. The API exposes
+The BlueZ scanner follows the desktop's default adapter. The API exposes
 all radios and cached devices, but refuses scanning or initiating an unconnected
 device on another radio with `adapter_changed`; select that radio in desktop
 settings first. Already connected devices can be trusted on their exact radio.
@@ -174,7 +173,7 @@ for the user's selected connection.
 Each `fields` item has `key,label,group,type`; type is `boolean`, `integer`,
 `select` or `text`. Boolean/select metadata adds `options:[{value,label}]`.
 Resume delay adds `minimum:0,maximum:60`. Values submitted to configuration
-remain strings (`"1"`, `"0"`, `"5"`, etc.). All fields in the existing validated
+remain strings (`"1"`, `"0"`, `"5"`, etc.). All fields in the validated
 configuration are available. No environment variables or script paths can be
 written through settings.
 
@@ -188,15 +187,15 @@ mode must display `hdmi_warning`; a general Save confirmation is insufficient.
 ## Safety and verification limits
 
 Local labels and reads can operate without a graphical session. Desktop and
-hardware mutations require the same active local session selection as existing
-companions. The browser launcher and `open_desktop` may open the interface in a
-single matching local graphical session that remains logged in but is inactive
-on the physical seat, as with KDE Remote Desktop's virtual display. The existing
-Home warning explains the remaining action restrictions. Opening the interface
-never activates or unlocks a session. Privileged wake/package/driver steps retain the OS administrator
-prompt and existing narrow helper commands. The browser never receives passwords.
-The service must keep mutation children alive independently of browser tabs and
-must not kill an in-progress privileged transaction because a page disconnects.
+hardware changes require the active local session described in the
+[session rules](companion-api.md#shared-state-and-sessions). The browser launcher
+and `open_desktop` can open in an inactive, logged-in local session, such as
+KDE’s virtual display. Home explains which actions remain unavailable.
+Opening the app never activates or unlocks the session.
+
+Privileged wake, package and driver changes use the OS administrator prompt
+and dedicated helpers. The browser never receives passwords. A disconnect
+must leave accepted work running, including any privileged transaction.
 
 Automated adapter tests exercise validation, stale reviews, receipts, exact
 targets, confirmations, configuration revisions and backend call boundaries.

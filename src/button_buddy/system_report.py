@@ -113,7 +113,7 @@ def validate(report, *, require_result=False):
     _require(type(report["schema"]) is int and report["schema"] == SCHEMA and report["kind"] == "system",
              "use a supported system report schema and kind")
     _require(isinstance(report["version"], str) and VERSION.fullmatch(report["version"]),
-             "enter the tested Button Buddy version, e.g. 0.32.0")
+             "enter the tested PudgyPad version, e.g. 0.32.0")
     _require(report["source_commit"] == "unknown" or isinstance(report["source_commit"], str)
              and re.fullmatch(r"[0-9a-f]{40}", report["source_commit"]),
              "use an exact source commit or unknown")

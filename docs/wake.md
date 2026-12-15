@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="PudgyPad home"></a>
 </p>
 
 # Wake from suspend over USB
@@ -8,15 +8,7 @@ The PC must receive a hardware wake signal before a desktop action can run. A li
 
 ## Power on after shutdown
 
-The unreleased source after v0.32.0 adds a separate **Power on after shutdown**
-check beside the USB wake controls. It detects the motherboard/system and
-BIOS version, matches reviewed manufacturer documentation and shows the
-available firmware steps automatically. **Show power-on guidance** explains
-the result and how to test your receiver. Missing evidence stays unknown;
-the Linux wake flag is not used as proof of S5 support. See the
-[shutdown power-on assessment](power-on.md) for its coverage, privacy and
-testing limits. The controls below continue to configure Linux wake from
-sleep independently of that result.
+Wake from sleep and starting from full shutdown (S5) use different hardware capabilities. The [motherboard assessment](power-on.md#read-the-result) checks manufacturer documentation for your board and BIOS. An enabled Linux wake flag cannot establish S5 support.
 
 ## Check the BIOS or UEFI first
 
@@ -31,32 +23,18 @@ wake behavior or supported power states.
 
 **Xbox/Guide/Home + X** runs through Steam Input once Linux is awake. If the PC resumes but the TV stays blank, [refresh the display](display.md) instead of changing wake settings.
 
-If you want an Ethernet wake option, start with the
-[hardware-specific WOL research prompt](wake-on-lan-ai-prompt.md). WOL support,
-packet delivery and successful wake need separate checks. The maintainer's
-attempts did not produce a successful WOL wake; the chosen
-[physical remote power button](wake-on-lan.md#physical-remote-power-button)
-is still untested. You can stop troubleshooting and choose another wake method.
+If the controller cannot wake your PC, explore [Wake-on-LAN or a physical remote power button](wake-on-lan.md).
 
 ## Inspect the connection
 
-Open **Home** and select the controller's receiver or adapter. Guided setup
-enables wake and remembers the choice for restart. Individual on/off,
-temporary and restore controls are available under **Customize → USB & receiver**. The list shows each
-USB port separately, including receivers with the same vendor/product ID.
-**Show other USB devices too** exposes unfamiliar devices without calling them
-confirmed controllers. A connected Bluetooth pad targets its USB adapter only
-when Linux's hardware path identifies the matching port and USB ID. The
-adapter's policy applies to its Bluetooth devices together. The app explains
-when that mapping is unavailable or the radio has no USB connection.
+Run `pudgypad devices` to inspect the [USB inventory](usb.md). Match the port and USB ID, especially if two receivers look alike. A Bluetooth pad uses the matching USB adapter’s wake path when Linux can identify it. Changing that adapter affects its other Bluetooth devices too.
 
-The current kernel flag and Button Buddy's saved preference are separate.
-`button-buddy devices` shows the [USB inventory](usb.md) from a terminal.
+The kernel flag describes the current connection. PudgyPad tracks the saved preference separately.
 
 | State | Meaning |
 | --- | --- |
-| `enabled` | Wake is on now. Choose **Use this adapter and save wake** on Home to remember it for restart and include its capable external hubs. The receiver still needs to signal a wake event. |
-| `disabled` | Wake is off. Select the receiver or adapter on Home, then choose **Use this adapter and enable wake**. Button Buddy handles enabling and saving it. |
+| `enabled` | Linux allows wake now. You can save that choice without toggling it. The receiver still needs to send a wake signal. |
+| `disabled` | Linux currently blocks wake for this device. [Review the device setting](user-guide.md#choose-usb-wake-for-each-device). |
 | `unsupported` or `unavailable` | The flag is empty or absent. Check pairing, controller mode, firmware, USB port and standby power. |
 | `unreadable` | The kernel value could not be read. Recheck the device and system permissions. |
 
@@ -69,98 +47,52 @@ The 8BitDo receiver did not wake the machine in that recorded configuration.
 
 ### Guided setup
 
-1. Select the receiver or adapter your controller uses on **Home**. No wake
-   settings change just by selecting it.
-2. Review the short description of the selected adapter and any external USB
-   hubs that will be included. Choose **Use this adapter and enable wake**,
-   or **Use this adapter and save wake** when the current flag is already on.
-3. Approve the desktop administrator prompt. The application enables the
-   adapter and its capable external hubs and saves that on choice for restart.
-   Other devices on those hubs may also wake the PC. Root hubs, host-controller
-   flags and BIOS/UEFI settings remain unchanged.
-4. Button Buddy reads the selected port and USB ID again, checks that wake
-   is on, checks the saved restart preference and included hubs, then moves
-   to the optional TV setup. A failed or cancelled change stays on the wake
-   step with a reason and a retry or restoration action. Reconnect missing
-   hardware and refresh before choosing it again. **Skip USB wake** continues
-   without applying a new choice.
-
-This confirms Linux settings only. Test physical wake separately. Home's
-normal setup handles persistence and external hubs automatically; it does
-not ask you to interpret or enable diagnostic root/host flags.
+Follow the [USB wake steps](user-guide.md#choose-usb-wake-for-each-device) to review the exact connection before applying changes. PudgyPad rechecks the port, device ID and hub path, then reads back the live flag, saved policy and any included hubs. If verification fails, check the connection and [recovery instructions](#remove-a-plan) before retrying. Test physical wake separately.
 
 ### Individual changes
 
-Under **Customize → USB & receiver**:
+- **Persistence** controls whether Linux restores the choice on reconnect or restart. A temporary setting may reset on either event.
+- **External hubs** are optional. Include them through the selected device. Other devices sharing those hubs may wake the PC. Root hubs, host controllers and firmware stay unchanged.
+- **Disable** sets wake off. **Restore** removes the managed choice and recovers the original settings on matching hardware. Both leave a shared hub enabled while another saved device needs it.
 
-1. Select the device and review its current flag, saved preference and path.
-   Each row identifies one USB port, even when receivers share the same ID.
-2. Keep **Remember after restart** selected for a persistent choice. Clear it
-   for a temporary trial. **Save current choice** can save an already-enabled
-   or already-disabled setting without toggling it first.
-3. To enable external hubs in the displayed path, select **Also enable the
-   external USB hubs shown above** before turning wake on or saving the on
-   choice. This can affect other devices sharing those hubs. Root hubs and
-   the host controller remain visible for diagnosis; their settings and
-   firmware settings are not changed.
-4. Choose **Turn USB wake on**, **Turn USB wake off** or **Save current choice**,
-   then approve the operating system's administrator prompt. The list is read
-   again afterward, including after a failed or cancelled operation.
+Your desktop handles authentication through polkit. Never enter your password in PudgyPad. Distribution packages include the system wake helper. Home and Setup AppImage installations ask for permission to install it on first use. An updated helper may also require approval.
 
-The desktop uses polkit for authentication, and never asks you to type a
-password into Button Buddy. Native packages install the small system wake
-helper with the package. A home or Setup AppImage installation requests an
-additional first-use approval to install the same helper before applying a
-wake choice. Subsequent changes use one privileged transaction. The helper
-does not start a background service or add a passwordless authorization rule.
-An upgrade that changes the helper can request another installation approval.
-The managed copy must match its protected installation receipt; edited or
-unrecognized helpers require administrator review before replacement.
-
-Turning wake off saves an actual **off** policy for the selected device. It
-releases any external hubs previously included by that device, restoring
-their original state only when another saved policy does not still need
-them. Selecting an external hub directly is read-only: include it through
-the controller's path so shared ownership can be preserved.
-
-**Restore previous settings** is a separate operation. It removes the saved
-choice and restores the original flags on matching hardware. It does not
-mean “turn wake off.” See [recovery](#remove-a-plan) below.
+Each change uses one privileged transaction. The helper creates no background service or passwordless rule. Its installed copy must match its protected receipt. Edited or unrecognized helpers require administrator review before replacement.
 
 ## Terminal controls
 
-The CLI remains available for scripting and diagnosis. Substitute your actual
-port for `1-8.1`; add `--id VVVV:PPPP` to require the expected vendor/product
-identity. Commands without `--apply` only preview their plan.
+Replace `1-8.1` with your port. Add `--id VVVV:PPPP` to require a specific vendor and product ID. Run each command without `--apply` first to preview the plan.
 
 ```sh
-button-buddy wake 1-8.1 --state enabled --parents
-button-buddy wake 1-8.1 --state enabled --parents --apply
-button-buddy wake 1-8.1 --state disabled --apply
+pudgypad wake 1-8.1 --state enabled --parents
+pudgypad wake 1-8.1 --state enabled --parents --apply
 ```
 
-Run as your regular user; the terminal path uses `sudo` for the system helper.
-Add `--graphical` to use the desktop authorization prompt. `--parents` is only
-valid for enabling wake; disabling one receiver must not disable shared hubs
-needed by others. To check required tools, use System checks or
-`button-buddy deps --features usb --check`.
+Run as your regular user. The terminal uses `sudo` for the system helper. Add `--graphical` to use the desktop authorization prompt. Check required tools with `pudgypad deps --features usb --check`.
 
-The older `button-buddy wake PORT [--parents]` command still previews an on
-plan. Use an explicit `--state` to replace an existing managed choice without
-losing its original rollback state.
+The default state is `enabled`. Use `--state` explicitly to replace a managed choice and keep its original rollback state. Only include `--parents` when enabling wake through external hubs.
 
-Save work, suspend the PC and try waking it with the controller. Compare the system journal and the power indicator if the display stays black. A working USB wake path and a blank HDMI screen can occur together.
+Save work and keep a keyboard or power button within reach. Suspend the PC and try waking it with the controller. Compare the system journal and the power indicator if the display stays black. A working USB wake path and a blank HDMI screen can occur together.
 
 Linux can reset temporary settings after a disconnect, mode change or reboot.
 The temporary recovery record `/run/8bitdo-linux-1-8.1.wake` lasts until reboot
 or undo. Updating a managed choice retains the original settings for later
 restoration. A device change during authorization stops the operation.
 
+### Turn wake off
+
+To turn off wake for this receiver, preview the change first. Shared hubs stay enabled if another saved device needs them. To return to the original settings instead, [remove the plan](#remove-a-plan).
+
+```sh
+pudgypad wake 1-8.1 --state disabled
+pudgypad wake 1-8.1 --state disabled --apply
+```
+
 ## Keep the setting across boots
 
 ```sh
-button-buddy wake 1-8.1 --state enabled --parents --persist
-button-buddy wake 1-8.1 --state enabled --parents --persist --apply
+pudgypad wake 1-8.1 --state enabled --parents --persist
+pudgypad wake 1-8.1 --state enabled --parents --persist --apply
 ```
 
 The persistent plan writes `/etc/udev/rules.d/91-8bitdo-linux-1-8.1.rules`,
@@ -178,25 +110,21 @@ saved udev policy is separate from user-session login repair.
 ## Remove a plan
 
 ```sh
-button-buddy wake 1-8.1 --undo
-button-buddy wake 1-8.1 --undo --apply
+pudgypad wake 1-8.1 --undo
+pudgypad wake 1-8.1 --undo --apply
 ```
 
-The first command previews restoration; the second applies it and removes the
-managed record. **Restore previous settings** performs the same operation in
-the app. Originally enabled flags can be restored to enabled, and originally
-disabled flags to disabled. Hubs needed by another saved controller remain
+The first command previews restoration. The second removes the managed record and restores the original flags, just like the [restore option in the app](user-guide.md#choose-usb-wake-for-each-device). Hubs needed by another saved controller remain
 enabled. Empty ports and changed identities are not written. Edited or unsafe
 records require review rather than being overwritten.
 
 If applying a choice fails, the helper attempts rollback and reports any
 remaining recovery problem. Review that error before retrying or testing
-suspend. If a device was unplugged, its live flag disappears on disconnect;
-the rule still needs removal. Undo can use the original port from a terminal
+suspend. Unplugging a device clears the live flag but leaves the saved rule in place. Undo can use the original port from a terminal
 even when that receiver is no longer listed.
 
 An interrupted transaction keeps a protected recovery journal for the current
-boot. **Restore previous settings** first recovers that transaction, then
+boot. Restoring first recovers that transaction, then
 restores the original policy. Other wake changes wait until that recovery
 finishes so they cannot overwrite a shared hub's saved state. When another
 device occupies the same port, restoration uses the saved policy's identity

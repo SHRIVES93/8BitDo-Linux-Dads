@@ -33,7 +33,7 @@ export function envelope(value: unknown): Envelope {
   if (!object(value) || value.api_version !== 1)
     throw new ApiError(
       'incompatible_response',
-      'This page and the installed app use different versions. Reopen Button Buddy from your launcher.',
+      'This page and the installed app use different versions. Reopen PudgyPad from your launcher.',
     );
   if (value.ok === true && object(value.result)) return value as Envelope;
   if (
@@ -45,7 +45,7 @@ export function envelope(value: unknown): Envelope {
     return value as Envelope;
   throw new ApiError(
     'incompatible_response',
-    'Button Buddy returned an incomplete reply. Refresh the current state before continuing.',
+    'PudgyPad returned an incomplete reply. Refresh the current state before continuing.',
   );
 }
 export function unpack(value: unknown): Data {
@@ -154,7 +154,7 @@ export class BrowserClient {
     if (!this.store)
       throw new ApiError(
         'storage_unavailable',
-        'Allow local site storage in this browser before making changes. Button Buddy needs to remember requests across a reconnect.',
+        'Allow local site storage in this browser before making changes. PudgyPad needs to remember requests across a reconnect.',
       );
     const raw = JSON.stringify({
       id: operation.id,
@@ -225,7 +225,7 @@ export class BrowserClient {
       ) {
         throw new ApiError(
           'invalid_receipt',
-          'The local request history could not be read. Reopen Button Buddy before making changes.',
+          'The local request history could not be read. Reopen PudgyPad before making changes.',
         );
       }
       this.reloadPending();
@@ -305,7 +305,7 @@ export class BrowserClient {
         this.update({ connection: 'expired' });
         throw new ApiError(
           'session_expired',
-          'This local session has ended. Reopen Button Buddy from your desktop launcher to continue.',
+          'This local session has ended. Reopen PudgyPad from your desktop launcher to continue.',
         );
       }
       const value: unknown = await response.json();
@@ -334,7 +334,7 @@ export class BrowserClient {
       ) {
         throw new ApiError(
           'session_failed',
-          'Could not open this local session. Launch Button Buddy again.',
+          'Could not open this local session. Launch PudgyPad again.',
         );
       }
       this.csrf = response.value.csrf_token;

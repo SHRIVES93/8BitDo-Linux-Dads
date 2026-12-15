@@ -1,141 +1,104 @@
 <p align="center">
-  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="Button Buddy ’95 home"></a>
+  <a href="../README.md"><img src="../assets/8bitdo-linux-icon.png" width="80" height="80" alt="PudgyPad home"></a>
 </p>
 
-# Button Buddy ’95 release plan
+# Release checklist
 
-This page owns release acceptance, field validation and rollback. Planned features live in the [roadmap](roadmap.md); completed changes live in the [changelog](../CHANGELOG.md). The [historical milestone table](#historical-preview-milestones) is retained below for context.
+Test the exact files people will download. Keep the candidate marked as a
+prerelease until the builds pass, a reviewer accepts the physical results
+and the release notes describe the limits of that evidence.
 
-Each fixed version tag is a separately installable source checkpoint. Use a versioned release for native packages or follow the [nightly channel](release-channels.md) for development snapshots. The moving `stable-latest` and `nightly-latest` aliases select fixed releases; they are not rollback checkpoints. Until physical compatibility is documented, candidates remain preview releases. GitHub builds and reports from real hardware are separate sources of evidence.
-
-The [configuration guide](configurations.md) distinguishes candidate setups, automated checks and community hardware reports. The validation targets below are work still to do, not a list of configurations already tested.
-
-## Current feature preview — 0.32.0
-
-Host 0.32.0 provides a [single-device setup wizard](https://github.com/SHRIVES93/button-buddy-95/blob/v0.32.0/docs/user-guide.md#first-setup),
-with the unchanged optional Decky plugin 0.1.0 and API 1. The
-[v0.32.0 release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.32.0)
-records publication status and the fixed packaged build. Home keeps the chosen
-device through reviewed wake and TV/Steam actions, then records your answers
-to the physical checks for this app session. Those answers are not formal
-field evidence or an automatic stable acceptance decision.
-
-Verify the actual administrator prompts, identical receivers on different
-ports, Bluetooth adapter mapping, unplug/replacement, retries, changed settings,
-service recovery, replug/reboot persistence and controller navigation. Check
-the enlarged selection, action, question and guidance controls from the couch.
-Record controller wake, Steam input, the controller TV trigger, resumed picture
-and audio separately with the exact build and configuration. Stable selection
-requires this version's own evidence against the field criteria below.
-
-The v0.31.1 maintenance preview and earlier fixed releases retain their tags
-and files. This preview does not submit or validate the Decky or Armada stores.
-
-## Earlier maintenance preview — 0.31.1
-
-Host 0.31.1 improves the [guided adapter and USB wake flow](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.1/docs/user-guide.md#first-setup)
-and [desktop scaling](https://github.com/SHRIVES93/button-buddy-95/blob/v0.31.1/docs/user-guide.md#reading-from-the-couch), with the unchanged
-optional Decky plugin 0.1.0 and API 1. Use the fixed
-[v0.31.1 release](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.31.1)
-when testing these fixes. In Home, choose the adapter and use the guided action
-to enable wake and remember it. Setup verifies the resulting policy before
-continuing. Manual on/off and restoration remain in Customize.
-
-Record actual administrator prompts, separate devices with the same USB ID,
-on/off persistence after replug and reboot, shared hubs, restoration and couch
-readability, including table headings, dropdowns and help. Physical wake, input,
-picture and audio remain separate outcomes. Automated GUI and package checks
-do not establish those hardware results.
-
-This maintenance release remains a preview. The v0.31.0 feature preview and
-earlier v0.30.1 candidate retain their tags and files; acceptance of either
-would apply only to that build. A stable selection of v0.31.1 needs its own
-exact-build evidence against the field criteria below.
-
-## Earlier stable candidate — 0.30.1
-
-Host 0.30.1 pairs with the optional Decky plugin 0.1.0 and host API 1. This version is prepared as a stable candidate: follow the [acceptance checklist](release-acceptance-0.30.1.md) and record results against its exact packaged commit. Preparing the candidate does not establish new hardware results or add application features. Publish it as a GitHub prerelease and retain that classification until the required evidence and release review are complete. The [v0.30.1 release page](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.1) records its current publication status.
-
-Stable selection is permitted for a `0.x` release after these acceptance requirements are met; it does not require a change to `1.0.0`. Keep product maturity, release-channel selection and individual feature validation distinct. The optional Decky companion remains experimental, and Steam Deck Gaming Mode, Armada and other untested configurations remain unverified. Use the [manual Decky guide](decky.md) for its separate validation. Existing hardware reports retain their original version scope.
-
-The original [v0.30.0 preview](https://github.com/SHRIVES93/button-buddy-95/releases/tag/v0.30.0) remains available with its original tag and files. It introduced host 0.30.0 and plugin 0.1.0; host v0.29.0 packages lack the required plugin command interface. See the [changelog](../CHANGELOG.md) for the application changes. Store listings remain separate submissions.
-
-## Path to 1.0 — Bedtime Is Game Time
-
-Select the exact candidate commit and repeat physical testing with its packaged build, including the first standalone Xbox/Guide/Home tap, subsequent Steam Guide behavior and the optional automatic trigger. Keep fixes and their regression tests separate. Run the [field checklist](hardware-notes.md#field-reports) using the packaged build, then record each result with the exact hardware, software versions and commit. Source changes after a release tag need their own validation even when VERSION has not changed. The original scripts provide useful context but do not establish results for this build.
-
-| Milestone | Evidence needed | Current status |
-| --- | --- | --- |
-| 1.0.0-rc.1 | Review two suspend cycles on the reference CachyOS and Plasma system. Record controller connection, a journal-confirmed wake source, Xbox/Guide/Home + X, audio and the number of Big Picture requests separately. Test the upgrade and recovery path using the existing personal shortcut. | Awaiting physical trials |
-| 1.0.0 | Repeat the field validation below on the candidate. Document tested desktop and hardware combinations, known limits, unverified combinations, reported regressions and their resolutions. Verify the published files against the tested commit. | Awaiting a tested candidate |
-
-A confirmed failure to wake from a particular receiver is a useful result. Keep that configuration marked unsupported for hardware wake, document [Wake-on-LAN](wake-on-lan.md) as a fallback and evaluate TV recovery after the PC resumes. Never infer wake support from a vibration or receiver light.
-
-## Rolling back
-
-If you created a new TV shortcut in Button Buddy ’95, remove it from the wizard before downgrading to 0.9.0. The older wizard only recognizes its original launcher name.
-
-Before reverting to a release without the wizard, [remove the shortcut](display.md#remove-the-shortcut) that the wizard installed. Existing personal shortcuts are independent of the wizard.
-
-For versions before 0.8.0, back up your settings and remove the entire `REFRESH_DISPLAY_DPMS` assignment if present. Older releases reject unknown keys even when set to zero.
-
-Run the current uninstall script before reinstalling a previous source tag. Back up the settings file displayed by `8bitdo-linux config`. If reverting to a version earlier than 0.5.0, move the newer settings file aside before installation. That version lacks `WAKE_DISPLAY` and requires a concrete `KSCREEN_RETURN_MODE`. Reapply only supported settings. Undo any persistent USB policy before switching to a release without the wake tool.
+[Choose a channel](release-channels.md) · [Publish a candidate](publishing.md#publish-a-preview) · [Record acceptance](acceptance/README.md)
 
 ## Field validation
 
-Before promoting a build as stable, record the following outcomes with the distribution, desktop, controller model, firmware, mode and connection type. Report unavailable hardware as unverified.
+Start with the [reference setup](hardware-notes.md) on CachyOS, KDE Plasma
+Wayland and native Steam. Record each configuration separately. A passing
+result applies only to the build, hardware and action you tested.
 
-For 0.30.1, use the [acceptance checklist](release-acceptance-0.30.1.md) to record the reference CachyOS/Plasma/native Steam results and the limits of that evidence. It applies this checklist to one exact candidate; it does not turn untested configurations into confirmed support. Record later acceptance evidence separately without rebuilding or moving the candidate's fixed tag.
+### Identify the candidate
 
-- On CachyOS Plasma Wayland, Ubuntu GNOME and Fedora, install as a user, sign in again, suspend and resume twice, then upgrade and remove. Check that one event triggers one action, that the user’s settings survive, and that Steam stays running after stopping the listener.
-- With Steam native, Steam Flatpak and Steam absent, check Big Picture requests and journal diagnostics. Compare receiver reconnect with an actual system wake recorded in the journal.
-- Cover USB, a 2.4 GHz receiver, a previously paired Bluetooth device, a first pairing and an absent controller. Record driver, input and wake independently. Check opt-in settings after replug and reboot, then undo them.
-- On Plasma, record the output mode before and after a change. Include a disconnected display, multiple displays, a non-60 Hz mode, and an interrupted restore. Disconnect affected audio equipment before experimenting with HDMI modes.
-- Check the two-second DPMS refresh separately from resolution changes. Confirm every screen comes back, the TV shows a picture, audio resumes normally and each wake sends at most one Big Picture request.
-- Test the wizard with an unused key and an occupied key. Confirm the working keyboard and Xbox/Guide/Home + X mappings after signing out and back in. Check that removing the shortcut leaves personal scripts and Steam layouts intact.
+Open a [configuration report](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md).
+Put details outside the [controller report schema](hardware-notes.md#field-reports)
+in the issue body. Omit addresses, serial numbers and private logs.
+
+| Record | Include |
+| --- | --- |
+| Release | Fixed tag, release URL, full 40-character commit and links to Linux, Decky and AppImage builds for that commit |
+| Downloads | Host version, installation method, exact filenames and verified SHA-256 values, including the matching plugin if tested |
+| System | Tester, date, distro, kernel, systemd, desktop and session, GPU and driver, Steam installation |
+| Hardware | Controller and receiver models, firmware if known, mode, USB ID, port and hubs, display and audio connections |
+
+### Check installation and controls
+
+- [ ] Follow the [installation guide](getting-started/install.md). Use one method at a time. Record dependency and administrator prompts. Sign out and back in, launch PudgyPad and check the services.
+- [ ] Check controller navigation, menus, headings, help, test questions and zoom from the couch. Reopen the browser app during a task and confirm it recovers the result without repeating the action.
+- [ ] Check wired USB, a 2.4 GHz receiver, first and repeat Bluetooth pairing, and a missing controller. Record the driver and physical input. Verify identical receivers on different ports and the exact adapter behind a Bluetooth controller.
+- [ ] Review USB wake changes before applying them. Test cancellation, removal, replacement and retry. Check persistent on and off choices after reconnecting and rebooting, including shared hubs. Select the intended settings for the physical trials.
+- [ ] On Plasma, test one Xbox/Guide/Home tap after connection and confirm later taps reach Steam without another refresh. Test automatic reconnect separately with only one trigger enabled.
+- [ ] Try an unused and an occupied keyboard shortcut. Check the keyboard and [Steam Input mapping](user-guide.md#repeat-the-refresh-with-xboxguidehome--x) after signing back in. Preserve personal shortcuts and Steam layouts.
+
+### Repeat the physical trial twice
+
+**Save your work and keep a keyboard or power button within reach.** Follow
+the [two-trial procedure](hardware-notes.md#repeat-the-trial-twice). For each
+attempt record whether the receiver connected, when Linux resumed and what
+the journal shows. A light or vibration alone cannot prove the PC woke. If you need the fallback, record that and continue testing.
+
+| Check after resume | Record for each trial |
+| --- | --- |
+| Controller input | Whether Steam receives the buttons and sticks |
+| Big Picture | Which service or hook sent the request and how many times. Expect one request when enabled. Stopping the listener should leave Steam running. |
+| TV refresh | Whether Xbox/Guide/Home + X runs the two-second screen refresh and every display returns |
+| Picture | Whether the TV shows the game on the intended input |
+| Audio | Whether sound returns normally |
+
+Test installation, both cycles, updates and removal on CachyOS Plasma
+Wayland, Ubuntu GNOME and Fedora. Cover native Steam, Flatpak Steam and no
+Steam, including journal diagnostics. Use the [desktop-specific checks](configurations.md).
+Record unavailable combinations as untested.
+
+**Disconnect affected audio equipment before testing HDMI mode changes.**
+Test mode changes separately from screen refresh on Plasma. Record modes
+before and after, including multiple displays, a disconnected output,
+a non-60 Hz mode and an interrupted restore.
+
+### Check optional Decky integration
+
+Use the matching ZIP and the [Decky guide](decky.md). Check loading,
+controller navigation in native Steam Big Picture, API status, shared settings,
+confirmed TV refresh and opening the app. Removing the plugin should leave
+the host services and settings intact. Record unavailable tests as untested.
+The automated Decky build and archive checks are required either way.
+
+### Check recovery and removal
+
+- [ ] Before testing an update, back up the settings file shown by `pudgypad config` and record service states, personal TV shortcuts and Steam bindings. Test updates on a disposable installation when a starting build is available. Record both builds, preserved settings and which executable the enabled services use.
+- [ ] Check [home recovery](home-recovery.md) and [rollback](#rolling-back). Never cut power to simulate a fault.
+- [ ] Follow the [removal steps](getting-started/install.md#service-and-removal). Undo managed USB rules separately before removal. Verify managed services and shortcuts are gone and personal files and mappings remain. Reinstall the same candidate to check saved settings.
+
+### Review the evidence
+
+- [ ] Record each outcome as `pass`, `fail`, `uncertain` or `untested`. Document workarounds, unavailable configurations and unresolved regressions. A failed wake test can coexist with successful TV recovery.
+- [ ] Check the release notes, required PR checks, exact-commit builds and published files. Compare each file with the tested artifact or [verified provenance](publishing.md#verify-durable-build-provenance).
+- [ ] Submit the [reviewed acceptance record](acceptance/README.md) in a documentation PR. Approve only the passing features in the tested environments. Follow the [promotion procedure](publishing.md#prepare-and-promote-a-stable-candidate) without changing the tested files.
+
+## Rolling back
+
+Use a fixed tag and its matching downloads. Save the configuration and
+login repair profile privately. Undo [managed USB rules](wake.md#remove-a-plan)
+and [TV shortcuts](display.md#remove-the-shortcut) before removing the tools.
+Finish any [pending recovery](home-recovery.md) first. Reinstall using the
+same installation method, restore only compatible settings and check
+`pudgypad config` and `pudgypad status`.
 
 ## Release boundaries
 
-A user utility can request the Linux drivers already available on a system. New kernel support for unrecognized devices needs protocol evidence and upstream review. Controller firmware and motherboard power behavior remain hardware dependent. External store listings require maintainer accounts and separate submissions. See the [publishing guide](publishing.md).
+Stable approval covers the tested features and configurations only. The optional Decky companion is
+experimental. Test Steam Deck Gaming Mode, Armada, Flatpak Steam and each
+desktop separately. Store listings require separate submissions.
 
-## Historical preview milestones
-
-These rows record the original scope of earlier previews. Use the [current user guide](user-guide.md) for current controls; older release guides describe the interfaces shipped at their tags.
-
-<details>
-<summary>Preview milestones from 0.1.0 through 0.29.0</summary>
-
-| Version | User outcome | Implementation and acceptance criteria |
-| --- | --- | --- |
-| 0.1.0 | Return to Steam after resume | Repair executable permissions and the user unit. Read settings as data, keep users’ existing files, use a targeted logind subscription, launch Big Picture through native or Flatpak Steam, and expose status and a manual action. An upgrade restarts the listener and removal preserves settings. |
-| 0.2.0 | Identify the controller | Inspect sysfs for USB IDs, drivers, input nodes and upstream wake attributes. Offer JSON output and a narrowly scoped way to load an existing xpad module. Distinguish detection, usable input and wake capability. |
-| 0.3.0 | Connect a controller | Document wired, receiver and Bluetooth modes by model. Offer BlueZ discovery, explicit pairing, reconnection and optional trust, preserving existing bonds. |
-| 0.4.0 | Enable wake on supported hardware | Preview the selected receiver and optionally its parent hubs. Apply temporary or persistent settings only by request. Give users a way to undo changes. Treat missing wake support as a hardware limitation. |
-| 0.5.0 | Recover a blank screen | Add a KDE output and mode listing, a DPMS wake option, and an opt-in cycle with output checks, an audio warning and restoration of the original mode. Provide manual commands for a desktop or Steam Input shortcut. |
-| 0.6.0 | Configure from the desktop | Install an application launcher and the project icon. Give users a graphical way to inspect controllers, manage Bluetooth connections, change resume options and view service health. Keep the command line available without a GUI. |
-| 0.7.0 | Install a packaged release | Ship a source archive and Arch, Debian and RPM builds with checksums. Make package activation explicit per user. Document the path to distribution repositories and limitations of sandboxed formats. |
-| 0.8.0 | Refresh a TV without changing resolution | Reproduce the two-second Plasma DPMS shortcut on demand or after resume. Default to preview for the manual command. Test recovery from interruption and alert users to an existing Big Picture hook. |
-| 0.9.0 | Set up Xbox/Guide/Home + X from the desktop | Check for conflicts, register a user shortcut in Plasma 6, or keep the existing TV script. Guide the user through Steam Input and separate keyboard and controller tests. Verify the binding after a shortcut service restart and provide removal. |
-| 0.10.0 | Find Button Buddy ’95 in the applications menu | Introduce the 8BitDo Linux Dads mascot and new app name. Preserve package IDs, service names, settings and TV shortcuts from 0.9.0. |
-| 0.11.0 | [Install missing dependencies](dependencies.md) in one pass | Check desktop, Bluetooth, USB and Plasma tools before the home install. Fetch missing packages through pacman, APT or DNF and verify the results. Offer repairs in the app and CLI, an offline path and optional Steam installation. |
-| 0.11.1 | Installer safeguards | Reject conflicting feature flags before downloading packages and complete the history index. |
-| 0.12.0 | Modular desktop | Share Python package staging, split the desktop panels and separate Steam selection from the session listener. |
-| 0.13.0 | Command compatibility | Introduce button-buddy and the io.github.SHRIVES93.ButtonBuddy application ID while preserving 8bitdo-linux. |
-| 0.14.0 | Guided setup | Walk through dependencies, controller connection, TV recovery and Steam with a skippable Setup tab. |
-| 0.15.0 | Compatibility checks | Check desktop support, receiver input and duplicate Steam hooks in Setup or with button-buddy doctor. |
-| 0.16.0 | Portable setup | Offer an x86-64 AppImage installer and a separate Wayland Flatpak checklist for use with the host utility. |
-| 0.17.0 | Home upgrade recovery | Stage home updates, back up settings and recover the previous installation if activation fails. |
-| 0.18.0 | Hardware field reports | Create and validate private two-cycle reports that distinguish receiver connection, PC wake, TV recovery and audio. |
-| 0.19.0 | Controller reconnect refresh | Optionally refresh the TV when a selected physical 8BitDo gamepad reconnects, with a login service and explicit desktop controls. |
-| 0.20.0 | [Quick setup](quick-setup.md) | Preview and verify a one-click USB reconnect setup on Plasma Wayland. Keep manual and Bluetooth choices in Advanced. |
-| 0.21.0 | [Xbox/Guide/Home button TV refresh](reconnect.md) | Connect, tap Xbox/Guide/Home once and verify a single TV refresh. Preserve the automatic trigger as an alternative. |
-| 0.22.0 | Back to Gaming | Lead with automatic setup and organize the guides by task. |
-| 0.23.0 | Dad Mode | Open automatic setup on Home, review prerequisites and keep manual options in Customize. |
-| 0.24.0 | Make It Yours | Keep explicit triggers and display settings during repair. |
-| 0.25.0 | Couch Commander | Launch Big Picture now and test suspend on request. |
-| 0.26.0 | Have You Tried Turning It Off? | Recommend repairs using local checks. |
-| 0.27.0 | Extended Family | Check field observations and create private drafts. |
-| 0.28.0 | Saved Game | [Restore settings at desktop login](customization/settings.md#repair-settings-at-login) without replaying Steam or display actions. |
-| 0.29.0 | Player’s Guide | [Open offline, screen-specific help](user-guide.md#find-a-screen) with F1 and jump to the relevant controls. |
-
-</details>
+PudgyPad can request installed Linux drivers. Adding kernel support requires
+protocol evidence and upstream review. Controller firmware and motherboard
+power behavior need real hardware tests. See the [roadmap](roadmap.md)
+for planned work.

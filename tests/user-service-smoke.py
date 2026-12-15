@@ -2,7 +2,7 @@
 
 Run as an ordinary user on a booted Linux host. A private application copy,
 runtime directory, settings tree and unique transient unit protect the account's
-actual Button Buddy installation. This tests HTTP/service lifetime, not a browser
+actual PudgyPad installation. This tests HTTP/service lifetime, not a browser
 window, a logind graphical session, polkit prompts or controller hardware.
 """
 from http.client import HTTPConnection
@@ -103,7 +103,7 @@ def main():
         runtime.mkdir(mode=0o700)
         # systemctl/systemd-run use XDG_RUNTIME_DIR/systemd/private directly.
         # Expose only the existing manager socket through the private fixture
-        # runtime; all Button Buddy metadata still stays in the isolated tree.
+        # runtime; all PudgyPad metadata still stays in the isolated tree.
         manager_socket = Path(manager_runtime) / "systemd/private"
         require(manager_socket.is_socket(), "The real systemd user manager socket is unavailable.")
         (runtime / "systemd").mkdir(mode=0o700)

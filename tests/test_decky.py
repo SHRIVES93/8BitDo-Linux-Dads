@@ -47,7 +47,7 @@ class DeckyDetectionTests(unittest.TestCase):
     def plugin(self, root=None, directory="ButtonBuddy", version="0.1.0"):
         path = (root or self.root) / "plugins" / directory
         (path / "dist").mkdir(parents=True)
-        (path / "plugin.json").write_text(json.dumps({"name": "Button Buddy", "api_version": 1}))
+        (path / "plugin.json").write_text(json.dumps({"name": "PudgyPad", "api_version": 1}))
         (path / "package.json").write_text(json.dumps({"name": "button-buddy-decky", "version": version}))
         (path / "main.py").write_text("raise AssertionError('detection must never execute plugins')\n")
         (path / "dist/index.js").write_text("throw new Error('detection must never execute plugins');\n")

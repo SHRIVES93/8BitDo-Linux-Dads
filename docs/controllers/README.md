@@ -9,7 +9,7 @@ Start with your connection type. A USB receiver can be present even when the con
 - [Tested configurations and reporting](../hardware-notes.md)
 - [Starting configurations for other distributions](../configurations.md)
 
-[Back to Button Buddy](../../README.md)
+[Back to PudgyPad](../../README.md)
 
 ## Extended Family
 
@@ -25,7 +25,7 @@ These are observations on specific machines. A USB ID can change with the contro
 
 <!-- END GENERATED HARDWARE TABLE -->
 
-Open **Customize → USB & receiver** and select a device to see its notes. Alternatively run `button-buddy hardware list` or `button-buddy hardware list 2dc8:2031`. Unknown IDs remain unverified.
+Run `pudgypad hardware list` for the full catalog, or look up one USB ID with `pudgypad hardware list 2dc8:2031`. Unknown IDs remain unverified.
 
 ## Request a setup guide
 
@@ -37,9 +37,9 @@ Already have results? The [configuration report](https://github.com/SHRIVES93/pu
 
 ## Add your controller
 
-Use **Troubleshoot → New test report** to save a private JSON draft and follow the [two-cycle checklist](../hardware-notes.md#field-reports). Validate the completed draft with `button-buddy hardware check controller-test.json`. Review the contents before [sharing the results](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md). Nothing uploads automatically.
+Follow the [two-trial checklist](../hardware-notes.md#field-reports) to create and validate a private report. Review the file before [sharing your results](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md). Nothing uploads automatically.
 
-Maintainers should review evidence, keep detailed observations and contradictory connection paths in [hardware notes](../hardware-notes.md), then update the concise catalog in `src/button_buddy/compatibility.py`. Run `python3 tools/hardware_docs.py update` from the checkout to refresh this table. `python3 tools/hardware_docs.py check` reports stale generated content without changing files. The app, CLI and table share that catalog; do not edit the generated rows by hand.
+Maintainers, keep the full observations and any conflicting results in [hardware notes](../hardware-notes.md). The app, CLI and table share a [generated hardware summary](../development/README.md#documentation-owners). Update its source in `src/button_buddy/compatibility.py` and regenerate the table.
 
 ## Preview a guide locally
 

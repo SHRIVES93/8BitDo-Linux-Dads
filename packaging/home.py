@@ -20,6 +20,7 @@ DATA = Path(os.environ.get("XDG_DATA_HOME") or BASE / "share")
 STATE = Path(os.environ.get("XDG_STATE_HOME") or BASE / "state") / "button-buddy"
 APP = BASE / "lib/8bitdo-linux"
 CMD = BASE / "bin/8bitdo-linux"
+PUDGYPAD = BASE / "bin/pudgypad"
 ALIAS = BASE / "bin/button-buddy"
 UNIT = CONF / "systemd/user/resume-display.service"
 DESKTOP = DATA / "applications/8bitdo-linux.desktop"
@@ -28,7 +29,7 @@ SHORTCUT = DATA / "kglobalaccel/io.github.SHRIVES93.RefreshTV.desktop"
 MANIFEST = ".button-buddy-sha256"
 JOURNAL = "install-transaction.json"
 JOURNAL_LIMIT = 32768
-TARGETS = {"command": CMD, "alias": ALIAS, "unit": UNIT, "desktop": DESKTOP,
+TARGETS = {"command": CMD, "alias": ALIAS, "pudgypad": PUDGYPAD, "unit": UNIT, "desktop": DESKTOP,
            "app": APP, "config": CONFIG}
 
 
@@ -117,14 +118,15 @@ def require_owned(path, valid):
 
 
 def check_paths(unit_text, desktop_text):
-    for path, target in ((CMD, str(APP / "bin/8bitdo-linux")), (ALIAS, "8bitdo-linux")):
+    for path, target in ((CMD, str(APP / "bin/8bitdo-linux")), (ALIAS, "8bitdo-linux"), (PUDGYPAD, "8bitdo-linux")):
         require_owned(path, path.is_symlink() and os.readlink(path) == target)
     for path in (UNIT, DESKTOP, CONFIG):
         require_owned(path, not path.is_symlink() and path.is_file())
     if UNIT.exists():
-        require_owned(UNIT, UNIT.read_text() in (unit_text, unit_text.replace("Button Buddy ’95", "8BitDo Linux")))
+        require_owned(UNIT, UNIT.read_text() in (unit_text, unit_text.replace("PudgyPad", "Button Buddy ’95"),
+                                                 unit_text.replace("PudgyPad", "8BitDo Linux")))
     if DESKTOP.exists():
-        require_owned(DESKTOP, DESKTOP.read_text() == desktop_text)
+        require_owned(DESKTOP, DESKTOP.read_text() in (desktop_text, desktop_text.replace("Name=PudgyPad\n", "Name=Button Buddy ’95\n")))
     require_owned(APP, APP.is_dir() and not APP.is_symlink())
     if APP.exists():
         actual = fingerprint(APP)
@@ -289,7 +291,7 @@ class Changes:
 
     @classmethod
     def valid_identity(cls, value, name):
-        kind = stat.S_IFDIR if name == "app" else stat.S_IFLNK if name in ("command", "alias") else stat.S_IFREG
+        kind = stat.S_IFDIR if name == "app" else stat.S_IFLNK if name in ("command", "alias", "pudgypad") else stat.S_IFREG
         return (isinstance(value, list) and len(value) == 4 and cls.valid_inode(value[:3])
                 and value[2] == kind and isinstance(value[3], str)
                 and re.fullmatch(r"[a-f0-9]{64}", value[3]))
@@ -542,11 +544,12 @@ def update(action, tmp):
     changes = Changes(action, old, enabled, active)
     try:
         if removing:
-            for name in ("command", "alias", "unit", "desktop", "app"):
+            for name in ("command", "alias", "pudgypad", "unit", "desktop", "app"):
                 changes.prepare(name)
         else:
             changes.prepare("command", link=APP / "bin/8bitdo-linux")
             changes.prepare("alias", link="8bitdo-linux")
+            changes.prepare("pudgypad", link="8bitdo-linux")
             changes.prepare("unit", text=unit_text)
             changes.prepare("desktop", source=desktop)
             changes.prepare("app", source=tmp / "app")
@@ -584,7 +587,7 @@ def update(action, tmp):
     if removing:
         print(f"Kept settings in {CONFIG}")
     else:
-        print(f"Installed Button Buddy ’95. Run {ALIAS} status\nSettings: {CONFIG}")
+        print(f"Installed PudgyPad. Run {PUDGYPAD} status\nSettings: {CONFIG}")
 
 
 def main(action):

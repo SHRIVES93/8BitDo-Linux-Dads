@@ -29,7 +29,7 @@ def launcher():
 
 
 def entry():
-    return ("[Desktop Entry]\nType=Application\nName=Button Buddy ’95 login repair\n"
+    return ("[Desktop Entry]\nType=Application\nName=PudgyPad login repair\n"
             f"Exec={desktop_arg(ROOT / 'bin/8bitdo-linux')} startup restore\nTerminal=false\n")
 
 
@@ -42,7 +42,7 @@ def _regular(path):
 def enabled():
     if not _regular(launcher()):
         return False
-    if launcher().read_text() != entry():
+    if launcher().read_text() not in (entry(), entry().replace("Name=PudgyPad ", "Name=Button Buddy ’95 ")):
         raise ValueError("Another installation or a custom login entry exists. Left unchanged.")
     return True
 
@@ -241,7 +241,8 @@ def _service(name, pad=None):
             template = (ROOT / "systemd/user/resume-display.service.in").read_text()
             expected = template.replace("@BIN@", "%h/.local/bin/8bitdo-linux")
             if _regular(path):
-                if path.read_text() not in (expected, expected.replace("Button Buddy ’95", "8BitDo Linux")):
+                if path.read_text() not in (expected, expected.replace("PudgyPad", "Button Buddy ’95"),
+                                             expected.replace("PudgyPad", "8BitDo Linux")):
                     raise ValueError("Custom resume service. Left unchanged.")
             else:
                 _write(path, expected, create=True)

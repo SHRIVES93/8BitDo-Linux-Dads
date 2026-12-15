@@ -156,12 +156,12 @@ def _command(*arguments):
                             errors="replace", timeout=110)
     if result.returncode:
         detail = (result.stderr.strip() or result.stdout.strip())[-2000:]
-        raise RuntimeError(detail or "Button Buddy could not complete the action.")
+        raise RuntimeError(detail or "PudgyPad could not complete the action.")
 
 
 def _open_desktop():
     if not _desktop_available():
-        raise RequestError("desktop_unavailable", "Switch to Desktop Mode and open Button Buddy from the application menu. Check that its desktop dependencies are installed.")
+        raise RequestError("desktop_unavailable", "Switch to Desktop Mode and open PudgyPad from the application menu. Check that its desktop dependencies are installed.")
     from . import browser_launch
     env = browser_launch.desktop_environment()
     command = browser_launch.transient_command(env, "gui")
@@ -176,12 +176,12 @@ def dispatch(request):
     if not isinstance(request, dict) or set(request) != {"api_version", "action", "parameters"}:
         raise RequestError("invalid_request", "Provide api_version, action and parameters.")
     if type(request["api_version"]) is not int or request["api_version"] != API_VERSION:
-        raise RequestError("unsupported_api", "Update Button Buddy and its companion to compatible versions.")
+        raise RequestError("unsupported_api", "Update PudgyPad and its companion to compatible versions.")
     action, parameters = request["action"], request["parameters"]
     if not isinstance(action, str) or action not in ACTIONS or not isinstance(parameters, dict):
         raise RequestError("invalid_request", "Unknown action or invalid parameters.")
     if os.geteuid() == 0 or os.getuid() != os.geteuid():
-        raise RequestError("wrong_user", "Run Button Buddy as your normal desktop user, without sudo.")
+        raise RequestError("wrong_user", "Run PudgyPad as your normal desktop user, without sudo.")
 
     if action == "status":
         _keys(parameters, ())
@@ -285,7 +285,7 @@ def respond(request):
     operation_id = parameters["operation_id"]
     if os.geteuid() == 0 or os.getuid() != os.geteuid():
         return {"api_version": API_VERSION, "ok": False,
-                "error": {"code": "wrong_user", "message": "Run Button Buddy as your normal desktop user, without sudo."}}
+                "error": {"code": "wrong_user", "message": "Run PudgyPad as your normal desktop user, without sudo."}}
     if not isinstance(request.get("action"), str) or request["action"] not in ACTIONS - {"status", "operation_status"}:
         return {"api_version": API_VERSION, "ok": False,
                 "error": {"code": "invalid_request", "message": "Operation IDs are only supported for mutations."}}

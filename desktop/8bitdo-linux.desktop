@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Button Buddy ’95
+Name=PudgyPad
 GenericName=Controller Setup
 Comment=Set up your 8BitDo controller for couch gaming with Steam Big Picture
 Exec=8bitdo-linux gui

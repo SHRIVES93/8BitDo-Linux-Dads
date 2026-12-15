@@ -13,7 +13,7 @@ from . import ROOT, display, guide_button, session, usb
 INPUTS = Path("/proc/bus/input/devices")
 UNIT = "button-buddy-reconnect.service"
 DIRECTORY = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "systemd/user"
-MARKER = "# Button Buddy managed controller reconnect\n"
+MARKER = "# PudgyPad managed controller reconnect\n"
 
 
 class AmbiguousReceiver(ValueError):
@@ -181,7 +181,7 @@ def unit_text(usb_id, trigger="xbox", port=None):
     selected = " --port " + device_port(port) if port is not None else ""
     # The original v0.19 and v0.20 unit had no explicit trigger.
     option = {"xbox": " --trigger xbox", "connect": " --trigger connect", "legacy": ""}[trigger]
-    return (MARKER + "[Unit]\nDescription=Button Buddy controller reconnect TV refresh\n\n"
+    return (MARKER + "[Unit]\nDescription=PudgyPad controller reconnect TV refresh\n\n"
             "[Service]\nType=simple\nExecStart=" + quote(ROOT / "bin/8bitdo-linux")
             + " reconnect watch --id " + usb_id + selected + option + " --apply\nRestart=on-failure\nRestartSec=10\n"
             "TimeoutStopSec=15\n\n[Install]\nWantedBy=default.target\n")
@@ -206,6 +206,9 @@ def inspect_unit():
         content = target.read_text(encoding="utf-8")
     except UnicodeError:
         return result
+    legacy_header = "# Button Buddy managed controller reconnect\n[Unit]\nDescription=Button Buddy "
+    if content.startswith(legacy_header):
+        content = MARKER + "[Unit]\nDescription=PudgyPad " + content[len(legacy_header):]
     if not content.startswith(MARKER):
         return result
     match = re.search(r" --id (2dc8:[0-9a-f]{4})(?: --port ([0-9]+-[0-9]+(?:\.[0-9]+)*))? ", content)

@@ -79,7 +79,7 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual(self.keys, [234881106])
         content = self.launcher.read_text()
         self.assertEqual(self.launcher.stat().st_mode & 0o777, 0o700)
-        self.assertIn("Name=Button Buddy ’95 – Refresh TV\n", content)
+        self.assertIn("Name=PudgyPad – Refresh TV\n", content)
         self.assertIn('Exec="', content)
         self.assertIn('50%%', content)
         self.assertIn('" display refresh --apply\n', content)
@@ -93,6 +93,12 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual(self.keys, [])
         self.assertFalse(self.launcher.exists())
         self.assertFalse((self.home / ".config").exists())
+
+    def test_button_buddy_launcher_remains_managed(self):
+        self.assertEqual(self.invoke("install", "--apply"), 0)
+        self.launcher.write_text(self.launcher.read_text().replace("PudgyPad", "Button Buddy ’95"))
+        self.assertEqual(sc.inspect()["state"], "installed")
+        self.assertEqual(self.invoke("remove", "--apply"), 0)
 
     def previous_launcher(self):
         # Keep the v0.9.0 format independent of the current template.

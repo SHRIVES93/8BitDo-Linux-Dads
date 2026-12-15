@@ -10,7 +10,7 @@ from . import systemd
 
 
 DECKY_GUIDE_URL = "https://github.com/SteamDeckHomebrew/decky-loader#installation"
-PLUGIN_GUIDE_URL = "https://github.com/SHRIVES93/button-buddy-95/blob/main/docs/decky.md"
+PLUGIN_GUIDE_URL = "https://github.com/SHRIVES93/pudgypad/blob/main/docs/decky.md"
 UNIT = "plugin_loader.service"
 MAX_METADATA = 65536
 MAX_PLUGINS = 256
@@ -114,7 +114,7 @@ def _plugin_directory(path):
     package_state, package = _metadata(path / "package.json")
     manifest = manifest or {}
     package = package or {}
-    identified = (path.name == "ButtonBuddy" or manifest.get("name") == "Button Buddy"
+    identified = (path.name in ("ButtonBuddy", "PudgyPad") or manifest.get("name") in ("Button Buddy", "PudgyPad")
                   or package.get("name") == "button-buddy-decky")
     if not identified:
         uncertain = any(state in ("unknown", "invalid") for state in (manifest_state, package_state))
@@ -122,7 +122,7 @@ def _plugin_directory(path):
     if "unknown" in (manifest_state, package_state):
         return "unknown", None, True
     if (manifest_state != "ok" or package_state != "ok"
-            or manifest.get("name") != "Button Buddy" or package.get("name") != "button-buddy-decky"):
+            or manifest.get("name") not in ("Button Buddy", "PudgyPad") or package.get("name") != "button-buddy-decky"):
         return "incomplete", None, False
     files = [_regular(path / filename) for filename in ("main.py", "dist/index.js")]
     if None in files:
@@ -209,14 +209,14 @@ def describe(data):
         "running": "Decky Loader: service running. Confirm the Decky tab appears in Steam's Quick Access Menu.",
         "inactive": "Decky Loader: needs attention. Its service is stopped, disabled, masked or missing; follow Decky's recovery guidance.",
         "failed": "Decky Loader: needs attention. Its service failed or could not load; follow Decky's recovery guidance.",
-        "missing": "Decky Loader: not detected. Install Decky to use Button Buddy inside Steam Big Picture.",
+        "missing": "Decky Loader: not detected. Install Decky to use PudgyPad inside Steam Big Picture.",
         "unknown": "Decky Loader: couldn't verify its state. Check Decky manually in Steam and follow the setup guide.",
     }
     plugin = {
-        "installed": "Button Buddy plugin: installation files detected. Open it in Decky to verify that it loads and connects.",
-        "missing": "Button Buddy plugin: not detected. Follow the plugin installation guide after setting up Decky.",
-        "incomplete": "Button Buddy plugin: installation looks incomplete. Reinstall the packaged plugin ZIP using the guide.",
-        "unknown": "Button Buddy plugin: couldn't verify its installation. Check it in Decky and follow the plugin guide.",
+        "installed": "PudgyPad plugin: installation files detected. Open it in Decky to verify that it loads and connects.",
+        "missing": "PudgyPad plugin: not detected. Follow the plugin installation guide after setting up Decky.",
+        "incomplete": "PudgyPad plugin: installation looks incomplete. Reinstall the packaged plugin ZIP using the guide.",
+        "unknown": "PudgyPad plugin: couldn't verify its installation. Check it in Decky and follow the plugin guide.",
     }
     lines = ["Optional: Steam Big Picture / Decky",
              loader.get(data.get("loader"), loader["unknown"]),
@@ -226,5 +226,5 @@ def describe(data):
         lines.append("Detected plugin version: " + version + ".")
     lines.append("Decky is optional. These results do not affect desktop setup or install any software.")
     lines.append("Decky installation and recovery: " + DECKY_GUIDE_URL)
-    lines.append("Button Buddy plugin guide: " + PLUGIN_GUIDE_URL)
+    lines.append("PudgyPad plugin guide: " + PLUGIN_GUIDE_URL)
     return "\n".join(lines)

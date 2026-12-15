@@ -33,7 +33,7 @@ def runtime():
 
 def require_user():
     if os.geteuid() == 0 or os.getuid() != os.geteuid():
-        raise RuntimeError("Open Button Buddy as your regular desktop user.")
+        raise RuntimeError("Open PudgyPad as your regular desktop user.")
 
 
 def desktop_environment():
@@ -47,10 +47,10 @@ def desktop_environment():
             env[key] = value
     for key, value in env.items():
         if len(value) > 4096 or any(character in value for character in "\0\r\n"):
-            raise RuntimeError("The desktop environment is invalid. Sign out and back in before opening Button Buddy.")
+            raise RuntimeError("The desktop environment is invalid. Sign out and back in before opening PudgyPad.")
         if key in ("HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME",
                    "XDG_CACHE_HOME", "XDG_RUNTIME_DIR", "XAUTHORITY") and not Path(value).is_absolute():
-            raise RuntimeError("Desktop paths must be absolute. Sign out and back in before opening Button Buddy.")
+            raise RuntimeError("Desktop paths must be absolute. Sign out and back in before opening PudgyPad.")
     return env
 
 
@@ -81,7 +81,7 @@ def launch_lock():
                 break
             except BlockingIOError:
                 if time.monotonic() >= deadline:
-                    raise RuntimeError("Button Buddy is already opening. Wait a moment and try again.")
+                    raise RuntimeError("PudgyPad is already opening. Wait a moment and try again.")
                 time.sleep(0.1)
         yield
     finally:
@@ -101,7 +101,7 @@ def installation_guard():
         try:
             fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
         except BlockingIOError as exc:
-            raise RuntimeError("Button Buddy is being installed or removed. Let that finish before opening the app.") from exc
+            raise RuntimeError("PudgyPad is being installed or removed. Let that finish before opening the app.") from exc
         if (base / "button-buddy/install-transaction.json").exists():
             raise RuntimeError("Finish the interrupted home installation with ./install.sh --recover before opening the app.")
         yield
@@ -222,7 +222,7 @@ def ensure_service(env):
         if state["active"] or state["queued"]:
             if metadata["environment"] != expected["environment"]:
                 raise RuntimeError("The app is finishing work in the previous desktop session. Let it finish before switching sessions.")
-            print("Button Buddy is finishing an operation with the previous build. Reopen the app after it finishes to load the update.")
+            print("PudgyPad is finishing an operation with the previous build. Reopen the app after it finishes to load the update.")
             return metadata
         stopped = _control(metadata, "/api/shutdown", shutdown=True)
         if stopped is False:
@@ -262,7 +262,7 @@ def launch(args=None):
         except subprocess.TimeoutExpired:
             result = 0  # Some desktop openers live until their browser exits.
         if result:
-            raise RuntimeError("Your desktop could not open its web browser. Set a default HTTP browser in desktop settings and reopen Button Buddy.")
+            raise RuntimeError("Your desktop could not open its web browser. Set a default HTTP browser in desktop settings and reopen PudgyPad.")
     return 0
 
 
@@ -286,10 +286,10 @@ def stop(args=None):
                 raise RuntimeError("The browser service cannot confirm that work has finished. Check its journal before updating or removing the app.")
             return 0
         if state["active"] or state["queued"]:
-            raise RuntimeError("Button Buddy is still working. Let the operation finish, then retry the update or removal.")
+            raise RuntimeError("PudgyPad is still working. Let the operation finish, then retry the update or removal.")
         stopped = _control(metadata, "/api/shutdown", shutdown=True)
         if stopped is False:
-            raise RuntimeError("Button Buddy is still working. Let the operation finish, then retry the update or removal.")
+            raise RuntimeError("PudgyPad is still working. Let the operation finish, then retry the update or removal.")
         if stopped is not True:
             raise RuntimeError("The browser service did not confirm an idle shutdown. Wait a moment and retry.")
         _wait_stopped(metadata, env)

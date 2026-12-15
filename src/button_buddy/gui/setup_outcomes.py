@@ -24,7 +24,7 @@ CHECKS = (
      "If you needed that fallback, answer No. If you did not attempt a controller wake, choose Not tested.",
      "If the PC stayed asleep, use the keyboard or power button to return. Go Back to the USB wake step to "
      "recheck this adapter. If its saved wake settings are on, check USB wake support in your PC's BIOS/UEFI. "
-     "Button Buddy cannot change firmware settings or add wake support to a receiver."),
+     "PudgyPad cannot change firmware settings or add wake support to a receiver."),
     ("picture", "Picture after resume", "After that suspend test, did the TV picture return?",
      "Check this after the PC resumes, even if you used a keyboard or power button to wake it. "
      "A picture returning does not establish that the controller woke the PC. Choose Not tested if you "
@@ -62,7 +62,7 @@ class SetupOutcomes:
         self.pane.pack(fill="both", expand=True)
         self.pane.bind("<Destroy>", self._destroy)
         self.pane.bind("<Map>", self._shown)
-        message(self.pane, "Button Buddy has applied only the setup actions you approved. Now try your controller "
+        message(self.pane, "PudgyPad has applied only the setup actions you approved. Now try your controller "
                 "and tell the guide what worked. You can correct an answer or leave a check untested.")
         self.context = self._label(CYAN)
         actions = row(self.pane)

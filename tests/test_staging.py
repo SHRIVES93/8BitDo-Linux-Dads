@@ -81,6 +81,10 @@ class PackageLayoutTests(unittest.TestCase):
                 return subprocess.check_output([str(alias), *args], env=env, cwd=tmp, text=True)
             self.assertEqual(alias_run("--version"), run("--version").replace("8bitdo-linux", "button-buddy"))
             self.assertEqual(alias_run("config"), run("config"))
+            alias = usr / "bin/pudgypad"
+            self.assertTrue(alias.samefile(exe))
+            self.assertEqual(alias_run("--version"), run("--version").replace("8bitdo-linux", "pudgypad"))
+            self.assertEqual(alias_run("config"), run("config"))
             report = Path(tmp) / "controller.json"
             alias_run("hardware", "new", str(report))
             self.assertTrue(report.exists())

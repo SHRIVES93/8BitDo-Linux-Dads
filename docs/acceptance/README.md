@@ -1,64 +1,55 @@
 # Reviewed release acceptance
 
-Stable publication requires a reviewed `vX.Y.Z.json` record in this directory.
-It identifies the exact candidate commit and every published payload digest,
-then preserves the human report's separate outcomes for each tested environment.
-No candidate has been accepted merely by adding this mechanism.
-
-Use the existing [field-validation criteria](../releases.md#field-validation)
-and [candidate checklist](../release-acceptance-0.30.1.md), including the two
-physical trials. A maintainer reviews those reports through the normal focused
-documentation PR. This does not require a second maintainer account or create
-a new approval service. Automated tests and signed build provenance establish
-software identity, not physical results.
+Complete the [field checklist](../releases.md#field-validation) for a fixed
+candidate, including two physical trials. A maintainer reviews the report
+and records which features worked in each environment. Build checks verify
+the software, while the report documents the physical results.
 
 ## Start a pending record
 
-From an authenticated checkout, select the actual fixed prerelease tag:
+From a checkout with GitHub CLI authenticated, substitute the candidate’s
+published tag for `vX.Y.Z`.
 
 ```sh
-GITHUB_REPOSITORY=SHRIVES93/button-buddy-95 \
+GITHUB_REPOSITORY=SHRIVES93/pudgypad \
   python3 tools/publish_channels.py acceptance --tag vX.Y.Z > candidate-acceptance.json
 ```
 
-The command only reads GitHub. It verifies the downloaded release and emits
-`decision: pending`, no reviewer, no review date and no tested scopes. The
-generated artifact hashes must not be edited to accept different files.
+The command reads GitHub, verifies the candidate and writes a local draft
+with `decision: pending`, empty scopes and no review details. Keep the
+generated tag, commit and file digests unchanged.
 
-Complete the record against [schema.json](schema.json). Each scope needs:
+Follow [schema.json](schema.json). Add one scope per tested environment,
+up to 30 per record.
 
-- `environment`: the actual distribution, desktop/session, controller/receiver,
-  firmware when known, connection path, display/audio setup and installation route.
-- `tested_artifacts`: filenames from the record's `assets` map that were actually
-  used, including the matching plugin if tested.
-- `report_url`: an HTTPS link to the human report with exact build identity,
-  tester/date, previous installed version, trials and logs where available.
-- `outcomes`: all of `installation`, `upgrade`, `removal`, `controller_connection`,
-  `controller_wake`, `controller_input`, `big_picture`, `tv_refresh`, `picture`,
-  `audio` and `decky`, each recorded as `pass`, `fail`, `uncertain` or `untested`.
-- `accepted_features`: only the passing features actually approved for that
-  environment. An empty list keeps an unsuccessful or unverified scope in the
-  record. A scope with accepted features must have a passing installation.
-- `limitations`: explicit failures, uncertainty, workarounds and untested
-  configurations. Do not erase a failed wake result when accepting TV recovery.
+| Field | What to record |
+| --- | --- |
+| `environment` | Distro, desktop session, hardware, firmware if known, connection path, display, audio and installation method |
+| `tested_artifacts` | Exact filenames used from the `assets` map, including the plugin if tested |
+| `report_url` | HTTPS link to the report with build identity, tester, date, trials and redacted evidence |
+| `outcomes` | All 11 results listed below |
+| `accepted_features` | Only passing features approved for this setup. Use an empty list to retain a failed or unverified environment. |
+| `limitations` | Failures, uncertainty, workarounds and untested combinations |
 
-After review, record `decision: accepted`, `reviewed_by`, a timezone-qualified
-ISO 8601 `reviewed_at` and the HTTPS `review_url`. Commit the record as
-`docs/acceptance/vX.Y.Z.json` in its documentation PR with the required change
-note. The reviewer may also be the maintainer; the record documents the decision
-and links its evidence. Leave it pending if the release criteria are not met.
+Set each of these outcomes to `pass`, `fail`, `uncertain` or `untested`.
+
+- Installation and removal — `installation`, `upgrade`, `removal`
+- Controller — `controller_connection`, `controller_wake`, `controller_input`
+- Steam and TV — `big_picture`, `tv_refresh`, `picture`, `audio`, `decky`
 
 ## Promotion gate
 
-The publisher reads the record from a fixed main commit after normal PR review,
-even when that documentation commit is later than the candidate. It checks
-the exact tag, source SHA and payload hashes, the review identity/link/time,
-explicit scopes, and every separate outcome. Missing or pending evidence,
-unreported outcomes or acceptance of failed/untested features blocks all
-Latest/pointer writes. The result includes the immutable record URL and the
-complete scopes, including failed and untested outcomes.
+Keep the decision pending until the release criteria are met. At least one
+scope must include an accepted feature. Each accepted scope needs a passing
+installation. Preserve failed wake results even when approving TV refresh.
 
-Human review remains responsible for the truth and adequacy of the linked
-reports. The JSON validator cannot observe a controller, TV or physical resume,
-and does not infer broad platform support from one accepted configuration.
-Keep the candidate tag and files fixed; software changes require a new candidate.
+After review, set `decision` to `accepted`. Include `reviewed_by`, an ISO 8601
+`reviewed_at` with time zone and an HTTPS `review_url`. Submit
+`docs/acceptance/vX.Y.Z.json` with the required change note in a documentation
+PR. The maintainer can serve as reviewer.
+
+The [publisher](../publishing.md#prepare-and-promote-a-stable-candidate)
+reads the record from a fixed commit on `main`. Missing evidence, omitted
+outcomes, mismatched files and approval of nonpassing features block channel
+updates. The result links to the exact record and includes every tested
+scope. Preserve the candidate tag and files throughout review.

@@ -1,14 +1,13 @@
 # Local browser client
 
-The canonical [user guide](../docs/user-guide.md) describes the interface.
-This directory contains the standalone React/TypeScript client and its
-deterministic static build. The authenticated Python service serves `dist/`
-and the repository's existing controller and mascot artwork. Node is a build
-and test dependency only; ordinary installations use the committed bundle.
+PudgyPad’s [browser app](../docs/user-guide.md) uses React and TypeScript.
+The [local Python service](../docs/development/browser-service.md) serves
+the committed `dist/` bundle and artwork. Node is needed only for development
+and tests.
 
 ## Build and review
 
-Use Node 22 or newer:
+Use Node 22 or newer. From the repository root, run the following checks.
 
 ```sh
 cd web
@@ -50,7 +49,7 @@ devices; do not replace the authenticated service with this preview server.
   system setup logic. Every reviewed apply sends the original choices and the
   server's fingerprint. Physical tests are explicit user observations.
 - `navigation.ts` adds spatial keyboard and standard gamepad navigation while
-  retaining native form control behavior. Native dialogs contain focus and
+  keeping standard browser form behavior. Dialogs contain focus and
   restore it on close. F1 help leaves the current wizard mounted. CSS supports
   the stored 150% default, 100/125/150/200% sizes, narrow screens, reduced motion,
   and forced colors. The bundle needs no inline script or style CSP allowance.
@@ -67,7 +66,7 @@ The fixture tests intercept only their own page's API calls. They cover reviewed
 setup, explicit physical observations, disconnect/reload without duplicate
 mutations, expiry, configuration conflicts, Bluetooth identity/trust,
 selected-report download, server-side recovery discovery, keyboard/gamepad
-navigation, mobile reflow, TV sizing, and absence of third-party requests.
+navigation, mobile reflow, interface scaling, and absence of third-party requests.
 Screenshots are written to `test-results` and the HTML report to
 `playwright-report`; failed cases retain their trace. These tests do not access
 the user's browser or any real hardware.

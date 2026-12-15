@@ -4,10 +4,10 @@ Section: utils
 Priority: optional
 Architecture: all
 Maintainer: Chris Shriver <75397028+SHRIVES93@users.noreply.github.com>
-Homepage: https://github.com/SHRIVES93/button-buddy-95
+Homepage: https://github.com/SHRIVES93/pudgypad
 Depends: bash, coreutils, grep, sed, python3 (>= 3.9), xdg-utils, libglib2.0-bin, systemd, bluez, kmod, udev, pkexec
 Suggests: python3-tk, libkscreen-bin | libkf5screen-bin, flatpak, sudo
-Description: Button Buddy ’95 for 8BitDo controller setup and TV refresh
+Description: PudgyPad for 8BitDo controller setup and TV refresh
  Inspect USB controller drivers and wake support, connect Bluetooth
  gamepads and configure per-user Steam and KDE actions after resume.
  The local browser interface uses your existing desktop web browser.

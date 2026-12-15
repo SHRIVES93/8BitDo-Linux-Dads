@@ -21,6 +21,7 @@ class HomeRecoveryTests(unittest.TestCase):
         self.home = Path(work.name) / "home folder"
         self.app = self.home / ".local/lib/8bitdo-linux"
         self.cmd = self.home / ".local/bin/8bitdo-linux"
+        self.pudgypad = self.cmd.with_name("pudgypad")
         self.alias = self.cmd.with_name("button-buddy")
         self.config = self.home / "custom-config/resume-display/config"
         self.unit = self.home / "custom-config/systemd/user/resume-display.service"
@@ -59,7 +60,7 @@ class HomeRecoveryTests(unittest.TestCase):
             elif [ "$1" = shortcut ]; then
               exit 7
             elif [ "$1" = web-stop ] && [ -e "$HOME/browser-busy" ]; then
-              echo "Button Buddy is still working" >&2
+              echo "PudgyPad is still working" >&2
               exit 8
             fi
         """)
@@ -188,7 +189,7 @@ home.main(sys.argv[2])
         return proc
 
     def installed_files(self):
-        paths = [self.cmd, self.alias, self.unit, self.desktop, self.config]
+        paths = [self.cmd, self.alias, self.pudgypad, self.unit, self.desktop, self.config]
         if self.app.exists():
             paths.extend(path for path in self.app.rglob("*") if path.is_file())
         return {str(path): (os.readlink(path) if path.is_symlink() else path.read_bytes())
@@ -200,11 +201,22 @@ home.main(sys.argv[2])
         self.assertFalse(self.journal.with_name(self.journal.name + ".next").exists())
         self.assertFalse([path for path in self.home.rglob(".button-buddy-*") if path.is_dir()])
 
+    def test_upgrade_button_buddy_home_install(self):
+        self.invoke()
+        self.pudgypad.unlink()
+        for path in (self.desktop, self.unit):
+            path.write_text(path.read_text().replace("PudgyPad", "Button Buddy ’95"))
+        self.invoke()
+        self.assertTrue(self.pudgypad.samefile(self.alias))
+        self.assertIn("Name=PudgyPad", self.desktop.read_text())
+        self.assertIn("Description=PudgyPad", self.unit.read_text())
+
     def test_success_preserves_settings_and_removes_only_owned_paths(self):
         self.invoke()
         self.assertEqual((self.app / "web/dist/index.html").read_text(), "fixture index.html")
         self.assertTrue(self.desktop.is_file())
         self.config.write_text("# private note\nRESUME_DELAY=4\n")
+        self.assertEqual(os.readlink(self.pudgypad), "8bitdo-linux")
         self.assertEqual(os.readlink(self.alias), "8bitdo-linux")
         (self.checkout / "VERSION").write_text("0.17.0\n")
         (self.cmd.parent / "refresh-tv.sh").write_text("personal shortcut")
@@ -217,7 +229,7 @@ home.main(sys.argv[2])
         self.assertEqual(self.config.read_bytes(), backup.read_bytes())
         self.assertNotIn("private note", self.log.read_text())
         self.assertEqual(self.log.stat().st_mode & 0o777, 0o600)
-        for path in (self.alias, self.cmd, self.app, self.unit, self.desktop):
+        for path in (self.pudgypad, self.alias, self.cmd, self.app, self.unit, self.desktop):
             self.assertFalse(os.path.lexists(path), path)
         self.assertEqual((self.cmd.parent / "refresh-tv.sh").read_text(), "personal shortcut")
 
@@ -301,7 +313,7 @@ home.main(sys.argv[2])
     def test_failed_first_install_removes_only_new_files(self):
         (self.home / "fail-once").touch()
         self.invoke(success=False)
-        for path in (self.alias, self.cmd, self.app, self.unit, self.desktop, self.config):
+        for path in (self.pudgypad, self.alias, self.cmd, self.app, self.unit, self.desktop, self.config):
             self.assertFalse(os.path.lexists(path), path)
         self.assertIn("--user disable --now", (self.home / "actions").read_text())
 
@@ -316,7 +328,7 @@ home.main(sys.argv[2])
         self.assertNotIn(" enable ", actions)
 
     def test_stop_on_conflicting_commands_units_and_symlinks(self):
-        for path in (self.cmd, self.alias, self.unit, self.desktop, self.config, self.app):
+        for path in (self.cmd, self.alias, self.pudgypad, self.unit, self.desktop, self.config, self.app):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.symlink_to(self.checkout / "VERSION")
             self.invoke(success=False)
@@ -380,7 +392,7 @@ home.main(sys.argv[2])
         original = self.installed_files()
         (self.checkout / "VERSION").write_text("next-build\n")
         for event in ("phase-changing", "created-store", "prepared-app", "reserved-command",
-                      "published-alias", "reserved-unit", "published-unit", "reserved-desktop",
+                      "published-alias", "published-pudgypad", "reserved-unit", "published-unit", "reserved-desktop",
                       "reserved-app", "published-app", "activation-recorded", "service-restart"):
             with self.subTest(event=event):
                 self.crash(event)

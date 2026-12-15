@@ -155,7 +155,7 @@ def validate(request):
     allowed = {"protocol", "action", "port", "identity", "state", "persistent", "parents", "replace", "topology"}
     if (not isinstance(request, dict) or set(request) != allowed
             or type(request["protocol"]) is not int or request["protocol"] != 1):
-        raise ValueError("Unrecognized wake request. Update Button Buddy and its wake helper together.")
+        raise ValueError("Unrecognized wake request. Update PudgyPad and its wake helper together.")
     paths(request["port"])
     if request["action"] not in ("set", "undo") or request["state"] not in STATES:
         raise ValueError("Invalid wake action or target state.")

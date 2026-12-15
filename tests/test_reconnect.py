@@ -194,6 +194,8 @@ class ReconnectTests(unittest.TestCase):
                                                          "trigger": trigger, "port": None})
                     self.assertEqual(rc.managed_receiver(), ["2dc8:2031", trigger])
                     self.assertEqual(unit.read_text(), text)
+                    unit.write_text(text.replace("PudgyPad", "Button Buddy", 2))
+                    self.assertEqual(rc.managed_receiver(), ["2dc8:2031", trigger])
             for trigger in ("legacy", "connect", "xbox"):
                 unit.write_text(rc.unit_text("2dc8:2031", trigger, "1-11.2"))
                 self.assertEqual(rc.inspect_unit(), {"state": "pristine", "id": "2dc8:2031",

@@ -88,7 +88,7 @@ class DisplaySettingsTests(unittest.TestCase):
             root = gui.tk.Tk()
             self.addCleanup(root.destroy)
             app = gui.App(root, None)
-            self.assertEqual(root.title(), "Button Buddy ’95")
+            self.assertEqual(root.title(), "PudgyPad")
             self.assertEqual((app.icon.width(), app.icon.height()), (500, 500))
             app.open_settings("After resume")
             root.update()

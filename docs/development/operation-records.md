@@ -1,8 +1,9 @@
 # Durable operation receipts
 
-The optional local operation ledger gives a caller a stable receipt when a
-mutation takes longer than its connection, or the response is lost. It stores
-the running state before the action starts and the complete API response
+The local ledger gives clients a receipt when an action outlasts its
+connection or a response goes missing. Browser mutations require an
+operation UUID. Companion clients can opt into receipts per mutation.
+The ledger records the running state before the action starts and the response
 before reporting completion. Repeating the same operation UUID and request
 returns that receipt. It does not start the action again.
 
@@ -33,8 +34,7 @@ request body is not saved. Reusing an ID with a different request raises
 
 Perform the normal caller-identity and authorization checks before opening the
 ledger, including for queries and duplicate requests. The ledger is not an
-authorization boundary. An adapter should retain the existing request format
-for callers that do not opt into operation receipts. It should supply its
+authorization boundary. For a tracked mutation, the adapter supplies its
 complete response envelope from the callback, including an `ok: false`
 envelope for validation or other expected failures. Those failures are
 completed responses and remain stable on duplicate delivery.
@@ -88,14 +88,13 @@ acknowledging an unstarted admission prevents any delayed `execute` from startin
 it. Repeating acknowledgement is safe and never deletes or rewrites the original
 execution response. Acknowledged IDs remain recognized rather than reusable.
 
-The extra table is additive to schema version 1. The existing operations table,
-its state constraint and saved envelopes are unchanged. Older version-1 clients
-can still read existing receipts and ignore this table; newer callers enforce
-the additional admission reservation and acknowledged-intent checks.
+Schema version 1 stores browser reservations in `browser_requests` and
+execution receipts in `operations`. Callers check reservations and
+acknowledgements before starting work.
 
 ## Storage and ownership
 
-The store lives in `operations/` beside the existing `resume-display/config`
+The store lives in `operations/` beside the `resume-display/config`
 file. Its directory is private to the current user (`0700`); the SQLite
 database and lock files are private regular files (`0600`). Links, files owned
 by another user and group/world-accessible files are rejected. The database
@@ -117,7 +116,7 @@ remaining operation lock files are not treated as fresh executable requests.
 
 ## Capacity and recovery limits
 
-The initial bounds are 4,096 operations, 64 KiB for the canonical request and
+The limits are 4,096 operations, 64 KiB for the canonical request and
 128 KiB for each saved result. A running operation reserves its maximum result
 size; combined reservations and completed result payloads are capped at
 16 MiB. The database itself has a 32 MiB page limit, plus its temporary rollback
@@ -126,19 +125,17 @@ capacity limit is reached. New actions fail before their callback.
 
 Browser admissions have the same 4,096 retained-ID bound. Unacknowledged intents
 without an execution row reserve one execution slot and one maximum result
-payload each. Other current-version callers cannot consume those reservations;
+payload each. Other callers cannot consume those reservations;
 the admitted operation discounts its own reservation as it begins. Acknowledging
 an unstarted intent releases that unused reservation, but does not remove its
 admission or make its UUID executable. Completed/unknown receipt space is never
 silently reclaimed. Bookkeeping acknowledgements do not consume new receipt
 slots, preventing recursive recovery records or artificial history exhaustion.
 
-Receipts are never silently evicted. Evicting an old UUID would make a delayed
-retry look new and allow it to run again. There is no reset or archive API in
-this implementation. Removing or replacing the whole store loses its retry
-protection; any future explicit archival/reset workflow must require fresh
-operation IDs and explain that older receipts are unavailable. SQLite durability
-also depends on the local filesystem and storage honoring sync operations.
+Receipts persist so a delayed retry cannot look like a new request.
+The API provides no reset or archive operation. Removing or replacing the
+store loses retry protection. SQLite durability depends on the local
+filesystem and storage honoring sync operations.
 
 The ledger does not start a daemon, queue background work or infer whether an
 unknown hardware effect succeeded. Hardware validation and current-state checks

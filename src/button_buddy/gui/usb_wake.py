@@ -188,7 +188,7 @@ class WakeControls:
             self.heading.configure(text="USB wake is off. Let’s enable it." if current == "disabled" else
                                    "USB wake is on. Let’s save it for restart.")
             action = "Use this adapter and enable wake" if current == "disabled" else "Use this adapter and save wake"
-            lines.append(f"Choose {action} below. Button Buddy will enable wake for this adapter, "
+            lines.append(f"Choose {action} below. PudgyPad will enable wake for this adapter, "
                          "save the choice for restarts, then check the settings before continuing.")
             hubs = editable_hubs(device)
             if hubs:

@@ -860,14 +860,14 @@ export function ShortcutTools({
           </li>
         </ol>
         <p>
-          Button Buddy prepares the desktop shortcut and requests Steam’s settings. Assigning and
+          PudgyPad prepares the desktop shortcut and requests Steam’s settings. Assigning and
           saving the controller buttons is a separate step in Steam. Steam’s wording and available
           controls may vary by installation and controller.
         </p>
       </details>
       <details className="details">
         <summary>Desktop shortcut options</summary>
-        <p>Set up the keyboard shortcut on its own, or remove Button Buddy’s desktop assignment.</p>
+        <p>Set up the keyboard shortcut on its own, or remove PudgyPad’s desktop assignment.</p>
         <div className="button-row">
           <button
             className="button secondary"
@@ -884,7 +884,7 @@ export function ShortcutTools({
                 app.confirm({
                   title: 'Remove the TV refresh shortcut?',
                   description:
-                    'Remove Button Buddy’s managed Plasma shortcut. Any Steam Input chord you assigned remains yours to edit in Steam.',
+                    'Remove PudgyPad’s managed Plasma shortcut. Any Steam Input chord you assigned remains yours to edit in Steam.',
                   button: 'Remove shortcut',
                   onConfirm: async () => {
                     inspection.current++;
@@ -1367,7 +1367,7 @@ export function HelpPage() {
       <section className="panel dependencies">
         <h2>Check the tools this PC needs</h2>
         <p>
-          Choose the features you use. Button Buddy will show missing packages and supported
+          Choose the features you use. PudgyPad will show missing packages and supported
           installation steps before asking for administrator approval.
         </p>
         <fieldset className="feature-choices">
@@ -1479,26 +1479,26 @@ export function HelpPage() {
           <summary>Steam opens twice after wake.</summary>
           <p>
             Another existing Steam sleep hook may also open Big Picture. Review the local
-            diagnostics and choose one source for that action. Turn off Button Buddy’s Open Steam
+            diagnostics and choose one source for that action. Turn off PudgyPad’s Open Steam
             Big Picture preference if your existing hook already handles it.
           </p>
         </details>
         <details>
           <summary>The page disconnects or an action is interrupted.</summary>
           <p>
-            Reopen Button Buddy from the desktop launcher. The page checks saved request IDs and
+            Reopen PudgyPad from the desktop launcher. The page checks saved request IDs and
             never automatically repeats a change. If a result remains unknown, inspect the actual
             current state and acknowledge the request before deliberately starting another action.
           </p>
           <p>
             If the page reports an unreadable saved request ID, preserve the current setup and use
-            the browser’s site-data tools for this local Button Buddy address only. After reviewing
+            the browser’s site-data tools for this local PudgyPad address only. After reviewing
             that no operation is still running, clear the damaged local site data and reopen the
             launcher. Clearing data is not a way to cancel a running action.
           </p>
         </details>
         <details>
-          <summary>Can I use a controller or a TV-sized interface?</summary>
+          <summary>How do I move around the app?</summary>
           <p>
             Choose Size at the top for a larger interface. Tab and arrow keys move between controls;
             Enter activates them. A connected standard-mapped gamepad can use the D-pad or left
@@ -1530,14 +1530,14 @@ export function HelpPage() {
           />
         )}
         <p className="subtle">
-          Button Buddy reports guidance and does not change firmware settings. A software check
+          PudgyPad reports guidance and does not change firmware settings. A software check
           cannot establish physical shutdown wake.
         </p>
       </section>
       <section className="panel">
         <h2>Optional: Decky companion</h2>
         <p>
-          Check an existing Decky Loader and Button Buddy plugin installation when you use that
+          Check an existing Decky Loader and PudgyPad plugin installation when you use that
           companion. This optional check is separate from your controller setup.
         </p>
         <button

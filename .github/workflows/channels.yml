@@ -31,7 +31,7 @@ concurrency:
 jobs:
   publish:
     if: >-
-      github.repository == 'SHRIVES93/button-buddy-95' &&
+      github.repository_id == '1494636265' &&
       ((github.event_name == 'release' && !github.event.release.prerelease) ||
        (github.event_name != 'release' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
