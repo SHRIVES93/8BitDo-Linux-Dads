@@ -37,6 +37,10 @@ install:
 	done
 	install -m644 docs/acceptance/schema.json "$(DOC)/docs/acceptance/"
 	install -Dm644 -t "$(DOC)/assets/guides" assets/guides/*.png
+	for image in assets/steam-*.webp; do \
+		test -f "$image" || continue; \
+		install -m644 "$image" "$(DOC)/assets/" && install -m644 "$image" "$(APP)/assets/" || exit 1; \
+	done
 	install -m644 assets/*.png "$(DOC)/assets/"
 	install -Dm644 assets/mascot/dad.png "$(DOC)/assets/mascot/dad.png"
 	install -d "$(APP)/assets/mascot"

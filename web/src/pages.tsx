@@ -807,30 +807,52 @@ export function ShortcutTools({
         </p>
         <ol>
           <li>
-            In Steam’s settings, open{' '}
-            <strong>Controller → Guide Button Chord Layout → Edit Layout → Buttons</strong>.
+            In Steam Settings, choose <strong>Controller</strong> and scroll down.
+            <img
+              src="/assets/steam-controller.webp"
+              alt="Steam Settings with Controller selected in the sidebar"
+              loading="lazy"
+              width="100%"
+            />
           </li>
           <li>
-            Check the current action on <strong>X</strong>. If you want to keep it, use an unused
-            button instead.
+            Turn on <strong>Enable Guide Button Chords for controllers</strong>. Under Non-Game
+            Controller Layouts, choose <strong>Edit</strong> beside Guide Button Chord Layout.
+            <img
+              src="/assets/steam-chords.webp"
+              alt="Guide Button Chords enabled and Edit beside Guide Button Chord Layout"
+              loading="lazy"
+              width="100%"
+            />
           </li>
           <li>
-            On that button, assign <strong>Ctrl</strong> from Keyboard.
-            Open the gear beside Ctrl and choose <strong>Add Sub Command</strong>.
-            Select the new row, then choose <strong>Alt</strong> from Keyboard.
-            Return to the same gear twice more to add <strong>Shift</strong> and then
-            <strong>{key.slice(-1)}</strong>. If Ctrl disappears, you replaced it. Restore Ctrl and add a new row.
-            Leave <strong>Cycle Commands</strong> off so all four keys are sent together.
-            <p>Check your layout (X example)</p>
-            <ul>
-              <li>Primary command — <kbd>Ctrl</kbd> ⚙ Add Sub Command</li>
-              <li>Sub command 1 — <kbd>Alt</kbd></li>
-              <li>Sub command 2 — <kbd>Shift</kbd></li>
-              <li>Sub command 3 — <kbd>{key.slice(-1)}</kbd></li>
-            </ul>
-            <p>This refreshes the TV after the PC wakes. USB wake is a separate step.</p>
+            Open <strong>Edit Layout → Buttons</strong>. Check X first. If you want to keep its
+            action, use an unused button instead. Choose Keyboard → Right Shift for Command 1.
           </li>
           <li>
+            Open the gear beside Command 1. Choose <strong>Add sub command</strong> directly below
+            Add extra command. Select the new row and choose Keyboard → Alt.
+            <img
+              src="/assets/steam-menu.webp"
+              alt="X gear menu with Add sub command directly below Add extra command"
+              loading="lazy"
+              width="100%"
+            />
+          </li>
+          <li>
+            Return to the same gear twice more. Add Control, then <kbd>{key.slice(-1)}</kbd>. If
+            Right Shift disappears, restore it and select the new row. Leave Cycle Commands off.
+            Expand X and check for one Command 1 and three indented Sub Command rows. The example
+            shows R. Use the letter shown above for your shortcut.
+            <img
+              src="/assets/steam-binding.webp"
+              alt="X expanded with Right Shift, Alt, Control and R under Command 1"
+              loading="lazy"
+              width="100%"
+            />
+          </li>
+          <li>
+            This refreshes the picture after the PC wakes. Set up USB wake separately.
             Save the layout. With Steam running, hold <strong>Xbox/Guide/Home</strong> and tap{' '}
             <strong>X</strong> (or your chosen button), then record whether the TV picture recovered
             in the setup wizard.

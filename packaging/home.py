@@ -150,6 +150,8 @@ def stage(app):
                 or not re.fullmatch(r"[a-f0-9]{40}\n", commit.read_text())):
             raise ValueError("Invalid BUILD_COMMIT in this release. Use an intact release archive.")
         shutil.copyfile(commit, app / commit.name)
+    for image in Path("assets").glob("steam-*.webp"):
+        shutil.copy(image, app / image)
     shutil.copytree("assets/controllers", app / "assets/controllers")
     subprocess.run(["bash", "packaging/install-python.sh", str(app)], check=True)
     subprocess.run([sys.executable, "-IB", "packaging/install-web.py", str(app)], check=True)
