@@ -35,7 +35,8 @@ def web_stop(args):
 
 
 def command_name():
-    return "button-buddy" if Path(sys.argv[0]).name == "button-buddy" else "8bitdo-linux"
+    name = Path(sys.argv[0]).name
+    return name if name in ("pudgypad", "button-buddy") else "8bitdo-linux"
 
 
 def service(args):

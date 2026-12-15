@@ -70,6 +70,8 @@ check_candidate() {
     test "$(cat /usr/lib/8bitdo-linux/BUILD_COMMIT)" = "$BUTTON_BUDDY_EXPECTED_COMMIT"
     test -f /usr/lib/systemd/user/resume-display.service
     test -x /usr/libexec/button-buddy-wake-helper
+    owns_file /usr/bin/pudgypad
+    as_user /usr/bin/pudgypad config | grep -qx 'RESUME_DELAY=17'
     owns_file /usr/bin/button-buddy
     owns_file /usr/libexec/button-buddy-wake-helper
     for asset in index.html assets/app.js assets/app.css THIRD_PARTY_LICENSES.txt; do
@@ -86,7 +88,7 @@ check_candidate
 reinstall_package
 check_candidate
 remove_package
-for path in /usr/bin/button-buddy /usr/bin/8bitdo-linux /usr/lib/8bitdo-linux \
+for path in /usr/bin/pudgypad /usr/bin/button-buddy /usr/bin/8bitdo-linux /usr/lib/8bitdo-linux \
             /usr/libexec/button-buddy-wake-helper /usr/lib/systemd/user/resume-display.service; do
     test ! -e "$path" && test ! -L "$path"
 done

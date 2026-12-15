@@ -39,6 +39,7 @@ make install DESTDIR="%{buildroot}" PREFIX=%{_prefix}
 %files
 %{_bindir}/%{name}
 %{_bindir}/button-buddy
+%{_bindir}/pudgypad
 %{_libexecdir}/button-buddy-wake-helper
 %{_datadir}/metainfo/io.github.SHRIVES93.ButtonBuddy.metainfo.xml
 %{_prefix}/lib/%{name}/
