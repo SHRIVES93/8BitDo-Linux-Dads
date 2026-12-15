@@ -1,12 +1,12 @@
-# Branding
+# PudgyPad and Pudgy
 
-Our pixel penguin is an approachable, cozy, hardworking dad. He wears an
-open medium heather-gray cardigan, fully unbuttoned from neck to hem. Keep
-its front panels separate so the cardigan leaves his pixel heart and white
-belly unobstructed. Retain small dark buttons along the edge, practical
-pockets, relaxed sleeves and ribbed trim, cuffs and hem. Keep his glasses,
-orange beak, white socks, lime-green clogs, gray controller and neon pixel
-heart recognizable.
+Pudgy is the penguin in the open heather-gray cardigan. Keep his white
+belly plain and his cardigan fully unbuttoned. Retain the ribbed trim,
+pockets, glasses, orange beak, white socks, lime clogs and gray controller.
+
+The lime and cyan pixel heart hangs from the final **d** in the PudgyPad
+wordmark. Keep it off Pudgy, his clothing, props and standalone icons.
+Use plain text for ordinary mentions of the name.
 
 Use these current assets as the mascot reference for new artwork. They
 take precedence over the clothing in older illustrations and the retained
@@ -20,8 +20,8 @@ backgrounds and restrained lime/cyan accents.
 | [Social preview](../8bitdo-linux-social.png) | 1280 × 640 | Social and Decky preview image |
 | [Desktop portraits](../mascot/README.md) | 1774 × 887 | Eight poses in a fixed grid |
 
-![Penguin dad in his open gray cardigan, glasses, white socks and lime clogs with a controller and neon pixel heart.](../8bitdo-linux-banner.png)
+![Pudgy beside the PudgyPad wordmark and hanging heart.](../8bitdo-linux-banner.png)
 
-![Penguin dad in an open gray cardigan hugs a neon pixel heart.](../8bitdo-linux-icon.png)
+![Pudgy holding his controller.](../8bitdo-linux-icon.png)
 
-![Button Buddy's penguin dad in an open gray cardigan with his controller and neon pixel heart.](../8bitdo-linux-social.png)
+![PudgyPad social preview with the heart hanging from the final letter.](../8bitdo-linux-social.png)
