@@ -80,7 +80,14 @@ def _physical(node, port, identity):
     evdev = _evdev()
     # Older python-evdev uses its default open mode. Never write to this pad.
     options = {"readonly": True} if "readonly" in inspect.signature(evdev.InputDevice).parameters else {}
-    with closing(evdev.InputDevice(node, **options)) as pad:
+    try:
+        device = evdev.InputDevice(node, **options)
+    except PermissionError as exc:
+        raise RuntimeError(
+            f"PudgyPad cannot read {node}. On the PC's active desktop, reconnect the receiver, "
+            "choose Look again and select it again. If access is still denied, check the gamepad permissions."
+        ) from exc
+    with closing(device) as pad:
         source = _source(node, pad, port, identity)
         caps = _capabilities(pad, source)
         if not os.access("/dev/uinput", os.W_OK):

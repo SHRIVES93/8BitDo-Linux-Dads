@@ -31,7 +31,7 @@ class Pro3Tests(unittest.TestCase):
         self.mock(session, "desktop_problem", return_value=None)
         self.mock(api, "_display_available", return_value=True)
         self.mock(web, "_normal_user")
-        self.enabled = self.active = self.fail = False
+        self.enabled = self.active = self.fail_start = False
         self.status = ""
         self.show = self.mock(systemd, "unit_state", side_effect=self.state)
         self.manager = self.mock(reconnect, "manager", side_effect=self.manage)
@@ -59,8 +59,8 @@ class Pro3Tests(unittest.TestCase):
                 self.active = False
         if action == "restart":
             self.active = True
-            self.status = "Waiting: input busy" if self.fail else "Mapping " + pro3.saved(PORT, ID)
-            self.fail = False
+            self.status = "Waiting: input busy" if self.fail_start else "Mapping " + pro3.saved(PORT, ID)
+            self.fail_start = False
 
     def check(self):
         return web.dispatch({"action": "pro3_check", "parameters": {"target": TARGET}})
@@ -121,7 +121,31 @@ class Pro3Tests(unittest.TestCase):
             self.apply("xinput", initial)
         session.desktop_problem.return_value = "Inactive"
         with self.assertRaisesRegex(api.RequestError, "Inactive"):
-            self.apply("xinput")
+            self.apply("xinput", initial)
+        self.manager.assert_not_called()
+
+    def test_inactive_desktop_explains_local_login_before_probe_and_rechecks(self):
+        session.desktop_problem.return_value = "This desktop is not in the foreground during Remote Desktop."
+        status = self.check()
+        self.assertIn("Remote Desktop", status["problem"])
+        self.assertIn("Check again", status["problem"])
+        self.assertFalse(status["needs_evdev"])
+        self.assertFalse(status["choices"])
+        self.deps.assert_not_called()
+        self.probe.assert_not_called()
+        session.desktop_problem.return_value = None
+        self.assertEqual(set(self.check()["choices"]), {"xinput", "switch"})
+        self.manager.assert_not_called()
+
+    def test_inactive_desktop_keeps_saved_layout_visible_without_offering_changes(self):
+        self.apply("xinput")
+        self.manager.reset_mock()
+        self.probe.reset_mock()
+        session.desktop_problem.return_value = "Inactive"
+        status = self.check()
+        self.assertEqual(status["current"], "xinput")
+        self.assertFalse(status["choices"])
+        self.probe.assert_not_called()
         self.manager.assert_not_called()
 
     def test_rejected_targets_do_not_probe_unrelated_input(self):
@@ -156,12 +180,12 @@ class Pro3Tests(unittest.TestCase):
         self.probe.assert_not_called()
 
     def test_service_must_have_reported_a_live_pad_or_roll_back(self):
-        self.fail = True
+        self.fail_start = True
         with self.assertRaisesRegex(RuntimeError, "input busy"):
             self.apply("xinput")
         self.assertFalse(self.target.exists() or self.enabled)
         self.apply("switch")
-        self.fail = True
+        self.fail_start = True
         with self.assertRaisesRegex(RuntimeError, "Restored"):
             self.apply("xinput")
         self.assertEqual(pro3.saved(PORT, ID), "switch")

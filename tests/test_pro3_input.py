@@ -170,6 +170,14 @@ class DeviceTests(unittest.TestCase):
         self.pad.grab.assert_not_called()
         self.ev.UInput.assert_not_called()
 
+    def test_denied_gamepad_open_explains_access_without_creating_a_virtual_pad(self):
+        self.ev.InputDevice.side_effect = PermissionError(13, "Permission denied", self.node)
+        with self.assertRaisesRegex(RuntimeError, r"read /dev/input/event7.*Look again"):
+            p.probe(*self.target)
+        self.pad.grab.assert_not_called()
+        self.ev.UInput.assert_not_called()
+        p.os.access.assert_not_called()
+
     def test_same_id_receiver_swap_during_setup_is_not_grabbed(self):
         def swap(*args, **kwargs):
             self.product.write_text("Other receiver")

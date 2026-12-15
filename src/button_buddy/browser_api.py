@@ -220,6 +220,11 @@ def _pro3_check(binding):
     state = pro3.inspect(port, identity)
     result = {"current": state["current"], "running": pro3.running(state), "source": "",
               "problem": "", "needs_evdev": False, "choices": {}}
+    # Remote Desktop can show the wizard while the local greeter has input access.
+    problem = session.desktop_problem()
+    if problem:
+        result["problem"] = f"{problem} At the PC, return to your desktop and choose Check again."
+        return state, result
     receiver = f"Pro 3 · USB {port} · {identity}"
     if state["current"] != "off":
         result["choices"]["off"] = {
