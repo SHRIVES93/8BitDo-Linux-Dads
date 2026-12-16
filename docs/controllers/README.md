@@ -20,7 +20,8 @@ These are observations on specific machines. A USB ID can change with the contro
 | USB ID | Device | Reported setup | PC wake | TV refresh |
 | --- | --- | --- | --- | --- |
 | 2dc8:2031 | 8BitDo XInput gamepad | CachyOS, Plasma, 2.4 GHz, v0.19.0 | Unverified | Automatic reconnect worked. Xbox/Guide/Home tap watcher unverified. |
-| 2dc8:3109 | 8BitDo Pro 3 Receiver | CachyOS, Plasma, Genesys hub | No wake reported on this hub | Unverified |
+| 2dc8:3109 | 8BitDo Pro 3 Receiver | CachyOS, Plasma, Genesys hub | No wake reported on this hub | Unverified here. See 2dc8:310b for direct USB. |
+| 2dc8:310b | 8BitDo Pro 3 Receiver (active) | CachyOS, Plasma, direct 2.4 GHz, XInput | Resumed with shared hub wake enabled. Source uncertain. | Home restored the picture after reboot. HDMI audio remains inconsistent. |
 | 28de:1304 | Steam Controller Puck | CachyOS, Plasma, Terminus hub | Wake reported with hub wake enabled | Unverified |
 
 <!-- END GENERATED HARDWARE TABLE -->

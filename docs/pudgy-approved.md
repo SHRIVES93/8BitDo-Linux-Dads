@@ -26,7 +26,19 @@ Each approval lists the controller and receiver, how they were connected, the Li
 
 ## Results so far
 
-The badges above are examples. I haven’t awarded any to hardware yet. The [compatibility matrix](hardware-notes.md#compatibility-matrix) shows what I’ve tried so far, including which USB connections I used. The [packaged reconnect test](hardware-notes.md#packaged-reconnect-test-on-december-13-2026) records a successful TV refresh. The report leaves audio unverified.
+### 8BitDo Pro 3 with a direct 2.4 GHz receiver
+
+I tested S/X mode on CachyOS with KDE Plasma Wayland on December 16, 2026.
+See the [two trials and setup details](hardware-notes.md#pro-3-direct-usb-test)
+for the tested build, USB path, earlier missed presses and audio observations.
+
+| Badge | What I confirmed on this setup |
+| --- | --- |
+| <img src="../assets/guides/badge-approved.png" width="155" alt="Pudgy Approved"> | XInput started at login, reconnected after sleep and survived a reboot. The shared hub setting persisted. Tapping ♥ after reconnecting restored the TV picture in both trials. |
+| <img src="../assets/guides/badge-partial.png" width="155" alt="Partially Supported"> | The PC resumed with shared hub wake enabled. Linux could not identify the wake source. HDMI audio recovery remains inconsistent. |
+| <img src="../assets/guides/badge-untested.png" width="155" alt="Untested"> | Switch layout, Bluetooth and wired operation still need hands-on checks. |
+
+The [compatibility matrix](hardware-notes.md#compatibility-matrix) keeps the earlier hub result separate.
 
 Trying a different setup? [Share a field report](hardware-notes.md#field-reports). A failed test can save someone else an evening. Community reports and automated checks help me decide what to try next. I’ll mark a feature Pudgy Approved once I’ve confirmed it myself.
 

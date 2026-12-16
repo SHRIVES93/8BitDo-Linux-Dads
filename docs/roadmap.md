@@ -21,7 +21,7 @@ and ask you to choose when two controllers look alike to Linux.
 | Controller | What to check |
 | --- | --- |
 | 8BitDo Ultimate 3-mode Wireless Controller Rare 40th Anniversary Edition | Test the first Xbox/Guide/Home tap with the packaged app on the [reference setup](hardware-notes.md). |
-| Pro 3 Bluetooth Gamepad in [2.4 GHz mode](controllers.md#set-the-hardware-mode) | Compare a direct USB port with a hub. Record the input device that appears on connection. |
+| Pro 3 Bluetooth Gamepad in [2.4 GHz mode](controllers.md#set-the-hardware-mode) | [Direct USB results](hardware-notes.md#pro-3-direct-usb-test) cover XInput, persistence and TV refresh. Next check wake attribution, hub restore after reboot, Steam double input, Switch layout and HDMI audio. |
 | [Ultimate 2 Wireless](https://www.8bitdo.com/ultimate-2-wireless-controller/) | Compare the charging dock with a direct USB connection. |
 | [Ultimate 2C Wireless](https://www.8bitdo.com/ultimate-2c-wireless-controller/) | Test the center button and check whether gamepad input disappears when the controller turns off. |
 

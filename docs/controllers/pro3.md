@@ -4,7 +4,7 @@ Use the [8BitDo Pro 3 Bluetooth Gamepad](https://www.8bitdo.com/pro3/) with its 
 
 ![Orange Pro 3 on its dock, as shown in the controller picker](../../assets/controllers/pro-3.png)
 
-This setup is experimental. Use the current browser app from a local KDE Plasma Wayland session with systemd and KScreen. One [direct USB test](../hardware-notes.md#pro-3-direct-usb-test) showed XInput reconnecting and the TV refreshing after sleep. Check your own setup before relying on wake.
+For the [tested CachyOS setup](../hardware-notes.md#pro-3-direct-usb-test), plug the 2.4 GHz receiver directly into a USB data port on the case or motherboard and leave the dock powered for charging. Use the browser app on the local KDE Plasma Wayland desktop with systemd and KScreen. XInput and the optional shared hub setting survived a reboot. Tapping ♥ restored the picture after reconnecting. The exact wake source and reliable HDMI audio remain open.
 
 ## Connect and choose the layout
 

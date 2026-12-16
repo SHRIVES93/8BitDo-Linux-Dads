@@ -28,7 +28,7 @@ power settings. It does not switch the TV's input or send HDMI-CEC commands.
 
 ## Refresh all screens for two seconds
 
-This turns **all screens** off for two seconds, then back on. It leaves resolution, refresh rate and audio settings alone. HDMI audio may briefly drop out. The [CachyOS test](hardware-notes.md#hdmidisplay-observations) was quiet with this method. Check your own equipment.
+This turns **all screens** off for two seconds, then back on. It leaves resolution, refresh rate and audio settings alone. The [CachyOS tests](hardware-notes.md#hdmidisplay-observations) restored the picture, but HDMI audio was inconsistent. If you have heard loud noise on this setup, isolate the affected audio equipment before testing. Software mute did not prevent a pop during mode changes.
 
 Preview the request without touching the display or starting Steam.
 
