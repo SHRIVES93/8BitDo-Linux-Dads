@@ -5,6 +5,7 @@ Start with your connection type. A USB receiver can be present even when the con
 - [Pro 3 over 2.4 GHz, layouts and Home shortcuts](pro3.md)
 - [USB receivers and drivers](../usb.md)
 - [Bluetooth and controller modes](../controllers.md)
+- [Compare similar controllers by photo](../../assets/controllers/README.md#compare-similar-controllers)
 - [Request a setup guide for another controller](#request-a-setup-guide)
 - [Tested configurations and reporting](../hardware-notes.md)
 - [Starting configurations for other distributions](../configurations.md)

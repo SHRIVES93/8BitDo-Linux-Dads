@@ -9,6 +9,10 @@ test('review NSO wake, shortcuts and helper separately before testing the idle a
   await page.goto('/#token=' + TOKEN);
   await button('Set up a controller').first().click();
   await page.getByRole('searchbox').fill('NSO SNES');
+  const photo = page.locator('.model-card').getByRole('img', { name: /SNES/ });
+  await expect(photo).toHaveAttribute('src', '/assets/controllers/nso-snes.png');
+  await photo.scrollIntoViewIfNeeded();
+  await expect(photo).toHaveJSProperty('naturalWidth', 220);
   await page.locator('.model-card').click();
   await button('Save & connect').click();
   await page.getByLabel('Connection method').selectOption('adapter2');

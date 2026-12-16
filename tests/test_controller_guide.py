@@ -129,10 +129,11 @@ class ControllerGuideTests(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertNotIn("![", self.generate(issue(label)))
 
-    def test_nso_pad_has_pairing_guidance_without_a_broken_photo_or_wake_claim(self):
+    def test_nso_guide_includes_the_model_photo_and_keeps_wake_unverified(self):
         text = self.generate(issue("NSO SNES", "Bluetooth"))
         self.assertIn("NSO SNES Controller", text)
-        self.assertNotIn("![", text)
+        self.assertIn("![NSO SNES Controller from the controller picker]", text)
+        self.assertIn("https://raw.githubusercontent.com/SHRIVES93/pudgypad/main/assets/controllers/nso-snes.png", text)
         self.assertIn("pair directly with the adapter", text)
         self.assertIn("pudgypad bluetooth list", text)
         self.assertIn("Unverified", text)

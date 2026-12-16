@@ -76,12 +76,12 @@ def _colorways(identifier):
                   "image": _PHOTOS.get((identifier, key))} for key in _FINISHES[identifier])
 
 
-def _model(identifier, name, family, connections, note, *, aliases, url, image=None):
+def _model(identifier, name, family, connections, note, *, aliases, url):
     return {
         "id": identifier,
         "name": name,
         "family": family,
-        "image": image,
+        "image": f"assets/controllers/{identifier}.png",
         "product_url": url,
         "connections": tuple(connections),
         "connection_note": note,
@@ -95,7 +95,7 @@ def _model(identifier, name, family, connections, note, *, aliases, url, image=N
 
 def _controller(identifier, name, family, connections, note, *, aliases=(), url=None):
     return _model(identifier, "8BitDo " + name, family, connections, note, aliases=aliases,
-                  url=url or "https://support.8bitdo.com/", image="assets/controllers/" + identifier + ".png")
+                  url=url or "https://support.8bitdo.com/")
 
 
 _WIRELESS = ("2.4 GHz receiver", "Bluetooth", "USB cable")
@@ -107,7 +107,7 @@ _START = ("Try Start to reconnect. Pair with the 8BitDo adapter or with this PCâ
           "Test wake separately.")
 _NINTENDO_SUPPORT = "https://en-americas-support.nintendo.com/app/answers/detail/a_id/"
 
-# Only models with sourced photos have an image. Others use the picker icon.
+# Each registered model has a bundled photo. UNKNOWN keeps the picker icon.
 # Keep the six common choices first so the first page stays useful offline.
 CONTROLLERS = (
     _controller(ULTIMATE_3, "Ultimate 3-mode Controller for Xbox", "Ultimate", _WIRELESS,

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "purpose": "Offline model identification. Listing a controller does not establish Linux or wake support.",
-  "rights": "Product images and marks belong to 8BitDo and their respective owners; see README.md.",
+  "rights": "Product images and marks belong to 8BitDo, Nintendo, Microsoft, Sony Interactive Entertainment and their respective owners. See README.md.",
   "assets": [
     {
       "id": "ultimate-3-mode-rare",
@@ -632,6 +632,258 @@
       ],
       "source_frame": 0,
       "transformation": "Selected frame, aspect-preserving resize and white padding; no generated content."
+    },
+    {
+      "id": "nso-nes",
+      "file": "nso-nes.png",
+      "source_page_url": "https://www.nintendo.com/us/store/products/nintendo-entertainment-system-controllers/",
+      "source_image_url": "https://assets.nintendo.com/image/upload/ar_16%3A9%2Cb_auto%3Aborder%2Cc_lpad/b_white/f_auto/q_auto/dpr_2.0/ncom/en_US/products/accessories/nintendo-switch/controllers/nintendo-entertainment-system-controllers.html/109045-nintendo-switch-online-nes-controller-left-1200x675",
+      "product_url": "https://en-americas-support.nintendo.com/app/answers/detail/a_id/41192/",
+      "source_alt": "NSO NES left controller with two red buttons",
+      "retrieved_on": "2026-12-16",
+      "source_sha256": "dda0beb2ac4da7548366b43aed59381ea1ba850d2b088b8b71074d8eedc3f3b0",
+      "sha256": "737260182c5acc000ed062b9485748e9551037319a634522334bc6caeb18606a",
+      "source_dimensions": [
+        1200,
+        675
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Flatten on white, trim margins at 4% fuzz, fit within 202 × 149 preserving aspect ratio and center on white."
+    },
+    {
+      "id": "nso-famicom",
+      "file": "nso-famicom.png",
+      "source_page_url": "https://support.nintendo.com/jp/switch/controller/familycomputer.html",
+      "source_image_url": "https://support.nintendo.com/jp/switch/controller/img/familycomputer/img01.jpg",
+      "product_url": "https://support.nintendo.com/jp/switch/controller/familycomputer.html",
+      "source_alt": "NSO Famicom Controller I with Start and Select",
+      "retrieved_on": "2026-12-16",
+      "source_sha256": "aa835c2a4e8c6a3c556f8ec87450eb64c4e91775402d2a54dd83fbf2fb4cfd37",
+      "sha256": "d00414bba5a35e5d7d50218b7f2d2533f4c2917d805018490efd4c4c82ed73a9",
+      "source_dimensions": [
+        990,
+        340
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Flatten on white, trim margins at 4% fuzz, fit within 202 × 149 preserving aspect ratio and center on white."
+    },
+    {
+      "id": "nso-snes",
+      "file": "nso-snes.png",
+      "source_page_url": "https://www.nintendo.com/us/store/products/super-nintendo-entertainment-system-controller/",
+      "source_image_url": "https://assets.nintendo.com/image/upload/ar_16%3A9%2Cb_auto%3Aborder%2Cc_lpad/b_white/f_auto/q_auto/dpr_2.0/ncom/en_US/products/accessories/nintendo-switch/controllers/other-controllers/super-nintendo-entertainment-system-controller/110756-switch-nso-super-nintendo-entertainment-system-controller-front-1200x675",
+      "product_url": "https://en-americas-support.nintendo.com/app/answers/detail/a_id/47357/",
+      "source_alt": "NSO SNES controller with purple buttons",
+      "retrieved_on": "2026-12-16",
+      "source_sha256": "af3d886f067e0b8974640856e823a28fba33e3f6e000c347e30831bf50c0057d",
+      "sha256": "d928ac614d20fc2cfaea8e91e744e0681fd0b6d5cadb53da012b43efce33fa10",
+      "source_dimensions": [
+        1200,
+        675
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Flatten on white, trim margins at 4% fuzz, fit within 202 × 149 preserving aspect ratio and center on white."
+    },
+    {
+      "id": "nso-sfc",
+      "file": "nso-sfc.png",
+      "source_page_url": "https://support.nintendo.com/jp/switch/controller/superfamicom.html",
+      "source_image_url": "https://support.nintendo.com/jp/switch/controller/img/superfamicom/img01.jpg",
+      "product_url": "https://support.nintendo.com/jp/switch/controller/superfamicom.html",
+      "source_alt": "NSO Super Famicom controller with four colored buttons",
+      "retrieved_on": "2026-12-16",
+      "source_sha256": "b091cda770990131eff667bbfcdb2ff9baa29ff37a4d9d0941cb80c726a04af4",
+      "sha256": "93f07ee3fff6dc106822d9f6351f47dda3334d43e176839a605032104a04cd7e",
+      "source_dimensions": [
+        990,
+        360
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Flatten on white, trim margins at 4% fuzz, fit within 202 × 149 preserving aspect ratio and center on white."
+    },
+    {
+      "id": "nso-n64",
+      "file": "nso-n64.png",
+      "source_page_url": "https://www.nintendo.com/en-ca/store/products/nintendo-64-controller-128577/",
+      "source_image_url": "https://assets.nintendo.com/image/upload/ar_16%3A9%2Cb_auto%3Aborder%2Cc_lpad/b_white/f_auto/q_auto/dpr_2.0/ncom/en_US/products/accessories/nintendo-switch/controllers/other-controllers/n64-controller/128577-switch-nso-n64-controller-front-view-1200x675",
+      "product_url": "https://en-americas-support.nintendo.com/app/answers/detail/a_id/56381/",
+      "source_alt": "NSO Nintendo 64 controller in gray",
+      "retrieved_on": "2026-12-16",
+      "source_sha256": "2164220d1d8d311c1964861d922f296b991483c23a421ac955f5e6f9cb140cd5",
+      "sha256": "132441ad95931c53eeffc683074663668a4c05c00e5262fa6da2fac85ff783ba",
+      "source_dimensions": [
+        1200,
+        675
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Flatten on white, trim margins at 4% fuzz, fit within 202 × 149 preserving aspect ratio and center on white."
+    },
+    {
+      "id": "nso-genesis",
+      "file": "nso-genesis.png",
+      "source_page_url": "https://www.nintendo.com/en-ca/store/products/sega-genesis-control-pad-114295/",
+      "source_image_url": "https://assets.nintendo.com/image/upload/ar_16%3A9%2Cb_auto%3Aborder%2Cc_lpad/b_white/f_auto/q_auto/dpr_2.0/ncom/en_US/products/accessories/nintendo-switch/controllers/other-controllers/sega-genesis-controller/114295-switch-nso-genesis-controller-front-view-1200x675",
+      "product_url": "https://en-americas-support.nintendo.com/app/answers/detail/a_id/56658/",
+      "source_alt": "NSO SEGA Genesis controller with three face buttons",
+      "retrieved_on": "2026-12-16",
+      "source_sha256": "978ceb6c28389173b9e80cab4478ff76cd1fe280fddc7f67a24e8e5258ac9856",
+      "sha256": "99ad6c0ddaebe2f12fc45a65e60b260a40b06792b9741fa826998090111f0835",
+      "source_dimensions": [
+        1200,
+        675
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Flatten on white, trim margins at 4% fuzz, fit within 202 × 149 preserving aspect ratio and center on white."
+    },
+    {
+      "id": "nso-gamecube",
+      "file": "nso-gamecube.png",
+      "source_page_url": "https://www.nintendo.com/us/store/products/nintendo-switch-2-nintendo-gamecube-controller-120833/",
+      "source_image_url": "https://assets.nintendo.com/image/upload/ar_16%3A9%2Cb_auto%3Aborder%2Cc_lpad/b_white/f_auto/q_auto/dpr_2.0/ncom/My%20Nintendo%20Store/EN-US/Nintendo%20Switch%202/Controllers/Wireless%20Controllers/120833-nintendo-switch-2-nintendo-gamecube-controller-front-2000x2000",
+      "product_url": "https://en-americas-support.nintendo.com/app/answers/detail/a_id/68609/",
+      "source_alt": "Nintendo GameCube controller for Nintendo Switch 2 in indigo",
+      "retrieved_on": "2026-12-16",
+      "source_sha256": "b6b29b9795a88515475094c24a388bc160e59917c8d1e49ce6edf15f574441dc",
+      "sha256": "19b9645680e527707489c7ec547d933d83cccc05467fa86c897c440a907b7c2b",
+      "source_dimensions": [
+        3556,
+        2000
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Flatten on white, trim margins at 4% fuzz, fit within 202 × 149 preserving aspect ratio and center on white."
+    },
+    {
+      "id": "xbox-one-bluetooth",
+      "file": "xbox-one-bluetooth.png",
+      "source_page_url": "https://news.xbox.com/en-us/2017/01/10/new-xbox-accessories/",
+      "source_image_url": "https://xboxwire.thesourcemediaassets.com/sites/2/Eddy-front_back.png",
+      "product_url": "https://news.xbox.com/en-us/2021/09/08/xbox-controller-firmware-update-rolling-out-to-insiders-starting-today/",
+      "source_alt": "Red Xbox Wireless Controller for Xbox One, front and back",
+      "retrieved_on": "2026-12-16",
+      "source_sha256": "baa5bc55c5803db1d9743fa42bf48c066d01996f383eadce405d445a42a764d3",
+      "sha256": "08062f099d73b97e3ce53ee084fb38bfe319479df5d06ba774bff81c112662c2",
+      "source_dimensions": [
+        1014,
+        375
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Use the left half of the source for the front view. Flatten on white, trim margins at 4% fuzz, fit within 202 × 149 preserving aspect ratio and center on white."
+    },
+    {
+      "id": "xbox-series",
+      "file": "xbox-series.png",
+      "source_page_url": "https://www.microsoft.com/en-us/d/xbox-wireless-controller/8xn59crbsqgz",
+      "source_image_url": "https://cdn-dynmedia-1.microsoft.com/is/image/microsoftcorp/gldn-Xbox-Cntrl-Black-b00?bgc=FFFFFFFF&extendN=0.12%2C0.12%2C0.12%2C0.12&fmt=jpg&hei=705&qlt=90&wid=1253",
+      "product_url": "https://www.xbox.com/en-US/accessories/controllers/xbox-wireless-controller",
+      "source_alt": "Xbox Wireless Controller for Series X and S in Carbon Black",
+      "retrieved_on": "2026-12-16",
+      "source_sha256": "8224eb2efab76a098d09e0a598e79d9290adaa71625f4cdf4b4f1ebb337cdc98",
+      "sha256": "08db39e420dccf714b6f599063ef82da6a1c214a9d08d47ba7ac1f47e4f0debf",
+      "source_dimensions": [
+        1253,
+        705
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Flatten on white, trim margins at 4% fuzz, fit within 202 × 149 preserving aspect ratio and center on white."
+    },
+    {
+      "id": "dualshock-4",
+      "file": "dualshock-4.png",
+      "source_page_url": "https://www.playstation.com/en-us/accessories/dualshock-4-wireless-controller/",
+      "source_image_url": "https://gmedia.playstation.com/is/image/SIEPDC/ps4-accessories-ds4-jet-black-screen-01-en-28oct20?$native$",
+      "product_url": "https://www.playstation.com/en-us/support/hardware/ps4-pair-dualshock-4-wireless-with-pc-or-mac/",
+      "source_alt": "DUALSHOCK 4 wireless controller in Jet Black",
+      "retrieved_on": "2026-12-16",
+      "source_sha256": "69174be8e7b5bf8505aa760de1fdabcfeaaa0669ef6d66b158d8d5521314edb9",
+      "sha256": "18ed57250cd3771362162cc38df66a3f84a895692f557298b18a84354ccc7b58",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Flatten on white, trim margins at 4% fuzz, fit within 202 × 149 preserving aspect ratio and center on white."
+    },
+    {
+      "id": "dualsense",
+      "file": "dualsense.png",
+      "source_page_url": "https://www.playstation.com/en-us/accessories/dualsense-wireless-controller/",
+      "source_image_url": "https://gmedia.playstation.com/is/image/SIEPDC/dualsense-controller-image-block-01-ps5-26jun20?$800px$",
+      "product_url": "https://www.playstation.com/en-us/support/hardware/pair-dualsense-controller-bluetooth/",
+      "source_alt": "DualSense wireless controller in white",
+      "retrieved_on": "2026-12-16",
+      "source_sha256": "9c7d6cf74dceb0d0cbe9a93cb88bae691ffac60fbe8fad3e04634afb00cdf200",
+      "sha256": "8380993e08de043b41cdd4d9d735dd00bf1fab216724661b8a17682415eb223d",
+      "source_dimensions": [
+        800,
+        534
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Flatten on white, trim margins at 4% fuzz, fit within 202 × 149 preserving aspect ratio and center on white."
+    },
+    {
+      "id": "switch-pro",
+      "file": "switch-pro.png",
+      "source_page_url": "https://www.nintendo.com/jp/hardware/switch/accessories/index.html",
+      "source_image_url": "https://www.nintendo.com/jp/hardware/switch/accessories/img/controller/pro-con_image-01.jpg",
+      "product_url": "https://en-americas-support.nintendo.com/app/answers/detail/a_id/22417/",
+      "source_alt": "Original Nintendo Switch Pro Controller in black",
+      "retrieved_on": "2026-12-16",
+      "source_sha256": "2d0bf9f9a8a377baa36a8fb0ccdef29a9bebe9f3d5e54bd68488f2ce4f45cf48",
+      "sha256": "5669f54443f01692a69cd1454edf994304b743c8b9332dc4253736857d8cc53a",
+      "source_dimensions": [
+        526,
+        398
+      ],
+      "dimensions": [
+        220,
+        165
+      ],
+      "source_frame": 0,
+      "transformation": "Flatten on white, trim margins at 4% fuzz, fit within 202 × 149 preserving aspect ratio and center on white."
     }
   ]
 }
