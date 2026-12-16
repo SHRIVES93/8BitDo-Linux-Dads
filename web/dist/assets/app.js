@@ -21739,13 +21739,14 @@ const nav = [
     { id: 'help', label: 'Help & recovery', icon: 'help' },
 ];
 const zoomLevels = ['100', '125', '150', '200'];
+const defaultZoom = '200';
 function initialZoom() {
     try {
         const value = localStorage.getItem('button-buddy.browser.zoom');
-        return zoomLevels.includes(value || '') ? value : '150';
+        return zoomLevels.includes(value || '') ? value : defaultZoom;
     }
     catch {
-        return '150';
+        return defaultZoom;
     }
 }
 function App({ client, session }) {
@@ -21881,7 +21882,7 @@ function App({ client, session }) {
                 ['Equal', 'Minus', 'Digit0'].includes(event.code)) {
                 event.preventDefault();
                 setZoom((current) => event.key === '0' || event.code === 'Digit0'
-                    ? '150'
+                    ? defaultZoom
                     : zoomLevels[Math.max(0, Math.min(zoomLevels.length - 1, zoomLevels.indexOf(current) +
                         (event.key === '-' || event.key === '_' || event.code === 'Minus' ? -1 : 1)))]);
             }

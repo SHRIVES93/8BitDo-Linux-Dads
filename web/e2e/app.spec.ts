@@ -247,6 +247,8 @@ test('keyboard focus, modal cancellation and mobile TV zoom remain usable', asyn
   await page.goto('/#token=' + TOKEN);
   await page.getByRole('combobox', { name: 'Interface size' }).selectOption('150');
   await expect(page.locator('html')).toHaveAttribute('data-zoom', '150');
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: 'Interface size' })).toHaveValue('150');
   await page.getByRole('button', { name: 'My controllers', exact: true }).click();
   const edit = page.getByRole('button', { name: 'Edit Living room controller' });
   await edit.focus();
@@ -298,6 +300,8 @@ test('TV sizing shortcuts and offline help work at 200 percent on a narrow scree
 }, info) => {
   await mockApp(page);
   await page.goto('/#token=' + TOKEN);
+  await expect(page.locator('html')).toHaveAttribute('data-zoom', '200');
+  await page.keyboard.press('Control+Shift+Minus');
   await expect(page.locator('html')).toHaveAttribute('data-zoom', '150');
   await page.keyboard.press('Control+Shift+Equal');
   await expect(page.locator('html')).toHaveAttribute('data-zoom', '200');
@@ -317,8 +321,10 @@ test('TV sizing shortcuts and offline help work at 200 percent on a narrow scree
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
   ).toBe(true);
   await page.screenshot({ path: info.outputPath('mobile-tv-200.png'), fullPage: true });
-  await page.keyboard.press('Control+Shift+Digit0');
+  await page.keyboard.press('Control+Shift+Minus');
   await expect(page.locator('html')).toHaveAttribute('data-zoom', '150');
+  await page.keyboard.press('Control+Shift+Digit0');
+  await expect(page.locator('html')).toHaveAttribute('data-zoom', '200');
 });
 
 test('a standard gamepad moves focus and activates a selected control', async ({ page }) => {

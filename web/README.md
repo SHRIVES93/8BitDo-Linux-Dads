@@ -50,9 +50,10 @@ devices; do not replace the authenticated service with this preview server.
   server's fingerprint. Physical tests are explicit user observations.
 - `navigation.ts` adds spatial keyboard and standard gamepad navigation while
   keeping standard browser form behavior. Dialogs contain focus and
-  restore it on close. F1 help leaves the current wizard mounted. CSS supports
-  the stored 150% default, 100/125/150/200% sizes, narrow screens, reduced motion,
-  and forced colors. The bundle needs no inline script or style CSP allowance.
+  restore it on close. F1 help leaves the current wizard mounted. The interface
+  defaults to 200% and remembers the selected size (100%, 125%, 150% or 200%).
+  CSS supports narrow screens, reduced motion and forced colors. The bundle
+  needs no inline script or style CSP allowance.
 
 ## Automated browser checks
 
