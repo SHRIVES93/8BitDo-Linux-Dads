@@ -17,6 +17,13 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: build(deps)
+    # Rollup's Decky adapter still uses the TypeScript 5 compiler API.
+    # Revisit when upstream supports a newer compiler.
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       decky-maintenance:
         update-types: [minor, patch]
@@ -27,6 +34,10 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: build(deps)
+    # Match the supported Node 22 build-time floor.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       browser-maintenance:
         update-types: [minor, patch]
