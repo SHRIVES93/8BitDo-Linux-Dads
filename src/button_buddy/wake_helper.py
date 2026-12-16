@@ -79,8 +79,8 @@ def encode(port, nodes, persistent, legacy=False):
     return ("\n".join(lines) + "\n").encode("ascii")
 
 
-def read_record(port, path):
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+def _read_owned(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(fd, "rb") as stream:
         info = os.fstat(stream.fileno())
         if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
@@ -88,7 +88,11 @@ def read_record(port, path):
         data = stream.read(65537)
     if len(data) > 65536:
         raise ValueError(f"Wake file is too large: {path}")
-    return parse_record(port, path, data)
+    return data
+
+
+def read_record(port, path):
+    return parse_record(port, path, _read_owned(path))
 
 
 def parse_record(port, path, data):
@@ -148,7 +152,7 @@ def parent_nodes(port):
             if value in STATES and USB_ID.fullmatch(device_id):
                 yield Node(parent.name, device_id, value)
         elif re.fullmatch(r"usb[0-9]+", parent.name):
-            break  # Root hubs and the host controller are always observe-only.
+            break  # Device policies never include the separate shared root setting.
 
 
 def validate(request):
@@ -290,7 +294,7 @@ def _atomic_write(path, data):
         temporary.unlink(missing_ok=True)
 
 
-def _set(node, target):
+def _set(node, target, *, root_key=None):
     before = current(node.port, node.identity)
     if before == target:
         return
@@ -299,6 +303,8 @@ def _set(node, target):
         # Recheck after opening: a disappeared sysfs object must never be treated
         # as confirmation that a new device at the same port was changed.
         current(node.port, node.identity)
+        if root_key is not None and _root_key(node.port) != root_key:
+            raise RuntimeError("The shared USB hub changed. Refresh and review it again.")
         os.write(fd, (target + "\n").encode("ascii"))
     finally:
         os.close(fd)
@@ -457,10 +463,179 @@ def _record_install():
     _atomic_write(RECEIPT, (RECEIPT_HEADER + digest + "\n").encode("ascii"))
 
 
+# A bus number is transient. Match the USB 2 root of one PCI xHCI controller
+# both here and at boot. Never treat a device or external hub as a root.
+_ROOT_ID = "1d6b:0002"
+_PRO3_IDS = ("2dc8:3109", "2dc8:310b")
+_SHARED_ACTIONS = ("shared_enable", "shared_restore")
+
+
+def _root_key(hub):
+    if not re.fullmatch(r"usb[0-9]+", hub) or identity(hub) != _ROOT_ID:
+        return None
+    root = (USB / hub).resolve()
+    host = root.parent
+    if (root.name != hub or read(root / "bDeviceClass") != "09"
+            or not re.fullmatch(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]", host.name)
+            or read(host / "class") != "0x0c0330"):
+        return None
+    vendor, device = read(host / "vendor"), read(host / "device")
+    if all(re.fullmatch(r"0x[0-9a-f]{4}", value) for value in (vendor, device)):
+        return f"{host.name}-{vendor}-{device}"
+    return None
+
+
+def _shared_path(key):
+    return RULES / f"91-pudgypad-usb2-{key}.rules"
+
+
+def _shared_rule(key, original):
+    address, vendor, device = key.split("-")
+    return (
+        f"# PudgyPad shared hub v1 original {original}\n"
+        'ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", KERNEL=="usb[0-9]*", '
+        f'SUBSYSTEMS=="pci", KERNELS=="{address}", ATTRS{{vendor}}=="{vendor}", '
+        f'ATTRS{{device}}=="{device}", ATTRS{{class}}=="0x0c0330", '
+        'ATTR{idVendor}=="1d6b", ATTR{idProduct}=="0002", ATTR{bDeviceClass}=="09", '
+        'ATTR{power/wakeup}=="disabled", ATTR{power/wakeup}="enabled"\n'
+    ).encode("ascii")
+
+
+def _shared_original(key):
+    # The rule is also the restore record. Never adopt a file by name alone.
+    path = _shared_path(key)
+    try:
+        contents = _read_owned(path)
+    except FileNotFoundError:
+        return None
+    for original in STATES:
+        if contents == _shared_rule(key, original):
+            return original
+    raise ValueError(f"Refusing a modified shared hub rule: {path}")
+
+
+def _direct_pro3(port, hub, expected=None):
+    path = USB / port
+    return (re.fullmatch(hub[3:] + r"-[0-9]+", port)
+            and identity(port) in (_PRO3_IDS if expected is None else (expected,))
+            and read(path / "product").casefold() == "8bitdo pro 3 receiver"
+            and path.resolve().parent == (USB / hub).resolve())
+
+
+def shared_hubs(*, selected=None, problems=None):
+    """One setting per host USB 2 root. A saved hub outlives its receiver."""
+    result = []
+    for root in sorted(USB.glob("usb[0-9]*")):
+        hub = root.name
+        key = _root_key(hub)
+        if not key or (selected is not None and selected != key):
+            continue
+        try:
+            original = _shared_original(key)
+            if not original and state(hub) not in STATES:
+                continue
+            ports = sorted(p.name for p in USB.glob(hub[3:] + "-*") if _direct_pro3(p.name, hub))
+            if not ports and not original:
+                continue
+            live = current(hub, _ROOT_ID)
+            result.append({"key": key, "hub": hub, "state": live,
+                           "original": original or live, "managed": bool(original), "ports": ports})
+        except (OSError, ValueError, RuntimeError) as error:
+            if problems is None:
+                raise
+            problems.append(f"Cannot check shared hub {hub}: {error}")
+    return result
+
+
+def shared_request(key, port="", identity=""):
+    """Construct the complete review from hardware and the owned rule."""
+    matches = shared_hubs(selected=key)
+    if len(matches) != 1 or matches[0]["key"] != key:
+        raise ValueError("The selected shared hub is unavailable or ambiguous. Refresh devices.")
+    item = matches[0]
+    restore = not port and not identity
+    if restore:
+        if not item["managed"]:
+            raise ValueError("There is no saved shared hub setting to restore.")
+    elif port not in item["ports"] or identity not in _PRO3_IDS or not _direct_pro3(port, item["hub"], identity):
+        raise ValueError("Check the direct Pro 3 receiver and review its shared hub again.")
+    return {"protocol": 1, "action": "shared_restore" if restore else "shared_enable",
+            "port": port, "identity": identity, "key": key, "hub": item["hub"],
+            "original": item["original"], "state": item["state"], "managed": item["managed"]}
+
+
+def shared_verified(request):
+    enable = request["action"] == "shared_enable"
+    hub, key = request["hub"], request["key"]
+    return (_root_key(hub) == key
+            and current(hub, _ROOT_ID) == ("enabled" if enable else request["original"])
+            and _shared_original(key) == (request["original"] if enable else None))
+
+
+def _validate_transaction(request):
+    if not isinstance(request, dict) or request.get("action") not in _SHARED_ACTIONS:
+        return validate(request)
+    if (type(request.get("protocol")) is not int or type(request.get("managed")) is not bool
+            or not all(isinstance(request.get(field), str) for field in ("key", "port", "identity"))
+            or request != shared_request(request["key"], request["port"], request["identity"])):
+        raise ValueError("The shared hub or its saved settings changed. Refresh and review again.")
+    return request
+
+
+def _transact_shared(request):
+    # The caller has re-derived and compared the complete request under lock.
+    key, original = request["key"], request["original"]
+    path = _shared_path(key)
+    enable = request["action"] == "shared_enable"
+    node = Node(request["hub"], _ROOT_ID, request["state"])
+    before = original if request["managed"] else None
+    after = original if enable else None
+
+    def save_rule(saved):
+        stored = _shared_original(key)
+        if stored not in (before, after):
+            raise RuntimeError("The shared hub rule changed during the transaction.")
+        if saved and not stored:
+            _atomic_write(path, _shared_rule(key, saved))
+        if not saved and stored:
+            path.unlink()
+
+    try:
+        # Save before enabling. Keep the original until live restore succeeds.
+        if enable:
+            save_rule(after)
+        if _root_key(node.port) != key:
+            raise RuntimeError("The selected USB hub changed. Refresh and review again.")
+        _set(node, "enabled" if enable else original, root_key=key)
+        if not enable:
+            save_rule(None)
+        _reload()
+        if not shared_verified(request):
+            raise RuntimeError("Could not verify the shared hub and its saved rule.")
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyboardInterrupt) as error:
+        # Revert persistence even if the kernel removed or renumbered the root.
+        # Never write through a recycled bus number to another controller.
+        failures = []
+        try:
+            save_rule(before)
+            _reload()
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+            failures.append(str(exc))
+        try:
+            if _root_key(node.port) == key:
+                _set(node, node.original, root_key=key)
+        except (OSError, ValueError, RuntimeError) as exc:
+            failures.append(f"Could not return {node.port} to {node.original}: {exc}")
+        if failures:
+            raise RuntimeError(f"{error}\nRecovery incomplete: {' '.join(failures)}") from error
+        raise
+    return "Shared hub wake enabled across reboots." if enable else f"Shared hub restored to {original}."
+
+
 def transact(request):
     if os.geteuid() != 0:
         raise RuntimeError("The wake helper needs administrator authorization.")
-    validate(request)
+    _validate_transaction(request)
     lock_path = RUNTIME / "8bitdo-linux-wake.lock"
     fd = os.open(lock_path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "rb+") as lock:
@@ -471,6 +646,8 @@ def transact(request):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
             raise RuntimeError("Another USB wake change is running. Wait and try again.") from exc
+        if request["action"] in _SHARED_ACTIONS:
+            return _transact_shared(_validate_transaction(request))
         reviewed = plan(request)  # Re-read hardware and policy only after authorization.
         if reviewed.get("recovery"):
             _recover(reviewed["recovery"])
@@ -515,7 +692,7 @@ def main():
         if len(raw) > 8192:
             raise ValueError("Wake request is too large.")
         request = json.loads(raw)
-        validate(request)
+        _validate_transaction(request)
         _record_install()
         summary = transact(request)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:

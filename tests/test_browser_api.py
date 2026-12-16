@@ -52,6 +52,7 @@ class BrowserApiTests(unittest.TestCase):
         self.usb_selected = self.mock(usb, "selected", side_effect=self.select_usb)
         self.usb_discover = self.mock(usb, "discover", side_effect=lambda **_: [deepcopy(self.device)])
         self.wake_status = self.mock(wake, "status", side_effect=lambda _: deepcopy(self.policy))
+        self.shared_hubs = self.mock(wake.helper, "shared_hubs", return_value=[])
         self.bt_connected = self.mock(bluetooth, "connected_controllers", return_value=[])
         self.actions = self.mock(api, "_command")
         self.run = self.mock(web.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "", ""))
@@ -343,6 +344,82 @@ class BrowserApiTests(unittest.TestCase):
         result = self.result(self.mutate("wake_apply", **choices, review=preview["review"], confirm=True))
         self.assertTrue(result["verified"])
         grant.assert_called_once()
+
+    def shared_hub_fixture(self):
+        self.device.update(name="8BitDo Pro 3 Receiver", port="1-1", id="2dc8:310b",
+                           wakeup="unavailable", parents=[])
+        self.policy.update(manageable=False)
+        hub = {"key": "0000:00:14.0-0x8086-0xa36d", "hub": "usb1", "state": "disabled",
+               "original": "disabled", "managed": False, "ports": ["1-1"]}
+        self.shared_hubs.return_value = [hub]
+        self.mock(wake.helper, "_direct_pro3", return_value=True)
+        self.mock(wake.helper, "_root_key", return_value=hub["key"])
+        self.mock(wake.helper, "current", side_effect=lambda *_: hub["state"])
+        self.mock(wake.helper, "_shared_original", side_effect=lambda _: hub["original"] if hub["managed"] else None)
+        self.mock(wake, "_installed_helper", return_value=Path("/usr/libexec/button-buddy-wake-helper"))
+        self.mock(wake, "_binary", return_value="/usr/bin/python3")
+        return hub, {"shared_hub": hub["key"], "target": {"kind": "usb", "port": "1-1", "id": "2dc8:310b"}}
+
+    def test_shared_hub_is_separate_from_receiver_and_restores_without_receiver(self):
+        hub, choices = self.shared_hub_fixture()
+        self.assertEqual(self.result(self.read("devices"))["shared_hubs"], [hub])
+
+        def authorize(command, graphical, data):
+            self.assertTrue(graphical)
+            sent = json.loads(data)
+            self.assertEqual(sent["key"], hub["key"])
+            self.assertEqual(sent["original"], "disabled")
+            self.assertNotIn("parents", sent)
+            if sent["action"] == "shared_enable":
+                self.assertEqual(sent["port"], "1-1")
+                hub.update(managed=True, state="enabled")
+            else:
+                self.assertEqual(sent["action"], "shared_restore")
+                self.assertEqual(sent["port"], "")
+                hub.update(managed=False, state="disabled")
+
+        grant = self.mock(wake, "_authorize", side_effect=authorize)
+        preview = self.result(self.read("wake_preview", **choices))
+        self.assertIn("usb1", preview["summary"])
+        grant.assert_not_called()
+        result = self.result(self.mutate("wake_apply", **choices, review=preview["review"], confirm=True))
+        self.assertTrue(result["verified"])
+        hub.update(ports=[])
+        self.usb_selected.reset_mock()
+        restore = {"shared_hub": hub["key"], "undo": True}
+        preview = self.result(self.read("wake_preview", **restore))
+        self.assertIn("disabled", preview["summary"])
+        result = self.result(self.mutate("wake_apply", **restore, review=preview["review"], confirm=True))
+        self.assertTrue(result["verified"])
+        self.assertEqual(grant.call_count, 2)
+        self.usb_selected.assert_not_called()
+
+    def test_shared_hub_requires_its_own_confirmation_and_fresh_review(self):
+        hub, choices = self.shared_hub_fixture()
+        grant = self.mock(wake, "_authorize")
+        for extra in ({"receiver_only": True}, {"parents": True}, {"persistent": False},
+                      {"undo": True}, {"shared_hub": False}, {"original": "enabled"}):
+            self.error(self.read("wake_preview", **{**choices, **extra}), "invalid_request")
+        preview = self.result(self.read("wake_preview", **choices))
+        apply = {**choices, "review": preview["review"], "confirm": True}
+        self.error(self.mutate("wake_apply", **{**apply, "confirm": False}), "confirmation_required")
+        self.session_problem.return_value = "Remote desktop"
+        self.error(self.mutate("wake_apply", **apply), "session_unavailable")
+        self.session_problem.return_value = None
+        hub.update(state="enabled", original="enabled")
+        self.error(self.mutate("wake_apply", **apply), "review_changed")
+        self.device.update(id="2dc8:3109")
+        self.error(self.mutate("wake_apply", **apply), "device_changed")
+        grant.assert_not_called()
+
+    def test_shared_hub_verification_needs_both_live_flag_and_saved_rule(self):
+        hub, choices = self.shared_hub_fixture()
+        for change in ({"state": "enabled"}, {"managed": True}):
+            hub.update(state="disabled", managed=False)
+            preview = self.result(self.read("wake_preview", **choices))
+            with patch.object(wake, "_authorize", side_effect=lambda *_: hub.update(change)):
+                result = self.result(self.mutate("wake_apply", **choices, review=preview["review"], confirm=True))
+            self.assertFalse(result["verified"])
 
     def test_wake_review_rejects_changed_hub_path_before_authorization(self):
         self.mock(wake.helper, "plan", side_effect=self.fake_wake_plan)

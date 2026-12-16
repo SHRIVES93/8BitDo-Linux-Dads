@@ -30,7 +30,7 @@ In **Edit → Steam player & connection**, choose the player you actually checke
 
 ## Choose USB wake for each device
 
-For a Pro 3, [check receiver wake in Connect](controllers/pro3.md#check-receiver-wake-without-moving-the-layout) before saving a different port. If **USB wake unavailable** appears, check the reason and choose **Skip USB wake** to continue. Existing policies can still be restored.
+For a Pro 3, [check receiver wake in Connect](controllers/pro3.md#check-receiver-wake-without-moving-the-layout) before saving a different port. If you see **Receiver wake unavailable**, a direct connection may still offer [Shared hub wake](wake.md#shared-hub-wake-for-the-pro-3). This separate option persists across reboots and lets other devices on that hub wake the PC too. Choose **Skip USB wake** to leave the settings alone.
 
 Open your controller’s setup and select its connection. On **USB wake**, check the device and port. For Bluetooth, the setting applies to every device sharing that USB adapter. If the adapter has no usable USB wake path, keep another way to wake the PC.
 

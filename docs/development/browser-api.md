@@ -94,7 +94,7 @@ Optional parameters are followed by `?`. Omitted parameter objects are `{}`.
 | `operation_list` | `limit?:integer,cursor?:string` | `{operations:[{operation_id,action,state,created_at,updated_at?}],next_cursor}`. Default limit 100; range 1–200. Timestamps are Unix seconds. Read every page, passing the opaque next cursor unchanged until it is null. |
 | `catalog` | `query?` | `{controllers,unknown,colors}`. Records contain `id,name,family,image,product_url,connections,connection_note,aliases,evidence,evidence_path`. `image` is an absolute local `/assets/controllers/<id>.png` URL or null. `colors` maps six names to hex colors. |
 | `profiles` | none | `{profiles,revision}`. Each record contains `id,model_id,nickname,color,preferred_player,binding,steam_player,steam_confirmed_at`. Players are 1–4 or null; observation dates are UTC or null. |
-| `devices` | `all?:boolean` | `{usb,bluetooth,problems}`. USB records contain `port,id,name,kind,drivers,inputs,gamepads,xpad_candidate,wakeup,parents`, plus `target,wake_policy`. Bluetooth records contain `address,name,adapter,paired,connected,trusted,usb_port?,usb_id?,target,wake_target`. Errors are separate strings; a failed source is never presented as a successful empty scan. |
+| `devices` | `all?:boolean` | `{usb,bluetooth,shared_hubs,problems}`. USB records contain `port,id,name,kind,drivers,inputs,gamepads,xpad_candidate,wakeup,parents`, plus `target,wake_policy`. Bluetooth records contain `address,name,adapter,paired,connected,trusted,usb_port?,usb_id?,target,wake_target`. Errors are separate strings; a failed source is never presented as a successful empty scan. |
 | `bluetooth_devices` | `adapter?` | `{adapters,devices,default_adapter}`. Adapters have `adapter,address,name,powered,discovering,is_default`. Devices have `address,name,paired,connected,trusted,adapter,target`. Cached and nearby devices are not hardware certification. |
 | `pro3_check` | `target` | Exact USB receiver only. Returns `current,running,source,problem,needs_evdev,choices`. Without an active local desktop, returns saved status and a session problem without opening input or offering changes. On the active desktop each choice has its own summary and review, including off for a saved, disconnected receiver. |
 | `setup_check` | `target` | `{target,review,ready,checks,actions,blockers,summary,instruction}`. The three lists contain plain strings. Unsupported TV connections return blockers while keeping wake available. |
@@ -114,7 +114,21 @@ Optional parameters are followed by `?`. Omitted parameter objects are `{}`.
 
 `wake_policy` contains `state,saved_state,persistent,managed,manageable,reason,
 parents,include_parents,managed_identity`. Parent entries add `editable` and
-`managed_by` to the actual USB ancestry. Root hubs remain observational.
+`managed_by` to the actual USB ancestry. Device policies leave root hubs unchanged.
+
+`shared_hubs` lists eligible direct Pro 3 roots and previously managed roots.
+Each record has `key,hub,state,original,managed,ports`. Use the returned
+`key` as `shared_hub`. The hub name can change across boots. The list of
+eligible receiver ports can be empty after unplugging.
+
+For the separate [shared hub setting](../wake.md#shared-hub-wake-for-the-pro-3),
+send only `{shared_hub,target}` to `wake_preview` to enable it, or only
+`{shared_hub,undo:true}` to restore. The result contains `review,summary,plan`.
+Warn that other devices on the hub could wake the PC, even after reboot
+or receiver removal. For `wake_apply`, add `review,confirm:true,operation_id`
+to the same choices. The result contains `message,verified,plan`. A verified
+result confirms the live flag and rule on the reviewed controller. Test
+physical wake separately.
 
 ## Mutations
 

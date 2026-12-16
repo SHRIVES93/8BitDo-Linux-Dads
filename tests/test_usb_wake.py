@@ -365,6 +365,172 @@ class TransactionTests(Topology):
         self.assertFalse(any(path.exists() for path in helper.paths("1-11.2")))
 
 
+class SharedRootWakeTests(Topology):
+    def setUp(self):
+        super().setUp()
+        self.shared = self.root_hub("usb3", "0000:00:14.0")
+        self.receiver = self.device("3-1", "2dc8:310b", parent=self.shared)
+        (self.receiver / "product").write_text("8BitDo Pro 3 Receiver")
+        (self.receiver / "power/wakeup").unlink()
+        self.key = self.status()["key"]
+
+    def root_hub(self, bus, address, state="disabled"):
+        host = self.root / "devices" / address
+        host.mkdir(exist_ok=True)
+        for attribute, value in (("vendor", "0x8086"), ("device", "0xa36d"), ("class", "0x0c0330")):
+            (host / attribute).write_text(value)
+        return self.device(bus, "1d6b:0002", parent=host, kind="09", wake_state=state)
+
+    def status(self):
+        hub, = helper.shared_hubs()
+        return hub
+
+    def enable(self):
+        return helper.shared_request(self.key, port="3-1", identity=helper.identity("3-1"))
+
+    def rule(self):
+        path, = self.rules.glob("*pudgypad*rules")
+        return path
+
+    def test_opt_in_persists_for_the_host_and_restores_after_bus_renumber_and_unplug(self):
+        helper.transact(self.request())  # An independent receiver and external hub.
+        other = self.saved()
+        self.assertFalse(self.status()["managed"])
+        self.assertEqual(helper.state("usb3"), "disabled")
+        helper.transact(self.enable())
+        rule = self.rule()
+        contents = rule.read_text()
+        for match in ('ACTION=="add"', 'KERNELS=="0000:00:14.0"', 'ATTRS{vendor}=="0x8086"',
+                      'ATTRS{device}=="0xa36d"', 'ATTR{idVendor}=="1d6b"', 'ATTR{idProduct}=="0002"',
+                      'ATTR{power/wakeup}="enabled"'):
+            self.assertIn(match, contents)
+        self.assertNotIn('KERNEL=="usb3"', contents)
+        self.assertEqual(helper.state("usb3"), "enabled")
+        self.assertFalse((self.receiver / "power/wakeup").exists())
+
+        # Another controller now has the old bus number. The receiver is unplugged.
+        (self.bus / "3-1").unlink()
+        (self.bus / "usb3").unlink()
+        self.shared.rename(self.root / "previous-boot")
+        self.root_hub("usb3", "0000:01:00.0", "enabled")
+        self.root_hub("usb5", "0000:00:14.0", "enabled")
+        status = self.status()
+        self.assertTrue(status["managed"])
+        self.assertEqual((status["key"], status["hub"], status["ports"]), (self.key, "usb5", []))
+        self.assertEqual(status["original"], "disabled")
+        helper.transact(helper.shared_request(self.key))
+        self.assertFalse(rule.exists())
+        self.assertEqual(helper.state("usb5"), "disabled")
+        self.assertEqual(helper.state("usb3"), "enabled")
+        self.assertEqual(self.saved(), other)
+        self.assertEqual(helper.state("1-11"), "enabled")
+
+    def test_reapplying_from_another_receiver_keeps_one_rule_and_the_first_original(self):
+        helper.transact(self.enable())
+        original = self.rule().read_bytes()
+        second = self.device("3-2", "2dc8:3109", parent=self.shared)
+        (second / "product").write_text("8BitDo Pro 3 Receiver")
+        self.assertEqual(self.status()["ports"], ["3-1", "3-2"])
+        helper.transact(helper.shared_request(self.key, port="3-2", identity="2dc8:3109"))
+        self.assertEqual(self.rule().read_bytes(), original)
+        helper.transact(helper.shared_request(self.key))
+        self.assertEqual(helper.state("usb3"), "disabled")
+
+    def test_idle_receiver_and_initially_enabled_root_restore_to_enabled(self):
+        (self.receiver / "idProduct").write_text("3109")
+        (self.shared / "power/wakeup").write_text("enabled\n")
+        self.assertEqual(self.status()["ports"], ["3-1"])
+        helper.transact(self.enable())
+        self.assertEqual(self.status()["original"], "enabled")
+        (self.shared / "power/wakeup").write_text("disabled\n")
+        helper.transact(helper.shared_request(self.key))
+        self.assertEqual(helper.state("usb3"), "enabled")
+        self.assertFalse(self.status()["managed"])
+        self.assertEqual(list(self.rules.iterdir()), [])
+
+    def test_docked_receiver_and_another_product_with_the_same_id_are_ineligible(self):
+        (self.receiver / "product").write_text("Different receiver")
+        dock = self.device("3-4", "05e3:0608", parent=self.shared, kind="09")
+        nested = self.device("3-4.1", "2dc8:310b", parent=dock)
+        (nested / "product").write_text("8BitDo Pro 3 Receiver")
+        self.assertEqual(helper.shared_hubs(), [])
+        for port in ("3-1", "3-4.1"):
+            with self.subTest(port=port), self.assertRaises((ValueError, RuntimeError)):
+                helper.transact(helper.shared_request(self.key, port=port, identity="2dc8:310b"))
+        self.assertEqual(helper.state("usb3"), "disabled")
+        self.assertEqual(list(self.rules.iterdir()), [])
+
+    def test_authorization_rechecks_the_receiver_host_and_live_original(self):
+        request = self.enable()
+        for attribute, replacement in ((self.receiver / "idProduct", "3109"),
+                                       (self.shared.parent / "device", "0x9999"),
+                                       (self.shared / "idProduct", "0003"),
+                                       (self.shared / "power/wakeup", "enabled")):
+            original = attribute.read_text()
+            attribute.write_text(replacement)
+            with self.subTest(attribute=attribute), self.assertRaises((ValueError, RuntimeError)):
+                helper.transact(request)
+            self.assertEqual(attribute.read_text(), replacement)
+            attribute.write_text(original)
+        for extra in ({"protocol": True}, {"path": "../../elsewhere"}, {"parents": True}):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                helper.transact(dict(request, **extra))
+        self.assertEqual(list(self.rules.iterdir()), [])
+        self.reload.assert_not_called()
+
+    def test_restore_refuses_modified_or_unsafe_rule(self):
+        helper.transact(self.enable())
+        request = helper.shared_request(self.key)
+        rule = self.rule()
+        original = rule.read_bytes()
+        for mode, data in ((0o666, original), (0o644, original + b"# edited\n")):
+            rule.write_bytes(data)
+            rule.chmod(mode)
+            with self.subTest(mode=mode), self.assertRaises((ValueError, RuntimeError)):
+                helper.transact(request)
+            self.assertEqual(rule.read_bytes(), data)
+            self.assertEqual(helper.state("usb3"), "enabled")
+
+    def test_reload_failure_rolls_back_opt_in_and_restore(self):
+        self.reload.side_effect = [RuntimeError("reload failed"), None]
+        with self.assertRaisesRegex(RuntimeError, "reload failed"):
+            helper.transact(self.enable())
+        self.assertEqual(list(self.rules.iterdir()), [])
+        self.assertEqual(helper.state("usb3"), "disabled")
+        self.reload.side_effect = None
+        helper.transact(self.enable())
+        original = self.rule().read_bytes()
+        self.reload.side_effect = [RuntimeError("reload failed"), None]
+        with self.assertRaisesRegex(RuntimeError, "reload failed"):
+            helper.transact(helper.shared_request(self.key))
+        self.assertEqual(self.rule().read_bytes(), original)
+        self.assertEqual(helper.state("usb3"), "enabled")
+
+    def replace_controller_during_reload(self):
+        self.reload.side_effect = None
+        live = helper.state("usb3")
+        (self.bus / "usb3").unlink()
+        (self.bus / "3-1").unlink()
+        self.root_hub("usb3", "0000:01:00.0", live)
+        raise RuntimeError("controller replaced")
+
+    def test_interrupted_enable_removes_rule_without_touching_replacement_hub(self):
+        self.reload.side_effect = self.replace_controller_during_reload
+        with self.assertRaisesRegex(RuntimeError, "controller replaced"):
+            helper.transact(self.enable())
+        self.assertEqual(list(self.rules.iterdir()), [])
+        self.assertEqual(helper.state("usb3"), "enabled")
+
+    def test_interrupted_restore_keeps_rule_without_touching_replacement_hub(self):
+        helper.transact(self.enable())
+        original = self.rule().read_bytes()
+        self.reload.side_effect = self.replace_controller_during_reload
+        with self.assertRaisesRegex(RuntimeError, "controller replaced"):
+            helper.transact(helper.shared_request(self.key))
+        self.assertEqual(self.rule().read_bytes(), original)
+        self.assertEqual(helper.state("usb3"), "disabled")
+
+
 class AuthorizationTests(unittest.TestCase):
     def test_graphical_auth_has_no_terminal_fallback_or_subprocess_timeout(self):
         result = subprocess.CompletedProcess([], 0, b"done", b"")

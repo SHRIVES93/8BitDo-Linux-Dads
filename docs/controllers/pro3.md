@@ -28,7 +28,7 @@ Follow the positions in the table if the physical caps differ. Both options crea
 3. If Linux reports a disabled switch with no existing policy, choose **Review receiver-only test** and check the port and ID. **Apply wake settings** enables that switch temporarily. It leaves hubs and saved connections alone. Use **Review receiver restore** on the tested ID afterward. If the ID changed, return the controller to the tested state first.
 4. If you see **Try a direct USB port**, Linux found a hub and no receiver wake switch. [Turn off the old layout](#turn-off-a-layout) first. Remove the dongle from the charging dock if it’s inside. Plug it into a USB data port on the PC case or motherboard. The dock can stay powered for charging.
 5. Choose **Look again** in **Connect** and select the active receiver. Look for **Direct USB connection**. Even a built-in USB-C port can go through a hub. Apply your layout to the new active port and choose **Use this connection** to restore Home shortcuts.
-6. If the direct receiver still has no switch, choose **Skip USB wake**. One PC woke during a separate [shared root hub test](../hardware-notes.md#pro-3-direct-usb-test). That setting can wake the PC from other ports too. PudgyPad only displays it.
+6. If the direct receiver still has no switch, look for **Shared hub wake** in **Connect** or **USB wake**. [Review the shared setting](../wake.md#shared-hub-wake-for-the-pro-3) or choose **Skip USB wake**. Other devices on this hub could wake the PC too. One PC woke during a [temporary shared hub test](../hardware-notes.md#pro-3-direct-usb-test).
 
 For a wake test, save your work and keep a fallback wake button handy. Confirm the pad stays idle before using the desktop sleep menu. Wait until the PC has been asleep for 20 seconds, then pick up the pad and press Start. Check the PC power light or fans before touching another device. Record any fallback wake separately from TV refresh.
 
@@ -56,6 +56,6 @@ Use **Home (♥)** as Guide. Look just to the right of the right stick. **Start*
 
 ## Turn off a layout
 
-Before moving the receiver, removing its label or uninstalling PudgyPad, open the Pro 3 card and choose **Connect → Turn off layout**. If you saved the connection with **Use this connection**, you can do this with the receiver unplugged. The original input returns. USB wake has a [separate restore action](../wake.md#remove-a-plan).
+Before moving the receiver, removing its label or uninstalling PudgyPad, open the Pro 3 card and choose **Connect → Turn off layout**. If you saved the connection with **Use this connection**, you can do this with the receiver unplugged. The original input returns. Restore [shared hub wake](../wake.md#shared-hub-wake-for-the-pro-3) and any [receiver policy](../wake.md#remove-a-plan) separately.
 
 For terminal recovery, substitute the port and ID from your layout review in `pudgypad pro3 disable --port 1-11.4 --id 2dc8:310b --apply`.

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { mockApp, pro3Reviews, pro3Target, TOKEN } from './fixture.js';
+import { mockApp, pro3Reviews, pro3Target, sharedHubKey, TOKEN } from './fixture.js';
 
 test('Pro 3 layouts require review for the selected receiver and can be removed', async ({
   page,
@@ -63,6 +63,7 @@ test('a receiver name alone does not opt the Rare controller into Pro 3 controls
   await page.getByRole('button', { name: 'Save & connect' }).click();
   await page.getByRole('button', { name: /8BitDo Pro 3 Receiver/ }).click();
   await expect(page.getByRole('button', { name: 'XInput', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Review shared hub wake' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Use this connection' }).click();
   await expect(page.getByRole('heading', { name: 'Wake up, ready to play.' })).toBeVisible();
   expect(state.calls.filter(({ action }) => action.startsWith('pro3_'))).toHaveLength(0);
@@ -136,12 +137,13 @@ test('receiver check follows the port without saving the idle ID or offering a m
   await expect(panel).toContainText('Direct USB connection');
   await expect(panel).toContainText('Shared root hub usb1');
   await expect(panel).toContainText('no wake switch');
-  await expect(panel).toContainText('PudgyPad leaves it unchanged');
+  await expect(panel).toContainText('Results depend on your PC');
   await expect(panel).not.toContainText('Try a direct USB port');
   await expect(button('Review receiver-only test')).toHaveCount(0);
   state.receiverId = '2dc8:3109';
   await button('Check receiver wake').click();
   await expect(panel).toContainText('The USB ID changed');
+  await expect(button('Review shared hub wake')).toHaveCount(0);
   await expect(panel).toContainText('2dc8:3109');
   await page.getByRole('button', { name: /8BitDo Pro 3 Receiver/ }).click();
   await expect(button('Use this connection')).toBeDisabled();
@@ -150,7 +152,7 @@ test('receiver check follows the port without saving the idle ID or offering a m
   await expect(panel).toContainText(pro3Target.id);
   await page.getByRole('button', { name: /8BitDo Pro 3 Receiver/ }).click();
   await button('Use this connection').click();
-  await expect(page.getByRole('heading', { name: 'USB wake unavailable' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Receiver wake unavailable' })).toBeVisible();
   await expect(button('Review wake settings')).toHaveCount(0);
   await expect(button('Review disable wake')).toHaveCount(0);
   await expect(button('Skip USB wake')).toBeEnabled();
@@ -201,10 +203,12 @@ test('a hub and a missing Pro 3 wake switch suggest a direct port without moving
   await button('Save & connect').click();
   await pick.click();
   await expect(panel).toContainText('Via hub 1-11');
+  await expect(button('Review shared hub wake')).toHaveCount(0);
   await expect(panel).not.toContainText('Try a direct USB port');
   state.noWakeSwitch = true;
   await button('Check receiver wake').click();
   await expect(panel).toContainText('Try a direct USB port');
+  await expect(button('Review shared hub wake')).toHaveCount(0);
   await expect(panel).toContainText('dongle out of the dock');
   await expect(panel).toContainText('PC case or motherboard');
   await button('Use this connection').click();
@@ -218,4 +222,61 @@ test('a hub and a missing Pro 3 wake switch suggest a direct port without moving
   await expect(panel).not.toContainText('Try a direct USB port');
   expect(state.profiles[0]?.binding).toEqual({ ...pro3Target, port: '1-11.4' });
   expect(state.calls.some(({ action }) => ['pro3_apply', 'wake_apply', 'suspend'].includes(action))).toBe(false);
+});
+
+test('shared hub wake warns before saving and can be restored without the receiver', async ({
+  page,
+}) => {
+  const state = await mockApp(page, { empty: true, pro3: true });
+  state.noWakeSwitch = true;
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const panel = page.getByRole('region', { name: 'Shared hub wake · usb1' });
+  const dialog = page.getByRole('dialog');
+  const changes = () => state.calls.filter(({ action }) => action === 'wake_apply');
+  await page.goto('/#token=' + TOKEN);
+  await button('Set up a controller').first().click();
+  await page.getByRole('button', { name: /Pro 3 Bluetooth Gamepad/ }).click();
+  await button('Save & connect').click();
+  await page.getByRole('button', { name: /8BitDo Pro 3 Receiver/ }).click();
+  await expect(panel).toContainText('Other devices on this hub could wake the PC');
+  await expect(panel).toContainText('currently disabled');
+  await button('Use this connection').click();
+  await expect(page.getByRole('heading', { name: 'Receiver wake unavailable' })).toBeVisible();
+  await button('Review shared hub wake').click();
+  await expect(dialog).toContainText('Other devices on this hub could wake the PC');
+  await expect(dialog).toContainText('persists across reboots');
+  await expect(dialog).toContainText('usb1');
+  await button('Cancel').click();
+  expect(changes()).toHaveLength(0);
+  await button('Review shared hub wake').click();
+  await button('Enable shared hub wake').click();
+  await expect(panel).toContainText('Saved for reboots');
+  await expect(panel).toContainText('currently enabled');
+  await expect(button('Review shared hub wake')).toHaveCount(0);
+  expect(changes()[0]?.parameters).toEqual({
+    shared_hub: sharedHubKey,
+    target: pro3Target,
+    review: 'b'.repeat(64),
+    confirm: true,
+    operation_id: expect.any(String),
+  });
+
+  state.unplugged = true;
+  await page.locator('.wizard-top').getByRole('button', { name: 'Back' }).click();
+  await expect(panel).toContainText('No receiver selected on this hub');
+  await button('Review hub restore').click();
+  await expect(dialog).toContainText('disabled');
+  await button('Restore hub setting').click();
+  await expect(panel).toHaveCount(0);
+  expect(changes()).toHaveLength(2);
+  expect(changes()[1]?.parameters).toEqual({
+    shared_hub: sharedHubKey,
+    undo: true,
+    review: 'b'.repeat(64),
+    confirm: true,
+    operation_id: expect.any(String),
+  });
+  expect(state.hubWake).toBe('disabled');
+  expect(state.profiles[0]?.binding).toEqual(pro3Target);
+  expect(state.calls.some(({ action }) => ['pro3_apply', 'suspend'].includes(action))).toBe(false);
 });

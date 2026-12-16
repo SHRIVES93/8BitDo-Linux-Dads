@@ -5,6 +5,7 @@ export const TOKEN = 'fixture-launch-token-kept-out-of-storage-123456';
 export const PROOF = 'fixture-csrf-proof-scoped-to-this-origin-123456';
 export const target = { kind: 'usb', port: '1-2', id: '2dc8:3106' };
 export const pro3Target = { ...target, id: '2dc8:310b' };
+export const sharedHubKey = '0000:00:14.0-0x8086-0xa36d';
 export const pro3Reviews = { xinput: '1'.repeat(64), switch: '2'.repeat(64), off: '3'.repeat(64) };
 export const wakeResearch = {
   prompt:
@@ -123,6 +124,9 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     receiverId: receiver.id,
     noWakeSwitch: false,
     viaHub: false,
+    unplugged: !!options.missingDevice,
+    hubWake: 'disabled',
+    hubOriginal: null as string | null,
     temporaryWake: false,
     ready: false,
     disconnected: false,
@@ -145,7 +149,7 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     gamepads: state.receiverId === '2dc8:3109' ? [] : ['event-test'],
     parents: [
       ...(state.viaHub ? [{ kind: 'hub', port: '1-11', wakeup: 'enabled' }] : []),
-      { kind: 'root', port: 'usb1', wakeup: 'disabled' },
+      { kind: 'root', port: 'usb1', wakeup: state.hubWake },
     ],
     wakeup: state.noWakeSwitch ? 'unavailable' : state.wake ? 'enabled' : 'disabled',
     wake_policy: {
@@ -340,7 +344,7 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     }
     if (action === 'devices')
       return {
-        usb: options.missingDevice
+        usb: state.unplugged
           ? []
           : [
               usb(),
@@ -355,6 +359,19 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
                   ]
                 : []),
             ],
+        shared_hubs:
+          options.pro3 && (state.hubOriginal || (!state.viaHub && !state.unplugged))
+            ? [
+                {
+                  key: sharedHubKey,
+                  hub: 'usb1',
+                  state: state.hubWake,
+                  original: state.hubOriginal ?? state.hubWake,
+                  managed: !!state.hubOriginal,
+                  ports: state.viaHub || state.unplugged ? [] : [receiver.port],
+                },
+              ]
+            : [],
         bluetooth: [],
         problems: [],
       };
@@ -362,6 +379,22 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     if (action === 'setup_apply') {
       state.ready = true;
       return setup();
+    }
+    if (params.shared_hub === sharedHubKey && action === 'wake_preview')
+      return {
+        review,
+        summary: `Shared hub usb1 · ${params.undo ? 'Restore ' + state.hubOriginal : 'Enable'}`,
+        plan: {},
+      };
+    if (params.shared_hub === sharedHubKey && action === 'wake_apply') {
+      if (params.undo) {
+        state.hubWake = state.hubOriginal ?? state.hubWake;
+        state.hubOriginal = null;
+      } else {
+        state.hubOriginal ??= state.hubWake;
+        state.hubWake = 'enabled';
+      }
+      return { verified: true, message: 'Hub settings read back.' };
     }
     if (action === 'wake_preview')
       return {

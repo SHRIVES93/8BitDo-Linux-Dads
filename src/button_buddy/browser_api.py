@@ -167,13 +167,17 @@ def _resolve_target(value):
 
 
 def _devices(all_devices=False):
-    result = {"usb": [], "bluetooth": [], "problems": []}
+    result = {"usb": [], "bluetooth": [], "shared_hubs": [], "problems": []}
     try:
         for device in usb.discover(all_devices=all_devices):
             binding = {"kind": "usb", "port": device["port"], "id": device["id"]}
             result["usb"].append(dict(device, target=binding, wake_policy=wake.status(device)))
     except _ERRORS as exc:
         result["problems"].append("USB devices could not be read: " + str(exc))
+    try:
+        result["shared_hubs"] = wake.helper.shared_hubs(problems=result["problems"])
+    except _ERRORS as exc:
+        result["problems"].append("Shared hub settings could not be read: " + str(exc))
     try:
         for device in bluetooth.connected_controllers():
             binding = {"kind": "bluetooth", "adapter": device["adapter"], "address": device["address"]}
@@ -344,6 +348,50 @@ def _wake_plan(parameters):
     return args, request, plan, {"target": binding, "review": review, "summary": wake.helper.describe(plan), "plan": public}
 
 
+def _authorize_wake(request):
+    installed = wake._installed_helper(True)
+    wake._authorize([wake._binary("python3"), "-I", "-S", str(installed)], True,
+                    json.dumps(request, sort_keys=True).encode("ascii"))
+
+
+def _shared_wake(parameters, apply):
+    """A root has one policy regardless of the number of receivers on it."""
+    undo = "undo" in parameters
+    required = ("shared_hub", "undo" if undo else "target")
+    _keys(parameters, required + (("review", "confirm") if apply else ()))
+    if apply:
+        _confirm(parameters)
+        api._require_graphical()
+    key = _text(parameters["shared_hub"], "shared USB hub")
+    if undo:
+        if parameters["undo"] is not True:
+            raise RequestError("invalid_request", "Choose restore to remove a shared hub setting.")
+        request = wake.helper.shared_request(key)
+    else:
+        binding = _binding(parameters["target"])
+        device = _usb_device(binding)
+        if (binding["id"] not in pro3.IDS or device["name"].casefold() != "8bitdo pro 3 receiver"
+                or device["kind"] not in ("controller", "receiver")):
+            raise RequestError("device_changed", "Select the directly connected Pro 3 receiver again.")
+        request = wake.helper.shared_request(key, binding["port"], binding["id"])
+    hub, original = request["hub"], request["original"]
+    review = _fingerprint("shared_hub", request)
+    if not apply:
+        summary = (f"Remove PudgyPad’s startup rule for {hub} and restore wake to {original}."
+                   if undo else
+                   f"Pro 3 on {request['port']} · {request['identity']}. Wake on {hub} is {request['state']}. "
+                   f"Enable it now and after reboot. Restore returns wake to {original}.")
+        return {"review": review, "summary": summary, "plan": request}
+    _review(review, parameters["review"])
+    _authorize_wake(request)
+    verified = wake.helper.shared_verified(request)
+    message = (f"Removed the shared hub rule and restored {hub} to {original}."
+               if undo else f"Wake is enabled on {hub} across reboots. Test waking the PC from sleep.")
+    if not verified:
+        message = "Could not verify the shared hub and its startup rule. Refresh devices and check again."
+    return {"verified": verified, "message": message, "plan": request}
+
+
 def _wake_apply(parameters):
     _keys(parameters, ("target", "state", "persistent", "parents", "review", "confirm"), ("undo", "receiver_only"))
     _confirm(parameters)
@@ -351,11 +399,7 @@ def _wake_apply(parameters):
     _args, request, plan, reviewed = _wake_plan(parameters)
     _review(reviewed["review"], parameters["review"])
     if request["action"] != "undo" or plan["old"]:
-        installed = wake._installed_helper(True)
-        # The privileged helper independently checks identity, hub topology,
-        # ownership, interruption journal and transaction state before writing.
-        wake._authorize([wake._binary("python3"), "-I", "-S", str(installed)], True,
-                        json.dumps(request, sort_keys=True).encode("ascii"))
+        _authorize_wake(request)
     observed = None
     problem = ""
     try:
@@ -675,6 +719,8 @@ def dispatch(request):
             quicksetup.apply(plan)
             _plan, result = _setup_plan(parameters["target"])
         return result
+    if action in ("wake_preview", "wake_apply") and "shared_hub" in parameters:
+        return _shared_wake(parameters, apply=action == "wake_apply")
     if action == "wake_preview":
         _keys(parameters, ("target", "state", "persistent", "parents"), ("undo", "receiver_only"))
         return _wake_plan(parameters)[3]

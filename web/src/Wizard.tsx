@@ -32,11 +32,14 @@ import {
   type Plan,
   type Profile,
   type Settings,
+  type SharedHub,
   type Target,
   type Verification,
 } from './types.js';
 
 const steps = ['Your controller', 'Connect', 'USB wake', 'TV & Steam', 'Test & finish'];
+const hubWarning =
+  'Other devices on this hub could wake the PC. This setting persists across reboots, even with the receiver unplugged.';
 
 export function Wizard() {
   const app = useApp();
@@ -106,6 +109,13 @@ export function Wizard() {
       : undefined;
   const receiverIdle =
     pro3Port && Array.isArray(pro3Port.gamepads) && pro3Port.gamepads.length === 0;
+  const selectedReceiver =
+    pro3Port?.target.kind === 'usb' && targetKey(pro3Port.target) === targetKey(target)
+      ? pro3Port.target
+      : null;
+  const savedHub = selectedReceiver && devices?.shared_hubs?.find(
+    (hub) => hub.managed && hub.ports.includes(selectedReceiver.port),
+  );
   const chooseStep = useCallback((value: number) => {
     setStep(value);
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -279,6 +289,40 @@ export function Wizard() {
       setWakeBusy(false);
     }
   }
+  async function reviewSharedHub(hub: SharedHub, undo: boolean) {
+    if (!undo && !selectedReceiver) return;
+    const choices = undo
+      ? { shared_hub: hub.key, undo: true }
+      : { shared_hub: hub.key, target: selectedReceiver };
+    const key = selectedKey.current;
+    setWakeBusy(true);
+    try {
+      const review = await app.client.read<Plan>('wake_preview', choices);
+      if (selectedKey.current !== key) return;
+      app.confirm({
+        title: undo ? 'Restore the original hub setting?' : 'Enable shared hub wake?',
+        description: undo
+          ? 'Remove the saved rule and restore the original wake setting for every port on this hub.'
+          : hubWarning,
+        summary: review.summary,
+        button: undo ? 'Restore hub setting' : 'Enable shared hub wake',
+        danger: true,
+        onConfirm: async () => {
+          invalidateTrial();
+          await app.run(
+            'wake_apply',
+            { ...choices, review: review.review, confirm: true },
+            undo ? 'Restore hub setting' : 'Enable shared hub wake',
+          );
+          await findDevices();
+        },
+      });
+    } catch (error) {
+      app.report(error);
+    } finally {
+      setWakeBusy(false);
+    }
+  }
   async function saveObservations() {
     if (!target) return;
     const key = targetKey(target);
@@ -308,6 +352,45 @@ export function Wizard() {
   );
   const visible = query || showAll ? matches : matches.slice(0, 6);
   const devicesList = [...(devices?.usb || []), ...(devices?.bluetooth || [])];
+  const hubPanels =
+    modelId === 'pro-3' &&
+    devices?.shared_hubs?.map((hub) => {
+      const selected = selectedReceiver && hub.ports.includes(selectedReceiver.port);
+      if (!selected && !hub.managed) return null;
+      return (
+        <section className="panel" aria-label={`Shared hub wake · ${hub.hub}`} key={hub.key}>
+          <h2>Shared hub wake · {hub.hub}</h2>
+          <p aria-live="polite">
+            {hub.managed ? 'Saved for reboots' : 'Optional'} · Hub wake is currently {hub.state}.
+            {selected
+              ? ` USB ${selectedReceiver.port} is on this hub.`
+              : ' No receiver selected on this hub.'}
+          </p>
+          <Notice tone="warning">{hubWarning}</Notice>
+          <p>Turning off this option restores the original hub setting ({hub.original}).</p>
+          <div className="button-row">
+            {selected && (!hub.managed || hub.state === 'disabled') && (
+              <button
+                className="button secondary"
+                disabled={!app.canChange || finding || wakeBusy}
+                onClick={() => void reviewSharedHub(hub, false)}
+              >
+                Review shared hub wake
+              </button>
+            )}
+            {hub.managed && (
+              <button
+                className="button secondary"
+                disabled={!app.canChange || finding || wakeBusy}
+                onClick={() => void reviewSharedHub(hub, true)}
+              >
+                Review hub restore
+              </button>
+            )}
+          </div>
+        </section>
+      );
+    });
   return (
     <div className="wizard">
       <div className="wizard-top">
@@ -569,6 +652,7 @@ export function Wizard() {
               review={(undo) => void reviewWake('enabled', undo, undefined, !undo)}
             />
           )}
+          {hubPanels}
           {modelId === 'pro-3' && target && (
             <Pro3Controls
               key={targetKey(target)}
@@ -598,20 +682,27 @@ export function Wizard() {
             Let this USB connection request wake from sleep. Your PC, receiver, and controller still
             need to support it.
           </Heading>
-          {pro3Port && targetKey(pro3Port.target) === targetKey(target) && missingWakeSwitch(pro3Port) ? (
+          {pro3Port && selectedReceiver && missingWakeSwitch(pro3Port) ? (
             <Pro3WakeHint device={pro3Port} />
           ) : modelId === 'pro-3' && target?.kind === 'usb' ? (
             <Notice>
-              Docking can change the Pro 3 USB ID. A saved wake setting covers only the selected
+              Docking can change the Pro 3 USB ID. A saved receiver setting covers only the selected
               ID and port. Test wake with another way to turn the PC on nearby.
             </Notice>
           ) : null}
+          {hubPanels}
           <div className="split-layout">
             <section className="panel wake-panel">
               <div className="feature-symbol">
                 <Icon name="power" />
               </div>
-              <h2>{canSetWake ? 'Set up USB wake' : 'USB wake unavailable'}</h2>
+              <h2>
+                {canSetWake
+                  ? 'Set up USB wake'
+                  : pro3Port
+                    ? 'Receiver wake unavailable'
+                    : 'USB wake unavailable'}
+              </h2>
               <p>
                 {canSetWake
                   ? 'Review the detected connection before changing its wake settings.'
@@ -627,7 +718,7 @@ export function Wizard() {
                   </div>
                   <dl className="fact-list">
                     <div>
-                      <dt>Current wake setting</dt>
+                      <dt>{pro3Port ? 'Receiver wake setting' : 'Current wake setting'}</dt>
                       <dd>
                         {text(
                           wakeDevice?.wakeup,
@@ -641,7 +732,7 @@ export function Wizard() {
                       </dd>
                     </div>
                     <div>
-                      <dt>Saved policy</dt>
+                      <dt>{pro3Port ? 'Saved receiver policy' : 'Saved policy'}</dt>
                       <dd>
                         {wakeDevice?.wake_policy?.persistent
                           ? 'Saved for this USB connection'
@@ -651,7 +742,9 @@ export function Wizard() {
                   </dl>
                   {!canSetWake && (
                     <Notice>
-                      Choose Skip USB wake to keep setting up TV and Steam. Have another way to wake the PC.
+                      {savedHub
+                        ? 'Your shared hub setting is separate. Continue to TV & Steam and test wake in the final step.'
+                        : 'Choose Skip USB wake to keep setting up TV and Steam. Have another way to wake the PC.'}
                     </Notice>
                   )}
                   {canSetWake && (
@@ -754,9 +847,11 @@ export function Wizard() {
             </aside>
           </div>
           <div className="wizard-actions">
-            <button className="text-button" onClick={() => chooseStep(3)}>
-              Skip USB wake
-            </button>
+            {!savedHub && (
+              <button className="text-button" onClick={() => chooseStep(3)}>
+                Skip USB wake
+              </button>
+            )}
             <button className="button primary" onClick={() => chooseStep(3)}>
               Continue to TV & Steam <Icon name="arrow" />
             </button>
@@ -1079,7 +1174,7 @@ function Pro3WakeHint({ device }: { device: Device }) {
     return (
       <Notice title="This USB path is direct">
         Linux shows no wake switch for this receiver. One PC woke during a Pro 3 test with
-        shared root hub wake enabled temporarily. That setting affects other ports and PudgyPad leaves it unchanged.
+        shared hub wake enabled. Results depend on your PC.
         To test reconnecting, let the pad go idle before putting the PC to sleep.
       </Notice>
     );
