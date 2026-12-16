@@ -285,8 +285,9 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
         controllers: [
           model,
           ...(options.nso ? [{
-            ...model, id: 'nso-snes', name: 'Nintendo Switch Online SNES',
-            family: 'Nintendo Switch Online', image: null, aliases: ['NSO Super NES'],
+            ...model, id: 'nso-snes', name: 'NSO SNES Controller',
+            family: 'Nintendo Switch Online', image: '/assets/controllers/nso-snes.png',
+            aliases: ['Super Nintendo Entertainment System', 'Super NES'],
             colorways: [], verified: false, evidence: 'Unverified',
             connection_note: 'Pair with an adapter or use PC Bluetooth.',
           }] : []),

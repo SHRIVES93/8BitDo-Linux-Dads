@@ -13,7 +13,7 @@ import unittest
 from unittest.mock import patch
 import uuid
 
-from src.button_buddy import web_service as web
+from src.button_buddy import controller_catalog, web_service as web
 
 SUCCESS = {"api_version": 1, "ok": True, "result": {"message": "Done."}}
 
@@ -60,8 +60,13 @@ def completed(app, operation_id, timeout=5):
 
 
 class TransportTests(unittest.TestCase):
-    def test_offline_photos_include_the_registered_rare_finish(self):
+    def test_offline_photos_include_every_model_and_the_registered_rare_finish(self):
         assets = web.static_assets()
+        for model in controller_catalog.CONTROLLERS:
+            with self.subTest(model=model["id"]):
+                data, mime = assets["/" + model["image"]]
+                self.assertEqual(mime, "image/png")
+                self.assertEqual(data, (web.ROOT / model["image"]).read_bytes())
         base = assets["/assets/controllers/ultimate-3-mode.png"]
         rare = assets["/assets/controllers/ultimate-3-mode-rare.png"]
         self.assertEqual(rare[1], "image/png")
