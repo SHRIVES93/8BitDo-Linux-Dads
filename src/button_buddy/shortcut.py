@@ -15,6 +15,8 @@ KEYS = tuple("Ctrl+Alt+Shift+" + c for c in string.ascii_uppercase)
 COMPONENT = "io.github.SHRIVES93.RefreshTV.desktop"
 NAME = f"{APP_NAME} – Refresh TV"
 PREVIOUS_NAME = "8BitDo Linux – Refresh TV"
+MANUAL_COMMAND = "cec shortcut"
+PREVIOUS_COMMAND = "display refresh --apply"
 TOOL = ROOT / "bin/8bitdo-linux"
 ACTION = (4, COMPONENT, "_launch", NAME, NAME)
 
@@ -87,16 +89,16 @@ def _path():
     return data / "kglobalaccel" / COMPONENT
 
 
-def _entry(key, name=NAME):
+def _entry(key, name=NAME, command=MANUAL_COMMAND):
     return (
         "[Desktop Entry]\nType=Application\n"
-        f"Name={name}\nExec={desktop_arg(TOOL)} display refresh --apply\n"
+        f"Name={name}\nExec={desktop_arg(TOOL)} {command}\n"
         "Icon=8bitdo-linux\nStartupNotify=false\nX-KDE-GlobalAccel-CommandShortcut=true\n"
         f"X-8BitDo-Linux-Shortcut={key}\n"
     ).encode()
 
 
-def _owned_key():
+def _owned_launcher():
     """Only manage an unmodified desktop file from this installation."""
     target = _path()
     roots = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
@@ -110,10 +112,41 @@ def _owned_key():
     if not target.is_symlink() and target.is_file() and target.stat().st_size < 8192:
         contents = target.read_bytes()
         for key in KEYS:
-            # Upgrades keep v0.9.0 launchers, including their original display name.
-            if contents in (_entry(key), _entry(key, "Button Buddy ’95 – Refresh TV"), _entry(key, PREVIOUS_NAME)):
-                return key
+            for name in (NAME, "Button Buddy ’95 – Refresh TV", PREVIOUS_NAME):
+                for command in (MANUAL_COMMAND, PREVIOUS_COMMAND):
+                    if contents == _entry(key, name, command):
+                        return key, name, command
     raise ValueError(f"Unrecognized or edited shortcut at {target}. Left unchanged.")
+
+
+def _owned_key():
+    launcher = _owned_launcher()
+    return launcher[0] if launcher else None
+
+
+def upgrade_manual():
+    """Switch an existing, verified Plasma launcher during explicit CEC setup."""
+    original = _owned_launcher()
+    if not original:
+        return False
+    key, name, command = original
+    with config.transaction():
+        if not os.getenv("WAYLAND_DISPLAY") or not _matches(key):
+            raise ValueError("Check the Refresh TV assignment in Plasma Wayland. Launcher left unchanged.")
+        if command == MANUAL_COMMAND:
+            return False
+        target = _path()
+        with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as tmp:
+            try:
+                tmp.write(_entry(key, name))
+                tmp.flush()
+                os.fchmod(tmp.fileno(), 0o700)
+                if _owned_launcher() != original:
+                    raise ValueError("The launcher changed during setup. File left untouched.")
+                os.replace(tmp.name, target)
+            finally:
+                Path(tmp.name).unlink(missing_ok=True)
+        return True
 
 
 def _report(state, key, message):
@@ -148,7 +181,8 @@ def inspect(key=DEFAULT_KEY):
             return _report("conflict", key, f"Plasma already uses {key}. Keep your binding or choose another letter.")
     except RuntimeError as exc:
         return _report("blocked", key, str(exc))
-    return _report("available", key, f"{key} is available. It will refresh all screens for two seconds.")
+    return _report("available", key, f"{key} is available. By default it refreshes all screens for two seconds. "
+                   "With HDMI-CEC enabled it requests the PC input instead.")
 
 
 def install(key=DEFAULT_KEY):

@@ -109,9 +109,9 @@ class ShortcutTests(unittest.TestCase):
         self.steam.assert_called_once_with({"START_STEAM": "0"})
         self.run.assert_not_called()
 
-    def test_refresh_uses_guarded_dpms_only(self):
+    def test_held_refresh_uses_manual_shortcut_in_child(self):
         self.watch([PROFILE], (SELECT, A))
-        self.run.assert_called_once_with([str(pads.session.ROOT / "bin/8bitdo-linux"), "display", "refresh", "--apply"],
+        self.run.assert_called_once_with([str(pads.session.ROOT / "bin/8bitdo-linux"), "cec", "shortcut"],
                                          check=True, timeout=30, stdin=subprocess.DEVNULL)
         self.steam.assert_not_called()
 

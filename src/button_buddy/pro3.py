@@ -171,10 +171,12 @@ def _action(name):
         return False
     if name == "suspend":
         subprocess.run(["systemctl", "suspend"], check=True, timeout=30, stdin=subprocess.DEVNULL)
+    elif name == "refresh":
+        from . import cec
+        cec.manual_refresh()
+        steam.big_picture(config.load())
     else:
         display.dpms_refresh(apply=True)
-        if name == "refresh":
-            steam.big_picture(config.load())
     return True
 
 

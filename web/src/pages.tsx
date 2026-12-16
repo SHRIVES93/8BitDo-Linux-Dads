@@ -725,8 +725,14 @@ export function ShortcutTools({
         behavior.
       </p>
       <p className="subtle">
-        Use it while the PC is awake. Refresh turns all displays off for two seconds and back on; it
-        does not power on the PC or change the TV’s selected input.
+        Keep the PC awake. By default, the shortcut turns all screens off for two seconds and back
+        on. HDMI audio can briefly pause.
+      </p>
+      <p className="subtle">
+        <strong>Want to switch TV inputs?</strong> Optional HDMI Slap requires a separate
+        Pulse-Eight USB-CEC adapter. In a terminal, run <code>pudgypad cec status</code> to check
+        requirements and <code>pudgypad cec setup</code> to try it. Only enable it if the TV
+        switches to the PC.
       </p>
       <div className="shortcut-layout">
         <label className="field">

@@ -120,7 +120,7 @@ def _perform(action):
     if action == "steam":
         steam.big_picture(config.load())
     elif action == "refresh":
-        session.controller_refresh()
+        session.controller_refresh(manual=True)
     elif action == "sleep":
         subprocess.run(["systemctl", "suspend"], check=True, timeout=30, stdin=subprocess.DEVNULL)
 

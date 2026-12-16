@@ -126,10 +126,11 @@ def resume(automatic=False, *, settings=None):
     return 0
 
 
-def controller_refresh():
+def controller_refresh(*, manual=False):
     # DPMS restoration defers termination signals on its process's main
     # thread. A background reader cannot block them for the listener.
-    subprocess.run([str(ROOT / "bin/8bitdo-linux"), "display", "refresh", "--apply"],
+    action = ["cec", "shortcut"] if manual else ["display", "refresh", "--apply"]
+    subprocess.run([str(ROOT / "bin/8bitdo-linux"), *action],
                    check=True, timeout=30, stdin=subprocess.DEVNULL)
 
 

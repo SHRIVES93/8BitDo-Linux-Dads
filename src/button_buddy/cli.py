@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from . import APP_NAME, VERSION, api, bluetooth, config, dependencies, display, doctor, hardware, pro3, quicksetup, reconnect, session, shortcut, startup, steam, usb, wake
+from . import APP_NAME, VERSION, api, bluetooth, cec, config, dependencies, display, doctor, hardware, pro3, quicksetup, reconnect, session, shortcut, startup, steam, usb, wake
 
 
 def desktop(args):
@@ -72,6 +72,7 @@ def parser():
     bluetooth.register(commands)
     wake.register(commands)
     display.register(commands)
+    cec.register(commands)
     shortcut.register(commands)
     gui = commands.add_parser("gui", help="open the local browser app")
     gui.add_argument("--native", action="store_true", help="open the transitional native interface (requires Python Tk)")

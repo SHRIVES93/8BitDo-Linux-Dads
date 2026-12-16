@@ -68,6 +68,8 @@ TV says **No signal** again? This optional [Steam Input shortcut](docs/user-guid
 
 Once mapped, hold **Xbox/Guide/Home** and tap **X** while the PC is awake. [See the button diagram](assets/8bitdo-linux-steps.png).
 
+**Apple TV took the screen?** [HDMI Slap](docs/hdmi-cec.md) lets the same shortcut ask the TV to switch to your PC. This optional experiment requires a separate Pulse-Eight USB-CEC adapter and the Python bindings for libCEC. It’s off by default and still needs a hardware test. You can run `pudgypad cec status` before the adapter arrives.
+
 ## Configure
 
 **“But I actually like tinkering.”** You’re among friends.
@@ -83,7 +85,7 @@ Once mapped, hold **Xbox/Guide/Home** and tap **X** while the PC is awake. [See 
 
 ## Roadmap
 
-See the [roadmap](docs/roadmap.md) for planned controller support, TV input control and couch projects. [Check current compatibility](docs/controllers/README.md#extended-family) or [help test your setup](docs/hardware-notes.md#field-reports) before relying on a new hardware combination.
+See the [roadmap](docs/roadmap.md) for planned controller support, TV power control and couch projects. [Check current compatibility](docs/controllers/README.md#extended-family) or [help test your setup](docs/hardware-notes.md#field-reports) before relying on a new hardware combination.
 
 [Installation options](docs/getting-started/install.md) · [Release channels](docs/release-channels.md) · [Changelog](CHANGELOG.md)
 

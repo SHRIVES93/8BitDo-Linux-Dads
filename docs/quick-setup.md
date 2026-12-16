@@ -66,6 +66,11 @@ Steam Input mappings, firmware and Bluetooth pairings remain separate user
 choices. USB wake is controlled by the preceding wizard step, not silently
 enabled by the TV setup plan.
 
+[HDMI Slap](hdmi-cec.md) is a separate, experimental option. It needs a
+Pulse-Eight USB-CEC adapter and the Python bindings for libCEC. The read-only
+`pudgypad cec status` check works before the adapter arrives. With the adapter
+connected, `pudgypad cec setup` tests input switching and asks whether to save it.
+
 ## Terminal equivalent for TV setup
 
 `pudgypad setup` previews the TV/Steam plan without installing packages,
