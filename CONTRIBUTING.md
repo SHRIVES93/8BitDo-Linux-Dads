@@ -103,7 +103,8 @@ verify that the change has one purpose and the explanation matches the diff.
 ## Review dependency updates
 
 External GitHub Actions use full commit revisions with readable version comments.
-Dependabot proposes weekly Actions and Decky npm updates; it does not merge them.
+Dependabot proposes weekly Actions, browser and Decky npm, and Python updates;
+it does not merge them.
 Check upstream release notes and the actual pinned change, keep the npm lockfile
 in sync, and let the normal package, host and plugin checks run before merging.
 
@@ -112,6 +113,24 @@ recreate the reviewed update as a normal commit with its completed
 `tools/change.py new <slug>` note and a human explanation; rerun checks on that
 commit. There is no bot-account exception to the required context check or an
 automatic-merge path. Avoid broad dependency churn while investigating a failure.
+
+Keep the browser and Decky compiler pins independent. The browser uses the
+standalone TypeScript CLI before Rollup and can use TypeScript 7; Decky's
+Rollup adapter requires the TypeScript 5 compiler API. Defer Decky compiler
+majors until the adapter supports them and tests, packaging, and Game Mode
+validation succeed. Review browser compiler majors explicitly; do not treat
+them as routine patch updates.
+
+Keep explicit `@types/node` pins on 22.x until the supported runtime floor
+changes; Dependabot ignores Node typing majors and Decky compiler majors.
+Review upstream compatibility and regenerate lockfiles when intentionally
+raising that floor.
+
+Both npm projects support Node 22 or newer. CI runs unit tests, type checks
+and builds on Node 22 and 24; Node 24 also runs Chromium and Firefox and
+produces the release Decky ZIP. The required bundle waits for both Node legs
+in each frontend workflow. Keep the existing context check and release gates
+in place.
 
 The Linux workflow explicitly tests Python 3.9, the declared compatibility floor,
 and Python 3.15, the current stable language series when this matrix was added.
