@@ -108,7 +108,10 @@ class BrowserApiTests(unittest.TestCase):
         data = self.result(self.read("catalog"))
         self.assertGreater(len(data["controllers"]), 20)
         self.assertEqual(len(data["colors"]), 6)
-        self.assertTrue(all(item["image"].startswith("/assets/controllers/") for item in data["controllers"]))
+        photos = {item["id"]: item["image"] for item in data["controllers"]}
+        self.assertIsNone(photos["nso-snes"])
+        self.assertEqual(photos["pro-3"], "/assets/controllers/pro-3.png")
+        self.assertTrue(all(path is None or path.startswith("/assets/controllers/") for path in photos.values()))
         self.assertEqual(data["unknown"]["id"], "unknown")
         self.assertEqual(self.result(self.read("profiles"))["profiles"], [])
         self.result(self.read("settings_get"))

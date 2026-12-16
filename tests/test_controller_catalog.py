@@ -6,25 +6,54 @@ import struct
 import unittest
 from urllib.parse import urlsplit
 
-from src.button_buddy import ROOT, controller_catalog as catalog
+from src.button_buddy import ROOT, controller_catalog as catalog, hardware
+
+
+TEXT_MODELS = {
+    "nso-nes", "nso-famicom", "nso-snes", "nso-sfc", "nso-n64", "nso-genesis", "nso-gamecube",
+    "xbox-one-bluetooth", "xbox-series", "dualshock-4", "dualsense", "switch-pro",
+}
 
 
 class ControllerCatalogTests(unittest.TestCase):
     def test_model_ids_are_unique_and_do_not_supply_hardware_identity(self):
         ids = [item["id"] for item in catalog.CONTROLLERS]
-        self.assertEqual(len(ids), 29)
+        self.assertEqual(len(ids), 29 + len(TEXT_MODELS))
+        self.assertEqual({item["id"] for item in catalog.CONTROLLERS if item["image"] is None}, TEXT_MODELS)
         self.assertEqual(len(ids), len(set(ids)))
         self.assertNotIn("unknown", ids)
         for item in catalog.CONTROLLERS:
             with self.subTest(model=item["id"]):
                 self.assertRegex(item["id"], r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-                self.assertTrue(item["name"].startswith("8BitDo "))
+                self.assertEqual(item["name"].startswith("8BitDo "), item["id"] not in TEXT_MODELS)
                 self.assertTrue(item["connections"])
                 self.assertTrue(item["connection_note"])
                 self.assertNotIn("usb_id", item)
                 self.assertNotIn("address", item)
                 self.assertNotIn("wake", item)
                 self.assertTrue((ROOT / item["evidence_path"]).is_file())
+
+    def test_bluetooth_labels_are_searchable_without_implying_wake_or_using_another_models_photo(self):
+        for query, identifier in (("NES", "nso-nes"), ("NSO FC", "nso-famicom"), ("SNES", "nso-snes"),
+                                  ("NSO SFC", "nso-sfc"), ("NSO N64", "nso-n64"),
+                                  ("Mega Drive", "nso-genesis"), ("GameCube", "nso-gamecube"),
+                                  ("Xbox One", "xbox-one-bluetooth"), ("Series S", "xbox-series"),
+                                  ("PS4", "dualshock-4"), ("PS5", "dualsense"), ("Switch Pro", "switch-pro")):
+            with self.subTest(query=query):
+                item = catalog.get(identifier)
+                self.assertIn(item, catalog.search(query, verified=False))
+                self.assertTrue(hardware.LABEL.fullmatch(item["name"]))
+                self.assertTrue(item["product_url"].startswith("https://"))
+                self.assertIsNone(item["image"])
+                self.assertEqual(item["colorways"], ())
+                self.assertFalse(item["verified"])
+        self.assertEqual({item["id"] for item in catalog.search("Nintendo Switch Online")},
+                         {key for key in TEXT_MODELS if key.startswith("nso-")})
+        for model in ("nso-nes", "nso-famicom", "nso-snes", "nso-sfc"):
+            self.assertIn("Start", catalog.get(model)["connection_note"])
+        gamecube = catalog.get("nso-gamecube")
+        self.assertNotIn("8BitDo USB Wireless Adapter", gamecube["connections"])
+        self.assertIn("unconfirmed", gamecube["connection_note"])
 
     def test_unknown_and_retired_ids_have_a_usable_independent_fallback(self):
         for identifier in ("unknown", "removed-model", "../../etc/passwd", None, [], 3):
@@ -56,10 +85,10 @@ class ControllerCatalogTests(unittest.TestCase):
         self.assertEqual(catalog.get("pro-3"), original)
 
     def test_colorways_stay_on_their_model_and_keep_their_own_images(self):
-        self.assertEqual(set(catalog._FINISHES), {item["id"] for item in catalog.CONTROLLERS})
+        self.assertEqual(set(catalog._FINISHES), {item["id"] for item in catalog.CONTROLLERS} - TEXT_MODELS)
         for item in catalog.CONTROLLERS:
             finishes = item["colorways"]
-            self.assertTrue(finishes)
+            self.assertEqual(bool(finishes), item["id"] not in TEXT_MODELS)
             self.assertEqual(len(finishes), len({choice["id"] for choice in finishes}))
             self.assertEqual(len(finishes), len({choice["name"] for choice in finishes}))
             for option in finishes:
@@ -93,7 +122,8 @@ class ControllerCatalogTests(unittest.TestCase):
 
     def photos(self):
         for model in catalog.CONTROLLERS:
-            yield model
+            if model["image"]:
+                yield model
             for finish in model["colorways"]:
                 if finish["image"]:
                     yield {"id": Path(finish["image"]).stem, "image": finish["image"],

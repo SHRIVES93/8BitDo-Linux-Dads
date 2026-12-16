@@ -12,6 +12,12 @@ also has a [Rare edition](https://www.8bitdo.com/ultimate-3-mode-controller-rare
 photo. Choose the detected connection separately. A photo never supplies a
 USB ID or permission to change a device.
 
+Search for **NSO** to find Nintendo Switch Online models. Nintendo, Xbox
+and PlayStation controllers without a sourced photo use a generic icon.
+Each entry links to its manufacturer. An adapter pairing listed in the
+[8BitDo firmware notes](https://support.8bitdo.com/) still needs a separate
+PC wake test.
+
 ## Register a colorway
 
 Use the [offline catalog](../../src/button_buddy/controller_catalog.py).
