@@ -448,6 +448,53 @@ class SharedRootWakeTests(Topology):
         self.assertFalse(self.status()["managed"])
         self.assertEqual(list(self.rules.iterdir()), [])
 
+    def test_direct_wireless_adapters_share_the_same_reversible_policy(self):
+        for product_id, name in (("3100", "8BitDo Receiver"), ("3105", "8BitDo Adapter 2"),
+                                 ("3106", "8BitDo Receiver")):
+            with self.subTest(product_id=product_id):
+                (self.receiver / "idProduct").write_text(product_id)
+                (self.receiver / "product").write_text(name)
+                request = self.enable()
+                self.assertEqual(request["product"], name.casefold())
+                self.assertEqual(self.status()["ports"], ["3-1"])
+                device = usb.selected("3-1")
+                self.assertEqual(wake.shared_root(device)["state"], "disabled")
+                helper.transact(request)
+                self.assertEqual(helper.state("usb3"), "enabled")
+                self.assertFalse((self.receiver / "power/wakeup").exists())
+                (self.receiver / "idProduct").write_text("3107")
+                (self.receiver / "product").write_text("IDLE")
+                self.assertEqual(self.status()["ports"], [])
+                self.assertIsNone(wake.shared_root(device))
+                helper.transact(helper.shared_request(self.key))
+                self.assertEqual(helper.state("usb3"), "disabled")
+                self.assertEqual(helper.shared_hubs(), [])
+
+    def test_ambiguous_or_changed_adapters_cannot_grant_shared_hub_wake(self):
+        (self.receiver / "idProduct").write_text("3106")
+        (self.receiver / "product").write_text("8BitDo Receiver")
+        reviewed = self.enable()
+        (self.receiver / "product").write_text("8BitDo Wireless Adapter")
+        with self.assertRaises(ValueError):
+            helper.transact(reviewed)
+        for product_id, name in (("3106", "8BitDo Ultimate Wireless Controller for PC"),
+                                 ("3106", "8BitDo Receiver copy"), ("3107", "IDLE"),
+                                 ("3106", "8BitDo Pro 3 Receiver"), ("310b", "8BitDo Receiver"),
+                                 ("ffff", "8BitDo Receiver")):
+            with self.subTest(product_id=product_id, name=name):
+                (self.receiver / "idProduct").write_text(product_id)
+                (self.receiver / "product").write_text(name)
+                self.assertEqual(helper.shared_hubs(), [])
+                with self.assertRaises(ValueError):
+                    helper.transact(reviewed)
+        dock = self.device("3-4", "05e3:0608", parent=self.shared, kind="09")
+        nested = self.device("3-4.1", "2dc8:3106", parent=dock)
+        (nested / "product").write_text("8BitDo Receiver")
+        self.assertEqual(helper.shared_hubs(), [])
+        self.assertEqual(helper.state("usb3"), "disabled")
+        self.assertEqual(list(self.rules.iterdir()), [])
+        self.reload.assert_not_called()
+
     def test_docked_receiver_and_another_product_with_the_same_id_are_ineligible(self):
         (self.receiver / "product").write_text("Different receiver")
         dock = self.device("3-4", "05e3:0608", parent=self.shared, kind="09")

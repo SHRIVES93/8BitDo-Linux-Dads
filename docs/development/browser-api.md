@@ -117,12 +117,12 @@ Optional parameters are followed by `?`. Omitted parameter objects are `{}`.
 parents,include_parents,managed_identity`. Parent entries add `editable` and
 `managed_by` to the actual USB ancestry. Device policies leave root hubs unchanged.
 
-`shared_hubs` lists eligible direct Pro 3 roots and previously managed roots.
+`shared_hubs` lists eligible direct Pro 3 and USB Wireless Adapter roots and previously managed roots.
 Each record has `key,hub,state,original,managed,ports`. Use the returned
 `key` as `shared_hub`. The hub name can change across boots. The list of
 eligible receiver ports can be empty after unplugging.
 
-For the separate [shared hub setting](../wake.md#shared-hub-wake-for-the-pro-3),
+For the separate [shared hub setting](../wake.md#shared-hub-wake-for-8bitdo-usb-adapters),
 send only `{shared_hub,target}` to `wake_preview` to enable it, or only
 `{shared_hub,undo:true}` to restore. The result contains `review,summary,plan`.
 Warn that other devices on the hub could wake the PC, even after reboot
@@ -166,7 +166,7 @@ specific UI review; the server never infers consent from navigation.
 | `shortcut_remove` | `confirm:true` | Returns the shortcut report. Refuses modified or foreign assignments. |
 | `steam_launch` | `target?` | `{message}`; launches requested Big Picture using the selected Steam installation. |
 | `steam_controller_settings` | `target?` | `{message}`; opens Steam settings for manual Controller / Guide Button Chord Layout work. |
-| `suspend` | `confirm:true,target?,idle_pro3_profile?` | `{message}` after requesting suspend. Tell the user to save work and retain a keyboard or power button. For an explicitly reviewed, docked Pro 3, supply the saved active target and its profile UUID. Only this action accepts the named idle receiver on the same port. |
+| `suspend` | `confirm:true,target?,idle_pro3_profile?,idle_adapter_profile?` | `{message}` after requesting suspend. Tell the user to save work and retain a keyboard or power button. For a reviewed, docked Pro 3 or 3106 USB adapter, supply the saved active target and exactly one matching profile UUID. Recheck the idle product, ID and port before suspend. Keep the active binding. |
 | `resume_test` | `confirm:true,revision,target?,accept_hdmi_risk?,display_review?` | Runs a captured, revision-checked saved configuration; mode cycle requires the same risk and review fields as settings save. |
 | `verification_record` | `target,answers` | `{observations,latest,message}`. Answers is a non-empty subset of five check names to `yes`, `no`, or `skip`. |
 | `listener` | `enabled:boolean` | Enables or disables the resume listener. |

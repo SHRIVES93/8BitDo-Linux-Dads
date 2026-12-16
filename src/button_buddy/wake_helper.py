@@ -466,7 +466,19 @@ def _record_install():
 # A bus number is transient. Match the USB 2 root of one PCI xHCI controller
 # both here and at boot. Never treat a device or external hub as a root.
 _ROOT_ID = "1d6b:0002"
-_PRO3_IDS = ("2dc8:3109", "2dc8:310b")
+# IDs can also identify unrelated pads, notably 3106 on Ultimate 2.4G.
+# Require an exact product match. Never authorize a generic emulation ID or
+# the adapter's unpaired 3107 "IDLE" identity from the controller label.
+_ADAPTER_PRODUCTS = {
+    "2dc8:3100": ("8bitdo receiver", "8bitdo adapter"),
+    "2dc8:3105": ("8bitdo receiver", "8bitdo adapter 2"),
+    "2dc8:3106": ("8bitdo receiver", "8bitdo wireless adapter"),
+}
+_SHARED_PRODUCTS = {
+    "2dc8:3109": ("8bitdo pro 3 receiver",),
+    "2dc8:310b": ("8bitdo pro 3 receiver",),
+    **_ADAPTER_PRODUCTS,
+}
 _SHARED_ACTIONS = ("shared_enable", "shared_restore")
 
 
@@ -514,12 +526,19 @@ def _shared_original(key):
     raise ValueError(f"Refusing a modified shared hub rule: {path}")
 
 
-def _direct_pro3(port, hub, expected=None):
+def _direct_receiver(port, hub, expected=None):
+    """Return the matched product only for a receiver directly under this root."""
+    if not re.fullmatch(hub[3:] + r"-[0-9]+", port):
+        return None
     path = USB / port
-    return (re.fullmatch(hub[3:] + r"-[0-9]+", port)
-            and identity(port) in (_PRO3_IDS if expected is None else (expected,))
-            and read(path / "product").casefold() == "8bitdo pro 3 receiver"
-            and path.resolve().parent == (USB / hub).resolve())
+    actual = identity(port)
+    if actual not in _SHARED_PRODUCTS or (expected is not None and expected != actual):
+        return None
+    product = read(path / "product").casefold()
+    if (product not in _SHARED_PRODUCTS[actual] or path.resolve().parent != (USB / hub).resolve()
+            or read(path / "bDeviceClass") in ("09", "e0")):
+        return None
+    return product
 
 
 def shared_hubs(*, selected=None, problems=None):
@@ -534,7 +553,7 @@ def shared_hubs(*, selected=None, problems=None):
             original = _shared_original(key)
             if not original and state(hub) not in STATES:
                 continue
-            ports = sorted(p.name for p in USB.glob(hub[3:] + "-*") if _direct_pro3(p.name, hub))
+            ports = sorted(p.name for p in USB.glob(hub[3:] + "-*") if _direct_receiver(p.name, hub))
             if not ports and not original:
                 continue
             live = current(hub, _ROOT_ID)
@@ -557,11 +576,18 @@ def shared_request(key, port="", identity=""):
     if restore:
         if not item["managed"]:
             raise ValueError("There is no saved shared hub setting to restore.")
-    elif port not in item["ports"] or identity not in _PRO3_IDS or not _direct_pro3(port, item["hub"], identity):
-        raise ValueError("Check the direct Pro 3 receiver and review its shared hub again.")
-    return {"protocol": 1, "action": "shared_restore" if restore else "shared_enable",
-            "port": port, "identity": identity, "key": key, "hub": item["hub"],
-            "original": item["original"], "state": item["state"], "managed": item["managed"]}
+    else:
+        product = _direct_receiver(port, item["hub"], identity) if port in item["ports"] else None
+        if not product:
+            raise ValueError("Check the directly connected 8BitDo receiver and review its shared hub again.")
+    request = {"protocol": 1, "action": "shared_restore" if restore else "shared_enable",
+               "port": port, "identity": identity, "key": key, "hub": item["hub"],
+               "original": item["original"], "state": item["state"], "managed": item["managed"]}
+    if identity in _ADAPTER_PRODUCTS:
+        # Bind the preview to this specific descriptor even if another
+        # allowed product with the same ID appears during authorization.
+        request["product"] = product
+    return request
 
 
 def shared_verified(request):
