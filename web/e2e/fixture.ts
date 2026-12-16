@@ -28,20 +28,27 @@ export const wakeResearch = {
   contribution_url: 'https://github.com/SHRIVES93/pudgypad/blob/main/docs/hardware-notes.md',
 };
 export const model = {
-  id: 'ultimate-3-mode-rare',
-  name: '8BitDo Ultimate 3-mode Controller — Rare 40th Anniversary Edition',
+  id: 'ultimate-3-mode',
+  name: '8BitDo Ultimate 3-mode Controller for Xbox',
   family: 'Ultimate',
-  image: '/assets/controllers/ultimate-3-mode-rare.png',
+  image: '/assets/controllers/ultimate-3-mode.png',
   connections: ['2.4 GHz receiver', 'Bluetooth', 'USB cable'],
-  aliases: ['Rare', '40th', 'anniversary'],
+  aliases: ['ultimate 3'],
+  colorways: [
+    { id: 'black', name: 'Black', image: null },
+    { id: 'jade', name: 'Jade', image: null },
+    { id: 'rare-40th', name: 'Rare 40th Anniversary Edition', image: '/assets/controllers/ultimate-3-mode-rare.png' },
+  ],
+  verified: true,
   connection_note:
     'PC connection uses its 2.4 GHz receiver or USB. Select the exact detected connection.',
-  evidence: 'Maintainer’s recorded controller',
+  evidence: 'Tested on CachyOS with the Rare 40th Anniversary Edition in XInput over 2.4 GHz.',
   product_url: 'https://www.8bitdo.com/',
 };
 export const defaultProfile: Profile = {
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   model_id: model.id,
+  colorway: 'rare-40th',
   nickname: 'Living room controller',
   color: 'mint',
   preferred_player: 1,
@@ -284,7 +291,11 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
                   family: 'Pro',
                   image: '/assets/controllers/pro-3.png',
                   aliases: ['Pro 3'],
-                  evidence: 'Not personally tested',
+                  colorways: [
+                    { id: 'orange', name: 'Orange', image: null },
+                    { id: 'purple', name: 'Purple', image: null },
+                  ],
+                  evidence: 'Tested on CachyOS with XInput and a direct 2.4 GHz receiver in S/X mode.',
                 },
               ]
             : []),
@@ -294,6 +305,9 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
             name: '8BitDo Pro 2 Bluetooth Gamepad',
             image: '/assets/controllers/pro-2.png',
             aliases: ['Pro 2'],
+            colorways: [{ id: 'gray', name: 'Gray', image: null }],
+            verified: false,
+            evidence: 'Not personally tested',
           },
           {
             ...model,
@@ -301,9 +315,13 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
             name: '8BitDo SN30 Pro',
             image: '/assets/controllers/sn30-pro.png',
             aliases: ['SN30'],
+            colorways: [{ id: 'gray', name: 'Gray', image: null }],
+            verified: false,
+            evidence: 'Not personally tested',
           },
         ],
-        unknown: { ...model, id: 'unknown', name: 'Another controller', image: null, aliases: [] },
+        unknown: { ...model, id: 'unknown', name: 'Another controller', image: null, aliases: [],
+          colorways: [], verified: false, evidence: 'Not personally tested' },
         colors: {
           mint: '#4dd6b6',
           blue: '#6ba8ff',

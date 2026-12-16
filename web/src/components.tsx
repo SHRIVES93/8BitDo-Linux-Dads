@@ -201,14 +201,23 @@ export function Loader({ label = 'Checking the local app…' }: { label?: string
     </div>
   );
 }
-export function ModelImage({ model, className = '' }: { model?: Model; className?: string }) {
-  const source = model?.image;
+export function ModelImage({
+  model,
+  colorway,
+  className = '',
+}: {
+  model?: Model;
+  colorway?: string | null;
+  className?: string;
+}) {
+  const finish = model?.colorways.find((item) => item.id === colorway);
+  const source = finish?.image || model?.image;
   return (
     <div className={`model-image ${className}`}>
-      {source && /^\/?assets\/controllers\/[a-z0-9-]+\.png$/.test(source) ? (
+      {model && source && /^\/?assets\/controllers\/[a-z0-9-]+\.png$/.test(source) ? (
         <img
           src={'/' + source.replace(/^\//, '')}
-          alt={model.name}
+          alt={finish?.image ? `${model.name} · ${finish.name}` : model.name}
           loading="lazy"
           width="220"
           height="165"
@@ -217,6 +226,37 @@ export function ModelImage({ model, className = '' }: { model?: Model; className
         <Icon name="controller" />
       )}
     </div>
+  );
+}
+export function VerifiedBadge({ model }: { model?: Model }) {
+  return model?.verified ? (
+    <span className="badge good verified-model" title={model.evidence}>
+      <Icon name="check" /> Verified
+    </span>
+  ) : null;
+}
+export function ColorwayPicker({
+  model,
+  value,
+  onChange,
+}: {
+  model?: Model;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  if (!model?.colorways.length) return null;
+  return (
+    <label className="field">
+      <span>Colorway</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">Not listed / not sure</option>
+        {model.colorways.map((item) => (
+          <option key={item.id} value={item.id}>
+            {item.name}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 export function ColorPicker({
@@ -262,10 +302,11 @@ export function ProfileCard({
   onOpen: () => void;
   onEdit: () => void;
 }) {
+  const finish = model?.colorways.find((item) => item.id === profile.colorway);
   return (
     <article className={`profile-card color-${profile.color}`}>
       <button className="profile-main" onClick={onOpen}>
-        <ModelImage model={model} />
+        <ModelImage model={model} colorway={profile.colorway} />
         <span className="profile-copy">
           <span className="profile-tag">
             <span className="color-dot" />
@@ -276,7 +317,9 @@ export function ProfileCard({
           <strong>{profile.nickname}</strong>
           <span className="subtle">
             {model?.name.replace(/^8BitDo /, '') || 'Another controller'}
+            {finish && ` · ${finish.name}`}
           </span>
+          <VerifiedBadge model={model} />
         </span>
         <Icon name="chevron" />
       </button>

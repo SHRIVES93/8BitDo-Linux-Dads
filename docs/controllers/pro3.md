@@ -1,6 +1,6 @@
 # 8BitDo Pro 3 over 2.4 GHz
 
-Use the [8BitDo Pro 3 Bluetooth Gamepad](https://www.8bitdo.com/pro3/) with its own **2.4 GHz USB receiver**. Bluetooth is part of the model name. In the app, pick the orange Pro 3 photo even if yours is a different color. The Ultimate 3-mode Rare edition has a separate entry.
+Use the [8BitDo Pro 3 Bluetooth Gamepad](https://www.8bitdo.com/pro3/) with its own **2.4 GHz USB receiver**. Bluetooth is part of the model name. Choose the Pro 3 card and select your **Colorway**. The photo shows the orange version.
 
 ![Orange Pro 3 on its dock, as shown in the controller picker](../../assets/controllers/pro-3.png)
 

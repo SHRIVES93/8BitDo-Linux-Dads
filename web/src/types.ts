@@ -13,6 +13,8 @@ export interface Model {
   connections: string[];
   connection_note: string;
   aliases: string[];
+  colorways: { id: string; name: string; image: string | null }[];
+  verified: boolean;
   evidence: string;
   product_url: string;
 }
@@ -24,6 +26,7 @@ export interface Catalog {
 export interface Profile {
   id: string;
   model_id: string;
+  colorway?: string | null;
   nickname: string;
   color: string;
   preferred_player: number | null;

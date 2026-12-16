@@ -6,7 +6,7 @@
 
 | Step | What changes |
 | --- | --- |
-| Your controller | Saves a private label. Bundled photos distinguish models and editions, including the Rare 40th Anniversary controller. Check [hardware evidence](hardware-notes.md) separately. |
+| Your controller | Saves the model, optional colorway and private label. Each model shares a [verification badge](pudgy-approved.md#results-so-far) across finishes. Connection and wake checks still use the detected device. |
 | Connect | Scanning is read-only. Linking saves the exact USB port and ID or Bluetooth address and adapter. **Apply layout** starts a separate [Pro 3 service](controllers/pro3.md) immediately and at login. |
 | USB wake | Only an approved plan changes the selected adapter or receiver. Saving across restarts and including external hubs are separate choices. [Wake flags and rollback](wake.md#change-wake-in-the-app) |
 | TV & Steam | Rechecks the selected connection and [reviewed plan](#what-tv--steam-setup-changes) before applying changes. You can skip this step and keep existing services. |
@@ -16,7 +16,7 @@
 
 [Controller labels](user-guide.md#your-saved-controllers) live in `controller-profiles.json` beside the main configuration. Two labels cannot claim the same connection. A USB link identifies the receiver at a port. It cannot distinguish individual pads behind it.
 
-The preferred player is a label. A Steam player check is a manual observation with a UTC date. Changing model, connection or preferred player clears that observation. Renaming a controller or changing its color preserves it. Neither action changes LEDs or Steam’s live player order.
+The preferred player is a label. A Steam player check is a manual observation with a UTC date. Changing model, connection or preferred player clears that observation. Renaming a controller or changing its colorway or label color preserves it. These choices leave LEDs and Steam’s live player order alone.
 
 PudgyPad refuses stale or conflicting edits. If settings are busy, wait and reload the latest labels before editing again. Reloading discards the draft. PudgyPad preserves invalid or newer-format files for troubleshooting.
 

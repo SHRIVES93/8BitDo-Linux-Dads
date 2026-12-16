@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ColorPicker,
+  ColorwayPicker,
   Details,
   Empty,
   Heading,
@@ -9,6 +10,7 @@ import {
   Loader,
   ModelImage,
   Notice,
+  VerifiedBadge,
   statusPart,
 } from './components.js';
 import { useApp } from './context.js';
@@ -46,10 +48,12 @@ export function Wizard() {
   const [step, setStep] = useState(app.selected ? 1 : 0),
     [profile, setProfile] = useState<Profile | null>(app.selected);
   const [modelId, setModelId] = useState(app.selected?.model_id || ''),
+    [colorway, setColorway] = useState(app.selected?.colorway || ''),
     [nickname, setNickname] = useState(app.selected?.nickname || ''),
     [color, setColor] = useState(app.selected?.color || 'mint'),
     [player, setPlayer] = useState(app.selected?.preferred_player?.toString() || '');
   const [query, setQuery] = useState(''),
+    [status, setStatus] = useState('All'),
     [showAll, setShowAll] = useState(false),
     [allUsb, setAllUsb] = useState(false);
   const [devices, setDevices] = useState<Devices | null>(null),
@@ -192,6 +196,7 @@ export function Wizard() {
         revision: app.profiles.revision,
         changes: {
           model_id: modelId,
+          colorway: colorway || null,
           nickname: nickname.trim(),
           color,
           preferred_player: player ? Number(player) : null,
@@ -344,13 +349,28 @@ export function Wizard() {
         Use Refresh current state above, or reopen PudgyPad from your launcher.
       </Empty>
     );
-  const words = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
-  const matches = app.catalog.controllers.filter((item) =>
-    words.every((word) =>
-      `${item.name} ${item.id} ${item.aliases.join(' ')}`.toLocaleLowerCase().includes(word),
-    ),
-  );
-  const visible = query || showAll ? matches : matches.slice(0, 6);
+  const tokens = (value: string) => value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const words = tokens(query);
+  const matches = app.catalog.controllers.flatMap((item) => {
+    if (status !== 'All' && item.verified !== (status === 'Verified')) return [];
+    const names = tokens([item.name, item.id, item.family, ...item.aliases].join(' '));
+    const extra = words.filter((word) => !names.some((name) => name.startsWith(word)));
+    const finishes = extra.length
+      ? item.colorways.filter((finish) =>
+          extra.every((word) => tokens(finish.name).some((token) => token.startsWith(word))),
+        )
+      : [];
+    if (extra.length && !finishes.length) return [];
+    return [{ item, match: finishes.length === 1 ? finishes[0] : undefined }];
+  });
+  const visible = words.length || showAll ? matches : matches.slice(0, 6);
+  const defaultName = (item?: Model) =>
+    item && item.id !== 'unknown' ? item.name.replace(/^8BitDo /, '').slice(0, 80) : 'My controller';
+  const chooseModel = (item: Model) => {
+    if (item.id !== modelId) setColorway('');
+    if (!nickname || (!profile && nickname === defaultName(model))) setNickname(defaultName(item));
+    setModelId(item.id);
+  };
   const devicesList = [...(devices?.usb || []), ...(devices?.bluetooth || [])];
   const hubPanels =
     modelId === 'pro-3' &&
@@ -424,7 +444,7 @@ export function Wizard() {
       {step === 0 && (
         <>
           <Heading eyebrow="FIRST, A FAMILIAR FACE" title="Which controller is yours?">
-            Choose the closest match. We’ll find its actual connection in the next step.
+            Choose your model, then its colorway. We’ll find the connection in the next step.
           </Heading>
           <div className="picker-layout">
             <div>
@@ -434,23 +454,42 @@ export function Wizard() {
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search by model or edition"
+                  placeholder="Search by model, color or edition"
                   aria-label="Search controller models"
                 />
               </label>
+              <div className="model-filters" role="group" aria-label="Verification status">
+                {['All', 'Verified', 'Unverified'].map((value) => (
+                  <button
+                    key={value}
+                    aria-pressed={status === value}
+                    onClick={() => {
+                      setStatus(value);
+                      setShowAll(false);
+                    }}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </div>
+              <p className="caption" role="status">
+                {matches.length} {matches.length === 1 ? 'model' : 'models'} · Verified models have
+                a tested setup. Check the connection shown for your model.
+              </p>
               <div className="model-grid">
-                {visible.map((item) => (
+                {visible.map(({ item, match }) => (
                   <button
                     className={`model-card ${modelId === item.id ? 'chosen' : ''}`}
                     aria-pressed={modelId === item.id}
                     key={item.id}
-                    onClick={() => {
-                      setModelId(item.id);
-                      if (!nickname) setNickname(item.name.replace(/^8BitDo /, '').slice(0, 80));
-                    }}
+                    onClick={() => chooseModel(item)}
                   >
-                    <ModelImage model={item} />
-                    <span>{item.name.replace(/^8BitDo /, '')}</span>
+                    <ModelImage model={item} colorway={match?.id || (modelId === item.id ? colorway : null)} />
+                    <span className="model-name">
+                      {item.name.replace(/^8BitDo /, '')}
+                      {match && <span className="matched-finish">{match.name}</span>}
+                    </span>
+                    <VerifiedBadge model={item} />
                     {modelId === item.id && (
                       <span className="selected-check">
                         <Icon name="check" />
@@ -460,36 +499,45 @@ export function Wizard() {
                 ))}
               </div>
               {!matches.length && (
-                <p className="subtle">
-                  No matching model. You can still choose “I’m not sure” below.
-                </p>
+                <div className="subtle">
+                  No matching model.{' '}
+                  <button className="text-button" onClick={() => {
+                    setQuery('');
+                    setStatus('All');
+                  }}>
+                    Clear filters
+                  </button>
+                </div>
               )}
-              {!query && matches.length > 6 && (
+              {!words.length && matches.length > 6 && (
                 <button className="text-button show-more" onClick={() => setShowAll(!showAll)}>
                   {showAll ? 'Show common models' : `See all ${matches.length} controllers`}{' '}
                   <Icon name="chevron" />
                 </button>
               )}
-              <button
+              {status !== 'Verified' && <button
                 className={`unknown-controller ${modelId === 'unknown' ? 'chosen' : ''}`}
-                onClick={() => {
-                  setModelId('unknown');
-                  if (!nickname) setNickname('My controller');
-                }}
+                onClick={() => app.catalog && chooseModel(app.catalog.unknown)}
                 aria-pressed={modelId === 'unknown'}
               >
                 <Icon name="controller" />
                 <span>Another controller / I’m not sure</span>
                 <Icon name="chevron" />
-              </button>
+              </button>}
               <p className="caption">
-                Pictures help identify a model. They do not establish Linux or wake compatibility.
+                Photos show example finishes. All colorways of the same model share its setup.
               </p>
             </div>
             <aside className="panel personalize">
               <p className="eyebrow">MAKE IT YOURS</p>
-              <h2>A name you’ll remember.</h2>
-              <ModelImage model={modelId ? model : undefined} />
+              <h2>{modelId ? defaultName(model) : 'Choose a model'}</h2>
+              <ModelImage model={modelId ? model : undefined} colorway={colorway} />
+              {modelId && model?.verified && (
+                <div className="model-evidence">
+                  <VerifiedBadge model={model} />
+                  <p>{model.evidence}</p>
+                </div>
+              )}
               {modelId && <p className="model-note">{model?.connection_note}</p>}
               <form
                 onSubmit={(event) => {
@@ -497,6 +545,7 @@ export function Wizard() {
                   void saveProfile();
                 }}
               >
+                <ColorwayPicker model={model} value={colorway} onChange={setColorway} />
                 <label className="field">
                   <span>Controller name</span>
                   <input
@@ -1090,7 +1139,7 @@ export function Wizard() {
               Your controller label and any applied settings are saved on this PC. Background
               helpers keep working when you close this tab.
             </p>
-            <ModelImage model={model} />
+            <ModelImage model={model} colorway={colorway} />
             <div className="button-row">
               <button
                 className="button primary"

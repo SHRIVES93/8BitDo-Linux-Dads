@@ -33,6 +33,66 @@ async function expectReadableNavigation(page: Page): Promise<void> {
   expect(problems).toEqual([]);
 }
 
+test('verification filters compose with colorway search and save one model', async ({ page }) => {
+  const state = await mockApp(page, { empty: true, pro3: true });
+  await page.goto('/#token=' + TOKEN);
+  await page.getByRole('button', { name: 'Set up a controller', exact: true }).first().click();
+  const filters = page.getByRole('group', { name: 'Verification status' });
+  const search = page.getByRole('searchbox', { name: 'Search controller models' });
+  const models = page.locator('.model-card');
+  const colorway = page.getByRole('combobox', { name: 'Colorway' });
+  await filters.getByRole('button', { name: 'Verified', exact: true }).click();
+  await expect(models).toHaveCount(2);
+  await expect(models.getByText('Verified', { exact: true })).toHaveCount(2);
+  await search.fill('rare 40th');
+  await expect(models).toHaveCount(1);
+  await expect(models).toContainText('Ultimate 3-mode');
+  await expect(models).toContainText('Rare 40th Anniversary Edition');
+  await expect(models.locator('img')).toHaveAttribute('src', /ultimate-3-mode-rare\.png$/);
+  await filters.getByRole('button', { name: 'Unverified' }).click();
+  await expect(models).toHaveCount(0);
+  await search.clear();
+  await expect(models).toHaveCount(2);
+  await expect(models.getByText('Verified', { exact: true })).toHaveCount(0);
+  await filters.getByRole('button', { name: 'All', exact: true }).click();
+  await page.getByRole('button', { name: /Ultimate 3-mode/ }).click();
+  await colorway.selectOption('rare-40th');
+  await expect(page.locator('.personalize img')).toHaveAttribute('src', /ultimate-3-mode-rare\.png$/);
+  await search.fill('pro 3 purple');
+  await expect(models).toHaveCount(1);
+  await models.click();
+  await expect(colorway).toHaveValue('');
+  await expect(colorway.getByText(/Rare/)).toHaveCount(0);
+  await expect(page.locator('.personalize')).toContainText('direct 2.4 GHz');
+  await colorway.selectOption('purple');
+  await page.getByRole('button', { name: 'Save & connect' }).click();
+  await expect(page.getByRole('heading', { name: 'Connect your controller.' })).toBeVisible();
+  expect(state.profiles[0]).toMatchObject({
+    model_id: 'pro-3', colorway: 'purple', color: 'mint', binding: null,
+    nickname: 'Pro 3 Bluetooth Gamepad',
+  });
+  expect(state.calls.filter((item) => item.parameters.operation_id).map((item) => item.action))
+    .toEqual(['profile_save']);
+});
+
+test('editing the physical finish preserves the label and receiver', async ({ page }) => {
+  const state = await mockApp(page);
+  await page.goto('/#token=' + TOKEN);
+  const card = page.locator('.profile-card').first();
+  await expect(card).toContainText('Rare 40th Anniversary Edition');
+  await expect(card.getByText('Verified', { exact: true })).toBeVisible();
+  await card.getByRole('button', { name: 'Edit Living room controller' }).click();
+  const colorway = page.getByRole('combobox', { name: 'Colorway' });
+  await expect(colorway).toHaveValue('rare-40th');
+  await colorway.selectOption('jade');
+  await page.getByRole('button', { name: 'Save label' }).click();
+  await expect(card).toContainText('Jade');
+  await expect(card.locator('img')).toHaveAttribute('src', /ultimate-3-mode\.png$/);
+  expect(state.profiles[0]).toEqual({ ...defaultProfile, colorway: 'jade' });
+  await page.reload();
+  await expect(card).toContainText('Jade');
+});
+
 test('guided controller setup reviews exact changes and records only explicit observations', async ({
   page,
 }, info) => {
@@ -46,6 +106,7 @@ test('guided controller setup reviews exact changes and records only explicit ob
   await page.getByRole('button', { name: 'Set up a controller', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Which controller is yours?' })).toBeVisible();
   await page.getByRole('button', { name: new RegExp('Ultimate 3-mode Controller') }).click();
+  await page.getByRole('combobox', { name: 'Colorway' }).selectOption('rare-40th');
   await page.getByLabel('Controller name', { exact: true }).fill('Family room Rare');
   await page.getByLabel('Preferred player').selectOption('1');
   await page.screenshot({ path: info.outputPath('controller-picker.png'), fullPage: true });
