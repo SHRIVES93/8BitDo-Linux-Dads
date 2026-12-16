@@ -22,7 +22,8 @@ for Decky’s JSON contract.
 | Held gamepad shortcut | `pad_shortcuts.py`, `guide_button.py` | The same listener observes selected Linux joysticks without grabbing them. It drops queued holds on sleep and rechecks the linked device, profile and active session before dispatch. |
 | Test saved resume routine | `session.resume()` | Run saved actions immediately. This is an explicit action and can affect displays; it is not a status check. |
 | Graphical desktop login or Restore saved setup | `startup.py` | Check and restore saved preferences, managed services and the shortcut. Do not launch Steam or refresh the TV during repair. |
-| Manual TV refresh or Xbox/Guide/Home + X | `display.py`, `shortcut.py` | The optional Plasma shortcut and explicit controls use the shared refresh implementation. The Steam Input mapping remains user-managed. |
+| Manual refresh gesture | `shortcut.py`, `pro3._action()`, `pad_shortcuts._perform()` → `cec.manual_refresh()` | The managed Plasma shortcut, Pro 3 Home + X and held refresh use DPMS by default. [HDMI Slap](../hdmi-cec.md) replaces that action with one Active Source request. A failed request leaves display power alone. The Steam Input mapping stays user-managed. |
+| Direct screen test | `display.dpms_refresh()` | The display command and test controls retain the two-second refresh regardless of CEC settings. |
 | Open Steam Big Picture | `steam.launch_now()` | Open the selected client now without rewriting saved resume preferences. |
 | System or optional Decky check | `doctor.py`, `dependencies.py`, `decky.py` | Read local readiness and installation evidence. The browser checks Decky on request, separately from package checks. Package installation remains a reviewed action. |
 
@@ -50,6 +51,17 @@ A paired sleep signal and at least half a second of suspended time must precede 
 For a serialized live change, `startup.track_change()` stages validated saved intent before the operation and publishes it after success. Read saved intent through `startup.read_profile()`. The frozen `V1_SETTINGS` set defines the required profile fields. Other preferences may be absent until explicitly saved. Do not rebuild a recovery profile from unrelated live-state drift.
 
 The app's concise hardware table is generated from `compatibility.matrix()`. Detailed observations live in [hardware notes](../hardware-notes.md). See the [documentation maintenance map](../development/README.md#documentation-owners) before adding another explanation of an existing workflow.
+
+### Manual HDMI input selection
+
+`cec_edid.addresses()` reads connected HDMI display data without opening an adapter.
+`cec.py` checks the USB identity and desktop access, then calls `cec_worker.py`
+in an isolated system Python process with a deadline. Its no-argument probe
+checks only the libCEC binding. Live sends use the display lock, the PC's
+routing address and the recorder address assigned by libCEC. The setup
+command asks for visual confirmation and a separate opt-in before saving
+`cec.json` beside the main settings. No login repair or resume path sends CEC.
+See `tests/test_cec.py`, `tests/test_cec_edid.py` and `tests/test_cec_worker.py`.
 
 ## Validation and compatibility
 

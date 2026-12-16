@@ -17,6 +17,7 @@ class ShortcutTests(unittest.TestCase):
         stack = ExitStack()
         self.addCleanup(stack.close)
         self.home = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        stack.enter_context(patch.object(sc.config, "CONFIG", self.home / "settings" / "config"))
         stack.enter_context(patch.dict(os.environ, HOME=str(self.home), WAYLAND_DISPLAY="wayland-0",
                                       XDG_DATA_HOME=str(self.home / "my data"),
                                       XDG_DATA_DIRS=str(self.home / "system")))
@@ -82,7 +83,7 @@ class ShortcutTests(unittest.TestCase):
         self.assertIn("Name=PudgyPad – Refresh TV\n", content)
         self.assertIn('Exec="', content)
         self.assertIn('50%%', content)
-        self.assertIn('" display refresh --apply\n', content)
+        self.assertIn('" cec shortcut\n', content)
         self.assertNotIn("sh -c", content)
         self.assertEqual(sc.inspect()["state"], "installed")
         self.assertEqual(sc.install()["state"], "installed")
@@ -124,10 +125,58 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual(self.keys, [])
         self.assertFalse(self.launcher.exists())
 
+    def test_cec_setup_only_updates_the_command_and_preserves_the_binding(self):
+        self.assertFalse(sc.upgrade_manual())
+        self.assertFalse(self.launcher.parent.exists())
+        self.run.assert_not_called()
+        self.previous_launcher()
+        original = self.launcher.read_bytes()
+        for title in (b"8BitDo Linux", "Button Buddy ’95".encode(), b"PudgyPad"):
+            with self.subTest(title=title):
+                old = original.replace(b"8BitDo Linux", title)
+                self.launcher.write_bytes(old)
+                self.assertTrue(sc.upgrade_manual())
+                self.assertEqual(self.launcher.read_bytes(), old.replace(b"display refresh --apply", b"cec shortcut"))
+                self.assertEqual(self.launcher.stat().st_mode & 0o777, 0o700)
+                self.assertFalse(sc.upgrade_manual())
+                self.assertEqual(sc.inspect()["key"], "Ctrl+Alt+Shift+T")
+        self.assertEqual(set(self.methods), {"shortcutKeys", "actionList"})
+        self.assertEqual(sc.remove()["state"], "available")
+
+    def test_cec_setup_leaves_conflicting_and_concurrently_edited_launchers_alone(self):
+        self.previous_launcher()
+        original = self.launcher.read_bytes()
+        self.other = True
+        with self.assertRaisesRegex(ValueError, "assignment"):
+            sc.upgrade_manual()
+        self.assertEqual(self.launcher.read_bytes(), original)
+
+        def edit_during_check(key):
+            self.launcher.write_text("user edit")
+            return True
+
+        with patch.object(sc, "_matches", side_effect=edit_during_check), self.assertRaises(ValueError):
+            sc.upgrade_manual()
+        self.assertEqual(self.launcher.read_text(), "user edit")
+        self.assertEqual(list(self.launcher.parent.iterdir()), [self.launcher])
+
+    def test_cec_upgrade_requires_wayland_and_keeps_original_on_write_failure(self):
+        self.previous_launcher()
+        original = self.launcher.read_bytes()
+        with patch.dict(os.environ, WAYLAND_DISPLAY=""), self.assertRaisesRegex(ValueError, "Wayland"):
+            sc.upgrade_manual()
+        self.run.assert_not_called()
+        with patch.object(os, "replace", side_effect=PermissionError), self.assertRaises(PermissionError):
+            sc.upgrade_manual()
+        self.assertEqual(self.launcher.read_bytes(), original)
+        self.assertEqual(list(self.launcher.parent.iterdir()), [self.launcher])
+
     def test_upgrade_rejects_edited_previous_shortcut(self):
         self.previous_launcher()
         edited = self.launcher.read_bytes().replace(b"display refresh --apply", b"display wake")
         self.launcher.write_bytes(edited)
+        with self.assertRaises(ValueError):
+            sc.upgrade_manual()
         self.assertEqual(sc.inspect()["state"], "changed")
         with self.assertRaises(ValueError):
             sc.remove()
@@ -178,6 +227,8 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual(self.launcher.read_text(), "custom data")
         self.launcher.unlink()
         self.launcher.symlink_to(self.tool)
+        with self.assertRaises(ValueError):
+            sc.upgrade_manual()
         with self.assertRaises(ValueError):
             sc.install()
         self.assertTrue(self.launcher.is_symlink())

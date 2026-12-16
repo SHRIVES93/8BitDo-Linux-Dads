@@ -16,6 +16,7 @@
 | Compare my setup with the tested hardware and other distro starting points | [Recorded hardware](hardware-notes.md) and [adjacent configurations](configurations.md) |
 | Understand what automatic setup changes | [Setup reference](quick-setup.md) |
 | Fix a missing controller, blank TV or changed setup | [Troubleshooting](troubleshooting/README.md) |
+| Ask the TV to switch to my PC with a controller shortcut | [HDMI Slap](hdmi-cec.md) (experimental, requires a separate USB-CEC adapter) |
 | Choose a trigger, Steam behavior or login repair | [Customization](customization/README.md) |
 | Connect a controller or check tested hardware | [Controllers](controllers/README.md) |
 | Wake a sleeping PC | [Power](power/README.md) |

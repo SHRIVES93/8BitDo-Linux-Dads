@@ -4,6 +4,7 @@
 
 - Set up a controller in a local browser, review changes to USB wake and TV settings, and record what worked.
 - Refresh the TV from the couch and choose whether Steam Big Picture opens after resume.
+- Try [HDMI Slap](docs/hdmi-cec.md) to request the PC input with your manual refresh shortcut. This experiment requires a separate Pulse-Eight USB-CEC adapter.
 - Check hardware guidance, export a private report and recover interrupted actions.
 
 [First setup](docs/user-guide.md#first-setup) · [Hardware test results](docs/hardware-notes.md) · [Commit history](https://github.com/SHRIVES93/pudgypad/commits/main/)

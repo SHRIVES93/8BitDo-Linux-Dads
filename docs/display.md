@@ -36,8 +36,8 @@ pudgypad display wake
 
 If that works, save the same request for the [resume helper](customization/settings.md#resume-actions).
 If the TV needs more time to reconnect, adjust **Resume delay (seconds)**
-under **After resume**. That delay applies to the saved routine. The Pro 3
-Home shortcut still requests a two-second refresh when you press it.
+under **After resume**. That delay applies to the saved routine. The first
+solo Pro 3 Home tap still requests a two-second refresh.
 
 ```sh
 pudgypad config WAKE_DISPLAY=1 REFRESH_DISPLAY_DPMS=0 REFRESH_DISPLAY_MODE=0
@@ -148,7 +148,9 @@ Use Plasma 6 Wayland with `busctl` and `kscreen-doctor`. Run `pudgypad deps --fe
 
 - If another action uses **Ctrl+Alt+Shift+R**, choose a different letter and select **Check again**.
 - If a keyboard shortcut already runs your own TV script, test the keys first. You can map them directly in Steam. The app leaves personal scripts and Steam Input layouts alone.
-- Registering the shortcut leaves the display unchanged. Pressing it has the same effect as `pudgypad display refresh --apply`. Expect every screen to go dark for two seconds and a possible pause in HDMI audio.
+- Registering the shortcut leaves the display unchanged. By default, pressing it has the same effect as `pudgypad display refresh --apply`. Expect every screen to go dark for two seconds and a possible pause in HDMI audio.
+
+With [HDMI Slap](hdmi-cec.md) enabled, the managed shortcut requests the PC input once. If the adapter fails, PudgyPad leaves the screens on. Select the PC input with your remote. Run `pudgypad cec disable` to restore the shortcut’s normal refresh. The direct display command and **Test display refresh** always use screen power.
 
 ### Check keyboard and controller separately
 

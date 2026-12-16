@@ -1,5 +1,6 @@
 """Explicit resume tests use reviewed settings; automatic resume keeps live reads."""
 import os
+import subprocess
 import unittest
 from unittest.mock import call, patch
 
@@ -56,6 +57,12 @@ class ResumeSnapshotTests(unittest.TestCase):
 
 
 class SharedSessionPolicy(unittest.TestCase):
+    def test_automatic_controller_refresh_stays_dpms_only(self):
+        with patch.object(subprocess, "run") as run:
+            session.controller_refresh()
+        run.assert_called_once_with([str(session.ROOT / "bin/8bitdo-linux"), "display", "refresh", "--apply"],
+                                    check=True, timeout=30, stdin=subprocess.DEVNULL)
+
     def test_automatic_action_rejects_two_graphical_logins(self):
         settings = {**config._read(config.EXAMPLE), "RESUME_DELAY": "0"}
         def capture(*args):

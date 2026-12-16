@@ -9,7 +9,8 @@ controller, connect it and land in Steam Big Picture on the right TV input.
 
 PudgyPad can [refresh the picture](reconnect.md) on Plasma Wayland once
 Linux is awake. [Waking the PC](power/README.md) depends on the hardware
-and firmware. TV power and input control through HDMI-CEC are planned.
+and firmware. [Manual input switching](hdmi-cec.md) is experimental.
+TV power control and automatic input switching are planned.
 
 ## More 2.4 GHz 8BitDo controllers
 
@@ -56,9 +57,9 @@ SEGA Genesis and GameCube**. Each model needs its own tests.
 ## HDMI-CEC for TV power and input selection
 
 HDMI Consumer Electronics Control (CEC) lets compatible devices send commands
-over HDMI. PudgyPad would send them from an awake Linux PC.
+over HDMI. We plan to test the following options.
 
-1. **Check compatibility.** Look for a [Linux CEC adapter](https://docs.kernel.org/userspace-api/media/cec/cec-intro.html), transmission support and permissions. Keep the check read-only and setup usable without CEC.
+1. **Check more adapters.** Investigate [Linux CEC devices](https://docs.kernel.org/userspace-api/media/cec/cec-intro.html), transmission support and permissions. Keep compatibility checks read-only.
 2. **Test each action.** Try turning on the TV and selecting the PC input independently. Compare direct HDMI with a receiver or soundbar in the path.
 3. **Make automation optional.** Let players choose which action runs on a first tap, reconnect or resume. Combine overlapping events into one request. Leave other inputs alone by default. Never send TV standby on disconnect.
 
@@ -70,11 +71,11 @@ Keep [screen refresh](display.md#refresh-all-screens-for-two-seconds) available 
 ## HDMI Slap
 
 You paused for snacks. Apple TV claimed the screen. Your game is still
-running. **HDMI Slap is a proposed shortcut to take the input back.**
+running. [HDMI Slap](hdmi-cec.md) lets you request the PC input with a
+manual shortcut. **Hardware validation is still pending.**
 
-- Keep the [Xbox/Guide/Home + X shortcut](display.md#map-a-controller-shortcut) set to two-second refresh by default. Offer CEC on compatible setups, with an option to skip the blackout.
-- Send one CEC **Active Source** message with the PC’s HDMI physical address per deliberate press. Ignore key repeats. Leave Apple TV powered on.
-- Switch away mid-game and test that the picture and sound return on request. Switch away again and verify the TV stays there. Keep manual input selection available if CEC fails.
+- Test the Pulse-Eight USB-CEC adapter with Apple TV on another input. Check that one deliberate press brings back the PC picture and sound while Apple TV stays on.
+- Switch away again and verify the TV stays there. Unplug the adapter and check that the shortcut leaves the screens on.
 
 ## One PC and two rooms
 

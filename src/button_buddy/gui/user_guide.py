@@ -151,7 +151,7 @@ TOPICS = {
     "Shortcut": ("ready", "A second chance for the TV", (
         ("1   Choose keys on Plasma 6 Wayland",
          "Check shortcut, then Create shortcut or Use existing shortcut. Test the keys while "
-         "the PC is awake. All screens briefly go dark and HDMI audio can pause."),
+         "the PC is awake. By default, screens briefly go dark and HDMI audio can pause."),
         ("2   Map Xbox/Guide/Home + X in Steam",
          "Use Open Steam settings. Under Controller → Guide Button Chord Layout → Edit Layout "
          "→ Buttons, check X for an existing action. Assign Ctrl to X. Add Alt, Shift and the "
@@ -160,6 +160,10 @@ TOPICS = {
          "With Steam running, hold Xbox/Guide/Home and tap X. You can repeat this refresh without "
          "reconnecting. If only the keyboard works, check the chord layout. Removing the "
          "Plasma shortcut leaves the Steam mapping in place."),
+        ("Optional HDMI Slap",
+         "With a separate Pulse-Eight USB-CEC adapter you can request the PC input with the same "
+         "shortcut. Run pudgypad cec status in a terminal to check requirements and pudgypad cec "
+         "setup to test before enabling."),
     )),
     "Troubleshoot": ("inspect", "What went wrong?", (
         ("Receiver lights up, PC stays asleep",

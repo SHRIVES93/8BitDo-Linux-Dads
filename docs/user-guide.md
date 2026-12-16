@@ -57,7 +57,8 @@ Try **Start + Select** for Big Picture and **Select + B** for a TV refresh.
 Hold either pair for two seconds. A and B use the south and east positions
 reported by Linux. Printed labels can differ. These shortcuts need a readable
 Linux joystick and the resume helper. Games and emulators receive the inputs
-too, so choose unused combinations.
+too, so choose unused combinations. With [HDMI Slap](hdmi-cec.md) enabled,
+the held TV refresh shortcut asks the TV to select the PC input.
 
 **Optional sleep shortcut.** Holding **Start + Select + B** for four seconds
 suspends the PC without a further prompt. Save your work before testing.
@@ -145,7 +146,9 @@ Using a [Pro 3 layout](controllers/pro3.md)? **Home + X** already requests a ref
 
 Use this optional shortcut if the picture disappears again while the controller remains connected. It lets you repeat the TV refresh without reconnecting the controller. With the default controller helper enabled, the first standalone Xbox/Guide/Home tap after connecting already refreshes the TV once; you can skip this Steam mapping and keep that behavior.
 
-Linux must already be awake. The refresh switches all displays off for two seconds and back on; it does not power on the PC or change the TV’s selected input.
+Linux must already be awake. By default this shortcut switches all displays off for two seconds and back on, leaving the TV’s input alone.
+
+**TV on another input?** With a separate Pulse-Eight USB-CEC adapter and the Python bindings for libCEC, you can [try HDMI Slap](hdmi-cec.md). This experimental option changes the manual shortcut to request the PC input once. Keep your Steam mapping. The first solo Guide tap, automatic refresh and resume actions stay the same.
 
 1. Expand **Optional: repeat TV refresh with Xbox/Guide/Home + X** in the wizard’s **TV & Steam** step, or open **Settings → TV refresh shortcut**. Choose **Prepare shortcut & open Steam**. PudgyPad checks Plasma and shows the exact keyboard shortcut for review. It reuses an existing managed shortcut, including a different letter, and preserves conflicting or modified assignments. You can choose another letter before installing a new shortcut.
 2. Confirm the review. PudgyPad registers the desktop shortcut and requests Steam’s settings together. An existing shortcut uses **Open Steam to map Xbox/Guide/Home + X** instead; it is checked and reused. **Desktop shortcut ready** confirms the keyboard assignment. The Steam controller assignment still needs your review, save and test.
@@ -166,7 +169,7 @@ Linux must already be awake. The refresh switches all displays off for two secon
 
    ![X expanded with Right Shift as Command 1 and Alt, Control and R as sub commands](../assets/steam-binding.webp)
 
-   This shortcut refreshes the TV after the PC resumes. [USB wake](#choose-usb-wake-for-each-device) is a separate setup step.
+   Use this shortcut once the PC is awake. [USB wake](#choose-usb-wake-for-each-device) is a separate setup step.
 
 8. With Steam running, hold **Xbox/Guide/Home** and tap **X** or your chosen button. Check whether the TV picture recovered and record the controller-shortcut observation. [Steam mapping details](display.md#map-a-controller-shortcut).
 

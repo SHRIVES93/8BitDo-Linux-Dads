@@ -53,8 +53,9 @@ class ShortcutWizard:
         button(bar, "Back", lambda: self.show(0))
         button(bar, "Continue to test", lambda: self.show(2), True)
 
-        message(test, "Keep the PC awake for both checks. Each refresh turns all screens off for two "
-                "seconds and then back on. HDMI audio may briefly drop out.", WARN)
+        message(test, "Keep the PC awake. By default, each shortcut blanks all screens for two "
+                "seconds and HDMI audio can pause. With HDMI Slap enabled, the shortcut requests "
+                "the PC input. Test display only always blanks the screens.", WARN)
         self.keyboard_test = ttk.Label(test, wraplength=660, justify="left")
         self.keyboard_test.pack(anchor="w", pady=6)
         message(test, "2. With Steam running, hold Xbox/Guide/Home and tap X. Check that the picture "
@@ -112,7 +113,8 @@ class ShortcutWizard:
     def install(self):
         key = self.key.get()
         if self.state != "available" or self.app.busy or not messagebox.askyesno(
-                "Create Plasma shortcut?", f"Register {key} for your account? When you use it, "
+                "Create Plasma shortcut?", f"Register {key} for your account? With HDMI Slap enabled, "
+                "it requests the PC input. By default, "
                 + REFRESH_NOTICE, default="no", parent=self.app.root):
             return
 

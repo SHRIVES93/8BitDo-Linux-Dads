@@ -252,17 +252,22 @@ class Pro3Tests(unittest.TestCase):
         use.assert_called_with("/dev/input/event8", PORT, ID, "xinput")
 
     def test_shortcuts_recheck_session_and_never_suspend_for_refresh(self):
+        from src.button_buddy import cec
         run = self.mock(subprocess, "run")
         refresh = self.mock(display, "dpms_refresh")
+        manual = self.mock(cec, "manual_refresh")
         launch = self.mock(steam, "big_picture")
         session.desktop_problem.return_value = "Inactive"
         self.assertFalse(pro3._action("suspend"))
+        self.assertFalse(pro3._action("refresh"))
         session.desktop_problem.return_value = None
         self.assertTrue(pro3._action("home"))
+        manual.assert_not_called()
         launch.assert_not_called()
         self.assertTrue(pro3._action("refresh"))
+        manual.assert_called_once_with()
         launch.assert_called_once()
-        self.assertEqual(refresh.call_count, 2)
+        refresh.assert_called_once_with(apply=True)
         run.assert_not_called()
         self.assertTrue(pro3._action("suspend"))
         run.assert_called_once_with(["systemctl", "suspend"], check=True, timeout=30, stdin=subprocess.DEVNULL)
