@@ -18,7 +18,8 @@ for Decky’s JSON contract.
 | Apply or remove a [Pro 3 layout](../controllers/pro3.md) | `Wizard.tsx` → `browser_api._pro3()` → `pro3.apply()` | After review, manage one user service per USB port. While the virtual pad is available, `pro3_input.run()` grabs the matching gamepad. `pro3._action()` handles Home, Home + B and Home + X while Linux is awake. See `tests/test_pro3.py` and `tests/test_pro3_input.py`. |
 | First standalone Xbox/Guide/Home tap with the standard watcher | `reconnect.py`, `guide_button.py` | The controller watcher requests one successful DPMS refresh per matching gamepad connection. It observes physical input without grabbing it; Steam can see the tap too. |
 | Controller reconnects, when selected | `reconnect.py` | The same watcher service uses the alternative connection trigger, with settling and cooldown. It does not run a second watcher beside the Xbox/Guide/Home trigger. |
-| Linux resumes | `session.py` | The user service watches logind, waits the saved delay, checks the active graphical session, then runs the saved display action and Steam request. |
+| Linux resumes | `session.py`, `controller_wake.py` | The user service watches logind. With no launch opt-ins it keeps the saved routine. With opt-ins, `prepare()` snapshots Linux inputs on sleep and `match()` waits for one new stable gamepad after real suspension. The active local desktop gets a DPMS refresh where available and one Big Picture request. |
+| Held gamepad shortcut | `pad_shortcuts.py`, `guide_button.py` | The same listener observes selected Linux joysticks without grabbing them. It drops queued holds on sleep and rechecks the linked device, profile and active session before dispatch. |
 | Test saved resume routine | `session.resume()` | Run saved actions immediately. This is an explicit action and can affect displays; it is not a status check. |
 | Graphical desktop login or Restore saved setup | `startup.py` | Check and restore saved preferences, managed services and the shortcut. Do not launch Steam or refresh the TV during repair. |
 | Manual TV refresh or Xbox/Guide/Home + X | `display.py`, `shortcut.py` | The optional Plasma shortcut and explicit controls use the shared refresh implementation. The Steam Input mapping remains user-managed. |
@@ -26,6 +27,8 @@ for Decky’s JSON contract.
 | System or optional Decky check | `doctor.py`, `dependencies.py`, `decky.py` | Read local readiness and installation evidence. The browser checks Decky on request, separately from package checks. Package installation remains a reviewed action. |
 
 Controller connection, PC wake, display recovery and Steam requests are distinct events. The app runs after Linux is awake; USB wake depends on firmware and the device path. Automatic setup recognizes the existing `steam-bigpicture` hook and avoids adding a duplicate Steam request. Keep the saved display choice explicit so a controller trigger and resume action do not unexpectedly produce two refreshes.
+
+A paired sleep signal and at least half a second of suspended time must precede a controller launch. The clock check rejects canceled requests. Input must appear within 15 seconds of resume and settle for one second. The saved delay is a minimum before acting. A USB match uses the physical port and device ID. Direct Bluetooth checks the input address and the BlueZ connection on the saved radio. Reconnect timing cannot establish the source of wake. A matching automatic reconnect watcher defers to the listener. Explicit actions and standalone taps are independent. See `tests/test_controller_wake.py` and `tests/test_pad_shortcuts.py`.
 
 ## Shared responsibilities
 

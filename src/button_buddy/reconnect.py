@@ -160,6 +160,10 @@ def watch(usb_id, apply=False, port=None):
             print("Controller connected. Preview only, no display changes.", flush=True)
             continue
         try:
+            from .controller_wake import owns_reconnect
+            if any(owns_reconnect(usb_id, _physical_port(path)) for path in found):
+                print("This receiver uses controller wake launch. Skipped reconnect refresh.", flush=True)
+                continue
             session.update_environment()
             if not session.active_desktop():
                 print("Controller connected outside an active desktop. Skipped.", flush=True)

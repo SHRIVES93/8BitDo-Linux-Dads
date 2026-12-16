@@ -207,7 +207,7 @@ def _profiles():
 
 
 def _profile_save(parameters):
-    _keys(parameters, ("changes", "revision"), ("id",))
+    _keys(parameters, ("changes", "revision"), ("id", "confirm"))
     changes = parameters["changes"]
     if not isinstance(changes, dict) or not changes or set(changes) - controller_profiles.EDITABLE:
         raise RequestError("invalid_request", "Choose supported controller label fields.")
@@ -217,11 +217,17 @@ def _profile_save(parameters):
     if ("model_id" in changes and changes["model_id"] != controller_catalog.LEGACY_RARE
             and controller_catalog.get(changes["model_id"])["id"] != changes["model_id"]):
         raise RequestError("invalid_request", "Choose a catalog model or the unknown model.")
+    if "confirm" in parameters:
+        _boolean(parameters, "confirm")
+    if controller_profiles.automation_enabled(changes):
+        _confirm(parameters)
     if changes.get("binding") is not None:
         _resolve_target(changes["binding"])
     profile, revision = controller_profiles.save(changes, profile_id=parameters.get("id"),
                                                 expected_revision=parameters["revision"])
-    return {"profile": profile, "revision": revision, "message": "Controller label saved."}
+    message = ("Controller preferences saved." if controller_profiles.OPTIONS.intersection(changes)
+               else "Controller label saved.")
+    return {"profile": profile, "revision": revision, "message": message}
 
 
 def _pro3_check(binding):
