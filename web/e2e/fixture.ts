@@ -413,6 +413,11 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       Object.assign(state.settings, params.changes);
       return { ...settings(), message: 'Preferences saved.' };
     }
+    if (action === 'display_diagnose')
+      return {
+        summary: 'HDMI 1 · link connected · output enabled · DPMS on\nKernel journal unavailable.',
+        window_minutes: 15,
+      };
     if (action === 'display_modes')
       return {
         outputs: [

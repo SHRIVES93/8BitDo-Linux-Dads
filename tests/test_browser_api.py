@@ -551,6 +551,21 @@ class BrowserApiTests(unittest.TestCase):
         self.error(self.mutate("settings_save", changes={"RESUME_DELAY": 5},
                                revision=saved["revision"]), "invalid_request")
 
+    def test_hdmi_diagnostics_only_run_on_a_parameterless_read(self):
+        self.assertIn("display_diagnose", web.READ_ACTIONS)
+        self.assertNotIn("display_diagnose", web.MUTATION_ACTIONS)
+        sample = {"summary": "HDMI 1 · link connected", "window_minutes": 15}
+        with patch.object(display, "diagnose", return_value=sample) as check, \
+                patch.object(display, "dpms_refresh") as refresh, patch.object(display, "wake") as wake_display:
+            self.result(self.read("settings_get"))
+            self.error(self.read("display_diagnose", apply=True), "invalid_request")
+            self.error(self.read("display_diagnose", target=USB_TARGET), "invalid_request")
+            check.assert_not_called()
+            self.assertEqual(self.result(self.read("display_diagnose")), sample)
+            check.assert_called_once_with()
+            refresh.assert_not_called()
+            wake_display.assert_not_called()
+
     def test_hdmi_settings_need_explicit_risk_and_fresh_exact_display_plan(self):
         revision = self.result(self.read("settings_get"))["revision"]
         options = {"output": "HDMI-A-1", "temporary": "1280x720@60.00", "expected": "1920x1080@60.00"}

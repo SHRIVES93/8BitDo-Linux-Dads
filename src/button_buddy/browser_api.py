@@ -25,7 +25,8 @@ API_VERSION = 1
 MAX_REQUEST = 16384
 READ_ACTIONS = frozenset({
     "status", "operation_status", "operation_list", "catalog", "profiles", "devices", "bluetooth_devices",
-    "pro3_check", "settings_get", "display_modes", "display_cycle_preview", "setup_check", "wake_preview",
+    "pro3_check", "settings_get", "display_modes", "display_diagnose", "display_cycle_preview",
+    "setup_check", "wake_preview",
     "dependencies_check", "shortcut_inspect", "verification_history", "support_report",
     "system_checks", "decky_check", "power_on", "wake_research", "recovery_status",
 })
@@ -753,6 +754,9 @@ def dispatch(request):
     if action == "display_modes":
         _keys(parameters, ())
         return _display_modes()
+    if action == "display_diagnose":
+        _keys(parameters, ())
+        return display.diagnose()
     if action in {"display_cycle_preview", "display_cycle"}:
         required = ("output", "temporary") + (("review", "confirm", "accept_hdmi_risk") if action == "display_cycle" else ())
         _keys(parameters, required, ("expected", "target") if action == "display_cycle" else ("expected",))

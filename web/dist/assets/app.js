@@ -21438,6 +21438,22 @@ function DeviceCard({ device, selected, choose, }) {
 function TrialTools({ target, pro3Profile, onStart, onTrial, }) {
     const app = useApp(), capabilities = statusPart(app.status, 'capabilities');
     const [checkingSleep, setCheckingSleep] = reactExports.useState(false);
+    const [checkingHdmi, setCheckingHdmi] = reactExports.useState(false);
+    const [hdmiReport, setHdmiReport] = reactExports.useState('');
+    const checkHdmi = async () => {
+        setCheckingHdmi(true);
+        setHdmiReport('');
+        try {
+            const report = await app.client.read('display_diagnose');
+            setHdmiReport(report.summary);
+        }
+        catch (error) {
+            app.report(error);
+        }
+        finally {
+            setCheckingHdmi(false);
+        }
+    };
     const pro3Sleep = pro3Profile && target?.kind === 'usb' && target.id === '2dc8:310b';
     const sleepReview = reactExports.useRef(0);
     reactExports.useEffect(() => () => { sleepReview.current++; }, [target, pro3Profile]);
@@ -21524,7 +21540,7 @@ function TrialTools({ target, pro3Profile, onStart, onTrial, }) {
                             void runTrial('steam_launch', {}, 'Open Steam Big Picture');
                         }, children: "Open Steam Big Picture" }), jsxRuntimeExports.jsx("button", { className: "text-button", disabled: !app.canChange, onClick: () => {
                             void runTrial('steam_controller_settings', {}, 'Open Steam controller settings');
-                        }, children: "Open Steam controller settings" })] }), jsxRuntimeExports.jsxs("section", { className: "panel trial-card", children: [jsxRuntimeExports.jsx(Icon, { name: "tv" }), jsxRuntimeExports.jsx("h3", { children: "Picture & sound" }), jsxRuntimeExports.jsx("p", { children: "Try a short display refresh, then check the TV picture and audio yourself." }), jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: !app.canChange || capabilities.refresh_display === false, onClick: () => app.confirm({
+                        }, children: "Open Steam controller settings" })] }), jsxRuntimeExports.jsxs("section", { className: "panel trial-card", children: [jsxRuntimeExports.jsx(Icon, { name: "tv" }), jsxRuntimeExports.jsx("h3", { children: "Picture & sound" }), jsxRuntimeExports.jsx("p", { children: "Check the HDMI connection and the last 15 minutes of local logs without refreshing the screens." }), jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: checkingHdmi, onClick: () => void checkHdmi(), children: checkingHdmi ? 'Checking HDMI and audio…' : 'Check HDMI and audio' }), jsxRuntimeExports.jsx("div", { role: "status", "aria-label": "HDMI and audio snapshot", children: hdmiReport && hdmiReport.split('\n').map((line, index) => line && jsxRuntimeExports.jsx("p", { children: line }, index)) }), jsxRuntimeExports.jsx("p", { children: "If you\u2019ve heard a loud pop, isolate the audio equipment before testing a refresh. Mute may not help." }), jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: !app.canChange || capabilities.refresh_display === false, onClick: () => app.confirm({
                             title: 'Briefly refresh your displays?',
                             description: 'All displays may go dark briefly and HDMI audio may be interrupted. Keep a keyboard or the PC’s controls within reach.',
                             button: 'Refresh displays',
