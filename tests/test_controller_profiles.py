@@ -57,6 +57,70 @@ class ControllerProfileTests(unittest.TestCase):
         self.assertEqual(changed["id"], first["id"])
         self.assertEqual(profiles.load()[1], second)
 
+    def test_legacy_labels_are_normalized_in_memory_until_an_explicit_save(self):
+        rare = {"id": str(uuid4()), "model_id": "ultimate-3-mode-rare", "nickname": "Family room",
+                "color": "blue", "binding": USB, "preferred_player": 1, "steam_player": 3,
+                "steam_confirmed_at": "2026-12-14T10:00:00Z"}
+        ordinary = {**rare, "id": str(uuid4()), "model_id": "pro-3", "binding": BT,
+                    "nickname": "Purple", "color": "violet"}
+        self.raw({"version": 1, "profiles": [rare, ordinary]})
+        before = profiles.path().read_bytes()
+        records, revision = profiles.snapshot()
+        expected = [{**rare, "model_id": "ultimate-3-mode", "colorway": "rare-40th"},
+                    {**ordinary, "colorway": None}]
+        self.assertEqual(records, expected)
+        self.assertEqual(profiles.path().read_bytes(), before)
+        self.assertEqual(list(profiles.path().parent.iterdir()), [profiles.path()])
+        saved, after = profiles.save({"model_id": rare["model_id"]}, profile_id=rare["id"],
+                                     expected_revision=revision)
+        self.assertEqual(saved, expected[0])
+        self.assertEqual(after, revision)
+        self.assertEqual(json.loads(profiles.path().read_text()), {"version": 1, "profiles": expected})
+
+    def test_catalog_finishes_are_independent_from_label_color_and_steam(self):
+        for model, finishes in (("pro-3", ("orange", "purple", "gray", "g-classic")),
+                                ("ultimate-3-mode", ("black", "white", "jade", "rare-40th"))):
+            saved, revision = self.save({"model_id": model, "color": "pink"})
+            self.assertIsNone(saved["colorway"])
+            checked, _ = profiles.confirm_steam_player(saved["id"], 2, expected_revision=revision)
+            for finish in (*finishes, None):
+                with self.subTest(model=model, finish=finish):
+                    changed, _ = self.save({"colorway": finish}, saved["id"])
+                    self.assertEqual(changed, {**checked, "colorway": finish})
+                    self.assertEqual(profiles.load()[-1], changed)
+
+    def test_partial_edits_preserve_the_finish_but_a_model_change_resets_it(self):
+        saved, revision = self.save({"model_id": "pro-3", "colorway": "orange"})
+        checked, _ = profiles.confirm_steam_player(saved["id"], 2, expected_revision=revision)
+        renamed, _ = self.save({"nickname": "Spare", "model_id": "pro-3", "color": "amber"}, saved["id"])
+        self.assertEqual(renamed, {**checked, "nickname": "Spare", "color": "amber"})
+        changed, _ = self.save({"model_id": "ultimate-3-mode"}, saved["id"])
+        self.assertEqual(changed, {**renamed, "model_id": "ultimate-3-mode", "colorway": None,
+                                   "steam_player": None, "steam_confirmed_at": None})
+        explicit, _ = self.save({"model_id": "pro-3", "colorway": "gray"}, saved["id"])
+        linked, _ = self.save({"binding": USB}, saved["id"])
+        self.assertEqual(linked, {**explicit, "binding": USB, "colorway": "gray"})
+
+    def test_invalid_or_conflicting_finishes_never_replace_saved_profiles(self):
+        saved, _ = self.save({"model_id": "pro-3", "colorway": "orange"})
+        invalid = [{"colorway": value} for value in ("", "../gray", "rare-40th", "GRAY", False, 3, [], {})]
+        invalid.extend([{"model_id": "unknown", "colorway": "orange"},
+                        {"model_id": "ultimate-3-mode-rare", "colorway": "white"}])
+        for change in invalid:
+            with self.subTest(change=change):
+                self.assert_rejected_unchanged(lambda: self.save(change, saved["id"]), profiles.ProfileError)
+        for change in invalid:
+            with self.subTest(on_disk=change):
+                self.raw({"version": 1, "profiles": [{**saved, **change}]})
+                self.assert_rejected_unchanged(profiles.load, profiles.ProfileError)
+
+    def test_only_the_finish_can_be_missing_from_an_old_label(self):
+        saved, _ = self.save({"model_id": "pro-3"})
+        del saved["colorway"]
+        for invalid in ({**saved, "extra": None}, {k: v for k, v in saved.items() if k != "color"}):
+            self.raw({"version": 1, "profiles": [invalid]})
+            self.assert_rejected_unchanged(profiles.load, profiles.ProfileError)
+
     def test_labels_are_private_and_do_not_rewrite_device_settings(self):
         config.CONFIG.parent.mkdir(parents=True)
         config.CONFIG.write_text("RESUME_DELAY=17\n", encoding="utf-8")

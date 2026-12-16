@@ -16,7 +16,7 @@ Start with the model printed on the controller. A USB receiver can identify itse
 
 The **Xbox/Guide/Home** label in PudgyPad’s refresh instructions means your controller’s system button. Use the power and pairing controls listed for your model below.
 
-These switch positions come from the manufacturer’s manuals. The Rare manual documents PC connections for Windows and Bluetooth for Android and Apple devices. Its Linux behavior still needs field reports.
+These switch positions come from the manufacturer’s manuals. The [verified setups](pudgy-approved.md#results-so-far) cover XInput over a 2.4 GHz receiver on CachyOS. For the Rare edition, select **Ultimate 3-mode Controller for Xbox** and choose **Rare 40th Anniversary Edition** under **Colorway**.
 
 | Controller | USB cable | 2.4 GHz | Bluetooth |
 | --- | --- | --- | --- |

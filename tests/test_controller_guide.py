@@ -63,6 +63,24 @@ class ControllerGuideTests(unittest.TestCase):
         self.assertIn("Test Pad 123", text)
         self.assertNotRegex(text, r"!\[|<img|Home \+ [BX]")
 
+    def test_rare_reports_select_the_ultimate_model_and_its_colorway(self):
+        old_name = "Ultimate 3-mode Controller — Rare 40th Anniversary Edition"
+        for model in ("ultimate-3-mode-rare", old_name, "8BitDo " + old_name):
+            with self.subTest(model=model):
+                text = self.generate(issue(model))
+                self.assertIn("select **8BitDo Ultimate 3-mode Controller for Xbox**", text)
+                self.assertIn("choose **Rare 40th Anniversary Edition** under **Colorway**", text)
+                self.assertIn("assets/controllers/ultimate-3-mode-rare.png", text)
+                self.assertIn("https://www.8bitdo.com/ultimate-3-mode-controller-rare-40th/", text)
+                self.assertIn("own receiver", text)
+                self.assertNotIn("Home + B", text)
+        standard = self.generate(issue("ultimate-3-mode"))
+        self.assertIn("assets/controllers/ultimate-3-mode.png", standard)
+        self.assertNotIn("ultimate-3-mode-rare", standard)
+        for label in ("Rare", "Rare 40th Anniversary Edition", "Ultimate 3", "Other " + old_name):
+            with self.subTest(label=label):
+                self.assertIn("Model needs review", self.generate(issue(label)))
+
     def test_model_field_cannot_inject_markup_or_addresses(self):
         for label in ("![secret](https://example.org)", "AA:BB:CC:DD:EE:FF", "Pad 192.168.50.2"):
             with self.subTest(label=label):

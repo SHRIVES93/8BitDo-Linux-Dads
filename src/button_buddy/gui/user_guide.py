@@ -22,10 +22,12 @@ TOPICS = {
          "Set up and test on the TV or monitor you’ll play on. If the PC is at the sign-in screen, "
          "Linux may give that screen control of the gamepad. If you see “Permission denied,” unlock "
          "your desktop at the PC, reopen PudgyPad there and choose Refresh devices."),
-        ("Choose a picture, name and color",
-         "Choose your controller's photo or I’m not sure / another controller. The catalog uses bundled "
-         "manufacturer photos and works offline; a catalog entry is not a claim of tested support. "
-         "Continue lets you set a name, a color in PudgyPad and a preferred player. Save & connect "
+        ("Choose a model and colorway",
+         "Search the offline catalog and choose All, Verified or Unverified. A check marks models "
+         "with a recorded test. Select a photo to see the tested setup, or choose I’m not sure / another "
+         "controller. Choose Continue to pick an optional colorway or edition, name, label color and "
+         "preferred player. For the Rare 40th Anniversary Edition, choose the Ultimate 3-mode Controller "
+         "for Xbox and then the Rare edition. The photo may show a different finish. Save & connect "
          "stores a private local label without changing hardware or Steam. Colors do not change LEDs. "
          "Home shows your saved cards when you return; Edit changes a label and Add a controller creates another."),
         ("Find the Xbox/Guide/Home button",

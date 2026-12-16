@@ -1179,10 +1179,59 @@ kbd {
   padding-left: 2.55rem;
   background: var(--surface);
 }
+.model-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.7rem;
+}
+.model-filters button {
+  padding: 0.55rem 0.95rem;
+  border: 1px solid #44575a;
+  border-radius: 2rem;
+  background: var(--surface);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.model-filters button:hover {
+  border-color: var(--mint);
+}
+.model-filters button[aria-pressed='true'] {
+  color: #10332a;
+  border-color: var(--mint);
+  background: var(--mint);
+}
+.verified-model {
+  align-self: flex-start;
+  gap: 0.25rem;
+}
+.verified-model .icon {
+  width: 0.85rem;
+  height: 0.85rem;
+  stroke-width: 3;
+}
+.model-card .verified-model {
+  margin-top: auto;
+  align-self: center;
+}
+.matched-finish {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--mint);
+}
+.model-evidence {
+  margin: 0.75rem 0;
+  font-size: 0.78rem;
+  color: var(--mint);
+}
+.model-evidence p {
+  margin: 0.35rem 0;
+}
 .model-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.8rem;
+  margin-bottom: 0.9rem;
 }
 .model-card {
   display: flex;
@@ -1205,7 +1254,7 @@ kbd {
   background: #253e36;
   box-shadow: 0 0 0 1px var(--mint);
 }
-.model-card > span:not(.selected-check) {
+.model-card > .model-name {
   font-size: 0.71rem;
   font-weight: 550;
   line-height: 1.4;
@@ -2418,7 +2467,7 @@ dialog > p {
   .model-card {
     padding: 0.45rem;
   }
-  .model-card > span:not(.selected-check) {
+  .model-card > .model-name {
     font-size: 0.64rem;
   }
   .personalize {

@@ -28,12 +28,12 @@ This project grew out of my own Linux gaming PC. Here is the setup I used:
 | --- | --- |
 | Linux desktop | CachyOS with KDE Plasma on Wayland and systemd |
 | Graphics | NVIDIA RTX 4090 |
-| Controller | **8BitDo Ultimate 3-mode Wireless Controller Rare 40th Anniversary Edition** |
-| Connection | 2.4 GHz USB receiver, controller in XInput mode; [recorded USB IDs and connection paths](docs/hardware-notes.md#my-hardware-and-software) |
+| Verified models | **8BitDo Ultimate 3-mode Wireless Controller Rare 40th Anniversary Edition** and [**8BitDo Pro 3 Bluetooth Gamepad**](docs/controllers/pro3.md) |
+| Connection | XInput over a 2.4 GHz USB receiver. See the [recorded USB IDs and connection paths](docs/hardware-notes.md#my-hardware-and-software). |
 | TV and audio | 4K HDMI TV/display and soundbar |
 | Steam | Native Linux Steam in the signed-in desktop session |
 
-I’ve seen my TV recover its picture. Waking the PC with the controller is a separate test. The [hardware notes](docs/hardware-notes.md) show exactly what I tried and which results are still open.
+Choose **Verified** in [controller setup](docs/user-guide.md#first-setup) to see the models I’ve used. Each model has one card across its colorways. The [hardware notes](docs/hardware-notes.md) cover input, PC wake, picture and sound separately.
 
 **Using a different setup?** I haven’t personally tested the [other configurations](docs/configurations.md). Automated checks cover parts of installation and setup. It takes a real controller, TV and sound system to check the rest.
 

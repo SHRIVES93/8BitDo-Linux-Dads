@@ -191,10 +191,13 @@ def _devices(all_devices=False):
     return result
 
 
-def _catalog(query):
+def _catalog(query, verified=None):
     def record(item):
-        return {**item, "image": "/" + item["image"] if item["image"] else None}
-    return {"controllers": [record(item) for item in controller_catalog.search(query)],
+        for picture in (item, *item["colorways"]):
+            if picture["image"]:
+                picture["image"] = "/" + picture["image"]
+        return item
+    return {"controllers": [record(item) for item in controller_catalog.search(query, verified)],
             "unknown": record(controller_catalog.get("unknown")), "colors": controller_profiles.COLORS}
 
 
@@ -211,7 +214,8 @@ def _profile_save(parameters):
     if "id" in parameters:
         _identifier(parameters["id"])
     _revision(parameters["revision"])
-    if "model_id" in changes and controller_catalog.get(changes["model_id"])["id"] != changes["model_id"]:
+    if ("model_id" in changes and changes["model_id"] != controller_catalog.LEGACY_RARE
+            and controller_catalog.get(changes["model_id"])["id"] != changes["model_id"]):
         raise RequestError("invalid_request", "Choose a catalog model or the unknown model.")
     if changes.get("binding") is not None:
         _resolve_target(changes["binding"])
@@ -706,8 +710,11 @@ def dispatch(request):
         _invalidate_trial(parameters, ("trigger", "picture", "audio"))
         return api.dispatch({**request, "parameters": {"confirm": True}})
     if action == "catalog":
-        _keys(parameters, (), ("query",))
-        return _catalog(_text(parameters.get("query", ""), "catalog query", 100, empty=True))
+        _keys(parameters, (), ("query", "verified"))
+        if "verified" in parameters and type(parameters["verified"]) is not bool:
+            raise RequestError("invalid_request", "Choose verified or unverified models, or omit the filter.")
+        return _catalog(_text(parameters.get("query", ""), "catalog query", 100, empty=True),
+                        parameters.get("verified"))
     if action == "profiles":
         _keys(parameters, ())
         return _profiles()

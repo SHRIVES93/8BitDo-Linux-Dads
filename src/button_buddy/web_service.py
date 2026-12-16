@@ -429,8 +429,10 @@ def static_assets(root=ROOT):
         if (root / relative).is_file():
             files["/" + relative] = (root / relative, "image/webp")
     for controller in CONTROLLERS:
-        relative = controller["image"]
-        files["/" + relative] = (root / relative, "image/png")
+        for picture in (controller, *controller["colorways"]):
+            relative = picture["image"]
+            if relative:
+                files["/" + relative] = (root / relative, "image/png")
     result = {}
     total = 0
     for url, (path, content_type) in files.items():

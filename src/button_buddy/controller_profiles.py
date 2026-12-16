@@ -14,7 +14,7 @@ import stat
 import tempfile
 from uuid import UUID, uuid4
 
-from . import config
+from . import config, controller_catalog
 
 COLORS = {
     "mint": "#4dd6b6",
@@ -27,7 +27,7 @@ COLORS = {
 VERSION = 1
 MAX_BYTES = 262144
 MAX_PROFILES = 100
-EDITABLE = frozenset({"model_id", "nickname", "color", "preferred_player", "binding"})
+EDITABLE = frozenset({"model_id", "colorway", "nickname", "color", "preferred_player", "binding"})
 FIELDS = EDITABLE | {"id", "steam_player", "steam_confirmed_at"}
 _PORT = re.compile(r"[0-9]+-[0-9]+(?:\.[0-9]+)*")
 _USB_ID = re.compile(r"[0-9a-f]{4}:[0-9a-f]{4}")
@@ -108,9 +108,20 @@ def find_by_binding(profiles, binding):
     return deepcopy(found)
 
 
+def _normalize_model(fields):
+    """The original Rare model ID is the only label that identifies a finish."""
+    if fields.get("model_id") != controller_catalog.LEGACY_RARE:
+        return fields
+    if fields.get("colorway") not in (None, controller_catalog.RARE_FINISH):
+        raise ProfileError("The Rare 40th Anniversary Edition has a conflicting finish.")
+    return dict(fields, model_id=controller_catalog.ULTIMATE_3, colorway=controller_catalog.RARE_FINISH)
+
+
 def _record(profile):
-    if not isinstance(profile, dict) or set(profile) != FIELDS:
+    if not isinstance(profile, dict) or set(profile) not in (FIELDS, FIELDS - {"colorway"}):
         raise ProfileError("Controller labels have an unsupported format. The saved file was left unchanged.")
+    # Older version 1 labels lack a finish. Normalize in memory until an explicit save.
+    profile = {"colorway": None, **_normalize_model(profile)}
     identity = profile["id"]
     try:
         if not isinstance(identity, str) or str(UUID(identity)) != identity:
@@ -119,6 +130,11 @@ def _record(profile):
         raise ProfileError("A controller label has an invalid ID. The saved file was left unchanged.") from None
     if not _text_matches(_MODEL, profile["model_id"]):
         raise ProfileError("Choose a controller model, or choose the unidentified controller option.")
+    finish = profile["colorway"]
+    if finish is not None:
+        choices = controller_catalog.get(profile["model_id"])["colorways"]
+        if not _text_matches(_MODEL, finish) or not any(choice["id"] == finish for choice in choices):
+            raise ProfileError("Choose a finish listed for this controller model or leave it unspecified.")
     nickname = profile["nickname"]
     if (not isinstance(nickname, str) or not nickname.strip() or len(nickname) > 80
             or not nickname.isprintable()):
@@ -251,17 +267,20 @@ def _index(profiles, profile_id):
 def save(changes, *, profile_id=None, expected_revision, blocking=True):
     """Save local labels using the revision the caller actually reviewed."""
     if not isinstance(changes, dict) or not set(changes).issubset(EDITABLE):
-        raise ProfileError("Only the model, name, color, preferred player and linked connection can be edited here.")
+        raise ProfileError("Only the model, finish, name, label color, preferred player and connection can be edited here.")
+    changes = _normalize_model(changes)
     with config.transaction(blocking=blocking):
         profiles = _current(expected_revision)
         if profile_id is None:
-            profile = {"id": str(uuid4()), "model_id": "unknown", "nickname": "My controller",
+            profile = {"id": str(uuid4()), "model_id": "unknown", "colorway": None, "nickname": "My controller",
                        "color": "blue", "preferred_player": None, "binding": None,
                        "steam_player": None, "steam_confirmed_at": None}
             index = len(profiles)
         else:
             index = _index(profiles, profile_id)
             profile = deepcopy(profiles[index])
+        if "model_id" in changes and changes["model_id"] != profile["model_id"]:
+            profile["colorway"] = None
         if any(key in changes and changes[key] != profile[key] for key in ("model_id", "binding", "preferred_player")):
             profile.update(steam_player=None, steam_confirmed_at=None)
         profile.update(deepcopy(changes))

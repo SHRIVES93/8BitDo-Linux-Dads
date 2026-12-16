@@ -10,6 +10,7 @@ import {
 import { BrowserClient, type ClientState } from './client.js';
 import {
   ColorPicker,
+  ColorwayPicker,
   ConfirmDialog,
   Empty,
   Heading,
@@ -800,6 +801,7 @@ function ProfileEditor({
 }) {
   const dialog = useRef<HTMLDialogElement>(null),
     [nickname, setNickname] = useState(profile.nickname),
+    [colorway, setColorway] = useState(profile.colorway || ''),
     [color, setColor] = useState(profile.color),
     [player, setPlayer] = useState(profile.preferred_player?.toString() || ''),
     [observed, setObserved] = useState(profile.steam_player?.toString() || '');
@@ -817,6 +819,7 @@ function ProfileEditor({
         revision,
         changes: {
           nickname: nickname.trim(),
+          colorway: colorway || null,
           color,
           preferred_player: player ? Number(player) : null,
         },
@@ -844,7 +847,7 @@ function ProfileEditor({
           <Icon name="close" />
         </button>
       </div>
-      <ModelImage model={model} />
+      <ModelImage model={model} colorway={colorway} />
       <p className="subtle">{model?.name || 'Another controller'}</p>
       <form
         onSubmit={(event) => {
@@ -852,6 +855,7 @@ function ProfileEditor({
           void save();
         }}
       >
+        <ColorwayPicker model={model} value={colorway} onChange={setColorway} />
         <label className="field">
           <span>Controller name</span>
           <input

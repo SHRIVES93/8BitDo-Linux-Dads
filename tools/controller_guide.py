@@ -65,6 +65,16 @@ def catalog_entry(model):
     def key(value):
         return re.sub(r"[\s-]", "", value.casefold()).removeprefix("8bitdo")
 
+    # Older reports identified the Rare finish as its own model. Keep the
+    # edition photo and product link while using the current model's connections.
+    if model in (controller_catalog.LEGACY_RARE, controller_catalog.RARE_NAME,
+                 "8BitDo " + controller_catalog.RARE_NAME):
+        entry = controller_catalog.get(controller_catalog.ULTIMATE_3)
+        finish = next(item for item in entry["colorways"] if item["id"] == controller_catalog.RARE_FINISH)
+        return dict(entry, colorway=finish["name"], image=finish["image"], product_url=controller_catalog.RARE_URL,
+                    connection_note="For PC, use the 2.4 GHz receiver or USB cable. "
+                                    "8BitDo lists Bluetooth for Apple and Android devices.")
+
     matches = [item for item in controller_catalog.CONTROLLERS
                if key(model) in (key(item["id"]), key(item["name"]))]
     return matches[0] if len(matches) == 1 else None
@@ -90,15 +100,19 @@ def setup(model, connection):
 
     label = CONNECTIONS[connection]
     if entry:
-        title = f"{entry['name']} over {label}"
+        name = entry["name"]
+        choice = f"**{name}**"
+        if "colorway" in entry:
+            name += f" — {entry['colorway']}"
+            choice += f", then choose **{entry['colorway']}** under **Colorway**"
+        title = f"{name} over {label}"
         info = (f"[Manufacturer information]({entry['product_url']})\n\n"
-                f"![{entry['name']} from the controller picker]({RAW}/{entry['image']})\n\n"
+                f"![{name} from the controller picker]({RAW}/{entry['image']})\n\n"
                 + entry["connection_note"])
         if label not in entry["connections"]:
             return title, info + ("\n\n## Confirm the connection first\n\n"
                                   "The catalog does not list this connection for the model. "
                                   "Check the exact edition and manual before testing or changing settings.")
-        choice = f"**{entry['name']}**"
     else:
         # Keep untrusted labels out of URLs, paths, Markdown syntax and HTML.
         safe = hardware.LABEL.fullmatch(model) and not hardware.ADDRESS.search(model)

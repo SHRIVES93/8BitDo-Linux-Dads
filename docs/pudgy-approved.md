@@ -26,6 +26,14 @@ Each approval lists the controller and receiver, how they were connected, the Li
 
 ## Results so far
 
+The **Verified** filter in controller setup lists models with a working setup I tested. Colorways share that badge. Check the connection and mode below before choosing one. Bluetooth, USB wake and TV recovery each need separate evidence.
+
+### 8BitDo Ultimate 3-mode Controller for Xbox
+
+<img src="../assets/guides/badge-approved.png" width="155" alt="Pudgy Approved">
+
+I used the **Rare 40th Anniversary Edition** with its 2.4 GHz receiver in XInput mode on CachyOS and KDE Plasma Wayland. [My setup and input checks](hardware-notes.md#my-hardware-and-software) include the receiver and reconnect observations. Other finishes share this setup in the picker. I tested the Rare edition.
+
 ### 8BitDo Pro 3 with a direct 2.4 GHz receiver
 
 I tested S/X mode on CachyOS with KDE Plasma Wayland on December 16, 2026.
