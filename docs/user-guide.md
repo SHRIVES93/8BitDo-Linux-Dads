@@ -108,7 +108,7 @@ Press **F1** for offline **Help & recovery**. Opening help keeps your draft and 
 
 Use **Tab**, **Shift+Tab** or the arrow keys to move and **Enter** to select. On a standard gamepad, use the D-pad or left stick to move, **A** to select and **B** to go back. If the controller doesn’t respond, press a button with the browser tab active. Use a keyboard for text entry. **Esc** closes a confirmation dialog.
 
-The **Size** menu at the top offers 100%, 125%, 150% (default) and 200%. Your browser remembers the setting for this local address. Hold **Ctrl+Shift** and press **+** or **−** to resize the app, or **0** to reset it. Browser zoom works independently.
+PudgyPad opens at **200%** unless your browser has a saved size for this local address. Choose 100%, 125%, 150% or 200% from the **Size** menu at the top. Hold **Ctrl+Shift** and press **+** or **−** to resize the app, or **0** to reset it to 200%. Browser zoom works independently.
 
 ## TV controls
 

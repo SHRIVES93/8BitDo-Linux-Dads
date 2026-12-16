@@ -71,12 +71,13 @@ const nav: { id: View; label: string; icon: string }[] = [
   { id: 'help', label: 'Help & recovery', icon: 'help' },
 ];
 const zoomLevels = ['100', '125', '150', '200'];
+const defaultZoom = '200';
 function initialZoom(): string {
   try {
     const value = localStorage.getItem('button-buddy.browser.zoom');
-    return zoomLevels.includes(value || '') ? value! : '150';
+    return zoomLevels.includes(value || '') ? value! : defaultZoom;
   } catch {
-    return '150';
+    return defaultZoom;
   }
 }
 
@@ -225,7 +226,7 @@ export function App({ client, session }: { client: BrowserClient; session: Promi
         event.preventDefault();
         setZoom((current) =>
           event.key === '0' || event.code === 'Digit0'
-            ? '150'
+            ? defaultZoom
             : zoomLevels[
                 Math.max(
                   0,
