@@ -191,8 +191,9 @@ def capture(output):
             app.temp.set("1920x1080@60")
             # A temporary local label demonstrates the saved-controller screens;
             # it does not identify a real device or change hardware settings.
-            app.controllers.choose_model("ultimate-3-mode-rare")
+            app.controllers.choose_model("ultimate-3-mode")
             app.controllers.forward()
+            app.controllers.colorway.set("rare-40th")
             app.controllers.nickname.set("Fixture family room controller")
             app.controllers.color.set("blue")
             app.controllers.player.set("Player 1")
@@ -345,10 +346,11 @@ def capture(output):
                 root.update()
                 app.hub.select(app.home)
                 app.controllers.new_controller()
-                app.controllers.choose_model("ultimate-3-mode-rare")
+                app.controllers.choose_model("ultimate-3-mode")
                 reset_view(app.controllers.content)
                 take("home-controller-catalog")
                 app.controllers.forward()
+                app.controllers.colorway.set("rare-40th")
                 app.controllers.nickname.set("Fixture family room controller")
                 app.controllers.color.set("blue")
                 app.controllers.player.set("Player 1")

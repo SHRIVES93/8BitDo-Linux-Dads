@@ -60,6 +60,14 @@ def completed(app, operation_id, timeout=5):
 
 
 class TransportTests(unittest.TestCase):
+    def test_offline_photos_include_the_registered_rare_finish(self):
+        assets = web.static_assets()
+        base = assets["/assets/controllers/ultimate-3-mode.png"]
+        rare = assets["/assets/controllers/ultimate-3-mode-rare.png"]
+        self.assertEqual(rare[1], "image/png")
+        self.assertNotEqual(base[0], rare[0])
+        self.assertNotIn("/assets/controllers/manifest.json", assets)
+
     def app(self, runner=None, **kwargs):
         result = web.Application(
             runner=runner or (lambda _request, mutation=False: SUCCESS),

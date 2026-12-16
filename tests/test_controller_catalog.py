@@ -12,7 +12,7 @@ from src.button_buddy import ROOT, controller_catalog as catalog
 class ControllerCatalogTests(unittest.TestCase):
     def test_model_ids_are_unique_and_do_not_supply_hardware_identity(self):
         ids = [item["id"] for item in catalog.CONTROLLERS]
-        self.assertEqual(len(ids), 30)
+        self.assertEqual(len(ids), 29)
         self.assertEqual(len(ids), len(set(ids)))
         self.assertNotIn("unknown", ids)
         for item in catalog.CONTROLLERS:
@@ -37,7 +37,9 @@ class ControllerCatalogTests(unittest.TestCase):
     def test_search_finds_names_aliases_and_partial_words_without_false_model_numbers(self):
         self.assertEqual([i["id"] for i in catalog.search("PRO3")], ["pro-3"])
         self.assertEqual([i["id"] for i in catalog.search("pro 3")], ["pro-3"])
-        self.assertEqual([i["id"] for i in catalog.search("rare 40th")], ["ultimate-3-mode-rare"])
+        self.assertEqual([i["id"] for i in catalog.search("rare 40th")], ["ultimate-3-mode"])
+        self.assertEqual([i["id"] for i in catalog.search("pro 3 orange")], ["pro-3"])
+        self.assertEqual(catalog.search("pro 3 purple orange"), [])
         self.assertIn("ultimate-2-4g", [i["id"] for i in catalog.search("ultimate 2.4G")])
         self.assertIn("micro", [i["id"] for i in catalog.search("small")])
         self.assertTrue(catalog.search("ulti"))
@@ -53,18 +55,49 @@ class ControllerCatalogTests(unittest.TestCase):
         results[0]["image"] = "remote-url"
         self.assertEqual(catalog.get("pro-3"), original)
 
-    def test_similar_models_stay_distinct_and_do_not_imply_tested_support(self):
-        ids = ("ultimate-3-mode-rare", "ultimate-3-mode", "pro-3")
-        items = [catalog.get(i) for i in ids]
-        self.assertEqual(len({i["name"] for i in items}), 3)
-        self.assertEqual(len({i["image"] for i in items}), 3)
-        self.assertEqual(items[0]["evidence"], "Maintainer’s recorded controller")
-        self.assertEqual(items[0]["evidence_path"], "docs/hardware-notes.md")
-        self.assertIn("XInput and a direct 2.4 GHz receiver", items[2]["evidence"])
-        self.assertEqual(items[2]["evidence_path"], "docs/hardware-notes.md")
-        for item in catalog.CONTROLLERS[1:]:
-            if item["id"] != "pro-3":
-                self.assertEqual(item["evidence"], "Not personally tested")
+    def test_colorways_stay_on_their_model_and_keep_their_own_images(self):
+        self.assertEqual(set(catalog._FINISHES), {item["id"] for item in catalog.CONTROLLERS})
+        for item in catalog.CONTROLLERS:
+            finishes = item["colorways"]
+            self.assertTrue(finishes)
+            self.assertEqual(len(finishes), len({choice["id"] for choice in finishes}))
+            self.assertEqual(len(finishes), len({choice["name"] for choice in finishes}))
+            for option in finishes:
+                self.assertRegex(option["id"], r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+                self.assertEqual(set(option), {"id", "name", "image"})
+        rare = catalog.get("ultimate-3-mode-rare")
+        self.assertEqual(rare, catalog.get("ultimate-3-mode"))
+        self.assertNotIn("ultimate-3-mode-rare", [c["id"] for c in catalog.CONTROLLERS])
+        photos = {c["id"]: c["image"] for c in rare["colorways"]}
+        self.assertEqual(photos["rare-40th"], "assets/controllers/ultimate-3-mode-rare.png")
+        self.assertIn("jade", photos)
+        rare["colorways"][0]["name"] = "Changed"
+        self.assertNotEqual(rare, catalog.get("ultimate-3-mode"))
+        self.assertFalse(catalog.get("unknown")["colorways"])
+
+    def test_verified_filter_composes_with_search_and_keeps_hardware_variants_distinct(self):
+        approved = {i["id"] for i in catalog.search(verified=True)}
+        self.assertEqual(approved, {"ultimate-3-mode", "pro-3"})
+        remaining = {i["id"] for i in catalog.search(verified=False)}
+        self.assertEqual(remaining, {i["id"] for i in catalog.CONTROLLERS} - approved)
+        self.assertTrue({"pro-2", "pro-2-wired", "pro-2-wired-xbox"}.issubset(remaining))
+        self.assertFalse(catalog.get("unknown")["verified"])
+        self.assertEqual(catalog.search("rare", verified=False), [])
+        self.assertEqual(catalog.search("rare", verified=True), [catalog.get("ultimate-3-mode")])
+        self.assertIn("Rare 40th", catalog.get("ultimate-3-mode")["evidence"])
+        for model in approved:
+            self.assertIn("2.4 GHz", catalog.get(model)["evidence"])
+            self.assertEqual(catalog.get(model)["evidence_path"], "docs/hardware-notes.md")
+        for model in remaining:
+            self.assertEqual(catalog.get(model)["evidence"], "Not personally tested")
+
+    def photos(self):
+        for model in catalog.CONTROLLERS:
+            yield model
+            for finish in model["colorways"]:
+                if finish["image"]:
+                    yield {"id": Path(finish["image"]).stem, "image": finish["image"],
+                           "product_url": catalog.RARE_URL}
 
     def test_connection_notes_distinguish_charging_and_console_receivers(self):
         zero = catalog.get("zero-2")
@@ -81,9 +114,9 @@ class ControllerCatalogTests(unittest.TestCase):
         manifest = json.loads((directory / "manifest.json").read_text())
         self.assertEqual(manifest["schema"], 1)
         records = {item["id"]: item for item in manifest["assets"]}
-        self.assertEqual(set(records), {i["id"] for i in catalog.CONTROLLERS})
+        self.assertEqual(set(records), {i["id"] for i in self.photos()})
         self.assertEqual(len(records), len(manifest["assets"]))
-        for item in catalog.CONTROLLERS:
+        for item in self.photos():
             with self.subTest(model=item["id"]):
                 record = records[item["id"]]
                 path = ROOT / item["image"]
@@ -106,7 +139,7 @@ class ControllerCatalogTests(unittest.TestCase):
     def test_offline_bundle_is_bounded_and_retains_its_rights_notice(self):
         directory = ROOT / "assets/controllers"
         files = set(p.name for p in directory.iterdir() if p.is_file())
-        expected = {Path(item["image"]).name for item in catalog.CONTROLLERS}
+        expected = {Path(item["image"]).name for item in self.photos()}
         self.assertEqual(files, expected | {"manifest.json", "README.md"})
         self.assertLess(sum(p.stat().st_size for p in directory.glob("*.png")), 2_000_000)
         notice = (directory / "README.md").read_text()

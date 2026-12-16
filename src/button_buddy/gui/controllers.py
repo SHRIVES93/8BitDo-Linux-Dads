@@ -8,6 +8,11 @@ from .quick_setup import QuickSetup
 
 
 PLAYERS = ("No preference", "Player 1", "Player 2", "Player 3", "Player 4")
+FILTERS = {"All": None, "Verified": True, "Unverified": False}
+
+
+def _finish(model, colorway):
+    return next((option for option in model["colorways"] if option["id"] == colorway), {})
 
 
 class ControllerHome:
@@ -25,6 +30,8 @@ class ControllerHome:
         self.cards = {}
         self.page_number = 0
         self.query = tk.StringVar(master=app.root)
+        self.filter = tk.StringVar(master=app.root, value="All")
+        self.colorway = tk.StringVar(master=app.root)
         self.nickname = tk.StringVar(master=app.root)
         self.color = tk.StringVar(master=app.root, value="mint")
         self.player = tk.StringVar(master=app.root, value=PLAYERS[0])
@@ -57,6 +64,8 @@ class ControllerHome:
                                 on_open=self.open_setup)
         self.quick.pane.pack(fill="both", expand=True)
         self.query.trace_add("write", self._search_changed)
+        self.filter.trace_add("write", self._search_changed)
+        self.colorway.trace_add("write", self._finish_changed)
         self.content.canvas.bind("<Configure>", self._catalog_size, add="+")
         self.reload()
 
@@ -144,15 +153,16 @@ class ControllerHome:
         self.controls.append(control)
         return control
 
-    def picture(self, model_id, *, small=False):
-        key = (model_id, small)
+    def picture(self, model_id, colorway=None, *, small=False):
+        item = catalog.get(model_id)
+        photo = _finish(item, colorway).get("image") or item["image"]
+        key = (photo, small)
         if key in self.images:
             return self.images[key]
-        item = catalog.get(model_id)
-        if not item.get("image"):
+        if not photo:
             return self.app.poses["setup"]
         try:
-            image = tk.PhotoImage(master=self.app.root, file=str(ROOT / item["image"]))
+            image = tk.PhotoImage(master=self.app.root, file=str(ROOT / photo))
             if small:
                 image = image.subsample(2)
         except (tk.TclError, OSError):
@@ -172,9 +182,11 @@ class ControllerHome:
         self.binding = None
         self.model_id = ""
         self.nickname.set("")
+        self.colorway.set("")
         self.color.set("mint")
         self.player.set(PLAYERS[0])
         self.query.set("")
+        self.filter.set("All")
         self.page_number = 0
         self.show_catalog()
 
@@ -182,12 +194,16 @@ class ControllerHome:
         if self.app.busy:
             return
         self._screen("catalog", "1 · YOUR CONTROLLER", "Which controller do you have?",
-                     "Choose its picture. We’ll help with the rest.")
+                     "Verified models have a recorded hardware test. Check your own connection during setup.")
         search = row(self.body)
         ttk.Label(search, text="Find your model").pack(side="left", padx=(0, 16))
         self.search_entry = ttk.Entry(search, textvariable=self.query)
         self.search_entry.pack(side="left", fill="x", expand=True)
         self.controls.append(self.search_entry)
+        self.filter_menu = ttk.Combobox(search, values=tuple(FILTERS), textvariable=self.filter,
+                                        state="readonly", width=13)
+        self.filter_menu.pack(side="left", padx=(12, 0))
+        self.controls.append(self.filter_menu)
         self.card_area = ttk.Frame(self.body)
         self.card_area.pack(fill="x")
         self.card_area.columnconfigure((0, 1), weight=1, uniform="controller")
@@ -220,21 +236,24 @@ class ControllerHome:
         for child in self.card_area.winfo_children():
             child.destroy()
         self.cards = {}
-        items = catalog.search(self.query.get())
+        items = catalog.search(self.query.get(), verified=FILTERS[self.filter.get()])
         pages = max(1, (len(items) + 5) // 6)
         self.page_number = max(0, min(pages - 1, self.page_number))
         compact = self.content.canvas.winfo_height() < self.app.zoom.scaled(340)
         for index, item in enumerate(items[self.page_number * 6:self.page_number * 6 + 6]):
             identity = item["id"]
             chosen = identity == self.model_id
-            card = ttk.Button(self.card_area, text=("Selected · " if chosen else "") + item["name"],
+            title = ("Selected · " if chosen else "") + item["name"]
+            if item["verified"]:
+                title += "\n✓ Verified"
+            card = ttk.Button(self.card_area, text=title,
                               image=self.picture(identity, small=compact), compound="top", width=-27,
                               style="Selected.Card.TButton" if chosen else "Card.TButton",
                               command=lambda key=identity: self.choose_model(key))
             card.grid(row=index // 2, column=index % 2, sticky="nsew", padx=(0, 10), pady=(0, 12))
             self.cards[identity] = card
         if not items:
-            message(self.card_area, "No matching model. Try another name or choose the option below.")
+            message(self.card_area, "No matching model. Try another name or switch the filter to All.")
         self.page_label.configure(text=f"{self.page_number + 1} of {pages} · {len(items)} models")
         self.previous_page.state(["!disabled" if self.page_number and not self.app.busy else "disabled"])
         self.more_page.state(["!disabled" if self.page_number < pages - 1 and not self.app.busy else "disabled"])
@@ -264,19 +283,37 @@ class ControllerHome:
         if self.app.busy:
             return
         old = self.suggested_name(self.model_id) if self.model_id else ""
-        self.model_id = catalog.get(identity)["id"]
+        model = catalog.get(identity)["id"]
+        if model != self.model_id:
+            self.colorway.set("")
+        self.model_id = model
         if not self.nickname.get() or self.nickname.get() == old:
             self.nickname.set(self.suggested_name(self.model_id))
         self.draw_cards()
         self.app.notice("Controller selected. Continue to give it a name and color.")
 
+    def _finish_changed(self, *_args):
+        if self.phase == "identity":
+            self.preview.configure(image=self.picture(self.model_id, self.colorway.get(), small=True))
+
     def show_identity(self):
         self._screen("identity", "2 · MAKE IT YOURS", "Make it yours.",
                      "A familiar name and color make every controller easy to find.")
         header = row(self.body)
-        ttk.Label(header, image=self.picture(self.model_id, small=True)).pack(side="left", padx=(0, 20))
-        ttk.Label(header, text=catalog.get(self.model_id)["name"], font=("sans", 12, "bold"),
+        model = catalog.get(self.model_id)
+        self.preview = ttk.Label(header, image=self.picture(self.model_id, self.colorway.get(), small=True))
+        self.preview.pack(side="left", padx=(0, 20))
+        ttk.Label(header, text=model["name"], font=("sans", 12, "bold"),
                   wraplength=540, justify="left").pack(side="left", fill="x", expand=True)
+        if model["colorways"]:
+            ttk.Label(self.body, text="Colorway or edition (optional)", font=("sans", 11, "bold")).pack(
+                anchor="w", pady=(12, 6))
+            finishes = ttk.Frame(self.body)
+            finishes.pack(anchor="w")
+            for index, option in enumerate(({"id": "", "name": "Unspecified"}, *model["colorways"])):
+                choice = ttk.Radiobutton(finishes, text=option["name"], value=option["id"], variable=self.colorway)
+                choice.grid(row=index // 2, column=index % 2, sticky="w", padx=(0, 18), pady=4)
+                self.controls.append(choice)
         ttk.Label(self.body, text="Name", font=("sans", 11, "bold")).pack(anchor="w", pady=(18, 8))
         self.name_entry = ttk.Entry(self.body, textvariable=self.nickname)
         self.name_entry.pack(fill="x")
@@ -316,6 +353,7 @@ class ControllerHome:
             return
         self.active_id = self.editing_id = identity
         self.model_id, self.binding = item["model_id"], item["binding"]
+        self.colorway.set(item["colorway"] or "")
         self.nickname.set(item["nickname"])
         self.color.set(item["color"])
         self.player.set(PLAYERS[item["preferred_player"] or 0])
@@ -324,7 +362,8 @@ class ControllerHome:
     def save(self):
         if self.app.busy or self.revision is None:
             return
-        changes = dict(model_id=self.model_id, nickname=self.nickname.get().strip(), color=self.color.get(),
+        changes = dict(model_id=self.model_id, colorway=self.colorway.get() or None,
+                       nickname=self.nickname.get().strip(), color=self.color.get(),
                        preferred_player=PLAYERS.index(self.player.get()) or None, binding=self.binding)
         editing = bool(self.editing_id)
         try:
@@ -376,13 +415,19 @@ class ControllerHome:
             card.pack(fill="x", pady=(0, 12))
             top = ttk.Frame(card, style="Card.TFrame")
             top.pack(fill="x")
-            ttk.Label(top, image=self.picture(item["model_id"]), background=PANEL).pack(side="left", padx=(0, 20))
+            model = catalog.get(item["model_id"])
+            finish = _finish(model, item["colorway"])
+            photo = self.picture(item["model_id"], item["colorway"])
+            ttk.Label(top, image=photo, background=PANEL).pack(side="left", padx=(0, 20))
             details = ttk.Frame(top, style="Card.TFrame")
             details.pack(side="left", fill="x", expand=True)
             ttk.Label(details, text="● " + item["nickname"], background=PANEL,
                       foreground=profiles.COLORS[item["color"]], font=("sans", 16, "bold"),
                       wraplength=480).pack(anchor="w")
-            ttk.Label(details, text=catalog.get(item["model_id"])["name"], background=PANEL,
+            title = model["name"] + (" · " + finish["name"] if finish else "")
+            if model["verified"]:
+                title += "\n✓ Verified"
+            ttk.Label(details, text=title, background=PANEL,
                       wraplength=480, justify="left").pack(anchor="w", pady=(10, 6))
             player = f"Player {item['preferred_player']} preferred" if item["preferred_player"] else "No player preference"
             ttk.Label(details, text=f"{item['color'].title()} · {player}", background=PANEL,

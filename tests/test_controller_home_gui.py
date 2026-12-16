@@ -35,7 +35,7 @@ class ControllerHomeTests(unittest.TestCase):
 
     def create_label(self, name="Family room controller", color="blue", player="Player 1"):
         self.home.new_controller()
-        self.home.choose_model("ultimate-3-mode-rare")
+        self.home.choose_model("ultimate-3-mode")
         self.home.forward()
         self.home.nickname.set(name)
         self.home.color.set(color)
@@ -51,13 +51,13 @@ class ControllerHomeTests(unittest.TestCase):
         self.assertEqual(self.home.phase, "catalog")
         self.assertTrue(self.home.next.instate(["disabled"]))
         with patch.object(self.app, "run") as run:
-            card = self.home.cards["ultimate-3-mode-rare"]
+            card = self.home.cards["ultimate-3-mode"]
             self.assertTrue(card.cget("image"))
             card.invoke()
             self.settle()
-            self.assertIn("Selected", self.home.cards["ultimate-3-mode-rare"].cget("text"))
-            self.assertIn(controller_catalog.get("ultimate-3-mode-rare")["name"],
-                          self.home.cards["ultimate-3-mode-rare"].cget("text"))
+            self.assertIn("Selected", self.home.cards["ultimate-3-mode"].cget("text"))
+            self.assertIn(controller_catalog.get("ultimate-3-mode")["name"],
+                          self.home.cards["ultimate-3-mode"].cget("text"))
             self.home.forward()
             self.assertEqual(self.home.phase, "identity")
             self.assertEqual(set(controller_profiles.COLORS), {"mint", "blue", "violet", "coral", "amber", "pink"})
@@ -91,15 +91,15 @@ class ControllerHomeTests(unittest.TestCase):
         second = self.create_label("Guest controller", "coral", "Player 2")
         self.assertNotEqual(first, second)
         saved = controller_profiles.load()
-        self.assertEqual([item["model_id"] for item in saved], ["ultimate-3-mode-rare"] * 2)
+        self.assertEqual([item["model_id"] for item in saved], ["ultimate-3-mode"] * 2)
         self.assertEqual([(item["nickname"], item["color"], item["preferred_player"]) for item in saved],
                          [("Family room controller", "blue", 1), ("Guest controller", "coral", 2)])
 
     def test_search_and_model_changes_preserve_custom_names(self):
         self.home.query.set("Rare")
         self.settle()
-        self.assertIn("ultimate-3-mode-rare", self.home.cards)
-        self.home.choose_model("ultimate-3-mode-rare")
+        self.assertIn("ultimate-3-mode", self.home.cards)
+        self.home.choose_model("ultimate-3-mode")
         self.home.choose_model("pro-3")
         self.assertEqual(self.home.nickname.get(), self.home.suggested_name("pro-3"))
         self.home.nickname.set("James’s controller")
@@ -112,6 +112,75 @@ class ControllerHomeTests(unittest.TestCase):
         self.home.forward()
         self.assertEqual(self.home.phase, "identity")
         self.assertEqual(self.home.model_id, "unknown")
+
+    def test_verification_filter_resets_paging_and_combines_with_search(self):
+        from src.button_buddy import controller_catalog
+
+        self.home.turn_page(1)
+        self.assertEqual(self.home.page_number, 1)
+        self.home.filter_menu.set("Verified")
+        self.settle()
+        self.assertEqual(self.home.page_number, 0)
+        self.assertEqual(set(self.home.cards), {"ultimate-3-mode", "pro-3"})
+        self.assertTrue(all("✓ Verified" in card.cget("text") for card in self.home.cards.values()))
+        self.assertTrue(self.home.more_page.instate(["disabled"]))
+        self.home.query.set("Rare")
+        self.assertEqual(list(self.home.cards), ["ultimate-3-mode"])
+        self.home.filter_menu.set("Unverified")
+        self.assertEqual(self.home.cards, {})
+        self.home.query.set("")
+        self.home.turn_page(1)
+        self.assertEqual(list(self.home.cards),
+                         [item["id"] for item in controller_catalog.search(verified=False)[6:12]])
+        self.assertFalse(any("✓ Verified" in card.cget("text") for card in self.home.cards.values()))
+        self.home.filter_menu.set("All")
+        self.settle()
+        self.assertIn("ultimate-3-mode", self.home.cards)
+
+    def test_rare_edition_preview_and_edits_keep_the_binding_and_steam_check(self):
+        from src.button_buddy import controller_profiles
+
+        self.home.cards["ultimate-3-mode"].invoke()
+        self.home.forward()
+        self.assertEqual(self.home.colorway.get(), "")
+        standard = self.home.picture("ultimate-3-mode", small=True)
+        rare = self.home.picture("ultimate-3-mode", "rare-40th", small=True)
+        self.assertIsNot(rare, standard)
+        choice = next(control for control in self.home.controls
+                      if "text" in control.keys() and control.cget("text") == "Rare 40th Anniversary Edition")
+        choice.invoke()
+        self.settle()
+        self.assertIn(str(rare), str(self.home.preview.cget("image")))
+        self.home.binding = {"kind": "usb", "port": "1-9.2", "id": "2dc8:2031"}
+        self.home.color.set("amber")
+        self.home.player.set("Player 2")
+        self.home.save()
+        self.home.show_library()
+        self.settle()
+        card = self.home.body.winfo_children()[0]
+        top = card.winfo_children()[0]
+        photo, details = top.winfo_children()
+        self.assertIn(str(self.home.picture("ultimate-3-mode", "rare-40th")), str(photo.cget("image")))
+        self.assertTrue(any("Rare 40th Anniversary Edition\n✓ Verified" in label.cget("text")
+                            for label in details.winfo_children()))
+        self.home.show_steam(self.home.active_id)
+        self.home.confirm_player()
+        before, = controller_profiles.load()
+        self.assertEqual(before["colorway"], "rare-40th")
+        self.assertEqual(before["steam_player"], 2)
+        self.home.edit(before["id"])
+        self.assertEqual(self.home.colorway.get(), "rare-40th")
+        self.home.colorway.set("white")
+        self.assertIn(str(standard), str(self.home.preview.cget("image")))
+        self.home.save()
+        self.settle()
+        self.assertEqual(controller_profiles.load(), [dict(before, colorway="white")])
+        self.home.edit(before["id"])
+        self.home.show_catalog()
+        self.home.choose_model("pro-3")
+        self.home.forward()
+        self.assertEqual(self.home.colorway.get(), "")
+        self.assertEqual(self.home.color.get(), "amber")
 
     def test_steam_player_changes_only_after_explicit_confirmation(self):
         from src.button_buddy import controller_profiles
@@ -223,7 +292,7 @@ class ControllerHomeTests(unittest.TestCase):
     def test_stale_first_run_can_reload_without_overwriting_another_window(self):
         from src.button_buddy import controller_profiles
 
-        self.home.choose_model("ultimate-3-mode-rare")
+        self.home.choose_model("ultimate-3-mode")
         self.home.forward()
         self.home.nickname.set("Unsaved label")
         _, revision = controller_profiles.snapshot()
@@ -258,7 +327,7 @@ class ControllerHomeTests(unittest.TestCase):
     def test_busy_profile_lock_reports_an_error_and_allows_a_retry(self):
         from src.button_buddy import config, controller_profiles
 
-        self.home.choose_model("ultimate-3-mode-rare")
+        self.home.choose_model("ultimate-3-mode")
         self.home.forward()
         with patch.object(controller_profiles, "save", side_effect=config.SettingsConflict("Setup is busy")) as save:
             self.home.save()
@@ -275,7 +344,7 @@ class ControllerHomeTests(unittest.TestCase):
     def test_created_label_survives_unavailable_post_write_snapshot_and_retry(self):
         from src.button_buddy import controller_profiles
 
-        self.home.choose_model("ultimate-3-mode-rare")
+        self.home.choose_model("ultimate-3-mode")
         self.home.forward()
         self.home.nickname.set("Family room controller")
         before = controller_profiles.snapshot()
@@ -383,12 +452,12 @@ class ControllerHomeTests(unittest.TestCase):
         from src.button_buddy import controller_catalog
 
         self.root.geometry("760x610")
-        self.home.choose_model("ultimate-3-mode-rare")
+        self.home.choose_model("ultimate-3-mode")
         self.settle()
-        card = self.home.cards["ultimate-3-mode-rare"]
+        card = self.home.cards["ultimate-3-mode"]
         self.home.content.reveal(card)
         self.settle()
-        self.assertIn(controller_catalog.get("ultimate-3-mode-rare")["name"], card.cget("text"))
+        self.assertIn(controller_catalog.get("ultimate-3-mode")["name"], card.cget("text"))
         self.assertLessEqual(card.winfo_height(), self.home.content.canvas.winfo_height())
         self.assertTrue(card.cget("image"))
         self.home.forward()

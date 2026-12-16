@@ -229,6 +229,37 @@ class BrowserApiTests(unittest.TestCase):
         self.play.assert_not_called()
         self.run.assert_not_called()
 
+    def test_catalog_status_and_colorway_queries_are_read_only(self):
+        verified = self.result(self.read("catalog", verified=True))["controllers"]
+        self.assertEqual({item["id"] for item in verified}, {"ultimate-3-mode", "pro-3"})
+        self.assertTrue(all(item["verified"] for item in verified))
+        self.assertTrue(all(not item["verified"] for item in
+                            self.result(self.read("catalog", verified=False))["controllers"]))
+        rare, = self.result(self.read("catalog", query="rare 40th", verified=True))["controllers"]
+        self.assertEqual(rare["id"], "ultimate-3-mode")
+        photos = {item["id"]: item["image"] for item in rare["colorways"]}
+        self.assertEqual(photos["rare-40th"], "/assets/controllers/ultimate-3-mode-rare.png")
+        self.assertEqual(self.result(self.read("catalog", query="rare", verified=False))["controllers"], [])
+        for value in (1, None, "yes", [], {}):
+            self.error(self.read("catalog", verified=value), "invalid_request")
+        self.assertEqual(self.result(self.read("profiles"))["profiles"], [])
+        self.run.assert_not_called()
+
+    def test_legacy_rare_selector_and_finish_edits_preserve_the_binding(self):
+        revision = self.result(self.read("profiles"))["revision"]
+        saved = self.result(self.mutate("profile_save", revision=revision, changes={
+            "model_id": "ultimate-3-mode-rare", "color": "amber", "binding": USB_TARGET}))
+        item = saved["profile"]
+        self.assertEqual((item["model_id"], item["colorway"]), ("ultimate-3-mode", "rare-40th"))
+        for change in ({"verified": True}, {"colorway": "orange"}):
+            result = self.mutate("profile_save", revision=saved["revision"], id=item["id"], changes=change)
+            self.assertFalse(result["ok"])
+        edited = self.result(self.mutate("profile_save", revision=saved["revision"], id=item["id"],
+                                         changes={"colorway": "jade"}))["profile"]
+        self.assertEqual(edited, dict(item, colorway="jade"))
+        self.assertEqual(edited["binding"], USB_TARGET)
+        self.run.assert_not_called()
+
     def test_profiles_roundtrip_revisions_exact_binding_and_manual_steam_observation(self):
         revision = self.result(self.read("profiles"))["revision"]
         saved = self.result(self.mutate("profile_save", revision=revision, changes={

@@ -1,4 +1,4 @@
-"""Offline pictures for identifying controller models, not a support matrix.
+"""Offline model registrations, cosmetic variants and hands-on evidence.
 
 Model selection never supplies USB IDs, Bluetooth addresses or wake settings.
 The next setup step must discover and verify the actual connection separately.
@@ -6,6 +6,74 @@ Product pictures and source records live in assets/controllers/manifest.json.
 """
 from copy import deepcopy
 import re
+
+
+# Stable profile keys. A finish belongs to a specific hardware model.
+ULTIMATE_3 = "ultimate-3-mode"
+LEGACY_RARE = "ultimate-3-mode-rare"
+RARE_FINISH = "rare-40th"
+RARE_NAME = "Ultimate 3-mode Controller — Rare 40th Anniversary Edition"
+RARE_URL = "https://www.8bitdo.com/ultimate-3-mode-controller-rare-40th/"
+
+# Keep edition names separate from their saved keys, which must survive renames.
+# Ordinary color names use the title-cased key. See assets/controllers/README.md.
+_EDITION_NAMES = {
+    RARE_FINISH: "Rare 40th Anniversary Edition",
+    "tomb-raider-30th": "Tomb Raider 30th Anniversary Edition",
+    "clear-blue": "Clear Blue (N64 30th Collection)",
+    "wuchang": "WUCHANG: Fallen Feathers",
+    "evernight": "Honkai: Star Rail – Evernight",
+    "nes-40th": "NES 40th Limited Edition",
+    "sn-edition": "SN Edition",
+    "black-myth-wukong": "Black Myth: Wukong",
+    "chinese-style": "Chinese Style (10th Anniversary)",
+    "retro-celebrations": "Retro Celebrations (10th Anniversary)",
+    "chongyun": "Genshin Impact – Chongyun",
+    "earthion": "Earthion Edition",
+}
+_FINISHES = {
+    ULTIMATE_3: ("black", "white", "jade", RARE_FINISH),
+    "pro-3": ("orange", "purple", "g-classic", "gray", "tomb-raider-30th"),
+    "ultimate-2-wireless": ("black", "white", "purple", "green", "clear-blue", "wuchang", "evernight"),
+    "ultimate-2-bluetooth": ("black", "white", "yellow", "nes-40th"),
+    "pro-2": ("black", "gray", "g-classic", "transparent-blue", "jade-green", "translucent-purple",
+              "transparent-black"),
+    "sn30-pro": ("gray", "g-classic", "crystal-purple", "jade-green", "sn-edition"),
+    "micro": ("blue", "green"),
+    "ultimate-2c-wireless": ("mint", "peach", "green", "purple", "transparent-black", "blueberry",
+                             "brownie", "black-myth-wukong"),
+    "ultimate-2c-bluetooth": ("blue", "pink", "dark-blue", "transparent-black"),
+    "ultimate-2c-wired": ("mint", "peach", "green", "purple", "black-myth-wukong"),
+    "ultimate-bluetooth": ("black", "white", "red", "blue", "chinese-style", "retro-celebrations"),
+    "ultimate-2-4g": ("white", "black", "purple", "pink", "chongyun"),
+    "ultimate-c-2-4g": ("lilac-purple", "field-green"),
+    "ultimate-c-bluetooth": ("pink", "blue", "orange"),
+    "ultimate-c-wired": ("green", "purple"),
+    "ultimate-c-wired-xbox": ("dark-gray", "dark-green", "orange"),
+    "ultimate-wired": ("white", "black"),
+    "ultimate-wired-xbox": ("black", "white"),
+    "pro-2-wired": ("g-classic", "gray"),
+    "pro-2-wired-xbox": ("black", "white"),
+    "sn30-pro-usb": ("gray", "g-classic"),
+    "m30": ("black", "white", "earthion"),
+    "m30-wired-xbox": ("black",),
+    "lite-2": ("turquoise", "pink"),
+    "lite-se": ("purple",),
+    "zero-2": ("yellow", "pink", "turquoise"),
+    "arcade-stick": ("g-classic", "purple"),
+    "64-2-4g": ("classic-grey",),
+    "neogeo": ("black", "kyo-kusanagi", "terry-bogard", "iori-yagami", "mai-shiranui"),
+}
+_PHOTOS = {(ULTIMATE_3, RARE_FINISH): "assets/controllers/ultimate-3-mode-rare.png"}
+_VERIFIED = {
+    ULTIMATE_3: "Tested on CachyOS with the Rare 40th Anniversary Edition in XInput over 2.4 GHz.",
+    "pro-3": "Tested on CachyOS with XInput and a direct 2.4 GHz receiver in S/X mode.",
+}
+
+
+def _colorways(identifier):
+    return tuple({"id": key, "name": _EDITION_NAMES.get(key, key.replace("-", " ").title()),
+                  "image": _PHOTOS.get((identifier, key))} for key in _FINISHES[identifier])
 
 
 def _controller(identifier, name, family, connections, note, *, aliases=(), url=None):
@@ -18,8 +86,10 @@ def _controller(identifier, name, family, connections, note, *, aliases=(), url=
         "connections": tuple(connections),
         "connection_note": note,
         "aliases": tuple(aliases),
-        "evidence": "Not personally tested",
-        "evidence_path": "docs/configurations.md",
+        "colorways": _colorways(identifier),
+        "verified": identifier in _VERIFIED,
+        "evidence": _VERIFIED.get(identifier, "Not personally tested"),
+        "evidence_path": "docs/hardware-notes.md" if identifier in _VERIFIED else "docs/configurations.md",
     }
 
 
@@ -31,12 +101,10 @@ _WIRED = ("USB cable",)
 # editions can share a silhouette; read the name printed on the controller.
 # Keep the six common choices first so the first page stays useful offline.
 CONTROLLERS = (
-    _controller("ultimate-3-mode-rare", "Ultimate 3-mode Controller — Rare 40th Anniversary Edition", "Ultimate",
-                _WIRELESS,
-                "The Rare edition is separate from the standard 3-mode controller. "
-                "PC connection uses its 2.4 GHz receiver or USB; Bluetooth is marketed for Apple and Android.",
-                aliases=("rare", "40th", "anniversary", "ultimate 3", "xbox"),
-                url="https://www.8bitdo.com/ultimate-3-mode-controller-rare-40th/"),
+    _controller(ULTIMATE_3, "Ultimate 3-mode Controller for Xbox", "Ultimate", _WIRELESS,
+                "Use its 2.4 GHz receiver or USB cable on PC. If yours is the Rare edition, select it under Colorway.",
+                aliases=("3 mode", "ultimate 3", "ultimate3", "3mode", "xbox", "standard"),
+                url="https://support.8bitdo.com/faq/ultimate-3-mode-controller-xbox.html"),
     _controller("ultimate-2-wireless", "Ultimate 2 Wireless Controller", "Ultimate", _WIRELESS,
                 "Includes a USB receiver. Bluetooth is marketed for Android and Apple; "
                 "select the actual connection found on this PC.",
@@ -57,11 +125,6 @@ CONTROLLERS = (
                 "S, D and keyboard modes have different uses. Windows is listed for keyboard mode; "
                 "Linux gamepad support has not been verified here.",
                 aliases=("micro", "tiny", "small"), url="https://www.8bitdo.com/micro/"),
-    _controller("ultimate-3-mode", "Ultimate 3-mode Controller for Xbox", "Ultimate", _WIRELESS,
-                "The standard model has a separate entry from the Rare 40th Anniversary Edition. "
-                "Check the model name and detected receiver before continuing.",
-                aliases=("3 mode", "ultimate 3", "xbox", "standard"),
-                url="https://support.8bitdo.com/faq/ultimate-3-mode-controller-xbox.html"),
     _controller("ultimate-2-bluetooth", "Ultimate 2 Bluetooth Controller", "Ultimate", _WIRELESS,
                 "Switch-layout model with a receiver. The manufacturer lists PC use through 2.4 GHz or USB.",
                 aliases=("ultimate 2 bt", "switch"),
@@ -157,12 +220,6 @@ CONTROLLERS = (
                 url="https://www.8bitdo.com/neogeo-wireless-controller/"),
 )
 
-CONTROLLERS[0]["evidence"] = "Maintainer’s recorded controller"
-CONTROLLERS[0]["evidence_path"] = "docs/hardware-notes.md"
-_pro3 = next(item for item in CONTROLLERS if item["id"] == "pro-3")
-_pro3["evidence"] = "Tested on CachyOS with XInput and a direct 2.4 GHz receiver"
-_pro3["evidence_path"] = "docs/hardware-notes.md"
-
 UNKNOWN = {
     "id": "unknown",
     "name": "My controller is not listed / I’m not sure",
@@ -172,6 +229,8 @@ UNKNOWN = {
     "connections": (),
     "connection_note": "You can still choose a detected connection. The picture and model name never determine hardware settings.",
     "aliases": (),
+    "colorways": (),
+    "verified": False,
     "evidence": "Not personally tested",
     "evidence_path": "docs/configurations.md",
 }
@@ -180,6 +239,8 @@ UNKNOWN = {
 def get(identifier):
     """Return an independent model record, falling back safely for old IDs."""
     if isinstance(identifier, str):
+        if identifier == LEGACY_RARE:
+            identifier = ULTIMATE_3
         for controller in CONTROLLERS:
             if controller["id"] == identifier:
                 return deepcopy(controller)
@@ -190,13 +251,18 @@ def _words(value):
     return re.sub(r"[^a-z0-9]+", " ", value.casefold()).split()
 
 
-def search(query=""):
-    """Find model names and aliases locally; preserve the useful catalog order."""
+def search(query="", verified=None):
+    """Filter on recorded model evidence, independent of local hardware tests."""
     words = _words(query) if isinstance(query, str) else []
     matches = []
     for controller in CONTROLLERS:
+        if verified is not None and controller["verified"] is not verified:
+            continue
         tokens = _words(" ".join((controller["id"], controller["name"],
                                   controller["family"], *controller["aliases"])))
-        if all(any(token.startswith(word) for token in tokens) for word in words):
+        extra = [word for word in words if not any(token.startswith(word) for token in tokens)]
+        # A color query must describe a single finish, even when a model has many.
+        if not extra or any(all(any(token.startswith(word) for token in _words(option["name"]))
+                                for word in extra) for option in controller["colorways"]):
             matches.append(deepcopy(controller))
     return matches
