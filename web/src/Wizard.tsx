@@ -1516,6 +1516,20 @@ export function TrialTools({
   const app = useApp(),
     capabilities = statusPart(app.status, 'capabilities');
   const [checkingSleep, setCheckingSleep] = useState(false);
+  const [checkingHdmi, setCheckingHdmi] = useState(false);
+  const [hdmiReport, setHdmiReport] = useState('');
+  const checkHdmi = async () => {
+    setCheckingHdmi(true);
+    setHdmiReport('');
+    try {
+      const report = await app.client.read<{ summary: string }>('display_diagnose');
+      setHdmiReport(report.summary);
+    } catch (error) {
+      app.report(error);
+    } finally {
+      setCheckingHdmi(false);
+    }
+  };
   const pro3Sleep = pro3Profile && target?.kind === 'usb' && target.id === '2dc8:310b';
   const sleepReview = useRef(0);
   useEffect(() => () => { sleepReview.current++; }, [target, pro3Profile]);
@@ -1632,7 +1646,20 @@ export function TrialTools({
       <section className="panel trial-card">
         <Icon name="tv" />
         <h3>Picture & sound</h3>
-        <p>Try a short display refresh, then check the TV picture and audio yourself.</p>
+        <p>Check the HDMI connection and the last 15 minutes of local logs without refreshing the screens.</p>
+        <button
+          className="button secondary"
+          disabled={checkingHdmi}
+          onClick={() => void checkHdmi()}
+        >
+          {checkingHdmi ? 'Checking HDMI and audio…' : 'Check HDMI and audio'}
+        </button>
+        <div role="status" aria-label="HDMI and audio snapshot">
+          {hdmiReport && hdmiReport.split('\n').map((line, index) =>
+            line && <p key={index}>{line}</p>,
+          )}
+        </div>
+        <p>If you’ve heard a loud pop, isolate the audio equipment before testing a refresh. Mute may not help.</p>
         <button
           className="button secondary"
           disabled={!app.canChange || capabilities.refresh_display === false}

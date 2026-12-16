@@ -281,6 +281,31 @@ test('shared hub wake warns before saving and can be restored without the receiv
   expect(state.calls.some(({ action }) => ['pro3_apply', 'suspend'].includes(action))).toBe(false);
 });
 
+test('HDMI inspection is optional and runs without a display or sleep action', async ({ page }) => {
+  const state = await mockApp(page, { empty: true, pro3: true });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.goto('/#token=' + TOKEN);
+  await button('Set up a controller').first().click();
+  await page.getByRole('button', { name: /Pro 3 Bluetooth Gamepad/ }).click();
+  await button('Save & connect').click();
+  await page.getByRole('button', { name: /8BitDo Pro 3 Receiver/ }).click();
+  await button('Use this connection').click();
+  await button('Skip USB wake').click();
+  await button('Continue to testing').click();
+  await expect(button('Check HDMI and audio')).toBeVisible();
+  expect(state.calls.some(({ action }) => action === 'display_diagnose')).toBe(false);
+  const before = state.calls.length;
+  await button('Check HDMI and audio').click();
+  const result = page.getByRole('status', { name: 'HDMI and audio snapshot' });
+  await expect(result).toContainText('link connected');
+  await expect(result).toContainText('Kernel journal unavailable');
+  expect(state.calls.slice(before).filter(({ action }) => action === 'display_diagnose'))
+    .toEqual([expect.objectContaining({ parameters: {} })]);
+  expect(state.calls.slice(before).some(({ action }) =>
+    ['refresh_display', 'resume_test', 'display_cycle', 'settings_save', 'suspend'].includes(action),
+  )).toBe(false);
+});
+
 test('sleep review follows a docked Pro 3 without saving its idle ID', async ({ page }) => {
   const state = await mockApp(page, { empty: true, pro3: true });
   const button = (name: string) => page.getByRole('button', { name, exact: true });

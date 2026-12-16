@@ -220,8 +220,16 @@ def refresh(config):
               apply=True, expected=config.get("KSCREEN_RETURN_MODE", ""))
 
 
+def diagnose():
+    """Only inspect the local HDMI path when the user requests a check."""
+    from . import display_diagnostics
+    return display_diagnostics.report()
+
+
 def _command(args):
-    if args.action == "wake":
+    if args.action == "diagnose":
+        print(diagnose()["summary"])
+    elif args.action == "wake":
         wake()
     elif args.action == "refresh":
         dpms_refresh(apply=args.apply)
@@ -243,6 +251,7 @@ def register(subparsers):
     parser.set_defaults(handler=_command)
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("list", help="list active outputs and mode IDs")
+    actions.add_parser("diagnose", help="read HDMI state and recent local display and audio events")
     actions.add_parser("wake", help="request DPMS on for all screens on Wayland")
     refresh_action = actions.add_parser("refresh", help="preview a two-second DPMS refresh on Plasma Wayland")
     refresh_action.add_argument("--apply", action="store_true", help="turn all screens off for two seconds, then on")

@@ -8,6 +8,23 @@ If Linux is awake but the TV is blank, try these commands in your local Plasma W
 
 [Use a controller to refresh the TV](user-guide.md#tv-controls) · [Set up a repeatable shortcut](#map-a-controller-shortcut)
 
+## Check HDMI and audio without refreshing the TV
+
+In **Test & finish → Picture & sound**, choose **Check HDMI and audio**.
+You can also run `pudgypad display diagnose`. The check leaves the screens
+and audio devices alone. Run it again after a problem for a fresh snapshot.
+
+The snapshot shows the HDMI link, output and power state reported by Linux.
+It lists counts and the last local time for suspend, resume, display requests,
+NVIDIA flip timeouts and PipeWire ALSA broken pipes seen in the last 15 minutes
+of this boot. Some logs may be unavailable. The summary omits raw entries
+and device names.
+
+Check the picture and sound separately. A connected link can still show a
+blank screen. Broken pipes can come from any output, and a refresh notice
+alone cannot tell you whether the TV recovered. If you hear a loud pop,
+stop testing until the affected audio equipment is isolated.
+
 ## Try waking the screens first
 
 On Plasma Wayland, request power on for **all screens** without changing their
@@ -18,6 +35,9 @@ pudgypad display wake
 ```
 
 If that works, save the same request for the [resume helper](customization/settings.md#resume-actions).
+If the TV needs more time to reconnect, adjust **Resume delay (seconds)**
+under **After resume**. That delay applies to the saved routine. The Pro 3
+Home shortcut still requests a two-second refresh when you press it.
 
 ```sh
 pudgypad config WAKE_DISPLAY=1 REFRESH_DISPLAY_DPMS=0 REFRESH_DISPLAY_MODE=0
