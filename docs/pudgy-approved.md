@@ -26,7 +26,7 @@ Each approval lists the controller and receiver, how they were connected, the Li
 
 ## Results so far
 
-The **Verified** filter in controller setup lists models with a working setup I tested. Colorways share that badge. Check the connection and mode below before choosing one. Bluetooth, USB wake and TV recovery each need separate evidence.
+The **Verified** filter in controller setup lists models with a working setup I tested. Colorways share that badge for the recorded 2.4 GHz receiver setup. An 8BitDo USB Wireless Adapter and direct Bluetooth each require their own trials. Check the connection and mode below before choosing one. Bluetooth, USB wake and TV recovery each need separate evidence.
 
 ### 8BitDo Ultimate 3-mode Controller for Xbox
 

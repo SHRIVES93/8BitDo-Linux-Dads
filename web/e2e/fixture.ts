@@ -105,6 +105,7 @@ const success = (result: Data) => ({ api_version: 1, ok: true, result });
 
 export interface FixtureOptions {
   empty?: boolean;
+  nso?: boolean;
   pro3?: boolean;
   evdev?: 'missing' | 'denied' | 'unavailable' | 'incomplete';
   expired?: boolean;
@@ -136,6 +137,7 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     hubOriginal: null as string | null,
     temporaryWake: false,
     ready: false,
+    listener: false,
     disconnected: false,
     paired: false,
     shortcut: !!options.shortcutKey,
@@ -150,10 +152,10 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     target: { ...receiver, port: state.viaHub ? '1-11.4' : receiver.port, id: state.receiverId },
     port: state.viaHub ? '1-11.4' : receiver.port,
     id: state.receiverId,
-    name: options.pro3 ? '8BitDo Pro 3 Receiver' : '8BitDo Receiver',
-    kind: state.receiverId === '2dc8:3109' ? 'receiver' : 'controller',
+    name: options.pro3 ? '8BitDo Pro 3 Receiver' : state.receiverId === '2dc8:3107' ? 'IDLE' : '8BitDo Receiver',
+    kind: ['2dc8:3107', '2dc8:3109'].includes(state.receiverId) ? 'receiver' : 'controller',
     drivers: ['xpad'],
-    gamepads: state.receiverId === '2dc8:3109' ? [] : ['event-test'],
+    gamepads: ['2dc8:3107', '2dc8:3109'].includes(state.receiverId) ? [] : ['event-test'],
     parents: [
       ...(state.viaHub ? [{ kind: 'hub', port: '1-11', wakeup: 'enabled' }] : []),
       { kind: 'root', port: 'usb1', wakeup: state.hubWake },
@@ -250,9 +252,9 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
         settings: state.settings,
         services: {
           listener: {
-            active: state.ready,
-            enabled: state.ready,
-            state: state.ready ? 'active' : 'inactive',
+            active: state.ready || state.listener,
+            enabled: state.ready || state.listener,
+            state: state.ready || state.listener ? 'active' : 'inactive',
           },
           receiver: {
             active: state.ready,
@@ -282,6 +284,12 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       return {
         controllers: [
           model,
+          ...(options.nso ? [{
+            ...model, id: 'nso-snes', name: 'Nintendo Switch Online SNES',
+            family: 'Nintendo Switch Online', image: null, aliases: ['NSO Super NES'],
+            colorways: [], verified: false, evidence: 'Unverified',
+            connection_note: 'Pair with an adapter or use PC Bluetooth.',
+          }] : []),
           ...(options.pro3
             ? [
                 {
@@ -378,7 +386,7 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
                 : []),
             ],
         shared_hubs:
-          options.pro3 && (state.hubOriginal || (!state.viaHub && !state.unplugged))
+          (options.pro3 || options.nso) && (state.hubOriginal || (!state.viaHub && !state.unplugged))
             ? [
                 {
                   key: sharedHubKey,
@@ -390,9 +398,13 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
                 },
               ]
             : [],
-        bluetooth: [],
+        bluetooth: state.paired ? bluetooth().devices : [],
         problems: [],
       };
+    if (action === 'listener') {
+      state.listener = params.enabled === true;
+      return { message: 'Updated resume helper.' };
+    }
     if (action === 'setup_check') return setup();
     if (action === 'setup_apply') {
       state.ready = true;
@@ -591,7 +603,6 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
         'display_cycle',
         'steam_launch',
         'steam_controller_settings',
-        'listener',
         'receiver',
         'startup',
       ].includes(action)

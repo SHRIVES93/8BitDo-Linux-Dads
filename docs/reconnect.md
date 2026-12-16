@@ -2,6 +2,8 @@
 
 With the default TV trigger enabled, wait for the controller to connect and tap **Xbox/Guide/Home** alone. Use the system button on your model. On Plasma Wayland, all displays go dark for two seconds and HDMI audio may pause. Linux must already be awake. For a sleeping PC, see [USB wake](wake.md) or [Wake-on-LAN](wake-on-lan.md).
 
+For a pad without Home, use [Automatically launch on controller wake](user-guide.md#launch-on-controller-wake). The automatic reconnect trigger for the same USB receiver then defers to the resume helper. Keep that helper enabled while using this option.
+
 ## Turn it on
 
 Follow [first setup](user-guide.md#first-setup) or [choose the trigger manually](user-guide.md#tv-controls). One background service watches the selected receiver’s USB ID and port. A receiver with the same ID on a different port cannot trigger it.

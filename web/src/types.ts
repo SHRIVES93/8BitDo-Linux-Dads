@@ -23,6 +23,13 @@ export interface Catalog {
   unknown: Model;
   colors: Record<string, string>;
 }
+export type ConnectionType = 'auto' | 'receiver' | 'adapter' | 'adapter2' | 'bluetooth' | 'wired';
+export type ButtonPair = 'off' | 'start-select' | 'select-b' | 'select-a';
+export interface ControllerShortcuts {
+  steam: ButtonPair;
+  refresh: ButtonPair;
+  sleep: 'off' | 'start-select-b';
+}
 export interface Profile {
   id: string;
   model_id: string;
@@ -31,6 +38,9 @@ export interface Profile {
   color: string;
   preferred_player: number | null;
   binding: Target | null;
+  connection_type?: ConnectionType;
+  wake_launch?: boolean;
+  shortcuts?: ControllerShortcuts;
   steam_player: number | null;
   steam_confirmed_at: string | null;
 }
