@@ -4,6 +4,9 @@ import type { Data, Profile } from '../src/types.js';
 export const TOKEN = 'fixture-launch-token-kept-out-of-storage-123456';
 export const PROOF = 'fixture-csrf-proof-scoped-to-this-origin-123456';
 export const target = { kind: 'usb', port: '1-2', id: '2dc8:3106' };
+export const pro3Target = { ...target, id: '2dc8:310b' };
+export const sharedHubKey = '0000:00:14.0-0x8086-0xa36d';
+export const pro3Reviews = { xinput: '1'.repeat(64), switch: '2'.repeat(64), off: '3'.repeat(64) };
 export const wakeResearch = {
   prompt:
     'Ask for my exact motherboard, network adapter and BIOS.\n\nSeparate packet arrival, sleep wake and shutdown power-on.',
@@ -95,6 +98,8 @@ const success = (result: Data) => ({ api_version: 1, ok: true, result });
 
 export interface FixtureOptions {
   empty?: boolean;
+  pro3?: boolean;
+  evdev?: 'missing' | 'denied' | 'unavailable' | 'incomplete';
   expired?: boolean;
   disconnectOn?: string;
   conflict?: boolean;
@@ -106,6 +111,7 @@ export interface FixtureOptions {
   missingDevice?: boolean;
 }
 export async function mockApp(page: Page, options: FixtureOptions = {}) {
+  const receiver = options.pro3 ? pro3Target : target;
   const state = {
     calls: [] as { action: string; parameters: Data }[],
     profiles: options.empty ? ([] as Profile[]) : [{ ...defaultProfile }],
@@ -115,6 +121,13 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     observations: [] as Data[],
     latest: {} as Data,
     wake: false,
+    receiverId: receiver.id,
+    noWakeSwitch: false,
+    viaHub: false,
+    unplugged: !!options.missingDevice,
+    hubWake: 'disabled',
+    hubOriginal: null as string | null,
+    temporaryWake: false,
     ready: false,
     disconnected: false,
     paired: false,
@@ -123,21 +136,29 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     shortcutConflict: !!options.shortcutConflict,
     steamRequestFails: !!options.steamRequestFails,
     steamSettingsRequests: 0,
+    layout: 'off',
+    evdev: options.evdev,
   };
   const usb = () => ({
-    target,
-    port: target.port,
-    id: target.id,
-    name: '8BitDo Receiver',
-    kind: 'controller',
+    target: { ...receiver, port: state.viaHub ? '1-11.4' : receiver.port, id: state.receiverId },
+    port: state.viaHub ? '1-11.4' : receiver.port,
+    id: state.receiverId,
+    name: options.pro3 ? '8BitDo Pro 3 Receiver' : '8BitDo Receiver',
+    kind: state.receiverId === '2dc8:3109' ? 'receiver' : 'controller',
     drivers: ['xpad'],
-    gamepads: ['event-test'],
-    wakeup: state.wake ? 'enabled' : 'disabled',
+    gamepads: state.receiverId === '2dc8:3109' ? [] : ['event-test'],
+    parents: [
+      ...(state.viaHub ? [{ kind: 'hub', port: '1-11', wakeup: 'enabled' }] : []),
+      { kind: 'root', port: 'usb1', wakeup: state.hubWake },
+    ],
+    wakeup: state.noWakeSwitch ? 'unavailable' : state.wake ? 'enabled' : 'disabled',
     wake_policy: {
       state: state.wake ? 'enabled' : 'disabled',
-      persistent: state.wake,
+      persistent: state.wake && !state.temporaryWake,
       managed: state.wake,
-      manageable: true,
+      managed_identity: state.wake ? state.receiverId : null,
+      include_parents: false,
+      manageable: !state.noWakeSwitch,
     },
   });
   const bluetooth = () => ({
@@ -184,6 +205,37 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       'USB 1-2 · 2dc8:3106\nEnable the Xbox/Guide/Home button TV shortcut and save the managed setup for login.',
   });
   function result(action: string, params: Data): Data {
+    if (options.pro3 && (action === 'pro3_check' || action === 'pro3_apply')) {
+      if (state.evdev)
+        return {
+          current: 'off',
+          running: false,
+          source: '',
+          problem: 'Python evdev is unavailable.',
+          needs_evdev: true,
+          choices: {},
+        };
+      if (action === 'pro3_apply') state.layout = String(params.layout);
+      const choice = (layout: keyof typeof pro3Reviews) => ({
+        review: pro3Reviews[layout],
+        summary:
+          layout === 'off'
+            ? 'USB 1-2 · Remove the saved layout.'
+            : `USB 1-2 · ${layout} · Home + B to sleep, Home + X to refresh.`,
+      });
+      return {
+        current: state.layout,
+        running: state.layout !== 'off',
+        source: 'xpad',
+        problem: '',
+        needs_evdev: false,
+        choices: {
+          switch: choice('switch'),
+          xinput: choice('xinput'),
+          ...(state.layout !== 'off' ? { off: choice('off') } : {}),
+        },
+      };
+    }
     if (action === 'status')
       return {
         version: 'test-build',
@@ -223,6 +275,19 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       return {
         controllers: [
           model,
+          ...(options.pro3
+            ? [
+                {
+                  ...model,
+                  id: 'pro-3',
+                  name: '8BitDo Pro 3 Bluetooth Gamepad',
+                  family: 'Pro',
+                  image: '/assets/controllers/pro-3.png',
+                  aliases: ['Pro 3'],
+                  evidence: 'Not personally tested',
+                },
+              ]
+            : []),
           {
             ...model,
             id: 'pro-2',
@@ -279,7 +344,7 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     }
     if (action === 'devices')
       return {
-        usb: options.missingDevice
+        usb: state.unplugged
           ? []
           : [
               usb(),
@@ -294,6 +359,19 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
                   ]
                 : []),
             ],
+        shared_hubs:
+          options.pro3 && (state.hubOriginal || (!state.viaHub && !state.unplugged))
+            ? [
+                {
+                  key: sharedHubKey,
+                  hub: 'usb1',
+                  state: state.hubWake,
+                  original: state.hubOriginal ?? state.hubWake,
+                  managed: !!state.hubOriginal,
+                  ports: state.viaHub || state.unplugged ? [] : [receiver.port],
+                },
+              ]
+            : [],
         bluetooth: [],
         problems: [],
       };
@@ -302,15 +380,32 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       state.ready = true;
       return setup();
     }
+    if (params.shared_hub === sharedHubKey && action === 'wake_preview')
+      return {
+        review,
+        summary: `Shared hub usb1 · ${params.undo ? 'Restore ' + state.hubOriginal : 'Enable'}`,
+        plan: {},
+      };
+    if (params.shared_hub === sharedHubKey && action === 'wake_apply') {
+      if (params.undo) {
+        state.hubWake = state.hubOriginal ?? state.hubWake;
+        state.hubOriginal = null;
+      } else {
+        state.hubOriginal ??= state.hubWake;
+        state.hubWake = 'enabled';
+      }
+      return { verified: true, message: 'Hub settings read back.' };
+    }
     if (action === 'wake_preview')
       return {
-        target,
+        target: params.target,
         review,
-        summary: `USB 1-2 · 2dc8:3106\nSet wake ${params.state}.\n${params.persistent ? 'Save the policy for this connection.' : 'Use this setting for now.'}`,
-        plan: { port: '1-2', id: target.id, state: params.state },
+        summary: `USB 1-2 · ${state.receiverId}\nSet wake ${params.state}.\n${params.persistent ? 'Save the policy for this connection.' : 'Use this setting for now.'}`,
+        plan: { port: '1-2', id: state.receiverId, state: params.state },
       };
     if (action === 'wake_apply') {
       state.wake = params.state === 'enabled' && !params.undo;
+      state.temporaryWake = params.receiver_only === true;
       return { verified: true, message: 'Wake settings read back.', device: usb(), plan: {} };
     }
     if (action === 'settings_get') return settings();
@@ -435,6 +530,21 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     if (action === 'wake_research') return wakeResearch;
     if (action === 'recovery_status')
       return { summary: 'Managed setup available for login recovery.' };
+    if (action.startsWith('dependencies_') && options.evdev) {
+      if (action === 'dependencies_install' && state.evdev === 'missing') state.evdev = undefined;
+      return {
+        features: params.features,
+        review,
+        ready: !state.evdev,
+        can_install: state.evdev !== 'unavailable',
+        packages: state.evdev ? ['python-evdev'] : [],
+        summary: !state.evdev
+          ? 'All selected tools are installed.'
+          : state.evdev === 'unavailable'
+            ? 'Graphical authorization is unavailable.'
+            : 'Missing Python evdev. Install python-evdev via pacman.',
+      };
+    }
     if (action.startsWith('dependencies_'))
       return {
         features: params.features,
@@ -516,7 +626,7 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       const id = String(parameters.operation_id);
       if (action === 'shortcut_prepare' && parameters.target)
         result('verification_record', { target: parameters.target, answers: { input: 'skip' } });
-      const outcome =
+      let outcome =
         options.conflict && action === 'settings_save'
           ? {
               api_version: 1,
@@ -539,6 +649,12 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
                 },
               }
             : success(result(action, parameters));
+      if (action === 'dependencies_install' && state.evdev === 'denied')
+        outcome = {
+          api_version: 1,
+          ok: false,
+          error: { code: 'action_failed', message: 'Administrator approval was cancelled.' },
+        };
       state.receipts.set(id, { operation_id: id, state: 'completed', result: outcome });
       state.operations.set(id, {
         operation_id: id,

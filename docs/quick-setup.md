@@ -7,7 +7,7 @@
 | Step | What changes |
 | --- | --- |
 | Your controller | Saves a private label. Bundled photos distinguish models and editions, including the Rare 40th Anniversary controller. Check [hardware evidence](hardware-notes.md) separately. |
-| Connect | Scanning is read-only. Linking saves the exact USB port and ID or Bluetooth address and adapter. |
+| Connect | Scanning is read-only. Linking saves the exact USB port and ID or Bluetooth address and adapter. **Apply layout** starts a separate [Pro 3 service](controllers/pro3.md) immediately and at login. |
 | USB wake | Only an approved plan changes the selected adapter or receiver. Saving across restarts and including external hubs are separate choices. [Wake flags and rollback](wake.md#change-wake-in-the-app) |
 | TV & Steam | Rechecks the selected connection and [reviewed plan](#what-tv--steam-setup-changes) before applying changes. You can skip this step and keep existing services. |
 | Test & finish | Runs only the trials you select. Finishing shows saved results without applying skipped changes or marking unanswered checks as passed. |
@@ -35,7 +35,8 @@ Changing ports, USB IDs or hub paths can invalidate a pending plan. Identical re
   requests missing GUI, USB and KScreen packages from the distribution's
   configured repositories. For an unbound Xbox interface it can load the
   system xpad module, which may bind other compatible controllers too.
-- For a new setup, it checks the physical 8BitDo joystick's Xbox/Guide/Home button
+- An active [Pro 3 layout](controllers/pro3.md) handles Home shortcuts for that connection. TV setup leaves the existing controller watcher alone. [Turn off the layout](controllers/pro3.md#turn-off-a-layout) separately.
+- For a new setup without a layout, it checks the physical 8BitDo joystick's Xbox/Guide/Home button
   and enables [Xbox/Guide/Home button refresh](reconnect.md) for the selected USB ID. Each
   matching controller gets one successful refresh per connection. Wait for
   connection, then tap Xbox/Guide/Home alone to turn **all screens** off for two seconds

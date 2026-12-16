@@ -26,7 +26,7 @@ Without FUSE, put `--appimage-extract-and-run` before the arguments. With Python
 
 Let pending work finish before repeating the install command to update a home installation. For a distribution package, use [your package manager](getting-started/install.md#service-and-removal).
 
-To remove the home installation, undo [saved wake rules](wake.md#remove-a-plan) and [TV shortcuts](display.md#remove-the-shortcut), then run the image with `--uninstall`. Deleting the downloaded image alone leaves the installed files in place.
+To remove the home installation, follow the [pre-removal steps](getting-started/install.md#service-and-removal), then run the image with `--uninstall`. Deleting the downloaded image alone leaves the installed files in place.
 
 ## Build
 

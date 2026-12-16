@@ -68,7 +68,7 @@ def register(commands):
     parser = commands.add_parser("deps", help="check or install missing system tools")
     parser.set_defaults(handler=_handle)
     selection = parser.add_mutually_exclusive_group()
-    selection.add_argument("--features", default="auto", help="comma-separated core,gui,native-gui,bluetooth,usb,display")
+    selection.add_argument("--features", default="auto", help="comma-separated core,gui,native-gui,bluetooth,usb,display,pro3")
     selection.add_argument("--minimal", dest="features", action="store_const", const="core", help="core only")
     choice = parser.add_mutually_exclusive_group()
     choice.add_argument("--check", action="store_true", help="preview packages without installing (default)")

@@ -69,6 +69,9 @@ class UserGuideTests(unittest.TestCase):
                 self.root.update()
                 self.assertEqual(guide.topic, topic)
                 self.assertEqual(guide.text.cget("state"), "disabled")
+                if topic == "Home":
+                    self.assertIn("RDP", guide.text.get("1.0", "end"))
+                    self.assertIn("SSH", guide.text.get("1.0", "end"))
                 guide.jump.invoke()
                 self.root.update()
                 self.assertFalse(guide.window.winfo_exists())

@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import time
 
-from . import compatibility, config, dependencies, display, doctor, reconnect, session, startup, usb
+from . import compatibility, config, dependencies, display, doctor, pro3, reconnect, session, startup, usb, wake
 
 PROTECT = ("Save your setup and repair it at desktop login. This restores saved preferences, "
            "enabled services and the PudgyPad shortcut after updates.")
@@ -29,6 +29,7 @@ class Plan:
     packages: tuple = ()
     driver: bool = False
     watcher: bool = False
+    pro3_layout: str = ""
     reload: bool = False
     previous_trigger: str = ""
     previous_port: str = ""
@@ -71,6 +72,33 @@ def _running(unit):
     return unit.get("ActiveState") == "active" and unit.get("UnitFileState") == "enabled"
 
 
+def _wake_checks(plan, pad):
+    try:
+        shared = wake.shared_root(pad)
+    except ERRORS:
+        plan.checks.append("Could not verify shared hub wake. Review the connection in USB wake.")
+        return
+    if shared:
+        hub = shared["hub"]
+        if shared["state"] == "enabled":
+            saved = "saved for reboots" if shared["managed"] else "no saved PudgyPad rule"
+            plan.checks.append(f"Shared hub wake is enabled on {hub} ({saved}). Other devices on this hub "
+                               "could wake the PC. Test wake from sleep separately.")
+        elif shared["managed"]:
+            plan.checks.append(f"Shared hub wake is saved but disabled on {hub}. Review it in USB wake.")
+        else:
+            plan.checks.append(f"Shared hub wake is off on {hub}. Review this optional setting in USB wake.")
+    elif pad["wakeup"] in ("unsupported", "unavailable", "unreadable"):
+        plan.checks.append("No readable USB wake switch for this receiver. Wake Linux first with a keyboard or power button.")
+    elif pad["wakeup"] == "disabled":
+        plan.checks.append("USB wake is off. Use the USB wake step on Home to change it.")
+    else:
+        plan.checks.append("Test suspend separately. A USB wake flag alone cannot confirm a hardware wake.")
+    if any(p["wakeup"] == "disabled" and not (shared and p.get("kind") == "root") for p in pad["parents"]):
+        plan.checks.append("An upstream wake flag is disabled. Review the path in USB wake. "
+                           "PudgyPad leaves host controller settings unchanged.")
+
+
 def _controller(plan, port):
     try:
         devices = usb.discover(all_devices=bool(plan.expected_id))
@@ -109,19 +137,25 @@ def _controller(plan, port):
         plan.previous_port = watcher.get("port") or ""
         if watcher["trigger"] == "connect":
             plan.trigger = "connect"
-    plan.checks.append(f"8BitDo {plan.identity} on {port}  •  USB wake {pad['wakeup']}")
+    plan.checks.append(f"8BitDo {plan.identity} on {port}  •  Receiver wake {pad['wakeup']}")
     model = compatibility.CATALOG.get(plan.identity)
     if model:
         plan.checks.append(f"Reported device • {model.name}. USB IDs can vary by mode.")
-    if pad["wakeup"] in ("unsupported", "unavailable", "unreadable"):
-        plan.checks.append("No readable USB wake switch for this receiver. Wake Linux first with a keyboard or power button.")
-    elif pad["wakeup"] == "disabled":
-        plan.checks.append("USB wake is off. Use the USB wake step on Home to change it.")
-    else:
-        plan.checks.append("Test suspend separately. A USB wake flag alone cannot confirm a hardware wake.")
-    if any(p["wakeup"] == "disabled" for p in pad["parents"]):
-        plan.checks.append("An upstream wake flag is disabled. Review the path in the USB wake step on Home. "
-                           "Root hubs and the host controller are observe only.")
+    _wake_checks(plan, pad)
+    if plan.identity in pro3.IDS:
+        try:
+            plan.pro3_layout = pro3.saved(port, plan.identity)
+            if plan.pro3_layout != "off":
+                pro3.receiver(port, plan.identity)
+                if not pro3.running(pro3.inspect(port, plan.identity)):
+                    plan.blockers.append("The saved Pro 3 layout is inactive. Return to Connect and check again.")
+                else:
+                    plan.checks.append("Pro 3 Home shortcuts are active. Keep the existing TV watcher unchanged.")
+                return
+            plan.pro3_layout = ""
+        except ERRORS as exc:
+            plan.blockers.append(str(exc))
+            return
     if pad["xpad_candidate"] and not pad["gamepads"]:
         plan.driver = True
         plan.actions.append("Load the system xpad driver. This may bind other Xbox controllers too.")
@@ -152,7 +186,9 @@ def _services(plan):
         plan.blockers.append("Sign in to a desktop with a running systemd user manager.")
         return
     watcher_blocked = False
-    if (target.is_symlink() or watcher.get("DropInPaths") or
+    if plan.pro3_layout:
+        watcher_blocked = True  # The independent Pro 3 service owns this gamepad.
+    elif (target.is_symlink() or watcher.get("DropInPaths") or
             watcher.get("FragmentPath") not in (None, "", str(target)) or
             (target.exists() and not plan.previous_trigger)):
         plan.blockers.append("A different reconnect service exists. Review it in Customize → USB & receiver first.")
@@ -398,7 +434,7 @@ def _configure(plan):
 def _matches_changes(current, reviewed):
     """Only the actions already reviewed may reach the configuration transaction."""
     same = ("port", "identity", "expected_id", "reload", "protect", "settings", "trigger", "changes",
-            "listener", "watcher", "units", "previous_trigger", "previous_port")
+            "listener", "watcher", "pro3_layout", "units", "previous_trigger", "previous_port")
     return (not current.blockers and not current.packages and not current.driver
             and all(getattr(current, key) == getattr(reviewed, key) for key in same)
             and set(current.actions).issubset(reviewed.actions))

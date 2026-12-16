@@ -53,7 +53,16 @@ export interface Device {
   wake_policy?: Data;
   [key: string]: unknown;
 }
+export interface SharedHub {
+  key: string;
+  hub: string;
+  state: 'enabled' | 'disabled';
+  original: 'enabled' | 'disabled';
+  managed: boolean;
+  ports: string[];
+}
 export interface Devices {
+  shared_hubs?: SharedHub[];
   usb: Device[];
   bluetooth: Device[];
   problems: string[];

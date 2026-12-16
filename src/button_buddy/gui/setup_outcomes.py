@@ -62,8 +62,8 @@ class SetupOutcomes:
         self.pane.pack(fill="both", expand=True)
         self.pane.bind("<Destroy>", self._destroy)
         self.pane.bind("<Map>", self._shown)
-        message(self.pane, "PudgyPad has applied only the setup actions you approved. Now try your controller "
-                "and tell the guide what worked. You can correct an answer or leave a check untested.")
+        message(self.pane, "Run these tests on the TV or monitor you’ll play on. Check the picture and sound "
+                "there, then record what happened. You can correct an answer or leave a check untested.")
         self.context = self._label(CYAN)
         actions = row(self.pane)
         self.play = button(actions, "Launch Steam Big Picture", lambda: self.run_action("input"), True)

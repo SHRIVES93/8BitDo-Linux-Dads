@@ -159,6 +159,9 @@ CONTROLLERS = (
 
 CONTROLLERS[0]["evidence"] = "Maintainer’s recorded controller"
 CONTROLLERS[0]["evidence_path"] = "docs/hardware-notes.md"
+_pro3 = next(item for item in CONTROLLERS if item["id"] == "pro-3")
+_pro3["evidence"] = "Tested on CachyOS with XInput and a direct 2.4 GHz receiver"
+_pro3["evidence_path"] = "docs/hardware-notes.md"
 
 UNKNOWN = {
     "id": "unknown",

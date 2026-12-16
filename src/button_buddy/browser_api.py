@@ -18,20 +18,20 @@ import time
 from uuid import UUID
 
 from . import (VERSION, api, bluetooth, config, controller_catalog, controller_profiles, decky,
-               dependencies, display, doctor, operations, power_on, quicksetup,
+               dependencies, display, doctor, operations, power_on, pro3, quicksetup,
                reconnect, session, shortcut, startup, steam, usb, verification, wake, wake_research)
 
 API_VERSION = 1
 MAX_REQUEST = 16384
 READ_ACTIONS = frozenset({
     "status", "operation_status", "operation_list", "catalog", "profiles", "devices", "bluetooth_devices",
-    "settings_get", "display_modes", "display_cycle_preview", "setup_check", "wake_preview",
+    "pro3_check", "settings_get", "display_modes", "display_cycle_preview", "setup_check", "wake_preview",
     "dependencies_check", "shortcut_inspect", "verification_history", "support_report",
     "system_checks", "decky_check", "power_on", "wake_research", "recovery_status",
 })
 MUTATION_ACTIONS = frozenset({
     "settings", "listener", "receiver", "startup", "refresh_display", "open_desktop",
-    "profile_save", "profile_delete", "profile_steam_player", "setup_apply", "wake_apply",
+    "pro3_apply", "profile_save", "profile_delete", "profile_steam_player", "setup_apply", "wake_apply",
     "settings_save", "display_cycle", "bluetooth_scan", "bluetooth_connect",
     "shortcut_install", "shortcut_remove", "shortcut_prepare", "steam_launch", "steam_controller_settings",
     "suspend", "resume_test", "verification_record", "dependencies_install",
@@ -41,7 +41,7 @@ ACTIONS = READ_ACTIONS | MUTATION_ACTIONS | BOOKKEEPING_ACTIONS
 _ERRORS = (OSError, ValueError, RuntimeError, subprocess.SubprocessError)
 _HASH = re.compile(r"[0-9a-f]{64}")
 _ADAPTER = re.compile(r"hci[0-9]{1,8}")
-_FEATURES = frozenset({"core", "gui", "bluetooth", "usb", "display", "native-gui"})
+_FEATURES = frozenset({"core", "gui", "bluetooth", "usb", "display", "native-gui", "pro3"})
 RequestError = api.RequestError
 _keys = api._keys
 _boolean = api._boolean
@@ -167,13 +167,17 @@ def _resolve_target(value):
 
 
 def _devices(all_devices=False):
-    result = {"usb": [], "bluetooth": [], "problems": []}
+    result = {"usb": [], "bluetooth": [], "shared_hubs": [], "problems": []}
     try:
         for device in usb.discover(all_devices=all_devices):
             binding = {"kind": "usb", "port": device["port"], "id": device["id"]}
             result["usb"].append(dict(device, target=binding, wake_policy=wake.status(device)))
     except _ERRORS as exc:
         result["problems"].append("USB devices could not be read: " + str(exc))
+    try:
+        result["shared_hubs"] = wake.helper.shared_hubs(problems=result["problems"])
+    except _ERRORS as exc:
+        result["problems"].append("Shared hub settings could not be read: " + str(exc))
     try:
         for device in bluetooth.connected_controllers():
             binding = {"kind": "bluetooth", "adapter": device["adapter"], "address": device["address"]}
@@ -215,6 +219,76 @@ def _profile_save(parameters):
     return {"profile": profile, "revision": revision, "message": "Controller label saved."}
 
 
+def _pro3_check(binding):
+    port, identity = binding["port"], binding["id"]
+    state = pro3.inspect(port, identity)
+    result = {"current": state["current"], "running": pro3.running(state), "source": "",
+              "problem": "", "needs_evdev": False, "choices": {}}
+    # Remote Desktop can show the wizard while the local greeter has input access.
+    problem = session.desktop_problem()
+    if problem:
+        result["problem"] = f"{problem} At the PC, return to your desktop and choose Check again."
+        return state, result
+    receiver = f"Pro 3 · USB {port} · {identity}"
+    if state["current"] != "off":
+        result["choices"]["off"] = {
+            "summary": f"{receiver}\nStop the virtual gamepad and remove its login service. "
+                       "Keep USB wake and other controllers unchanged.",
+            "review": _fingerprint("pro3_off", [binding, state])}
+    try:
+        node = pro3.receiver(port, identity)
+        tools = dependencies.check(["pro3"])
+        if not tools["ready"]:
+            # The pro3 group also checks the core desktop tools.
+            if {"evdev", "python-evdev", "python3-evdev"}.intersection(tools["packages"]):
+                result["needs_evdev"] = True
+                raise ValueError("PudgyPad needs Python evdev to use this layout.")
+            raise ValueError("Check the background helpers in Help & recovery. " + tools["summary"])
+        result["source"] = pro3.pro3_input.probe(node, port, identity)
+        if not api._display_available():
+            raise ValueError("Home shortcuts need KDE Plasma on Wayland with kscreen-doctor.")
+    except _ERRORS as exc:
+        result["problem"] = str(exc)
+        result["running"] = False
+        return state, result
+    if state["active"] and not result["running"]:
+        result["problem"] = state["status"] or "Waiting for the selected gamepad."
+    for layout, name in pro3.LAYOUTS.items():
+        buttons = "B on the bottom, X on top" if layout == "switch" else "B on the right, X on the left"
+        result["choices"][layout] = {
+            "review": _fingerprint("pro3_" + layout, [binding, state, node, result["source"]]),
+            "summary": f"{receiver}\n{name} layout · {buttons}.\n"
+                       "At login and reconnect, route this gamepad through an Xbox-compatible virtual pad. "
+                       "Steam may still see the original via raw HID. Rumble, gyro and extra buttons are not forwarded.\n"
+                       "Home + B suspends the PC immediately. Home + X refreshes all screens for two seconds "
+                       "and requests Big Picture according to your Steam settings. The first solo Home tap also "
+                       "refreshes the screens. HDMI audio may pause. USB wake is separate."}
+    return state, result
+
+
+def _pro3(action, parameters):
+    change = action == "pro3_apply"
+    _keys(parameters, ("target", "layout", "review", "confirm") if change else ("target",))
+    binding = _binding(parameters["target"])
+    if binding["kind"] != "usb" or binding["id"] not in pro3.IDS:
+        raise RequestError("invalid_request", "Select the active Pro 3 2.4 GHz USB receiver.")
+    if not change:
+        return _pro3_check(binding)[1]
+    _confirm(parameters)
+    api._require_graphical()
+    layout = parameters["layout"]
+    if layout not in ("switch", "xinput", "off"):
+        raise RequestError("invalid_request", "Choose Nintendo Switch Pro, XInput or off.")
+    with config.transaction():
+        state, result = _pro3_check(binding)
+        choice = result["choices"].get(layout)
+        if not choice:
+            raise RequestError("device_changed", result["problem"] or "Check the receiver again.")
+        _review(choice["review"], parameters["review"])
+        pro3.apply(binding["port"], binding["id"], layout, state)
+        return _pro3_check(binding)[1]
+
+
 def _setup_plan(target):
     binding = _binding(target)
     selected = _resolve_target(binding)
@@ -245,10 +319,23 @@ def _wake_plan(parameters):
     persistent, parents = _boolean(parameters, "persistent"), _boolean(parameters, "parents")
     if (undo and (persistent or parents)) or (state == "disabled" and parents):
         raise RequestError("invalid_request", "Restore uses no persistence or hub choices; hubs can only be enabled with the device.")
+    receiver_only = _boolean(parameters, "receiver_only") if "receiver_only" in parameters else False
+    if receiver_only and (undo or persistent or parents or state != "enabled"):
+        raise RequestError("invalid_request", "A receiver test can only enable temporary wake on one receiver.")
     device = None if undo else _usb_device(binding)
+    if receiver_only:
+        policy = device["wake_policy"]
+        if (binding["id"] not in pro3.IDS or device["name"].casefold() != "8bitdo pro 3 receiver"
+                or device["kind"] not in ("controller", "receiver")
+                or device["wakeup"] != "disabled" or not policy["manageable"] or policy["managed"]):
+            raise RequestError("device_changed", "Check the Pro 3 receiver again. A test needs an unused, disabled wake switch.")
     args = Namespace(port=binding["port"], identity=binding["id"], undo=undo,
                      state=None if undo else state, persist=persistent, parents=parents, graphical=True, apply=True)
     request = wake._request(args)
+    if receiver_only:
+        # Recheck inside the privileged transaction too. Never replace a saved
+        # policy, which could implicitly restore other devices on a shared hub.
+        request["replace"] = False
     plan = wake.helper.plan(request)
     actual = {"state": device.get("wakeup"), "parents": device.get("parents"),
               "policy": device.get("wake_policy")} if device else None
@@ -261,18 +348,58 @@ def _wake_plan(parameters):
     return args, request, plan, {"target": binding, "review": review, "summary": wake.helper.describe(plan), "plan": public}
 
 
+def _authorize_wake(request):
+    installed = wake._installed_helper(True)
+    wake._authorize([wake._binary("python3"), "-I", "-S", str(installed)], True,
+                    json.dumps(request, sort_keys=True).encode("ascii"))
+
+
+def _shared_wake(parameters, apply):
+    """A root has one policy regardless of the number of receivers on it."""
+    undo = "undo" in parameters
+    required = ("shared_hub", "undo" if undo else "target")
+    _keys(parameters, required + (("review", "confirm") if apply else ()))
+    if apply:
+        _confirm(parameters)
+        api._require_graphical()
+    key = _text(parameters["shared_hub"], "shared USB hub")
+    if undo:
+        if parameters["undo"] is not True:
+            raise RequestError("invalid_request", "Choose restore to remove a shared hub setting.")
+        request = wake.helper.shared_request(key)
+    else:
+        binding = _binding(parameters["target"])
+        device = _usb_device(binding)
+        if (binding["id"] not in pro3.IDS or device["name"].casefold() != "8bitdo pro 3 receiver"
+                or device["kind"] not in ("controller", "receiver")):
+            raise RequestError("device_changed", "Select the directly connected Pro 3 receiver again.")
+        request = wake.helper.shared_request(key, binding["port"], binding["id"])
+    hub, original = request["hub"], request["original"]
+    review = _fingerprint("shared_hub", request)
+    if not apply:
+        summary = (f"Remove PudgyPad’s startup rule for {hub} and restore wake to {original}."
+                   if undo else
+                   f"Pro 3 on {request['port']} · {request['identity']}. Wake on {hub} is {request['state']}. "
+                   f"Enable it now and after reboot. Restore returns wake to {original}.")
+        return {"review": review, "summary": summary, "plan": request}
+    _review(review, parameters["review"])
+    _authorize_wake(request)
+    verified = wake.helper.shared_verified(request)
+    message = (f"Removed the shared hub rule and restored {hub} to {original}."
+               if undo else f"Wake is enabled on {hub} across reboots. Test waking the PC from sleep.")
+    if not verified:
+        message = "Could not verify the shared hub and its startup rule. Refresh devices and check again."
+    return {"verified": verified, "message": message, "plan": request}
+
+
 def _wake_apply(parameters):
-    _keys(parameters, ("target", "state", "persistent", "parents", "review", "confirm"), ("undo",))
+    _keys(parameters, ("target", "state", "persistent", "parents", "review", "confirm"), ("undo", "receiver_only"))
     _confirm(parameters)
     api._require_graphical()
     _args, request, plan, reviewed = _wake_plan(parameters)
     _review(reviewed["review"], parameters["review"])
     if request["action"] != "undo" or plan["old"]:
-        installed = wake._installed_helper(True)
-        # The privileged helper independently checks identity, hub topology,
-        # ownership, interruption journal and transaction state before writing.
-        wake._authorize([wake._binary("python3"), "-I", "-S", str(installed)], True,
-                        json.dumps(request, sort_keys=True).encode("ascii"))
+        _authorize_wake(request)
     observed = None
     problem = ""
     try:
@@ -534,6 +661,25 @@ def _invalidate_trial(parameters, checks):
         verification.record_many(target, dict.fromkeys(checks, "skip"))
 
 
+def _idle_pro3_trial(binding, profile_id):
+    """Check the reviewed docked receiver without treating it as the active gamepad."""
+    if binding["kind"] != "usb" or binding["id"] != "2dc8:310b":
+        raise RequestError("invalid_request", "Choose the saved active Pro 3 connection for this sleep test.")
+    idle = dict(binding, id="2dc8:3109")
+    profiles = controller_profiles.load()
+    profile = controller_profiles.find_by_binding(profiles, binding)
+    if (not profile or profile["id"] != profile_id or profile["model_id"] != "pro-3"
+            or controller_profiles.find_by_binding(profiles, idle)):
+        raise RequestError("device_changed", "Check the saved Pro 3 connection again before testing sleep.")
+    receiver = _usb_device(idle)
+    if (receiver["port"] != binding["port"] or receiver["kind"] != "receiver"
+            or receiver["name"].casefold() != "8bitdo pro 3 receiver" or receiver["gamepads"] != []):
+        raise RequestError("device_changed", "Check the idle Pro 3 receiver and review the sleep test again.")
+    # Only invalidate the saved controller's observations. An idle receiver
+    # has a different verification.identity and cannot prove any test passed.
+    return {**binding, "key": binding["port"], "kind": "controller", "adapter": ""}
+
+
 def _verification_history(target):
     selected = _resolve_target(target)
     return {"checks": list(verification.CHECKS), "history": verification.history(selected),
@@ -579,6 +725,8 @@ def dispatch(request):
     if action == "devices":
         _keys(parameters, (), ("all",))
         return _devices(_boolean(parameters, "all") if "all" in parameters else False)
+    if action in {"pro3_check", "pro3_apply"}:
+        return _pro3(action, parameters)
     if action in {"setup_check", "setup_apply"}:
         _keys(parameters, ("target",) if action == "setup_check" else ("target", "review", "confirm"))
         if action == "setup_apply":
@@ -590,8 +738,10 @@ def dispatch(request):
             quicksetup.apply(plan)
             _plan, result = _setup_plan(parameters["target"])
         return result
+    if action in ("wake_preview", "wake_apply") and "shared_hub" in parameters:
+        return _shared_wake(parameters, apply=action == "wake_apply")
     if action == "wake_preview":
-        _keys(parameters, ("target", "state", "persistent", "parents"), ("undo",))
+        _keys(parameters, ("target", "state", "persistent", "parents"), ("undo", "receiver_only"))
         return _wake_plan(parameters)[3]
     if action == "wake_apply":
         return _wake_apply(parameters)
@@ -664,10 +814,21 @@ def dispatch(request):
         steam.launch_now()
         return {"message": "Steam Big Picture requested. Test your selected controller's input in Steam."}
     if action == "suspend":
-        _keys(parameters, ("confirm",), ("target",))
+        _keys(parameters, ("confirm",), ("target", "idle_pro3_profile"))
         _confirm(parameters)
         api._require_graphical()
-        _invalidate_trial(parameters, ("wake", "picture", "audio"))
+        checks = ("wake", "picture", "audio")
+        if "idle_pro3_profile" in parameters:
+            binding = _binding(parameters.get("target"))
+            profile_id = _identifier(parameters["idle_pro3_profile"])
+            target = _idle_pro3_trial(binding, profile_id)
+            verification.record_many(target, dict.fromkeys(checks, "skip"))
+            # Capturing context can take seconds. Stop if the pad woke or
+            # the saved connection changed while recording the trial.
+            api._require_graphical()
+            _idle_pro3_trial(binding, profile_id)
+        else:
+            _invalidate_trial(parameters, checks)
         subprocess.run(["systemctl", "suspend"], check=True, timeout=30, stdin=subprocess.DEVNULL)
         return {"message": "Suspend requested. Record wake, picture and audio separately after returning."}
     if action == "resume_test":

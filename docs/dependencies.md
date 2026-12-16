@@ -27,7 +27,7 @@ The exit status reflects only the required tools for the selected features.
 
 ## What gets downloaded
 
-Distribution packages ask your package manager for the desktop, Bluetooth and USB runtime dependencies. Use the repair command for optional tools such as Plasma display control or a missing `sudo`. The home installer checks the first four groups by default. It adds display control on KDE Plasma.
+Distribution packages ask your package manager for the desktop, Bluetooth and USB runtime dependencies. Use the repair command for optional tools such as Plasma display control or a missing `sudo`. The home installer checks the first four groups by default. It adds display control on KDE Plasma. Only the optional [Pro 3 layout](controllers/pro3.md) needs the `pro3` group. To check it separately, run `pudgypad deps --features pro3 --check`.
 
 | Group | What it checks | CachyOS / Arch | Debian / Ubuntu | Fedora |
 | --- | --- | --- | --- | --- |
@@ -35,6 +35,7 @@ Distribution packages ask your package manager for the desktop, Bluetooth and US
 | `gui` | Default browser opener (`xdg-open`) | xdg-utils | xdg-utils | xdg-utils |
 | `bluetooth` | BlueZ daemon and controller tools | bluez, bluez-utils | bluez | bluez |
 | `usb` | Module and wake utilities, system Python and graphical authorization | kmod, systemd, sudo, python, polkit | kmod, udev, sudo, python3, pkexec | kmod, systemd-udev, sudo, python3, polkit |
+| `pro3` | Optional Pro 3 gamepad input and virtual output | python-evdev | python3-evdev | python3-evdev |
 | `display` | `kscreen-doctor` | libkscreen | libkscreen-bin or libkf5screen-bin | libkscreen |
 
 The source installer needs Bash and a running systemd user session. It also checks basic utilities from coreutils, grep and sed. Your distribution may pull in additional dependencies. The TV shortcut needs a running Plasma 6 Wayland desktop. Installing KScreen alone cannot provide that session.

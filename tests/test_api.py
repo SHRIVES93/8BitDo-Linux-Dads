@@ -451,6 +451,13 @@ class SessionGuardTests(unittest.TestCase):
                 self.sessions["1"][1]["Desktop"] = desktop
                 self.assertTrue(api._graphical())
 
+    def test_displayless_launch_explains_where_to_continue_after_ssh(self):
+        with patch.dict(os.environ, {"SSH_TTY": "/dev/pts/1"}, clear=True):
+            problem = session.desktop_problem(require_active=False)
+            self.assertIn("SSH", problem)
+            self.assertIn("TV or monitor", problem)
+            self.capture.assert_not_called()
+
     def test_inactive_remote_tty_missing_and_mismatched_sessions_are_rejected(self):
         baseline = self.sessions["1"][1].copy()
         for patch_values in ({"Active": "no"}, {"Remote": "yes"}, {"Type": "tty"},
@@ -475,6 +482,8 @@ class SessionGuardTests(unittest.TestCase):
             api._require_graphical()
         self.assertEqual(failure.exception.code, "session_unavailable")
         self.assertIn("Remote Desktop", str(failure.exception))
+        self.assertIn("sign-in screen", str(failure.exception))
+        self.assertIn("TV or monitor", str(failure.exception))
         api._require_graphical(require_active=False)
 
     def test_browser_launch_still_rejects_unverified_logged_out_and_mismatched_sessions(self):

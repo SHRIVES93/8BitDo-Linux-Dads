@@ -4,7 +4,7 @@ set -euo pipefail
 
 usage() {
     cat <<'USAGE'
-Usage: 8bitdo-linux deps [--features core,gui,native-gui,bluetooth,usb,display] [--with-steam]
+Usage: 8bitdo-linux deps [--features core,gui,native-gui,bluetooth,usb,display,pro3] [--with-steam]
                          [--check | --apply [--yes]]
   --check        List missing tools and packages without installing (default).
   --apply        Install missing tools from your configured system repositories.
@@ -12,6 +12,7 @@ Usage: 8bitdo-linux deps [--features core,gui,native-gui,bluetooth,usb,display] 
   --features     Select groups, separated by commas. Core is always checked.
                  Default: GUI, Bluetooth, USB and display on KDE Plasma.
                  GUI checks the browser opener; native-gui adds Python Tk.
+                 pro3 checks Python evdev for 2.4 GHz layout and Home controls.
   --minimal      Core only. Skip the desktop and optional features.
   --with-steam   If Steam is absent, install its Flatpak from Flathub for this
                  account. This may add a per-user Flathub remote and runtime.
@@ -46,8 +47,8 @@ if [[ $features == auto ]]; then
         *:KDE:*|*:Plasma:*|*:true:*) features+=,display ;;
     esac
 fi
-[[ $features =~ ^(core|gui|native-gui|bluetooth|usb|display)(,(core|gui|native-gui|bluetooth|usb|display))*$ ]] ||
-    die "Invalid features. Choose core,gui,native-gui,bluetooth,usb,display."
+[[ $features =~ ^(core|gui|native-gui|bluetooth|usb|display|pro3)(,(core|gui|native-gui|bluetooth|usb|display|pro3))*$ ]] ||
+    die "Invalid features. Choose core,gui,native-gui,bluetooth,usb,display,pro3."
 selected() { [[ ,$features, == *,"$1",* ]]; }
 
 # Always resolve privileged executables through system directories.
@@ -88,6 +89,8 @@ package() {
     local name=$1 item
     case "$manager:$1" in
         pacman:python3) name=python ;;
+        pacman:evdev) name=python-evdev ;;
+        apt-get:evdev|dnf:evdev) name=python3-evdev ;;
         pacman:gdbus|dnf:gdbus) name=glib2 ;;
         pacman:udev) name=systemd ;;
         pacman:pkexec|dnf:pkexec) name=polkit ;;
@@ -143,6 +146,10 @@ probe() {
     if selected native-gui && ! PATH=$user_path python3 -I -c 'import tkinter' 2>/dev/null; then
         missing+=("Python Tk")
         package tk
+    fi
+    if selected pro3 && ! PATH=$user_path python3 -I -c 'from evdev import InputDevice, UInput, ecodes' 2>/dev/null; then
+        missing+=("Python evdev")
+        package evdev
     fi
     if selected bluetooth; then
         if [[ ! -f /usr/lib/systemd/system/bluetooth.service && ! -f /lib/systemd/system/bluetooth.service &&
@@ -216,7 +223,14 @@ run_manager() {
     if ((EUID == 0)); then
         "$exe" "$@"
     elif [[ -n $approved ]]; then
-        "$(type -P pkexec)" "$exe" "$@"
+        # The graphical installer has no terminal for a fallback password prompt.
+        "$(type -P pkexec)" --disable-internal-agent "$exe" "$@" || {
+            case $? in
+                126) die "Administrator approval was cancelled." ;;
+                127) die "Could not get administrator approval. Check the authentication prompt on your local desktop." ;;
+                *) return 1 ;;
+            esac
+        }
     elif has sudo; then
         "$(type -P sudo)" -- "$exe" "$@"
     elif has pkexec; then

@@ -60,8 +60,11 @@ class ControllerCatalogTests(unittest.TestCase):
         self.assertEqual(len({i["image"] for i in items}), 3)
         self.assertEqual(items[0]["evidence"], "Maintainer’s recorded controller")
         self.assertEqual(items[0]["evidence_path"], "docs/hardware-notes.md")
+        self.assertIn("XInput and a direct 2.4 GHz receiver", items[2]["evidence"])
+        self.assertEqual(items[2]["evidence_path"], "docs/hardware-notes.md")
         for item in catalog.CONTROLLERS[1:]:
-            self.assertEqual(item["evidence"], "Not personally tested")
+            if item["id"] != "pro-3":
+                self.assertEqual(item["evidence"], "Not personally tested")
 
     def test_connection_notes_distinguish_charging_and_console_receivers(self):
         zero = catalog.get("zero-2")

@@ -6,10 +6,12 @@ Open **PudgyPad** from the applications menu or run `pudgypad gui`. The app open
 
 ## First setup
 
+**Use the TV or monitor you’ll play on for setup and testing.** Over [Remote Desktop (RDP) or SSH](troubleshooting/README.md#using-the-browser-app-through-remote-desktop), PudgyPad may find the receiver but get a permission error when it tries to read the controller.
+
 [Install PudgyPad](getting-started/install.md), open it and choose **Set up a controller** on Home. To add another, choose **My controllers → Add a controller**.
 
 1. **Your controller** — Search by model or edition. Pick a photo or **Another controller / I’m not sure**. Choose a name, color and optional preferred player, then **Save & connect**. The photo is a label. [Check tested hardware](hardware-notes.md) for compatibility.
-2. **Connect** — Plug in your receiver or data cable and turn on the controller in the [right mode](usb.md). Select **Look again**, pick the matching card and choose **Use this connection**. For Bluetooth, [pair your controller](#bluetooth-and-missing-tools).
+2. **Connect** — Plug in your receiver or data cable and turn on the controller in the [right mode](usb.md). Select **Look again** and pick the matching card. If you have a Pro 3 receiver, you can [choose a layout and review Home shortcuts](controllers/pro3.md) here. Choose **Use this connection**. For Bluetooth, [pair your controller](#bluetooth-and-missing-tools).
 3. **USB wake** — Want to wake the PC with this controller? [Review and apply wake settings](#choose-usb-wake-for-each-device). Otherwise choose **Skip USB wake**. Skipping leaves any previous changes in place.
 4. **TV & Steam** — Automatic TV setup needs a supported 8BitDo USB receiver and a local Plasma Wayland session. Choose **Review the complete plan**. If there are [changes to make](quick-setup.md#what-tv--steam-setup-changes) and no blockers, choose **Apply reviewed setup** and confirm. Select **Continue to testing** when ready or to skip TV setup on [another desktop](configurations.md#partial-feature-path-for-gnome-cinnamon-and-other-desktops).
 5. **Test & finish** — With the PC awake and the default TV trigger enabled, wait for the receiver to connect. Tap **Xbox/Guide/Home** alone. This refreshes all displays once per connection. Expect two seconds of darkness and a possible pause in HDMI audio. Check that picture and sound return. If you use Steam, choose **Open Steam Big Picture** and test the buttons.
@@ -27,6 +29,8 @@ In **Edit → Steam player & connection**, choose the player you actually checke
 **Forget linked connection** removes the label’s connection link. **Remove this label**, followed by its confirmation, removes the personal label while preserving hardware settings and test history. A USB link identifies a receiver at a port, not a unique controller behind that receiver. To change the model, open the controller’s setup and go **Back** to **Your controller**. See the [label and player reference](quick-setup.md#names-colors-and-steam-players).
 
 ## Choose USB wake for each device
+
+For a Pro 3, [check receiver wake in Connect](controllers/pro3.md#check-receiver-wake-without-moving-the-layout) before saving a different port. If you see **Receiver wake unavailable**, a direct connection may still offer [Shared hub wake](wake.md#shared-hub-wake-for-the-pro-3). This separate option persists across reboots and lets other devices on that hub wake the PC too. Choose **Skip USB wake** to leave the settings alone.
 
 Open your controller’s setup and select its connection. On **USB wake**, check the device and port. For Bluetooth, the setting applies to every device sharing that USB adapter. If the adapter has no usable USB wake path, keep another way to wake the PC.
 
@@ -91,6 +95,8 @@ At login, PudgyPad checks the saved managed preferences, services, trigger, and 
 <a id="repeat-the-refresh-with-xbox--x"></a>
 
 ## Repeat the refresh with Xbox/Guide/Home + X
+
+Using a [Pro 3 layout](controllers/pro3.md)? **Home + X** already requests a refresh. Skip the Steam mapping below.
 
 Use this optional shortcut if the picture disappears again while the controller remains connected. It lets you repeat the TV refresh without reconnecting the controller. With the default controller helper enabled, the first standalone Xbox/Guide/Home tap after connecting already refreshes the TV once; you can skip this Steam mapping and keep that behavior.
 

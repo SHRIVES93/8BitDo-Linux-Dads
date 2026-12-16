@@ -21,7 +21,7 @@ These switch positions come from the manufacturer’s manuals. The Rare manual d
 | Controller | USB cable | 2.4 GHz | Bluetooth |
 | --- | --- | --- | --- |
 | [Ultimate 3-mode Controller for Xbox, Rare edition](https://download.8bitdo.com/Manual/Controller/Xbox/ultimate-3-mode-Xbox-rare-EN.pdf) | Select USB, connect the cable and press Xbox. | Plug in its receiver, select 2.4G and press Xbox. | Select BT, press Xbox and hold Pair for three seconds. Look for `8BitDo Ultimate 3mode Xbox`. |
-| [Pro 3 Bluetooth Gamepad](https://download.8bitdo.com/Manual/Controller/Pro3/8BItDo-Pro-3-Bluetooth-Gamepad-for-EN.pdf) | Select D before plugging in. | The PC instructions use S/X, Start and the supplied receiver. | Select D, press Start and hold Pair for three seconds. Look for `8BitDo Pro 3`. |
+| [Pro 3 Bluetooth Gamepad](https://download.8bitdo.com/Manual/Controller/Pro3/8BItDo-Pro-3-Bluetooth-Gamepad-for-EN.pdf) | Select D before plugging in. | Select S/X and press Start with the supplied receiver. [Layouts and Home shortcuts](controllers/pro3.md) | Select D, press Start and hold Pair for three seconds. Look for `8BitDo Pro 3`. |
 
 The Pro 3 manual recommends D for wired and Bluetooth use on SteamOS 3.7.13 and later. The receiver instructions above use its Windows PC mode. Other Linux systems and firmware versions can give different results.
 

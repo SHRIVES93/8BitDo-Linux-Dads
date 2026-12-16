@@ -94,14 +94,15 @@ Optional parameters are followed by `?`. Omitted parameter objects are `{}`.
 | `operation_list` | `limit?:integer,cursor?:string` | `{operations:[{operation_id,action,state,created_at,updated_at?}],next_cursor}`. Default limit 100; range 1–200. Timestamps are Unix seconds. Read every page, passing the opaque next cursor unchanged until it is null. |
 | `catalog` | `query?` | `{controllers,unknown,colors}`. Records contain `id,name,family,image,product_url,connections,connection_note,aliases,evidence,evidence_path`. `image` is an absolute local `/assets/controllers/<id>.png` URL or null. `colors` maps six names to hex colors. |
 | `profiles` | none | `{profiles,revision}`. Each record contains `id,model_id,nickname,color,preferred_player,binding,steam_player,steam_confirmed_at`. Players are 1–4 or null; observation dates are UTC or null. |
-| `devices` | `all?:boolean` | `{usb,bluetooth,problems}`. USB records contain `port,id,name,kind,drivers,inputs,gamepads,xpad_candidate,wakeup,parents`, plus `target,wake_policy`. Bluetooth records contain `address,name,adapter,paired,connected,trusted,usb_port?,usb_id?,target,wake_target`. Errors are separate strings; a failed source is never presented as a successful empty scan. |
+| `devices` | `all?:boolean` | `{usb,bluetooth,shared_hubs,problems}`. USB records contain `port,id,name,kind,drivers,inputs,gamepads,xpad_candidate,wakeup,parents`, plus `target,wake_policy`. Bluetooth records contain `address,name,adapter,paired,connected,trusted,usb_port?,usb_id?,target,wake_target`. Errors are separate strings; a failed source is never presented as a successful empty scan. |
 | `bluetooth_devices` | `adapter?` | `{adapters,devices,default_adapter}`. Adapters have `adapter,address,name,powered,discovering,is_default`. Devices have `address,name,paired,connected,trusted,adapter,target`. Cached and nearby devices are not hardware certification. |
+| `pro3_check` | `target` | Exact USB receiver only. Returns `current,running,source,problem,needs_evdev,choices`. Without an active local desktop, returns saved status and a session problem without opening input or offering changes. On the active desktop each choice has its own summary and review, including off for a saved, disconnected receiver. |
 | `setup_check` | `target` | `{target,review,ready,checks,actions,blockers,summary,instruction}`. The three lists contain plain strings. Unsupported TV connections return blockers while keeping wake available. |
-| `wake_preview` | `target,state,persistent,parents,undo?` | `{target,review,summary,plan}`. `state` is `enabled` or `disabled`; other choices are booleans. Public plan has `action,port,id,state,persistent,parents,topology,recovery,changes`; each change has `port,id,state`. |
+| `wake_preview` | `target,state,persistent,parents,undo?,receiver_only?` | `{target,review,summary,plan}`. `state` is `enabled` or `disabled`; other choices are booleans. `receiver_only:true` requires a matching Pro 3 receiver with a disabled wake switch and no managed policy. Set `state` to `enabled` and leave `persistent`, `parents` and `undo` false. The helper refuses to replace an existing policy. Use ordinary undo for recovery. Public plan has `action,port,id,state,persistent,parents,topology,recovery,changes`; each change has `port,id,state`. |
 | `settings_get` | none | `{settings,settings_revision,revision,fields,hdmi_warning}`. Both revision fields are identical. Metadata is described below. |
 | `display_modes` | none | `{outputs:[{name,current,current_timing,modes:[{id,timing}]}]}` for active outputs. |
 | `display_cycle_preview` | `output,temporary,expected?` | `{review,output,temporary,expected,summary}`. The returned `temporary`/`expected` are human-readable timings. Preserve the original choice fields when applying its review. |
-| `dependencies_check` | `features?` | `{features,review,ready,can_install,packages,summary}`. The browser offers `core`, `usb`, `bluetooth` and `display`. See `browser_api._FEATURES` for accepted values. Omit `features` for desktop defaults. |
+| `dependencies_check` | `features?` | `{features,review,ready,can_install,packages,summary}`. The browser offers `core`, `usb`, `bluetooth` and `display`. The Pro 3 layout review requests `pro3` separately. See `browser_api._FEATURES` for accepted values. Omit `features` for desktop defaults. |
 | `shortcut_inspect` | `key?` | `{state,key,message,legacy,keys}`. Keys are Ctrl+Alt+Shift plus one uppercase A–Z; default R. |
 | `verification_history` | `target` | `{checks,history,latest}`. Checks are `input,trigger,wake,picture,audio`. Each saved record has `id,device,check,answer,date,context,fingerprint`; latest is keyed by check and adds `stale`. |
 | `support_report` | `target` | `{report}` using the allowlisted selected-device export. Download this JSON in the browser; no server filename is accepted. |
@@ -113,7 +114,21 @@ Optional parameters are followed by `?`. Omitted parameter objects are `{}`.
 
 `wake_policy` contains `state,saved_state,persistent,managed,manageable,reason,
 parents,include_parents,managed_identity`. Parent entries add `editable` and
-`managed_by` to the actual USB ancestry. Root hubs remain observational.
+`managed_by` to the actual USB ancestry. Device policies leave root hubs unchanged.
+
+`shared_hubs` lists eligible direct Pro 3 roots and previously managed roots.
+Each record has `key,hub,state,original,managed,ports`. Use the returned
+`key` as `shared_hub`. The hub name can change across boots. The list of
+eligible receiver ports can be empty after unplugging.
+
+For the separate [shared hub setting](../wake.md#shared-hub-wake-for-the-pro-3),
+send only `{shared_hub,target}` to `wake_preview` to enable it, or only
+`{shared_hub,undo:true}` to restore. The result contains `review,summary,plan`.
+Warn that other devices on the hub could wake the PC, even after reboot
+or receiver removal. For `wake_apply`, add `review,confirm:true,operation_id`
+to the same choices. The result contains `message,verified,plan`. A verified
+result confirms the live flag and rule on the reviewed controller. Test
+physical wake separately.
 
 ## Mutations
 
@@ -125,6 +140,7 @@ specific UI review; the server never infers consent from navigation.
 | `profile_save` | `changes,revision,id?` | `{profile,revision,message}`. Omit ID to create. Editable fields: `model_id,nickname,color,preferred_player,binding`. Null binding unlinks; a non-null binding must resolve to a detected connection. Changes that affect identity clear the dated Steam observation. |
 | `profile_delete` | `id,revision,confirm:true` | `{revision,message}`; removes only the label. |
 | `profile_steam_player` | `id,player,revision,confirm:true` | `{profile,revision,message}`. Player 1–4 records the user's dated observation; null clears it. Never changes or discovers Steam's actual player order. |
+| `pro3_apply` | `target,layout,review,confirm:true` | Rechecks the selected layout (`switch`, `xinput` or `off`) and service under the settings lock. Returns fresh `pro3_check` data. |
 | `setup_apply` | `target,review,confirm:true` | Same shape as `setup_check`, freshly read after the setup transaction. |
 | `wake_apply` | Same wake preview choices plus `review,confirm:true` | `{message,verified,device,plan}`. `verified` means wake flags/saved policy were checked, never physical wake. Restore can verify removal without a currently connected original device. |
 | `settings_save` | `changes,revision,accept_hdmi_risk?,display_review?` | Settings result plus `message`; exact optimistic revision required. Mode-cycle settings require explicit HDMI acceptance and a current display review. |
@@ -137,7 +153,7 @@ specific UI review; the server never infers consent from navigation.
 | `shortcut_remove` | `confirm:true` | Returns the shortcut report. Refuses modified or foreign assignments. |
 | `steam_launch` | `target?` | `{message}`; launches requested Big Picture using the selected Steam installation. |
 | `steam_controller_settings` | `target?` | `{message}`; opens Steam settings for manual Controller / Guide Button Chord Layout work. |
-| `suspend` | `confirm:true,target?` | `{message}` after requesting suspend. UI confirmation must tell the user to save work and retain a keyboard/power-button fallback. |
+| `suspend` | `confirm:true,target?,idle_pro3_profile?` | `{message}` after requesting suspend. Tell the user to save work and retain a keyboard or power button. For an explicitly reviewed, docked Pro 3, supply the saved active target and its profile UUID. Only this action accepts the named idle receiver on the same port. |
 | `resume_test` | `confirm:true,revision,target?,accept_hdmi_risk?,display_review?` | Runs a captured, revision-checked saved configuration; mode cycle requires the same risk and review fields as settings save. |
 | `verification_record` | `target,answers` | `{observations,latest,message}`. Answers is a non-empty subset of five check names to `yes`, `no`, or `skip`. |
 | `listener` | `enabled:boolean` | Enables or disables the resume listener. |

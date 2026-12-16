@@ -38,10 +38,9 @@ The kernel flag describes the current connection. PudgyPad tracks the saved pref
 | `unsupported` or `unavailable` | The flag is empty or absent. Check pairing, controller mode, firmware, USB port and standby power. |
 | `unreadable` | The kernel value could not be read. Recheck the device and system permissions. |
 
-The app keeps unsupported or unreadable devices visible but cannot enable a
-missing wake capability. Enabling a parent hub alone cannot supply it. In the
-[reference setup](hardware-notes.md), enabling a hub helped the Steam puck.
-The 8BitDo receiver did not wake the machine in that recorded configuration.
+If a receiver has no wake switch, it may still disconnect and reconnect when
+the controller turns on. Some PCs can wake on that change at a
+[shared USB hub](#shared-hub-wake-for-the-pro-3).
 
 ## Change wake in the app
 
@@ -52,14 +51,41 @@ Follow the [USB wake steps](user-guide.md#choose-usb-wake-for-each-device) to re
 ### Individual changes
 
 - **Persistence** controls whether Linux restores the choice on reconnect or restart. A temporary setting may reset on either event.
-- **External hubs** are optional. Include them through the selected device. Other devices sharing those hubs may wake the PC. Root hubs, host controllers and firmware stay unchanged.
+- **External hubs** are optional. Include them through the selected device. Other devices sharing those hubs may wake the PC. This choice leaves the root hub, host controller and firmware unchanged.
 - **Disable** sets wake off. **Restore** removes the managed choice and recovers the original settings on matching hardware. Both leave a shared hub enabled while another saved device needs it.
 
 Your desktop handles authentication through polkit. Never enter your password in PudgyPad. Distribution packages include the system wake helper. Home and Setup AppImage installations ask for permission to install it on first use. An updated helper may also require approval.
 
 Each change uses one privileged transaction. The helper creates no background service or passwordless rule. Its installed copy must match its protected receipt. Edited or unrecognized helpers require administrator review before replacement.
 
+### Shared hub wake for the Pro 3
+
+**Other devices on this hub could wake the PC.** The setting applies to all
+its ports, even with the receiver unplugged. PudgyPad leaves it off unless
+you opt in. An existing Linux wake setting stays as it was until you confirm.
+
+1. In **Connect**, select the [directly connected Pro 3 receiver](controllers/pro3.md#check-receiver-wake-without-moving-the-layout). Look for **Shared hub wake** here or in **USB wake**. It needs a USB 2 root hub with a wake switch on a PCI xHCI controller.
+2. Choose **Review shared hub wake**. Check the hub, port and original setting. Choose **Enable shared hub wake** and approve the desktop prompt.
+3. Check for **Saved for reboots** and **currently enabled**. Continue to **TV & Steam**. Test sleep with the pad idle, then repeat after restarting the PC. Keep a keyboard or power button handy.
+4. To turn the option off, open **Connect → Review hub restore → Restore hub setting**. This works with the receiver unplugged. It removes the startup rule and restores the first saved value. If wake was already enabled, it stays enabled.
+
+**TV & Steam** shows the receiver and the shared hub separately. The receiver
+can still say **unavailable** when the hub is enabled. **Test & finish** keeps
+your observations with that setup. If you change hubs or remove the rule,
+check wake, picture and audio again. A saved rule alone never records a pass.
+
+There is one system-wide setting per hub. The rule in
+`/etc/udev/rules.d/91-pudgypad-usb2-*.rules` matches the PCI controller address,
+vendor and device and its USB 2 root. It survives a USB bus number change
+and the receiver switching between idle and active IDs. Moving the dongle
+to another hub leaves the old rule in place. Restore it before moving,
+deleting the controller label or uninstalling. Changes to the receiver
+policy, layout or external hubs leave this setting alone.
+
 ## Terminal controls
+
+These commands manage device and external hub policies. Use the separate
+[shared hub controls](#shared-hub-wake-for-the-pro-3) in the app for a Pro 3 root hub.
 
 Replace `1-8.1` with your port. Add `--id VVVV:PPPP` to require a specific vendor and product ID. Run each command without `--apply` first to preview the plan.
 

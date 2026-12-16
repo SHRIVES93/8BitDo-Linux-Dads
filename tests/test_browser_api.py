@@ -52,6 +52,7 @@ class BrowserApiTests(unittest.TestCase):
         self.usb_selected = self.mock(usb, "selected", side_effect=self.select_usb)
         self.usb_discover = self.mock(usb, "discover", side_effect=lambda **_: [deepcopy(self.device)])
         self.wake_status = self.mock(wake, "status", side_effect=lambda _: deepcopy(self.policy))
+        self.shared_hubs = self.mock(wake.helper, "shared_hubs", return_value=[])
         self.bt_connected = self.mock(bluetooth, "connected_controllers", return_value=[])
         self.actions = self.mock(api, "_command")
         self.run = self.mock(web.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "", ""))
@@ -308,6 +309,117 @@ class BrowserApiTests(unittest.TestCase):
         self.assertFalse(result["ready"])
         self.assertTrue(result["blockers"])
         check.assert_not_called()
+
+    def test_pro3_receiver_trial_is_temporary_and_never_replaces_a_policy(self):
+        self.device.update(name="8BitDo Pro 3 Receiver", id="2dc8:3109", gamepads=[])
+        target = {**USB_TARGET, "id": self.device["id"]}
+        self.mock(wake.helper, "plan", side_effect=self.fake_wake_plan)
+        self.mock(wake, "_installed_helper", return_value=Path("/usr/libexec/button-buddy-wake-helper"))
+        self.mock(wake, "_binary", return_value="/usr/bin/python3")
+
+        def authorize(command, graphical, data):
+            sent = json.loads(data)
+            self.assertTrue(graphical)
+            self.assertEqual((sent["port"], sent["identity"]), (target["port"], target["id"]))
+            self.assertFalse(sent["persistent"] or sent["parents"] or sent["replace"])
+            self.device["wakeup"] = "enabled"
+            self.policy.update(state="enabled", saved_state="enabled", managed=True, managed_identity=target["id"])
+            return "done"
+
+        grant = self.mock(wake, "_authorize", side_effect=authorize)
+        choices, preview = self.preview_wake(target=target, receiver_only=True, persistent=False, parents=False)
+        self.assertEqual(preview["plan"]["changes"], [
+            {"port": target["port"], "id": target["id"], "state": "enabled"}])
+        for change in ({"parents": True}, {"persistent": True}, {"undo": True},
+                       {"state": "disabled"}, {"receiver_only": 1}):
+            self.error(self.read("wake_preview", **{**choices, **change}), "invalid_request")
+        for field, changed in (("id", "2dc8:310b"), ("name", "Other receiver"),
+                               ("wakeup", "unavailable"), ("wakeup", "unreadable")):
+            with patch.dict(self.device, {field: changed}):
+                self.error(self.mutate("wake_apply", **choices, review=preview["review"], confirm=True),
+                           "device_changed")
+        with patch.dict(self.policy, managed=True):
+            self.error(self.read("wake_preview", **choices), "device_changed")
+        grant.assert_not_called()
+        result = self.result(self.mutate("wake_apply", **choices, review=preview["review"], confirm=True))
+        self.assertTrue(result["verified"])
+        grant.assert_called_once()
+
+    def shared_hub_fixture(self):
+        self.device.update(name="8BitDo Pro 3 Receiver", port="1-1", id="2dc8:310b",
+                           wakeup="unavailable", parents=[])
+        self.policy.update(manageable=False)
+        hub = {"key": "0000:00:14.0-0x8086-0xa36d", "hub": "usb1", "state": "disabled",
+               "original": "disabled", "managed": False, "ports": ["1-1"]}
+        self.shared_hubs.return_value = [hub]
+        self.mock(wake.helper, "_direct_pro3", return_value=True)
+        self.mock(wake.helper, "_root_key", return_value=hub["key"])
+        self.mock(wake.helper, "current", side_effect=lambda *_: hub["state"])
+        self.mock(wake.helper, "_shared_original", side_effect=lambda _: hub["original"] if hub["managed"] else None)
+        self.mock(wake, "_installed_helper", return_value=Path("/usr/libexec/button-buddy-wake-helper"))
+        self.mock(wake, "_binary", return_value="/usr/bin/python3")
+        return hub, {"shared_hub": hub["key"], "target": {"kind": "usb", "port": "1-1", "id": "2dc8:310b"}}
+
+    def test_shared_hub_is_separate_from_receiver_and_restores_without_receiver(self):
+        hub, choices = self.shared_hub_fixture()
+        self.assertEqual(self.result(self.read("devices"))["shared_hubs"], [hub])
+
+        def authorize(command, graphical, data):
+            self.assertTrue(graphical)
+            sent = json.loads(data)
+            self.assertEqual(sent["key"], hub["key"])
+            self.assertEqual(sent["original"], "disabled")
+            self.assertNotIn("parents", sent)
+            if sent["action"] == "shared_enable":
+                self.assertEqual(sent["port"], "1-1")
+                hub.update(managed=True, state="enabled")
+            else:
+                self.assertEqual(sent["action"], "shared_restore")
+                self.assertEqual(sent["port"], "")
+                hub.update(managed=False, state="disabled")
+
+        grant = self.mock(wake, "_authorize", side_effect=authorize)
+        preview = self.result(self.read("wake_preview", **choices))
+        self.assertIn("usb1", preview["summary"])
+        grant.assert_not_called()
+        result = self.result(self.mutate("wake_apply", **choices, review=preview["review"], confirm=True))
+        self.assertTrue(result["verified"])
+        hub.update(ports=[])
+        self.usb_selected.reset_mock()
+        restore = {"shared_hub": hub["key"], "undo": True}
+        preview = self.result(self.read("wake_preview", **restore))
+        self.assertIn("disabled", preview["summary"])
+        result = self.result(self.mutate("wake_apply", **restore, review=preview["review"], confirm=True))
+        self.assertTrue(result["verified"])
+        self.assertEqual(grant.call_count, 2)
+        self.usb_selected.assert_not_called()
+
+    def test_shared_hub_requires_its_own_confirmation_and_fresh_review(self):
+        hub, choices = self.shared_hub_fixture()
+        grant = self.mock(wake, "_authorize")
+        for extra in ({"receiver_only": True}, {"parents": True}, {"persistent": False},
+                      {"undo": True}, {"shared_hub": False}, {"original": "enabled"}):
+            self.error(self.read("wake_preview", **{**choices, **extra}), "invalid_request")
+        preview = self.result(self.read("wake_preview", **choices))
+        apply = {**choices, "review": preview["review"], "confirm": True}
+        self.error(self.mutate("wake_apply", **{**apply, "confirm": False}), "confirmation_required")
+        self.session_problem.return_value = "Remote desktop"
+        self.error(self.mutate("wake_apply", **apply), "session_unavailable")
+        self.session_problem.return_value = None
+        hub.update(state="enabled", original="enabled")
+        self.error(self.mutate("wake_apply", **apply), "review_changed")
+        self.device.update(id="2dc8:3109")
+        self.error(self.mutate("wake_apply", **apply), "device_changed")
+        grant.assert_not_called()
+
+    def test_shared_hub_verification_needs_both_live_flag_and_saved_rule(self):
+        hub, choices = self.shared_hub_fixture()
+        for change in ({"state": "enabled"}, {"managed": True}):
+            hub.update(state="disabled", managed=False)
+            preview = self.result(self.read("wake_preview", **choices))
+            with patch.object(wake, "_authorize", side_effect=lambda *_: hub.update(change)):
+                result = self.result(self.mutate("wake_apply", **choices, review=preview["review"], confirm=True))
+            self.assertFalse(result["verified"])
 
     def test_wake_review_rejects_changed_hub_path_before_authorization(self):
         self.mock(wake.helper, "plan", side_effect=self.fake_wake_plan)
@@ -619,6 +731,96 @@ class BrowserApiTests(unittest.TestCase):
         self.device["id"] = "2dc8:ffff"
         self.error(self.mutate("suspend", target=USB_TARGET, confirm=True), "device_changed")
         self.play.assert_not_called()
+        self.run.assert_not_called()
+
+    def dock_pro3(self, model="pro-3"):
+        target = {"kind": "usb", "port": "1-8", "id": "2dc8:310b"}
+        self.device.update(target, kind="controller", name="8BitDo Pro 3 Receiver")
+        profile = self.result(self.mutate("profile_save", revision=controller_profiles.snapshot()[1],
+                                          changes={"model_id": model, "binding": target}))["profile"]
+        self.result(self.mutate("verification_record", target=target, answers=dict.fromkeys(verification.CHECKS, "yes")))
+        self.device.update(kind="receiver", id="2dc8:3109", gamepads=[], drivers=["usbhid"])
+        return {"target": target, "idle_pro3_profile": profile["id"]}
+
+    def test_confirmed_idle_pro3_sleep_preserves_the_active_binding_and_history(self):
+        trial = self.dock_pro3()
+        before = controller_profiles.snapshot()
+        idle = web._resolve_target(dict(trial["target"], id="2dc8:3109"))
+        operation_id = str(uuid4())
+        reply = self.mutate("suspend", **trial, confirm=True, operation_id=operation_id)
+        self.result(reply)
+        self.assertEqual(self.mutate("suspend", **trial, confirm=True, operation_id=operation_id), reply)
+        self.run.assert_called_once_with(["systemctl", "suspend"], check=True, timeout=30, stdin=subprocess.DEVNULL)
+        self.assertEqual(controller_profiles.snapshot(), before)
+        self.assertEqual(verification.history(idle), [])
+        self.device.update(kind="controller", id="2dc8:310b", gamepads=["event26"], drivers=["xpad"])
+        history = self.result(self.read("verification_history", target=trial["target"]))
+        self.assertEqual(len(history["history"]), 8)
+        self.assertEqual({key: item["answer"] for key, item in history["latest"].items()},
+                         {"input": "yes", "trigger": "yes", "wake": "skip", "picture": "skip", "audio": "skip"})
+        self.result(self.mutate("verification_record", target=trial["target"], answers={"wake": "yes"}))
+        self.assertEqual(len(verification.history(web._resolve_target(trial["target"]))), 9)
+
+    def test_idle_pro3_requires_confirmation_and_does_not_relax_other_target_checks(self):
+        trial = self.dock_pro3()
+        target = trial["target"]
+        record = self.mock(verification, "record_many")
+        self.error(self.mutate("suspend", **trial, confirm=False), "confirmation_required")
+        self.error(self.mutate("suspend", confirm=True, target=target), "device_changed")
+        self.error(self.mutate("suspend", confirm=True, idle_pro3_profile=trial["idle_pro3_profile"]), "invalid_request")
+        self.error(self.mutate("steam_launch", **trial), "invalid_request")
+        self.error(self.mutate("steam_launch", target=target), "device_changed")
+        self.error(self.mutate("verification_record", target=target, answers={"wake": "yes"}), "device_changed")
+        self.error(self.read("verification_history", target=target), "device_changed")
+        self.error(self.read("wake_preview", target=target, state="enabled", parents=False, persistent=True),
+                   "device_changed")
+        self.session_problem.return_value = "Sign in locally."
+        self.error(self.mutate("suspend", **trial, confirm=True), "session_unavailable")
+        record.assert_not_called()
+        self.play.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_idle_pro3_rejects_other_receivers_ports_and_active_input(self):
+        trial = self.dock_pro3()
+        record = self.mock(verification, "record_many")
+        for changes in ({"port": "1-9"}, {"id": "2dc8:2031"}, {"id": "2dc8:310b"},
+                        {"name": "8BitDo Pro 3 Receiver copy"}, {"kind": "controller"}, {"gamepads": ["event8"]}):
+            with self.subTest(changes=changes), patch.dict(self.device, changes):
+                self.error(self.mutate("suspend", **trial, confirm=True), "device_changed")
+        for invalid in (BT_TARGET, USB_TARGET, dict(trial["target"], id="2dc8:3109")):
+            self.error(self.mutate("suspend", confirm=True, target=invalid,
+                                   idle_pro3_profile=trial["idle_pro3_profile"]), "invalid_request")
+        record.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_idle_pro3_requires_the_exact_saved_profile_and_no_competing_label(self):
+        trial = self.dock_pro3()
+        record = self.mock(verification, "record_many")
+        self.error(self.mutate("suspend", confirm=True, target=trial["target"],
+                               idle_pro3_profile=str(uuid4())), "device_changed")
+        self.device["port"] = "1-9"
+        self.error(self.mutate("suspend", confirm=True, target=dict(trial["target"], port="1-9"),
+                               idle_pro3_profile=trial["idle_pro3_profile"]), "device_changed")
+        self.device["port"] = trial["target"]["port"]
+        self.result(self.mutate("profile_save", revision=controller_profiles.snapshot()[1],
+                                changes={"binding": dict(trial["target"], id="2dc8:3109")}))
+        self.error(self.mutate("suspend", **trial, confirm=True), "device_changed")
+        record.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_idle_pro3_rejects_another_model_using_the_same_id(self):
+        trial = self.dock_pro3(model="pro-2")
+        record = self.mock(verification, "record_many")
+        self.error(self.mutate("suspend", **trial, confirm=True), "device_changed")
+        record.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_idle_pro3_rechecks_after_invalidation_and_never_sleeps_on_a_failed_write(self):
+        trial = self.dock_pro3()
+        record = self.mock(verification, "record_many", side_effect=OSError("Read only"))
+        self.error(self.mutate("suspend", **trial, confirm=True), "action_failed")
+        record.side_effect = lambda *_: self.device.update(id="2dc8:310b", kind="controller", gamepads=["event8"])
+        self.error(self.mutate("suspend", **trial, confirm=True), "device_changed")
         self.run.assert_not_called()
 
     def test_refresh_confirmation_is_checked_before_invalidating_observations(self):

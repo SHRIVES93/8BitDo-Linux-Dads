@@ -32,11 +32,14 @@ import {
   type Plan,
   type Profile,
   type Settings,
+  type SharedHub,
   type Target,
   type Verification,
 } from './types.js';
 
 const steps = ['Your controller', 'Connect', 'USB wake', 'TV & Steam', 'Test & finish'];
+const hubWarning =
+  'Other devices on this hub could wake the PC. This setting persists across reboots, even with the receiver unplugged.';
 
 export function Wizard() {
   const app = useApp();
@@ -90,6 +93,28 @@ export function Wizard() {
         : null;
   const wakeDevice = devices?.usb.find(
     (device) => targetKey(device.target) === targetKey(wakeTarget),
+  );
+  const canSetWake =
+    wakeDevice?.wake_policy?.manageable === true &&
+    (wakeDevice.wakeup === 'enabled' || wakeDevice.wakeup === 'disabled');
+  const pro3Port =
+    modelId === 'pro-3' && target?.kind === 'usb' && ['2dc8:3109', '2dc8:310b'].includes(target.id)
+      ? devices?.usb.find(
+          (item) =>
+            item.target.kind === 'usb' &&
+            item.target.port === target.port &&
+            ['2dc8:3109', '2dc8:310b'].includes(item.target.id) &&
+            item.name?.toLowerCase() === '8bitdo pro 3 receiver',
+        )
+      : undefined;
+  const receiverIdle =
+    pro3Port && Array.isArray(pro3Port.gamepads) && pro3Port.gamepads.length === 0;
+  const selectedReceiver =
+    pro3Port?.target.kind === 'usb' && targetKey(pro3Port.target) === targetKey(target)
+      ? pro3Port.target
+      : null;
+  const savedHub = selectedReceiver && devices?.shared_hubs?.find(
+    (hub) => hub.managed && hub.ports.includes(selectedReceiver.port),
   );
   const chooseStep = useCallback((value: number) => {
     setStep(value);
@@ -202,6 +227,7 @@ export function Wizard() {
     state: 'enabled' | 'disabled' = 'enabled',
     undo = false,
     savedTarget?: Target,
+    receiverOnly = false,
   ) {
     const baseTarget = savedTarget || wakeTarget;
     if (!baseTarget) return;
@@ -213,8 +239,9 @@ export function Wizard() {
     const choices = {
       target: policyTarget,
       state,
-      persistent: undo ? false : persistent,
-      parents: undo || state === 'disabled' ? false : parents,
+      persistent: undo || receiverOnly ? false : persistent,
+      parents: undo || receiverOnly || state === 'disabled' ? false : parents,
+      ...(receiverOnly ? { receiver_only: true } : {}),
       ...(undo ? { undo: true } : {}),
     };
     setWakeBusy(true);
@@ -228,8 +255,9 @@ export function Wizard() {
           : state === 'enabled'
             ? 'Allow this connection to wake the PC?'
             : 'Disable wake for this connection?',
-        description:
-          'Review the exact USB connection below. Your desktop may ask for administrator approval. This checks wake settings; the physical wake test comes later.',
+        description: receiverOnly
+          ? 'Enable wake for this USB port and ID until reset or reboot. Hubs and login settings stay unchanged. Choose Review receiver restore after testing.'
+          : 'Review the exact USB connection below. Your desktop may ask for administrator approval. This checks wake settings; the physical wake test comes later.',
         summary: review.summary,
         button: undo ? 'Restore wake policy' : 'Apply wake settings',
         onConfirm: async () => {
@@ -241,16 +269,52 @@ export function Wizard() {
           );
           if (result) {
             if (selectedKey.current === targetKey(baseTarget))
-              setWakeDone(result.verified === true);
+              setWakeDone(!undo && result.verified === true);
             await findDevices();
             app.message(
               result.verified === true
                 ? undo
                   ? 'The saved wake policy was removed. Reconnect the controller before testing or applying a new wake choice.'
-                  : 'The wake settings were applied and read back. Test waking this PC in the final step.'
+                  : receiverOnly
+                    ? 'Receiver wake is enabled for this test. Check the PC separately, then review receiver restore.'
+                    : 'The wake settings were applied and read back. Test waking this PC in the final step.'
                 : 'The action returned, but wake settings need another check before relying on them.',
             );
           }
+        },
+      });
+    } catch (error) {
+      app.report(error);
+    } finally {
+      setWakeBusy(false);
+    }
+  }
+  async function reviewSharedHub(hub: SharedHub, undo: boolean) {
+    if (!undo && !selectedReceiver) return;
+    const choices = undo
+      ? { shared_hub: hub.key, undo: true }
+      : { shared_hub: hub.key, target: selectedReceiver };
+    const key = selectedKey.current;
+    setWakeBusy(true);
+    try {
+      const review = await app.client.read<Plan>('wake_preview', choices);
+      if (selectedKey.current !== key) return;
+      app.confirm({
+        title: undo ? 'Restore the original hub setting?' : 'Enable shared hub wake?',
+        description: undo
+          ? 'Remove the saved rule and restore the original wake setting for every port on this hub.'
+          : hubWarning,
+        summary: review.summary,
+        button: undo ? 'Restore hub setting' : 'Enable shared hub wake',
+        danger: true,
+        onConfirm: async () => {
+          invalidateTrial();
+          await app.run(
+            'wake_apply',
+            { ...choices, review: review.review, confirm: true },
+            undo ? 'Restore hub setting' : 'Enable shared hub wake',
+          );
+          await findDevices();
         },
       });
     } catch (error) {
@@ -288,6 +352,45 @@ export function Wizard() {
   );
   const visible = query || showAll ? matches : matches.slice(0, 6);
   const devicesList = [...(devices?.usb || []), ...(devices?.bluetooth || [])];
+  const hubPanels =
+    modelId === 'pro-3' &&
+    devices?.shared_hubs?.map((hub) => {
+      const selected = selectedReceiver && hub.ports.includes(selectedReceiver.port);
+      if (!selected && !hub.managed) return null;
+      return (
+        <section className="panel" aria-label={`Shared hub wake · ${hub.hub}`} key={hub.key}>
+          <h2>Shared hub wake · {hub.hub}</h2>
+          <p aria-live="polite">
+            {hub.managed ? 'Saved for reboots' : 'Optional'} · Hub wake is currently {hub.state}.
+            {selected
+              ? ` USB ${selectedReceiver.port} is on this hub.`
+              : ' No receiver selected on this hub.'}
+          </p>
+          <Notice tone="warning">{hubWarning}</Notice>
+          <p>Turning off this option restores the original hub setting ({hub.original}).</p>
+          <div className="button-row">
+            {selected && (!hub.managed || hub.state === 'disabled') && (
+              <button
+                className="button secondary"
+                disabled={!app.canChange || finding || wakeBusy}
+                onClick={() => void reviewSharedHub(hub, false)}
+              >
+                Review shared hub wake
+              </button>
+            )}
+            {hub.managed && (
+              <button
+                className="button secondary"
+                disabled={!app.canChange || finding || wakeBusy}
+                onClick={() => void reviewSharedHub(hub, true)}
+              >
+                Review hub restore
+              </button>
+            )}
+          </div>
+        </section>
+      );
+    });
   return (
     <div className="wizard">
       <div className="wizard-top">
@@ -451,8 +554,22 @@ export function Wizard() {
               </button>
             }
           >
-            Plug in its receiver or USB cable, or connect it over Bluetooth. Choose the connection
-            that belongs to {profile?.nickname || 'your controller'}.
+            <Notice title="Set up and test on the TV or monitor you’ll play on">
+              Over Remote Desktop (RDP) or SSH, PudgyPad may see the receiver but lack permission
+              to read your button presses.
+            </Notice>
+            {modelId === 'pro-3' ? (
+              <>
+                For 2.4 GHz, plug in the Pro 3 receiver, undock the controller and set its rear
+                switch to S/X. Press Start and wait for a solid light. Choose Look again, then
+                select the receiver with controller input. Home (♥) is your Guide button.
+              </>
+            ) : (
+              <>
+                Plug in its receiver or USB cable, or connect it over Bluetooth. Choose the connection
+                that belongs to {profile?.nickname || 'your controller'}.
+              </>
+            )}
           </Heading>
           <div className="split-layout">
             <section className="device-section">
@@ -526,13 +643,30 @@ export function Wizard() {
               </button>
             </aside>
           </div>
+          {pro3Port && (
+            <ReceiverWake
+              device={pro3Port}
+              selected={targetKey(target) === targetKey(pro3Port.target)}
+              busy={finding || wakeBusy}
+              scan={() => void findDevices()}
+              review={(undo) => void reviewWake('enabled', undo, undefined, !undo)}
+            />
+          )}
+          {hubPanels}
+          {modelId === 'pro-3' && target && (
+            <Pro3Controls
+              key={targetKey(target)}
+              target={target}
+              onChange={invalidateTrial}
+            />
+          )}
           <div className="wizard-actions">
             <span>
               {target ? targetLabel(target) : 'Choose a detected connection to continue.'}
             </span>
             <button
               className="button primary"
-              disabled={!app.canChange || !target || !selectedDevice || finding}
+              disabled={!app.canChange || !target || !selectedDevice || finding || receiverIdle}
               onClick={() => {
                 void useConnection();
               }}
@@ -548,16 +682,33 @@ export function Wizard() {
             Let this USB connection request wake from sleep. Your PC, receiver, and controller still
             need to support it.
           </Heading>
+          {pro3Port && selectedReceiver && missingWakeSwitch(pro3Port) ? (
+            <Pro3WakeHint device={pro3Port} />
+          ) : modelId === 'pro-3' && target?.kind === 'usb' ? (
+            <Notice>
+              Docking can change the Pro 3 USB ID. A saved receiver setting covers only the selected
+              ID and port. Test wake with another way to turn the PC on nearby.
+            </Notice>
+          ) : null}
+          {hubPanels}
           <div className="split-layout">
             <section className="panel wake-panel">
               <div className="feature-symbol">
                 <Icon name="power" />
               </div>
-              <h2>{wakeTarget ? 'Set up USB wake' : 'No USB wake path was found'}</h2>
+              <h2>
+                {canSetWake
+                  ? 'Set up USB wake'
+                  : pro3Port
+                    ? 'Receiver wake unavailable'
+                    : 'USB wake unavailable'}
+              </h2>
               <p>
-                {wakeTarget
+                {canSetWake
                   ? 'Review the detected connection before changing its wake settings.'
-                  : 'This controller has no detected USB wake path. You can continue with TV and Steam setup; use your keyboard or power button to wake the PC.'}
+                  : wakeDevice
+                    ? text(wakeDevice.wake_policy?.reason) || 'Linux has no usable wake switch for this device.'
+                    : 'No matching USB device was found. Go back and choose Look again to check the port and ID.'}
               </p>
               {wakeTarget && (
                 <>
@@ -567,7 +718,7 @@ export function Wizard() {
                   </div>
                   <dl className="fact-list">
                     <div>
-                      <dt>Current wake setting</dt>
+                      <dt>{pro3Port ? 'Receiver wake setting' : 'Current wake setting'}</dt>
                       <dd>
                         {text(
                           wakeDevice?.wakeup,
@@ -581,7 +732,7 @@ export function Wizard() {
                       </dd>
                     </div>
                     <div>
-                      <dt>Saved policy</dt>
+                      <dt>{pro3Port ? 'Saved receiver policy' : 'Saved policy'}</dt>
                       <dd>
                         {wakeDevice?.wake_policy?.persistent
                           ? 'Saved for this USB connection'
@@ -589,78 +740,93 @@ export function Wizard() {
                       </dd>
                     </div>
                   </dl>
-                  <label className="check-field">
-                    <input
-                      type="checkbox"
-                      checked={persistent}
-                      onChange={(event) => {
-                        setPersistent(event.target.checked);
-                        setWakeDone(false);
-                      }}
-                    />
-                    <span>
-                      Keep this wake setting after reconnects and restarts
-                      <small>The saved policy is scoped to this USB path and device.</small>
-                    </span>
-                  </label>
-                  <label className="check-field">
-                    <input
-                      type="checkbox"
-                      checked={parents}
-                      onChange={(event) => {
-                        setParents(event.target.checked);
-                        setWakeDone(false);
-                      }}
-                    />
-                    <span>
-                      Include supported external USB hubs
-                      <small>
-                        Use this when the controller connects through a hub. The review lists every
-                        affected device.
-                      </small>
-                    </span>
-                  </label>
-                  <button
-                    className="button primary"
-                    disabled={!app.canChange || wakeBusy}
-                    onClick={() => {
-                      void reviewWake();
-                    }}
-                  >
-                    {wakeBusy ? 'Preparing review…' : 'Review wake settings'} <Icon name="arrow" />
-                  </button>
-                  {wakeDone && (
-                    <Notice tone="success">
-                      Wake settings were verified. We’ll test physical wake in the final step.
+                  {!canSetWake && (
+                    <Notice>
+                      {savedHub
+                        ? 'Your shared hub setting is separate. Continue to TV & Steam and test wake in the final step.'
+                        : 'Choose Skip USB wake to keep setting up TV and Steam. Have another way to wake the PC.'}
                     </Notice>
                   )}
-                  <details className="details">
-                    <summary>Disable or restore USB wake</summary>
-                    <p>
-                      Review these changes before applying them. Restore removes PudgyPad’s
-                      saved policy for this connection.
-                    </p>
-                    <div className="button-row">
+                  {canSetWake && (
+                    <>
+                      <label className="check-field">
+                        <input
+                          type="checkbox"
+                          checked={persistent}
+                          onChange={(event) => {
+                            setPersistent(event.target.checked);
+                            setWakeDone(false);
+                          }}
+                        />
+                        <span>
+                          Keep this wake setting after reconnects and restarts
+                          <small>The saved policy is scoped to this USB path and device.</small>
+                        </span>
+                      </label>
+                      <label className="check-field">
+                        <input
+                          type="checkbox"
+                          checked={parents}
+                          onChange={(event) => {
+                            setParents(event.target.checked);
+                            setWakeDone(false);
+                          }}
+                        />
+                        <span>
+                          Include supported external USB hubs
+                          <small>
+                            Use this when the controller connects through a hub. The review lists every
+                            affected device.
+                          </small>
+                        </span>
+                      </label>
                       <button
-                        className="button secondary small"
+                        className="button primary"
                         disabled={!app.canChange || wakeBusy}
                         onClick={() => {
-                          void reviewWake('disabled');
+                          void reviewWake();
                         }}
                       >
-                        Review disable wake
+                        {wakeBusy ? 'Preparing review…' : 'Review wake settings'} <Icon name="arrow" />
                       </button>
-                      <button
-                        className="button secondary small"
-                        disabled={!app.canChange || wakeBusy}
-                        onClick={() => {
-                          void reviewWake('enabled', true);
-                        }}
-                      >
-                        Review restore policy
-                      </button>
-                    </div>
-                  </details>
+                      {wakeDone && (
+                        <Notice tone="success">
+                          Wake settings were verified. We’ll test physical wake in the final step.
+                        </Notice>
+                      )}
+                    </>
+                  )}
+                  {(canSetWake || wakeDevice?.wake_policy?.managed === true) && (
+                    <details className="details">
+                      <summary>{canSetWake ? 'Disable or restore USB wake' : 'Restore USB wake'}</summary>
+                      <p>
+                        Review these changes before applying them. Restore removes PudgyPad’s
+                        saved policy for this connection.
+                      </p>
+                      <div className="button-row">
+                        {canSetWake && (
+                          <button
+                            className="button secondary small"
+                            disabled={!app.canChange || wakeBusy}
+                            onClick={() => {
+                              void reviewWake('disabled');
+                            }}
+                          >
+                            Review disable wake
+                          </button>
+                        )}
+                        <button
+                          className="button secondary small"
+                          disabled={!app.canChange || wakeBusy}
+                          onClick={() => {
+                            void reviewWake('enabled', true);
+                          }}
+                        >
+                          Review restore policy
+                        </button>
+                      </div>
+                    </details>
+                  )}
                 </>
               )}
             </section>
@@ -681,9 +847,11 @@ export function Wizard() {
             </aside>
           </div>
           <div className="wizard-actions">
-            <button className="text-button" onClick={() => chooseStep(3)}>
-              Skip USB wake
-            </button>
+            {!savedHub && (
+              <button className="text-button" onClick={() => chooseStep(3)}>
+                Skip USB wake
+              </button>
+            )}
             <button className="button primary" onClick={() => chooseStep(3)}>
               Continue to TV & Steam <Icon name="arrow" />
             </button>
@@ -787,6 +955,12 @@ export function Wizard() {
               above.
             </Notice>
           )}
+          {modelId === 'pro-3' && target?.kind === 'usb' ? (
+            <Notice>
+              If you enabled a Pro 3 layout in Connect, Home + X already handles TV refresh.
+              Skip the separate Steam shortcut to avoid running it twice.
+            </Notice>
+          ) : null}
           <ShortcutTools compact onStart={invalidateTrial} />
           <div className="wizard-actions">
             <span>Continue whenever you’re ready to test. Navigation makes no changes.</span>
@@ -799,10 +973,20 @@ export function Wizard() {
       {step === 4 && (
         <>
           <Heading eyebrow="THE PART THAT COUNTS" title="Give it a real-world try.">
-            Try the actions below, then tell PudgyPad what actually happened on this connection.
+            Run these tests on the TV or monitor you’ll play on. Check the picture and sound
+            there, then record what happened.
           </Heading>
+          {modelId === 'pro-3' && target?.kind === 'usb' && (
+            <Notice title="Test your Pro 3 layout with the PC awake first">
+              Check A, B, X and Y in Steam. With a layout active, the first tap of Home (♥)
+              refreshes the displays. Hold ♥ and tap X to repeat and request Big Picture.
+              A refresh can interrupt HDMI audio. Save your work before ♥ + B puts the PC to sleep.
+            </Notice>
+          )}
           <TrialTools
             target={target}
+            pro3Profile={profile?.model_id === 'pro-3' && targetKey(profile.binding) === targetKey(target)
+              ? profile.id : undefined}
             onStart={invalidateTrial}
             onTrial={async () => {
               if (selectedKey.current !== targetKey(target)) return;
@@ -965,6 +1149,324 @@ export function Wizard() {
   );
 }
 
+function missingWakeSwitch(device: Device) {
+  return device.wakeup === 'unavailable' || device.wakeup === 'unsupported';
+}
+
+function receiverPath(device: Device) {
+  const path = Array.isArray(device.parents) ? device.parents.filter(object) : [];
+  const hub = path.find((node) => node.kind === 'hub');
+  const root = path.find((node) => node.kind === 'root');
+  const direct = root && !hub && device.target.kind === 'usb' && /^\d+-\d+$/.test(device.target.port);
+  return { hub, root, direct };
+}
+
+function Pro3WakeHint({ device }: { device: Device }) {
+  const { hub, direct } = receiverPath(device);
+  if (hub)
+    return (
+      <Notice title="Try a direct USB port">
+        Linux shows a hub and no wake switch for this receiver. Turn off any saved Pro 3 layout
+        before moving it. Take the dongle out of the dock if needed and plug it directly into a
+        USB data port on your PC case or motherboard. In Connect, choose Look again and set up
+        the layout on the new port when you see Direct USB connection.
+      </Notice>
+    );
+  if (direct)
+    return (
+      <Notice title="This USB path is direct">
+        Linux shows no wake switch for this receiver. One PC woke during a Pro 3 test with
+        shared hub wake enabled. Results depend on your PC.
+        To test reconnecting, let the pad go idle before putting the PC to sleep.
+      </Notice>
+    );
+  return <p>Linux shows no wake switch. Choose Look again in Connect to check the USB path.</p>;
+}
+
+function ReceiverWake({
+  device,
+  selected,
+  busy,
+  scan,
+  review,
+}: {
+  device: Device;
+  selected: boolean;
+  busy: boolean;
+  scan: () => void;
+  review: (undo: boolean) => void;
+}) {
+  const app = useApp();
+  const policy = device.wake_policy;
+  const { hub, root, direct } = receiverPath(device);
+  const active = Array.isArray(device.gamepads) && device.gamepads.length > 0;
+  const available = policy?.manageable === true && device.wakeup === 'disabled' && policy.managed === false;
+  const restore =
+    policy?.managed === true &&
+    policy.persistent === false &&
+    policy.include_parents === false &&
+    device.target.kind === 'usb' &&
+    policy.managed_identity === device.target.id;
+
+  return (
+    <section className="panel" aria-label="Receiver wake">
+      <div className="section-heading">
+        <h2>Receiver wake</h2>
+        <button className="text-button" disabled={busy} onClick={scan}>
+          Check receiver wake
+        </button>
+      </div>
+      <p aria-live="polite">
+        {targetLabel(device.target)} · {active ? 'Gamepad detected' : 'No gamepad input'}
+        {direct ? ' · Direct USB connection' : hub ? ' · Via hub ' + text(hub.port) : ''}
+        <br />
+        Receiver wake · {text(device.wakeup, 'unknown')}
+        {root && ' · Shared root hub ' + text(root.port) + ' · ' + text(root.wakeup, 'unknown')}
+      </p>
+      {!active && (
+        <p>To save a connection, turn on the pad, choose Look again and select its active receiver.</p>
+      )}
+      {!selected ? (
+        <Notice tone="warning">
+          The USB ID changed. Select the current receiver card to review it. Your saved layout
+          still uses its original port and ID.
+        </Notice>
+      ) : (
+        <>
+          {missingWakeSwitch(device) ? (
+            <Pro3WakeHint device={device} />
+          ) : text(policy?.reason) ? (
+            <p>{text(policy?.reason)}</p>
+          ) : available ? (
+            <p>Try this receiver alone. This leaves USB hubs and your saved connection unchanged.</p>
+          ) : device.wakeup === 'enabled' ? (
+            <p>Wake is enabled. Test sleep separately to check whether the PC wakes.</p>
+          ) : (
+            <p>Review the current policy in USB wake before changing it.</p>
+          )}
+          {(available || restore) && (
+            <button
+              className="button secondary"
+              disabled={!app.canChange || busy}
+              onClick={() => review(restore)}
+            >
+              {restore ? 'Review receiver restore' : 'Review receiver-only test'}
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+type Pro3Layout = 'xinput' | 'switch' | 'off';
+
+interface Pro3State {
+  current: Pro3Layout;
+  running: boolean;
+  source: string;
+  problem: string;
+  needs_evdev: boolean;
+  choices: Partial<Record<Pro3Layout, Plan>>;
+}
+
+function Pro3Controls({ target, onChange }: { target: Target; onChange: () => void }) {
+  const app = useApp();
+  const [state, setState] = useState<Pro3State | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [checkError, setCheckError] = useState('');
+  const [toolsError, setToolsError] = useState('');
+  const generation = useRef(0);
+  const supported = target.kind === 'usb' && ['2dc8:310b', '2dc8:3109'].includes(target.id);
+  const check = useCallback(async () => {
+    if (!supported) return;
+    const id = ++generation.current;
+    setBusy(true);
+    setState(null);
+    setCheckError('');
+    try {
+      const next = await app.client.read<Pro3State>('pro3_check', { target });
+      if (id === generation.current) {
+        setState(next);
+        if (!next.needs_evdev) setToolsError('');
+      }
+    } catch (error) {
+      if (id === generation.current)
+        setCheckError(error instanceof Error ? error.message : 'Could not check the receiver.');
+    } finally {
+      if (id === generation.current) setBusy(false);
+    }
+  }, [supported, target, app.client]);
+  useEffect(() => {
+    void check();
+    return () => {
+      generation.current++;
+    };
+  }, [check]);
+
+  async function tools() {
+    const id = ++generation.current;
+    setBusy(true);
+    setToolsError('');
+    const reportFailure = (error: unknown) => {
+      if (id === generation.current)
+        setToolsError(error instanceof Error ? error.message : 'Could not verify the input tools.');
+    };
+    try {
+      const plan = await app.client.read<Plan>('dependencies_check', { features: ['pro3'] });
+      if (id !== generation.current) return;
+      if (plan.ready) return void check();
+      if (!plan.can_install) return setToolsError(plan.summary);
+      app.confirm({
+        title: 'Install the Pro 3 input tools?',
+        description: 'Review the system packages. Your desktop may ask for administrator approval.',
+        summary: plan.summary,
+        button: 'Install tools',
+        onConfirm: async () => {
+          if (id !== generation.current) return;
+          try {
+            // Keep the actual install error beside the receiver, even at TV zoom.
+            const result = await app.client.mutate<Plan>(
+              'dependencies_install',
+              { features: plan.features, review: plan.review, confirm: true },
+              'Install Pro 3 tools',
+            );
+            if (id !== generation.current) return;
+            if (!result.ready) return setToolsError(result.summary || 'Input tools are still missing.');
+            await check();
+          } catch (error) {
+            reportFailure(error);
+          }
+        },
+      });
+    } catch (error) {
+      reportFailure(error);
+    } finally {
+      if (id === generation.current) setBusy(false);
+    }
+  }
+
+  function choose(layout: Pro3Layout) {
+    const plan = state?.choices[layout];
+    if (!plan) return;
+    const id = generation.current;
+    const off = layout === 'off';
+    app.confirm({
+      title: off ? 'Return to the receiver’s original input?' : 'Use this layout and Home shortcuts?',
+      description: off
+        ? 'Close your game before changing controllers.'
+        : 'Save your game first. This takes over the selected gamepad and enables a sleep shortcut.',
+      summary: plan.summary,
+      button: off ? 'Turn off layout' : 'Apply layout',
+      danger: !off,
+      onConfirm: async () => {
+        if (id !== generation.current) return;
+        onChange();
+        const next = await app.run<Pro3State>(
+          'pro3_apply',
+          { target, layout, review: plan.review, confirm: true },
+          'Update Pro 3 layout',
+        );
+        if (id !== generation.current) return;
+        if (next) setState(next);
+        else await check();
+      },
+    });
+  }
+
+  if (!supported)
+    return (
+      <Notice title="Choose the 2.4 GHz receiver">
+        If Linux shows only a generic Switch Pro, fully exit Steam. Leave the rear switch on S/X,
+        reconnect the receiver and power the controller back on. Choose Look again. Select the
+        named Pro 3 receiver with controller input before reopening Steam. A generic Switch device
+        cannot be identified safely.
+      </Notice>
+    );
+
+  return (
+    <section className="panel" aria-label="Pro 3 controls">
+      <div className="section-heading">
+        <h2>Pro 3 button layout</h2>
+        <button className="text-button" disabled={busy} onClick={() => void check()}>
+          Check again
+        </button>
+      </div>
+      <p className="subtle">
+        {targetLabel(target)}
+        {state?.source && ' · Linux driver ' + state.source}
+      </p>
+      {busy && <Loader label="Checking the receiver…" />}
+      {checkError ? (
+        <div role="alert">
+          <Notice tone="warning">{checkError}</Notice>
+        </div>
+      ) : state?.needs_evdev && toolsError ? (
+        <div role="alert">
+          <Notice tone="warning" title="Check the Pro 3 input tools">
+            {toolsError}
+            {app.canChange && (
+              <p>
+                If desktop installation fails, run <code>pudgypad deps --features pro3 --apply</code>{' '}
+                in a terminal as your desktop user. Then choose Check again.
+              </p>
+            )}
+          </Notice>
+        </div>
+      ) : state?.problem ? (
+        <Notice tone="warning">{state.problem}</Notice>
+      ) : null}
+      {state?.needs_evdev && (
+        <button className="button secondary" disabled={!app.canChange || busy} onClick={() => void tools()}>
+          Review input tools
+        </button>
+      )}
+      {state && (
+        <>
+          <p>
+            {state.current === 'off'
+              ? 'Original input · no layout saved'
+              : (state.running ? 'Active' : 'Saved, waiting for input') +
+                ' · ' +
+                (state.current === 'switch' ? 'Nintendo Switch Pro' : 'XInput')}
+          </p>
+          {state.choices.xinput && (
+            <p>
+              Choose where A goes. Nintendo puts A on the right and X on top. XInput puts A on
+              the bottom and X on the left. Both use an Xbox-compatible virtual pad at login.
+              The receiver firmware and Steam settings stay unchanged.
+            </p>
+          )}
+          <div className="button-row">
+            {(['switch', 'xinput', 'off'] as const).map(
+              (layout) =>
+                state.choices[layout] && (
+                  <button
+                    key={layout}
+                    className={layout === state.current ? 'button primary' : 'button secondary'}
+                    aria-pressed={layout === state.current}
+                    disabled={!app.canChange || busy || (layout === state.current && state.running)}
+                    onClick={() => choose(layout)}
+                  >
+                    {layout === 'switch' ? 'Nintendo Switch Pro' : layout === 'xinput' ? 'XInput' : 'Turn off layout'}
+                  </button>
+                ),
+            )}
+          </div>
+          {state.current !== 'off' && (
+            <Notice>
+              Hold Home (♥). Within three seconds, tap B to sleep or X to refresh the TV and request Big Picture.
+              {state.current === 'switch' ? ' B is below, X is on top.' : ' B is on the right, X is on the left.'}
+              {' '}After sleep, reconnect first. USB wake depends on your hardware. If Steam gets
+              double presses, turn off the layout.
+            </Notice>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 function DeviceCard({
   device,
   selected,
@@ -1002,20 +1504,68 @@ function DeviceCard({
 
 export function TrialTools({
   target,
+  pro3Profile,
   onStart,
   onTrial,
 }: {
   target: Target | null;
+  pro3Profile?: string;
   onStart: () => void;
   onTrial: () => Promise<void>;
 }) {
   const app = useApp(),
     capabilities = statusPart(app.status, 'capabilities');
+  const [checkingSleep, setCheckingSleep] = useState(false);
+  const pro3Sleep = pro3Profile && target?.kind === 'usb' && target.id === '2dc8:310b';
+  const sleepReview = useRef(0);
+  useEffect(() => () => { sleepReview.current++; }, [target, pro3Profile]);
   const withTarget = target ? { target } : {};
   const runTrial = async (action: string, params: Data, label: string) => {
     onStart();
     await app.run(action, { ...withTarget, ...params }, label);
-    await onTrial();
+    // The saved connection is unavailable while docked. Saving observations
+    // reloads its history after the active receiver has returned.
+    if (!params.idle_pro3_profile) await onTrial();
+  };
+  const reviewSleep = async () => {
+    const generation = ++sleepReview.current;
+    let idle = false;
+    if (pro3Sleep && target?.kind === 'usb') {
+      setCheckingSleep(true);
+      try {
+        const devices = await app.client.read<Devices>('devices');
+        if (generation !== sleepReview.current) return;
+        const receiver = devices.usb.find(
+          (item) => item.target.kind === 'usb' && item.target.port === target.port,
+        );
+        if (receiver?.target.kind !== 'usb' ||
+            receiver.name?.toLowerCase() !== '8bitdo pro 3 receiver') {
+          throw new Error('Check the saved Pro 3 port in Connect before testing sleep.');
+        }
+        idle = receiver.target.id === '2dc8:3109' && receiver.kind === 'receiver' &&
+          Array.isArray(receiver.gamepads) && receiver.gamepads.length === 0;
+        if (!idle && receiver.target.id !== target.id)
+          throw new Error('Wait for the Pro 3 receiver to settle, then try the sleep test again.');
+      } catch (error) {
+        app.report(error);
+        return;
+      } finally {
+        setCheckingSleep(false);
+      }
+    }
+    app.confirm({
+      title: 'Put this PC to sleep now?',
+      description:
+        'Save any open work first. Keep a keyboard or the PC’s power button available in case the controller cannot wake it. When you return, record what actually happened.',
+      summary: idle && target?.kind === 'usb'
+        ? `Idle Pro 3 on USB ${target.port} · 2dc8:3109. Keep the active connection saved as 2dc8:310b. Reconnect the pad before saving results.`
+        : undefined,
+      button: 'Save work done — sleep now',
+      danger: true,
+      onConfirm: async () => runTrial('suspend',
+        idle ? { confirm: true, idle_pro3_profile: pro3Profile } : { confirm: true },
+        'Test sleep and wake'),
+    });
   };
   const resume = async () => {
     try {
@@ -1116,24 +1666,16 @@ export function TrialTools({
         <Icon name="power" />
         <h3>Sleep & wake</h3>
         <p>
-          Put the PC to sleep, then try waking it with this controller. Keep another way to wake it
-          nearby.
+          {pro3Sleep
+            ? 'Dock the pad for 10 seconds first. After 20 seconds asleep, lift it and press Start if needed. Check the PC lights before using another wake method. Once awake, wait for a steady light and give the layout a few seconds to reconnect before tapping ♥.'
+            : 'Put the PC to sleep, then try waking it with this controller. Keep another way to wake it nearby.'}
         </p>
         <button
           className="button secondary"
-          disabled={!app.canChange || !target}
-          onClick={() =>
-            app.confirm({
-              title: 'Put this PC to sleep now?',
-              description:
-                'Save any open work first. Keep a keyboard or the PC’s power button available in case the controller cannot wake it. When you return, record what actually happened.',
-              button: 'Save work done — sleep now',
-              danger: true,
-              onConfirm: async () => runTrial('suspend', { confirm: true }, 'Test sleep and wake'),
-            })
-          }
+          disabled={!app.canChange || !target || checkingSleep}
+          onClick={() => void reviewSleep()}
         >
-          Test sleep & wake
+          {checkingSleep ? 'Checking receiver…' : 'Test sleep & wake'}
         </button>
       </section>
     </div>

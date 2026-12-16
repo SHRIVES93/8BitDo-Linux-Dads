@@ -35,7 +35,8 @@ def update_environment():
 def desktop_problem(*, require_active=True):
     """Explain why the user's shared environment cannot safely target a desktop."""
     if not (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY")):
-        return "No desktop display is available. Open PudgyPad from your local desktop."
+        return ("No desktop display is available. If you’re using SSH, return to the PC. "
+                "Open PudgyPad on the TV or monitor you’ll play on for setup and testing.")
     from . import doctor
 
     desktops = []
@@ -58,9 +59,9 @@ def desktop_problem(*, require_active=True):
     active = desktops[0]
     if active.get("Active") == "no":
         if require_active:
-            return ("This desktop is not in the foreground on the PC, which can be normal during Remote Desktop. "
-                    "You can view status and edit controller labels here. Setup and hardware controls require "
-                    "the PC's active local desktop.")
+            return ("This desktop is not in the foreground on the PC. Remote Desktop (RDP) can leave the "
+                    "sign-in screen in control of the gamepad. You can view status and edit labels here. "
+                    "For setup and tests, use the active desktop on your TV or monitor.")
         # KRDP can leave a logged-in desktop behind the physical greeter while
         # sharing its virtual display. Opening the UI must not switch that seat.
         if active.get("State") != "online":

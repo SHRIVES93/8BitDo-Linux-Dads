@@ -105,6 +105,11 @@ class CompatibilityTests(unittest.TestCase):
         self.assertIn("No field report", lookup("2dc8:0000"))
         self.assertIn("PC wake — Unverified", lookup("2DC8:2031"))
         self.assertIn("No wake reported", lookup("2dc8:3109"))
+        direct = lookup("2dc8:310b")
+        self.assertIn("shared hub wake enabled", direct)
+        self.assertIn("Source uncertain", direct)
+        self.assertIn("Home restored the picture", direct)
+        self.assertIn("audio remains inconsistent", direct)
 
 
 class SystemReportCommandTests(unittest.TestCase):

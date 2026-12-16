@@ -58,18 +58,29 @@ def _usb_context(target):
         device = {"port": port, "id": actual, "kind": target.get("kind"),
                   "wakeup": usb.wake_state(path), "parents": list(usb._parents(path))}
         policy = wake.status(device)
+        shared = wake.shared_root(device)
         if usb.device_id(path) != expected:
             return unknown  # Unplugged or replaced while the policy was read.
         # Keep no product names, other devices' policy owners or error text.
         parents = [{key: parent.get(key) for key in ("kind", "port", "id", "wakeup")}
                    for parent in device["parents"]]
-        complete = (device["wakeup"] in ("enabled", "disabled") and not policy.get("reason")
+        receiver_known = device["wakeup"] in ("enabled", "disabled") and not policy.get("reason")
+        # An absent receiver switch is expected for a direct Pro 3 using
+        # shared wake. Never excuse an unreadable switch or a policy error.
+        shared_known = (shared is not None and shared["managed"] and shared["state"] == "enabled"
+                        and device["wakeup"] in ("unavailable", "unsupported")
+                        and not policy.get("managed") and policy.get("reason") == wake.NO_SWITCH)
+        complete = ((receiver_known or shared_known)
                     and policy.get("managed_identity") in (None, expected)
                     and all(parent["wakeup"] in ("enabled", "disabled", "unsupported") for parent in parents))
-        return {"complete": complete, "state": device["wakeup"], "path": _digest(parents),
-                "saved_state": policy.get("saved_state"), "managed": bool(policy.get("managed")),
-                "persistent": bool(policy.get("persistent")), "include_parents": bool(policy.get("include_parents")),
-                "identity_matches": policy.get("managed_identity") in (None, expected)}
+        result = {"complete": complete, "state": device["wakeup"], "path": _digest(parents),
+                  "saved_state": policy.get("saved_state"), "managed": bool(policy.get("managed")),
+                  "persistent": bool(policy.get("persistent")), "include_parents": bool(policy.get("include_parents")),
+                  "identity_matches": policy.get("managed_identity") in (None, expected)}
+        if shared:
+            result["shared_hub"] = {"identity": _digest(shared["key"]), "state": shared["state"],
+                                    "managed": shared["managed"], "persistent": shared["managed"]}
+        return result
     except (OSError, ValueError, RuntimeError):
         return unknown
 
@@ -91,7 +102,7 @@ def _service_context(name):
 
 def contexts(target, checks):
     """One bounded probe shared by the requested checks; run outside the Tk thread."""
-    from . import doctor, reconnect, session
+    from . import doctor, pro3, reconnect, session
     if not set(checks) <= set(CHECKS):
         raise ValueError("Choose supported verification checks.")
     settings = config.load()
@@ -128,9 +139,21 @@ def contexts(target, checks):
     if set(checks) & {"picture", "audio"}:
         services["listener"] = _service_context(session.UNIT)
     wake = _usb_context(target) if set(checks) & {"wake", "picture", "audio"} else None
+    layout = None
+    if (target.get("id") in pro3.IDS and target.get("port")
+            and set(checks) & {"input", "trigger", "picture", "audio"}):
+        try:
+            if pro3.saved(target["port"], target["id"]) != "off":
+                state = pro3.inspect(target["port"], target["id"])
+                layout = {"layout": state["current"], "active": pro3.running(state)}
+        except pro3.ERRORS:
+            layout = {"layout": "unknown", "active": False}
     result = {}
     for check in checks:
         facts = {**common, "settings": {key: settings[key] for key in RELEVANT[check]}, "complete": True}
+        if layout and check != "wake":
+            facts["pro3"] = layout
+            facts["complete"] &= layout["active"]
         if check in {"trigger", "picture", "audio"}:
             facts.update(watcher=watcher, services={"watcher": services["watcher"]})
             facts["complete"] &= services["watcher"]["complete"] and watcher_readable
@@ -295,6 +318,10 @@ def _public_context(facts, check):
         for field in ("state", "saved_state"):
             if _choice(wake.get(field), PUBLIC_WAKE):
                 public[field] = wake[field]
+        shared = wake.get("shared_hub")
+        if isinstance(shared, dict) and _choice(shared.get("state"), {"enabled", "disabled"}):
+            public["shared_hub"] = {"state": shared["state"], **{
+                field: shared[field] for field in ("managed", "persistent") if type(shared.get(field)) is bool}}
         result["usb_wake"] = public
     return result
 

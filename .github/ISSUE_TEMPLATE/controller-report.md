@@ -10,6 +10,8 @@ Thanks for helping test another setup. Successful configurations, failures and p
 
 Report one configuration per issue. Keep unknown details marked unknown.
 
+For a controller guide, enter the printed model alone and put `2.4 GHz receiver`, `USB cable` or `Bluetooth` on the connection line. Leave those two fields blank for whole-build reports. Find the [generated guide](https://github.com/SHRIVES93/pudgypad/actions/workflows/controller-guide.yml) by issue number.
+
 - Test date:
 - PudgyPad release or exact source commit (VERSION alone may not identify a source build):
 - Installation method (native package, home installer or Setup AppImage):
@@ -17,9 +19,11 @@ Report one configuration per issue. Keep unknown details marked unknown.
 - Desktop and version; Wayland, X11 or Gaming Mode session:
 - Kernel and systemd versions:
 - GPU and graphics driver/version:
-- Controller model, selected mode and firmware if known:
+- Controller model for verification:
+- Connection to test:
+- Controller mode and firmware if known:
 - Receiver model, USB ID and firmware if known; active input driver:
-- Connection (2.4 GHz receiver, wired or Bluetooth); direct USB port or hub model/path:
+- Direct USB port or hub model/path:
 - Motherboard/firmware and relevant USB wake settings if testing suspend:
 - CPU and power-supply models; motherboard revision and BIOS date if known:
 - NIC model/revision, PCI or USB vendor/product ID, onboard/add-in/USB path, driver/version and firmware if testing WOL:

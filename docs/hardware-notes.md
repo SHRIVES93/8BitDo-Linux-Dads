@@ -33,6 +33,7 @@ Read each row as one result for the listed connection and test.
 | --- | --- | --- | --- |
 | Steam Controller Puck `28de:1304` through a Terminus hub | Puck detected | Woke the PC after enabling wake on the hub | Unverified |
 | 8BitDo Pro 3 receiver `2dc8:3109` through a Genesys hub | Receiver detected | No wake reported after enabling the parent hub | Unverified for this path |
+| [Pro 3 on a direct USB case port](#pro-3-direct-usb-test), S/X, 2.4 GHz | XInput returned after reboot and reconnect | Two resumes with shared hub wake enabled. Exact source uncertain. | ♥ restored the picture. HDMI audio was inconsistent. |
 | 8BitDo receiver connected directly to the motherboard | I saw a steady light and felt the controller vibrate | No wake reported | Unverified for this path |
 | Steam Input Xbox/Guide/Home + X after the PC wakes | Controller shortcut reached Plasma | Already awake | My DPMS script restored the picture without a soundbar pop |
 | Bluetooth or wired 8BitDo controller | Unverified | Unverified | Unverified |
@@ -73,12 +74,38 @@ I ran a long HDMI cable from the basement PC to the living-room TV. On my setup,
 - A software package cannot manufacture missing hardware/firmware remote-wake support. Do not claim generic 8BitDo wake support based on one receiver ID.
 - USB port paths can change and direct sysfs writes are temporary. Use the [wake guide](wake.md) to preview the exact path and create a reversible rule for a supported receiver.
 
+### Pro 3 direct USB test
+
+**December 16, 2026 · [Arch preview 1ca31ed](https://github.com/SHRIVES93/pudgypad/actions/runs/49723841595)**. I tested the Pro 3 in S/X mode on CachyOS, kernel `6.18.67-1-cachyos-lts`, Plasma Wayland and native Steam. The supplied 2.4 GHz receiver was in a case port with no intervening hub. I used the dock for charging.
+
+The receiver changed from `2dc8:3109` at idle to `2dc8:310b` with the pad on. Neither ID had its own wake switch. I enabled **Shared hub wake** in the app. The rule saved the original disabled state. After a full restart the same root was enabled and the XInput layout started at login without reopening PudgyPad.
+
+| Trial | PC and controller | Picture and audio |
+| --- | --- | --- |
+| Before reboot | Linux resumed from deep sleep and XInput reconnected. | I tapped ♥ after reconnecting. The picture returned. No matching ALSA broken-pipe error appeared during this refresh. |
+| After reboot | Linux resumed, the receiver returned to its active ID and XInput reconnected. | ♥ restored the picture again. PipeWire logged ALSA errors before the refresh, including during resume. |
+
+Linux did not identify what woke the PC. In the second trial it logged resume before the receiver returned to its active ID. Other devices on the same root can wake the PC. These trials leave the wake source, the effect of removing the dock alone and the reliability of HDMI audio open.
+
+Earlier attempts missed the Home shortcut. After a button check restarted the Pro 3 service, the first solo ♥ tap worked. The successful post-reboot trial required no manual restart. Steam listed physical and virtual inputs, so check for duplicate button presses. Switching layouts, Bluetooth, wired operation and restoring the persistent rule on physical hardware still need testing.
+
+#### Earlier temporary test
+
+On December 15, 2026, a tester reported one successful wake with the [8BitDo Pro 3](controllers/pro3.md#check-receiver-wake-without-moving-the-layout) in S/X mode. The 2.4 GHz receiver was in a PC case port with no intervening USB hub. The PC ran CachyOS, kernel `6.18.67-1-cachyos-lts`, KDE Plasma Wayland and preview build `5b29d56`.
+
+- Both idle `2dc8:3109` and active `2dc8:310b` lacked a receiver wake switch. A separate test temporarily enabled wake on the shared USB root hub while the controller was idle.
+- Linux entered deep sleep (S3) and resumed as the receiver returned to its active ID. The test restored the hub’s original disabled setting. Linux did not identify a unique wake source.
+- PudgyPad restored XInput and refreshed the displays. Steam received a Big Picture request. An awake Home + X test also restored the picture and opened Big Picture.
+
+The earlier hub observation remains separate. This trial leaves receiver-only wake, the effect of removing the dock alone, audio and reboot persistence unverified.
+
 ## HDMI/display observations
 
 - Disabling `HDMI-A-1` failed because it was the only active output.
 - Switching `HDMI-A-1` from `3840x2160@60` to `1920x1080@60` and back made the TV reacquire the signal.
 - After the PC wakes, I press [Xbox/Guide/Home + X](display.md#map-a-controller-shortcut) to refresh the TV on demand. Steam Input sends the keyboard shortcut that runs `refresh-tv.sh` in Plasma.
-- **My DPMS script restored the picture without the soundbar pop.** The script runs `kscreen-doctor --dpms off`, waits two seconds and runs `kscreen-doctor --dpms on`. It requests no resolution or volume change. The helper's [screen refresh](display.md#refresh-all-screens-for-two-seconds) reproduces that sequence. The packaged version still needs a hardware test.
+- My initial DPMS script restored the picture quietly. The packaged [screen refresh](display.md#refresh-all-screens-for-two-seconds) also restored the picture in the Pro 3 trials. It turns the screens off for two seconds and back on without changing resolution or volume.
+- The loud sound returned on the earlier preview. PipeWire logged ALSA broken pipes on the Sonos Dolby Digital 5.1 output over NVIDIA HDMI both around a refresh and independently of one. The NVIDIA driver also logged a display flip timeout during suspend. The timing does not establish a cause or prove an audible pop in either December 16 trial.
 - Switching display modes caused a loud soundbar pop even when PipeWire was muted. Resolution cycling remains opt-in. See the [display guide](display.md#optional-hdmi-mode-cycle) for precautions.
 - Big Picture mode after resume may redraw the desktop UI, but it is not a proven replacement for a GPU modeset or HDMI link reset.
 

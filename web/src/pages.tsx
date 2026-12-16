@@ -1464,6 +1464,15 @@ export function HelpPage() {
           </button>
         </details>
         <details>
+          <summary>Can I set up my controller over RDP or SSH?</summary>
+          <p>
+            Use the TV or monitor you’ll play on for setup and testing. Remote Desktop (RDP)
+            can leave the PC at the sign-in screen, which may have control of the gamepad.
+            An SSH session may also lack access. If you see “Permission denied,” unlock your
+            desktop at the PC, reopen PudgyPad there and select the receiver again.
+          </p>
+        </details>
+        <details>
           <summary>The PC wakes, but the TV stays black.</summary>
           <p>
             Wake, picture, and audio are separate tests. Check that the TV is on the correct input,

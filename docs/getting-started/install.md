@@ -46,7 +46,7 @@ journalctl --user -u resume-display.service -b
 
 If the app doesn’t open, check your default browser and `journalctl --user -u button-buddy-web.service -b`. Let pending work finish before updating or removing the app. For a distribution package, run `pudgypad web-stop` before changing files. It refuses to cancel active or queued work.
 
-**Before uninstalling**, [undo managed USB wake rules](../wake.md#remove-a-plan), [stop controller refresh](../reconnect.md#stop-and-remove-it) and [remove the TV shortcut](../display.md#remove-the-shortcut) if you enabled them.
+**Before uninstalling**, [turn off any Pro 3 layout](../controllers/pro3.md#turn-off-a-layout), [undo managed USB wake rules](../wake.md#remove-a-plan), [stop controller refresh](../reconnect.md#stop-and-remove-it) and [remove the TV shortcut](../display.md#remove-the-shortcut) if you enabled them.
 
 - **Source checkout** — Run `./uninstall.sh` from the checkout. Your settings stay in place. See [home installation recovery](../home-recovery.md) for backups and interrupted operations.
 - **Setup AppImage** — Follow the [AppImage removal steps](../appimage.md#update-or-remove).
