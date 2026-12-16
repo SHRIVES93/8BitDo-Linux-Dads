@@ -30,7 +30,12 @@ Follow the positions in the table if the physical caps differ. Both options crea
 5. Choose **Look again** in **Connect** and select the active receiver. Look for **Direct USB connection**. Even a built-in USB-C port can go through a hub. Apply your layout to the new active port and choose **Use this connection** to restore Home shortcuts.
 6. If the direct receiver still has no switch, look for **Shared hub wake** in **Connect** or **USB wake**. [Review the shared setting](../wake.md#shared-hub-wake-for-the-pro-3) or choose **Skip USB wake**. Other devices on this hub could wake the PC too. One PC woke during a [temporary shared hub test](../hardware-notes.md#pro-3-direct-usb-test).
 
-For a wake test, save your work and keep a fallback wake button handy. Confirm the pad stays idle before using the desktop sleep menu. Wait until the PC has been asleep for 20 seconds, then pick up the pad and press Start. Check the PC power light or fans before touching another device. Record any fallback wake separately from TV refresh.
+### Test sleep with the controller docked
+
+1. Save your work and keep a keyboard or power button handy. With the active connection saved, open **Test & finish**. Dock the pad for ten seconds and leave the dongle plugged into the PC.
+2. Choose **Test sleep & wake**. Check the idle receiver ID (`2dc8:3109`) and port before confirming. Your layout stays on `2dc8:310b`. If the receiver changes while you review it, check the port again.
+3. Wait until the PC has been asleep for 20 seconds. Lift the pad and press Start if needed. Check the PC lights or fans before touching another device. If the PC stays asleep, use your fallback.
+4. Once the PC is awake and the light is steady, give XInput a few seconds to reconnect. Tap **♥** to refresh the TV. Record your observations when the active receiver returns. If you can’t tell what woke the PC, leave wake unconfirmed and record picture and audio separately.
 
 ## Test before relying on it
 

@@ -733,6 +733,96 @@ class BrowserApiTests(unittest.TestCase):
         self.play.assert_not_called()
         self.run.assert_not_called()
 
+    def dock_pro3(self, model="pro-3"):
+        target = {"kind": "usb", "port": "1-8", "id": "2dc8:310b"}
+        self.device.update(target, kind="controller", name="8BitDo Pro 3 Receiver")
+        profile = self.result(self.mutate("profile_save", revision=controller_profiles.snapshot()[1],
+                                          changes={"model_id": model, "binding": target}))["profile"]
+        self.result(self.mutate("verification_record", target=target, answers=dict.fromkeys(verification.CHECKS, "yes")))
+        self.device.update(kind="receiver", id="2dc8:3109", gamepads=[], drivers=["usbhid"])
+        return {"target": target, "idle_pro3_profile": profile["id"]}
+
+    def test_confirmed_idle_pro3_sleep_preserves_the_active_binding_and_history(self):
+        trial = self.dock_pro3()
+        before = controller_profiles.snapshot()
+        idle = web._resolve_target(dict(trial["target"], id="2dc8:3109"))
+        operation_id = str(uuid4())
+        reply = self.mutate("suspend", **trial, confirm=True, operation_id=operation_id)
+        self.result(reply)
+        self.assertEqual(self.mutate("suspend", **trial, confirm=True, operation_id=operation_id), reply)
+        self.run.assert_called_once_with(["systemctl", "suspend"], check=True, timeout=30, stdin=subprocess.DEVNULL)
+        self.assertEqual(controller_profiles.snapshot(), before)
+        self.assertEqual(verification.history(idle), [])
+        self.device.update(kind="controller", id="2dc8:310b", gamepads=["event26"], drivers=["xpad"])
+        history = self.result(self.read("verification_history", target=trial["target"]))
+        self.assertEqual(len(history["history"]), 8)
+        self.assertEqual({key: item["answer"] for key, item in history["latest"].items()},
+                         {"input": "yes", "trigger": "yes", "wake": "skip", "picture": "skip", "audio": "skip"})
+        self.result(self.mutate("verification_record", target=trial["target"], answers={"wake": "yes"}))
+        self.assertEqual(len(verification.history(web._resolve_target(trial["target"]))), 9)
+
+    def test_idle_pro3_requires_confirmation_and_does_not_relax_other_target_checks(self):
+        trial = self.dock_pro3()
+        target = trial["target"]
+        record = self.mock(verification, "record_many")
+        self.error(self.mutate("suspend", **trial, confirm=False), "confirmation_required")
+        self.error(self.mutate("suspend", confirm=True, target=target), "device_changed")
+        self.error(self.mutate("suspend", confirm=True, idle_pro3_profile=trial["idle_pro3_profile"]), "invalid_request")
+        self.error(self.mutate("steam_launch", **trial), "invalid_request")
+        self.error(self.mutate("steam_launch", target=target), "device_changed")
+        self.error(self.mutate("verification_record", target=target, answers={"wake": "yes"}), "device_changed")
+        self.error(self.read("verification_history", target=target), "device_changed")
+        self.error(self.read("wake_preview", target=target, state="enabled", parents=False, persistent=True),
+                   "device_changed")
+        self.session_problem.return_value = "Sign in locally."
+        self.error(self.mutate("suspend", **trial, confirm=True), "session_unavailable")
+        record.assert_not_called()
+        self.play.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_idle_pro3_rejects_other_receivers_ports_and_active_input(self):
+        trial = self.dock_pro3()
+        record = self.mock(verification, "record_many")
+        for changes in ({"port": "1-9"}, {"id": "2dc8:2031"}, {"id": "2dc8:310b"},
+                        {"name": "8BitDo Pro 3 Receiver copy"}, {"kind": "controller"}, {"gamepads": ["event8"]}):
+            with self.subTest(changes=changes), patch.dict(self.device, changes):
+                self.error(self.mutate("suspend", **trial, confirm=True), "device_changed")
+        for invalid in (BT_TARGET, USB_TARGET, dict(trial["target"], id="2dc8:3109")):
+            self.error(self.mutate("suspend", confirm=True, target=invalid,
+                                   idle_pro3_profile=trial["idle_pro3_profile"]), "invalid_request")
+        record.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_idle_pro3_requires_the_exact_saved_profile_and_no_competing_label(self):
+        trial = self.dock_pro3()
+        record = self.mock(verification, "record_many")
+        self.error(self.mutate("suspend", confirm=True, target=trial["target"],
+                               idle_pro3_profile=str(uuid4())), "device_changed")
+        self.device["port"] = "1-9"
+        self.error(self.mutate("suspend", confirm=True, target=dict(trial["target"], port="1-9"),
+                               idle_pro3_profile=trial["idle_pro3_profile"]), "device_changed")
+        self.device["port"] = trial["target"]["port"]
+        self.result(self.mutate("profile_save", revision=controller_profiles.snapshot()[1],
+                                changes={"binding": dict(trial["target"], id="2dc8:3109")}))
+        self.error(self.mutate("suspend", **trial, confirm=True), "device_changed")
+        record.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_idle_pro3_rejects_another_model_using_the_same_id(self):
+        trial = self.dock_pro3(model="pro-2")
+        record = self.mock(verification, "record_many")
+        self.error(self.mutate("suspend", **trial, confirm=True), "device_changed")
+        record.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_idle_pro3_rechecks_after_invalidation_and_never_sleeps_on_a_failed_write(self):
+        trial = self.dock_pro3()
+        record = self.mock(verification, "record_many", side_effect=OSError("Read only"))
+        self.error(self.mutate("suspend", **trial, confirm=True), "action_failed")
+        record.side_effect = lambda *_: self.device.update(id="2dc8:310b", kind="controller", gamepads=["event8"])
+        self.error(self.mutate("suspend", **trial, confirm=True), "device_changed")
+        self.run.assert_not_called()
+
     def test_refresh_confirmation_is_checked_before_invalidating_observations(self):
         record = self.mock(verification, "record_many")
         self.error(self.mutate("refresh_display", target=USB_TARGET, confirm=False), "confirmation_required")

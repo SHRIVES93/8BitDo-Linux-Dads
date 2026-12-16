@@ -144,7 +144,7 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     port: state.viaHub ? '1-11.4' : receiver.port,
     id: state.receiverId,
     name: options.pro3 ? '8BitDo Pro 3 Receiver' : '8BitDo Receiver',
-    kind: 'controller',
+    kind: state.receiverId === '2dc8:3109' ? 'receiver' : 'controller',
     drivers: ['xpad'],
     gamepads: state.receiverId === '2dc8:3109' ? [] : ['event-test'],
     parents: [

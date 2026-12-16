@@ -21245,7 +21245,8 @@ function Wizard() {
                                                     await app.refresh();
                                                 }
                                             },
-                                        }), children: "Apply reviewed setup" }), jsxRuntimeExports.jsx("button", { className: "text-button", onClick: () => app.navigate('help'), children: "Need help?" })] })] })) : (jsxRuntimeExports.jsx(Notice, { tone: "warning", children: "The setup check is not available. Choose Check again after reviewing the message above." })), modelId === 'pro-3' && target?.kind === 'usb' ? (jsxRuntimeExports.jsx(Notice, { children: "If you enabled a Pro 3 layout in Connect, Home + X already handles TV refresh. Skip the separate Steam shortcut to avoid running it twice." })) : null, jsxRuntimeExports.jsx(ShortcutTools, { compact: true, onStart: invalidateTrial }), jsxRuntimeExports.jsxs("div", { className: "wizard-actions", children: [jsxRuntimeExports.jsx("span", { children: "Continue whenever you\u2019re ready to test. Navigation makes no changes." }), jsxRuntimeExports.jsxs("button", { className: "button primary", onClick: () => chooseStep(4), children: ["Continue to testing ", jsxRuntimeExports.jsx(Icon, { name: "arrow" })] })] })] })), step === 4 && (jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [jsxRuntimeExports.jsx(Heading, { eyebrow: "THE PART THAT COUNTS", title: "Give it a real-world try.", children: "Run these tests on the TV or monitor you\u2019ll play on. Check the picture and sound there, then record what happened." }), modelId === 'pro-3' && target?.kind === 'usb' && (jsxRuntimeExports.jsx(Notice, { title: "Test your Pro 3 layout with the PC awake first", children: "Check A, B, X and Y in Steam. With a layout active, hold Home (\u2665) and tap X to refresh. Save your work before Home + B. Reconnect, wait for the light, then try Home + X again. Check wake, picture and sound separately." })), jsxRuntimeExports.jsx(TrialTools, { target: target, onStart: invalidateTrial, onTrial: async () => {
+                                        }), children: "Apply reviewed setup" }), jsxRuntimeExports.jsx("button", { className: "text-button", onClick: () => app.navigate('help'), children: "Need help?" })] })] })) : (jsxRuntimeExports.jsx(Notice, { tone: "warning", children: "The setup check is not available. Choose Check again after reviewing the message above." })), modelId === 'pro-3' && target?.kind === 'usb' ? (jsxRuntimeExports.jsx(Notice, { children: "If you enabled a Pro 3 layout in Connect, Home + X already handles TV refresh. Skip the separate Steam shortcut to avoid running it twice." })) : null, jsxRuntimeExports.jsx(ShortcutTools, { compact: true, onStart: invalidateTrial }), jsxRuntimeExports.jsxs("div", { className: "wizard-actions", children: [jsxRuntimeExports.jsx("span", { children: "Continue whenever you\u2019re ready to test. Navigation makes no changes." }), jsxRuntimeExports.jsxs("button", { className: "button primary", onClick: () => chooseStep(4), children: ["Continue to testing ", jsxRuntimeExports.jsx(Icon, { name: "arrow" })] })] })] })), step === 4 && (jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [jsxRuntimeExports.jsx(Heading, { eyebrow: "THE PART THAT COUNTS", title: "Give it a real-world try.", children: "Run these tests on the TV or monitor you\u2019ll play on. Check the picture and sound there, then record what happened." }), modelId === 'pro-3' && target?.kind === 'usb' && (jsxRuntimeExports.jsx(Notice, { title: "Test your Pro 3 layout with the PC awake first", children: "Check A, B, X and Y in Steam. With a layout active, the first tap of Home (\u2665) refreshes the displays. Hold \u2665 and tap X to repeat and request Big Picture. A refresh can interrupt HDMI audio. Save your work before \u2665 + B puts the PC to sleep." })), jsxRuntimeExports.jsx(TrialTools, { target: target, pro3Profile: profile?.model_id === 'pro-3' && targetKey(profile.binding) === targetKey(target)
+                            ? profile.id : undefined, onStart: invalidateTrial, onTrial: async () => {
                             if (selectedKey.current !== targetKey(target))
                                 return;
                             await readHistory();
@@ -21434,13 +21435,58 @@ function DeviceCard({ device, selected, choose, }) {
                                         ? 'Controller input detected'
                                         : text(device.kind, 'USB device') })] }), jsxRuntimeExports.jsx("span", { className: "choice-indicator", children: selected && jsxRuntimeExports.jsx(Icon, { name: "check" }) })] }), jsxRuntimeExports.jsx(Details, { title: "Connection details", value: { ...device, target: device.target } })] }));
 }
-function TrialTools({ target, onStart, onTrial, }) {
+function TrialTools({ target, pro3Profile, onStart, onTrial, }) {
     const app = useApp(), capabilities = statusPart(app.status, 'capabilities');
+    const [checkingSleep, setCheckingSleep] = reactExports.useState(false);
+    const pro3Sleep = pro3Profile && target?.kind === 'usb' && target.id === '2dc8:310b';
+    const sleepReview = reactExports.useRef(0);
+    reactExports.useEffect(() => () => { sleepReview.current++; }, [target, pro3Profile]);
     const withTarget = target ? { target } : {};
     const runTrial = async (action, params, label) => {
         onStart();
         await app.run(action, { ...withTarget, ...params }, label);
-        await onTrial();
+        // The saved connection is unavailable while docked. Saving observations
+        // reloads its history after the active receiver has returned.
+        if (!params.idle_pro3_profile)
+            await onTrial();
+    };
+    const reviewSleep = async () => {
+        const generation = ++sleepReview.current;
+        let idle = false;
+        if (pro3Sleep && target?.kind === 'usb') {
+            setCheckingSleep(true);
+            try {
+                const devices = await app.client.read('devices');
+                if (generation !== sleepReview.current)
+                    return;
+                const receiver = devices.usb.find((item) => item.target.kind === 'usb' && item.target.port === target.port);
+                if (receiver?.target.kind !== 'usb' ||
+                    receiver.name?.toLowerCase() !== '8bitdo pro 3 receiver') {
+                    throw new Error('Check the saved Pro 3 port in Connect before testing sleep.');
+                }
+                idle = receiver.target.id === '2dc8:3109' && receiver.kind === 'receiver' &&
+                    Array.isArray(receiver.gamepads) && receiver.gamepads.length === 0;
+                if (!idle && receiver.target.id !== target.id)
+                    throw new Error('Wait for the Pro 3 receiver to settle, then try the sleep test again.');
+            }
+            catch (error) {
+                app.report(error);
+                return;
+            }
+            finally {
+                setCheckingSleep(false);
+            }
+        }
+        app.confirm({
+            title: 'Put this PC to sleep now?',
+            description: 'Save any open work first. Keep a keyboard or the PC’s power button available in case the controller cannot wake it. When you return, record what actually happened.',
+            summary: idle && target?.kind === 'usb'
+                ? `Idle Pro 3 on USB ${target.port} · 2dc8:3109. Keep the active connection saved as 2dc8:310b. Reconnect the pad before saving results.`
+                : undefined,
+            button: 'Save work done — sleep now',
+            danger: true,
+            onConfirm: async () => runTrial('suspend', idle ? { confirm: true, idle_pro3_profile: pro3Profile } : { confirm: true }, 'Test sleep and wake'),
+        });
     };
     const resume = async () => {
         try {
@@ -21485,13 +21531,9 @@ function TrialTools({ target, onStart, onTrial, }) {
                             onConfirm: async () => runTrial('refresh_display', { confirm: true }, 'Test display refresh'),
                         }), children: "Test display refresh" }), jsxRuntimeExports.jsx("button", { className: "text-button", disabled: !app.canChange, onClick: () => {
                             void resume();
-                        }, children: "Test saved resume routine" }), capabilities.refresh_display === false && (jsxRuntimeExports.jsx("small", { children: "Display refresh requires a supported active Plasma Wayland session." }))] }), jsxRuntimeExports.jsxs("section", { className: "panel trial-card", children: [jsxRuntimeExports.jsx(Icon, { name: "power" }), jsxRuntimeExports.jsx("h3", { children: "Sleep & wake" }), jsxRuntimeExports.jsx("p", { children: "Put the PC to sleep, then try waking it with this controller. Keep another way to wake it nearby." }), jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: !app.canChange || !target, onClick: () => app.confirm({
-                            title: 'Put this PC to sleep now?',
-                            description: 'Save any open work first. Keep a keyboard or the PC’s power button available in case the controller cannot wake it. When you return, record what actually happened.',
-                            button: 'Save work done — sleep now',
-                            danger: true,
-                            onConfirm: async () => runTrial('suspend', { confirm: true }, 'Test sleep and wake'),
-                        }), children: "Test sleep & wake" })] })] }));
+                        }, children: "Test saved resume routine" }), capabilities.refresh_display === false && (jsxRuntimeExports.jsx("small", { children: "Display refresh requires a supported active Plasma Wayland session." }))] }), jsxRuntimeExports.jsxs("section", { className: "panel trial-card", children: [jsxRuntimeExports.jsx(Icon, { name: "power" }), jsxRuntimeExports.jsx("h3", { children: "Sleep & wake" }), jsxRuntimeExports.jsx("p", { children: pro3Sleep
+                            ? 'Dock the pad for 10 seconds first. After 20 seconds asleep, lift it and press Start if needed. Check the PC lights before using another wake method. Once awake, wait for a steady light and give the layout a few seconds to reconnect before tapping ♥.'
+                            : 'Put the PC to sleep, then try waking it with this controller. Keep another way to wake it nearby.' }), jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: !app.canChange || !target || checkingSleep, onClick: () => void reviewSleep(), children: checkingSleep ? 'Checking receiver…' : 'Test sleep & wake' })] })] }));
 }
 
 class ErrorBoundary extends reactExports.Component {

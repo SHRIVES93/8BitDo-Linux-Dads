@@ -153,7 +153,7 @@ specific UI review; the server never infers consent from navigation.
 | `shortcut_remove` | `confirm:true` | Returns the shortcut report. Refuses modified or foreign assignments. |
 | `steam_launch` | `target?` | `{message}`; launches requested Big Picture using the selected Steam installation. |
 | `steam_controller_settings` | `target?` | `{message}`; opens Steam settings for manual Controller / Guide Button Chord Layout work. |
-| `suspend` | `confirm:true,target?` | `{message}` after requesting suspend. UI confirmation must tell the user to save work and retain a keyboard/power-button fallback. |
+| `suspend` | `confirm:true,target?,idle_pro3_profile?` | `{message}` after requesting suspend. Tell the user to save work and retain a keyboard or power button. For an explicitly reviewed, docked Pro 3, supply the saved active target and its profile UUID. Only this action accepts the named idle receiver on the same port. |
 | `resume_test` | `confirm:true,revision,target?,accept_hdmi_risk?,display_review?` | Runs a captured, revision-checked saved configuration; mode cycle requires the same risk and review fields as settings save. |
 | `verification_record` | `target,answers` | `{observations,latest,message}`. Answers is a non-empty subset of five check names to `yes`, `no`, or `skip`. |
 | `listener` | `enabled:boolean` | Enables or disables the resume listener. |

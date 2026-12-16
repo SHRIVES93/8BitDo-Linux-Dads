@@ -280,3 +280,33 @@ test('shared hub wake warns before saving and can be restored without the receiv
   expect(state.profiles[0]?.binding).toEqual(pro3Target);
   expect(state.calls.some(({ action }) => ['pro3_apply', 'suspend'].includes(action))).toBe(false);
 });
+
+test('sleep review follows a docked Pro 3 without saving its idle ID', async ({ page }) => {
+  const state = await mockApp(page, { empty: true, pro3: true });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const sleep = () => state.calls.filter(({ action }) => action === 'suspend');
+  await page.goto('/#token=' + TOKEN);
+  await button('Set up a controller').first().click();
+  await page.getByRole('button', { name: /Pro 3 Bluetooth Gamepad/ }).click();
+  await button('Save & connect').click();
+  await page.getByRole('button', { name: /8BitDo Pro 3 Receiver/ }).click();
+  await button('Use this connection').click();
+  await button('Skip USB wake').click();
+  await button('Continue to testing').click();
+  await expect(button('Test sleep & wake')).toBeVisible();
+  state.receiverId = '2dc8:3109';
+  await button('Test sleep & wake').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('2dc8:3109');
+  await expect(dialog).toContainText('2dc8:310b');
+  await button('Cancel').click();
+  expect(sleep()).toHaveLength(0);
+  await button('Test sleep & wake').click();
+  await button('Save work done — sleep now').click();
+  await expect.poll(() => sleep().length).toBe(1);
+  expect(sleep()[0]?.parameters).toMatchObject({
+    target: pro3Target, idle_pro3_profile: state.profiles[0]?.id, confirm: true,
+  });
+  expect(state.profiles[0]?.binding).toEqual(pro3Target);
+  expect(state.calls.some(({ action }) => action === 'wake_apply')).toBe(false);
+});

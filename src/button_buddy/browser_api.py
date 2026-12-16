@@ -661,6 +661,25 @@ def _invalidate_trial(parameters, checks):
         verification.record_many(target, dict.fromkeys(checks, "skip"))
 
 
+def _idle_pro3_trial(binding, profile_id):
+    """Check the reviewed docked receiver without treating it as the active gamepad."""
+    if binding["kind"] != "usb" or binding["id"] != "2dc8:310b":
+        raise RequestError("invalid_request", "Choose the saved active Pro 3 connection for this sleep test.")
+    idle = dict(binding, id="2dc8:3109")
+    profiles = controller_profiles.load()
+    profile = controller_profiles.find_by_binding(profiles, binding)
+    if (not profile or profile["id"] != profile_id or profile["model_id"] != "pro-3"
+            or controller_profiles.find_by_binding(profiles, idle)):
+        raise RequestError("device_changed", "Check the saved Pro 3 connection again before testing sleep.")
+    receiver = _usb_device(idle)
+    if (receiver["port"] != binding["port"] or receiver["kind"] != "receiver"
+            or receiver["name"].casefold() != "8bitdo pro 3 receiver" or receiver["gamepads"] != []):
+        raise RequestError("device_changed", "Check the idle Pro 3 receiver and review the sleep test again.")
+    # Only invalidate the saved controller's observations. An idle receiver
+    # has a different verification.identity and cannot prove any test passed.
+    return {**binding, "key": binding["port"], "kind": "controller", "adapter": ""}
+
+
 def _verification_history(target):
     selected = _resolve_target(target)
     return {"checks": list(verification.CHECKS), "history": verification.history(selected),
@@ -795,10 +814,21 @@ def dispatch(request):
         steam.launch_now()
         return {"message": "Steam Big Picture requested. Test your selected controller's input in Steam."}
     if action == "suspend":
-        _keys(parameters, ("confirm",), ("target",))
+        _keys(parameters, ("confirm",), ("target", "idle_pro3_profile"))
         _confirm(parameters)
         api._require_graphical()
-        _invalidate_trial(parameters, ("wake", "picture", "audio"))
+        checks = ("wake", "picture", "audio")
+        if "idle_pro3_profile" in parameters:
+            binding = _binding(parameters.get("target"))
+            profile_id = _identifier(parameters["idle_pro3_profile"])
+            target = _idle_pro3_trial(binding, profile_id)
+            verification.record_many(target, dict.fromkeys(checks, "skip"))
+            # Capturing context can take seconds. Stop if the pad woke or
+            # the saved connection changed while recording the trial.
+            api._require_graphical()
+            _idle_pro3_trial(binding, profile_id)
+        else:
+            _invalidate_trial(parameters, checks)
         subprocess.run(["systemctl", "suspend"], check=True, timeout=30, stdin=subprocess.DEVNULL)
         return {"message": "Suspend requested. Record wake, picture and audio separately after returning."}
     if action == "resume_test":
