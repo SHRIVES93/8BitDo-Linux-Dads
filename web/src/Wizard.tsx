@@ -91,6 +91,21 @@ export function Wizard() {
   const wakeDevice = devices?.usb.find(
     (device) => targetKey(device.target) === targetKey(wakeTarget),
   );
+  const canSetWake =
+    wakeDevice?.wake_policy?.manageable === true &&
+    (wakeDevice.wakeup === 'enabled' || wakeDevice.wakeup === 'disabled');
+  const pro3Port =
+    modelId === 'pro-3' && target?.kind === 'usb' && ['2dc8:3109', '2dc8:310b'].includes(target.id)
+      ? devices?.usb.find(
+          (item) =>
+            item.target.kind === 'usb' &&
+            item.target.port === target.port &&
+            ['2dc8:3109', '2dc8:310b'].includes(item.target.id) &&
+            item.name?.toLowerCase() === '8bitdo pro 3 receiver',
+        )
+      : undefined;
+  const receiverIdle =
+    pro3Port && Array.isArray(pro3Port.gamepads) && pro3Port.gamepads.length === 0;
   const chooseStep = useCallback((value: number) => {
     setStep(value);
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -202,6 +217,7 @@ export function Wizard() {
     state: 'enabled' | 'disabled' = 'enabled',
     undo = false,
     savedTarget?: Target,
+    receiverOnly = false,
   ) {
     const baseTarget = savedTarget || wakeTarget;
     if (!baseTarget) return;
@@ -213,8 +229,9 @@ export function Wizard() {
     const choices = {
       target: policyTarget,
       state,
-      persistent: undo ? false : persistent,
-      parents: undo || state === 'disabled' ? false : parents,
+      persistent: undo || receiverOnly ? false : persistent,
+      parents: undo || receiverOnly || state === 'disabled' ? false : parents,
+      ...(receiverOnly ? { receiver_only: true } : {}),
       ...(undo ? { undo: true } : {}),
     };
     setWakeBusy(true);
@@ -228,8 +245,9 @@ export function Wizard() {
           : state === 'enabled'
             ? 'Allow this connection to wake the PC?'
             : 'Disable wake for this connection?',
-        description:
-          'Review the exact USB connection below. Your desktop may ask for administrator approval. This checks wake settings; the physical wake test comes later.',
+        description: receiverOnly
+          ? 'Enable wake for this USB port and ID until reset or reboot. Hubs and login settings stay unchanged. Choose Review receiver restore after testing.'
+          : 'Review the exact USB connection below. Your desktop may ask for administrator approval. This checks wake settings; the physical wake test comes later.',
         summary: review.summary,
         button: undo ? 'Restore wake policy' : 'Apply wake settings',
         onConfirm: async () => {
@@ -241,13 +259,15 @@ export function Wizard() {
           );
           if (result) {
             if (selectedKey.current === targetKey(baseTarget))
-              setWakeDone(result.verified === true);
+              setWakeDone(!undo && result.verified === true);
             await findDevices();
             app.message(
               result.verified === true
                 ? undo
                   ? 'The saved wake policy was removed. Reconnect the controller before testing or applying a new wake choice.'
-                  : 'The wake settings were applied and read back. Test waking this PC in the final step.'
+                  : receiverOnly
+                    ? 'Receiver wake is enabled for this test. Check the PC separately, then review receiver restore.'
+                    : 'The wake settings were applied and read back. Test waking this PC in the final step.'
                 : 'The action returned, but wake settings need another check before relying on them.',
             );
           }
@@ -540,6 +560,15 @@ export function Wizard() {
               </button>
             </aside>
           </div>
+          {pro3Port && (
+            <ReceiverWake
+              device={pro3Port}
+              selected={targetKey(target) === targetKey(pro3Port.target)}
+              busy={finding || wakeBusy}
+              scan={() => void findDevices()}
+              review={(undo) => void reviewWake('enabled', undo, undefined, !undo)}
+            />
+          )}
           {modelId === 'pro-3' && target && (
             <Pro3Controls
               key={targetKey(target)}
@@ -553,7 +582,7 @@ export function Wizard() {
             </span>
             <button
               className="button primary"
-              disabled={!app.canChange || !target || !selectedDevice || finding}
+              disabled={!app.canChange || !target || !selectedDevice || finding || receiverIdle}
               onClick={() => {
                 void useConnection();
               }}
@@ -580,11 +609,13 @@ export function Wizard() {
               <div className="feature-symbol">
                 <Icon name="power" />
               </div>
-              <h2>{wakeTarget ? 'Set up USB wake' : 'No USB wake path was found'}</h2>
+              <h2>{canSetWake ? 'Set up USB wake' : 'USB wake unavailable'}</h2>
               <p>
-                {wakeTarget
+                {canSetWake
                   ? 'Review the detected connection before changing its wake settings.'
-                  : 'This controller has no detected USB wake path. You can continue with TV and Steam setup; use your keyboard or power button to wake the PC.'}
+                  : wakeDevice
+                    ? text(wakeDevice.wake_policy?.reason) || 'Linux has no usable wake switch for this device.'
+                    : 'No matching USB device was found. Go back and choose Look again to check the port and ID.'}
               </p>
               {wakeTarget && (
                 <>
@@ -616,78 +647,91 @@ export function Wizard() {
                       </dd>
                     </div>
                   </dl>
-                  <label className="check-field">
-                    <input
-                      type="checkbox"
-                      checked={persistent}
-                      onChange={(event) => {
-                        setPersistent(event.target.checked);
-                        setWakeDone(false);
-                      }}
-                    />
-                    <span>
-                      Keep this wake setting after reconnects and restarts
-                      <small>The saved policy is scoped to this USB path and device.</small>
-                    </span>
-                  </label>
-                  <label className="check-field">
-                    <input
-                      type="checkbox"
-                      checked={parents}
-                      onChange={(event) => {
-                        setParents(event.target.checked);
-                        setWakeDone(false);
-                      }}
-                    />
-                    <span>
-                      Include supported external USB hubs
-                      <small>
-                        Use this when the controller connects through a hub. The review lists every
-                        affected device.
-                      </small>
-                    </span>
-                  </label>
-                  <button
-                    className="button primary"
-                    disabled={!app.canChange || wakeBusy}
-                    onClick={() => {
-                      void reviewWake();
-                    }}
-                  >
-                    {wakeBusy ? 'Preparing review…' : 'Review wake settings'} <Icon name="arrow" />
-                  </button>
-                  {wakeDone && (
-                    <Notice tone="success">
-                      Wake settings were verified. We’ll test physical wake in the final step.
+                  {!canSetWake && (
+                    <Notice>
+                      Choose Skip USB wake to keep setting up TV and Steam. Have another way to wake the PC.
                     </Notice>
                   )}
-                  <details className="details">
-                    <summary>Disable or restore USB wake</summary>
-                    <p>
-                      Review these changes before applying them. Restore removes PudgyPad’s
-                      saved policy for this connection.
-                    </p>
-                    <div className="button-row">
+                  {canSetWake && (
+                    <>
+                      <label className="check-field">
+                        <input
+                          type="checkbox"
+                          checked={persistent}
+                          onChange={(event) => {
+                            setPersistent(event.target.checked);
+                            setWakeDone(false);
+                          }}
+                        />
+                        <span>
+                          Keep this wake setting after reconnects and restarts
+                          <small>The saved policy is scoped to this USB path and device.</small>
+                        </span>
+                      </label>
+                      <label className="check-field">
+                        <input
+                          type="checkbox"
+                          checked={parents}
+                          onChange={(event) => {
+                            setParents(event.target.checked);
+                            setWakeDone(false);
+                          }}
+                        />
+                        <span>
+                          Include supported external USB hubs
+                          <small>
+                            Use this when the controller connects through a hub. The review lists every
+                            affected device.
+                          </small>
+                        </span>
+                      </label>
                       <button
-                        className="button secondary small"
+                        className="button primary"
                         disabled={!app.canChange || wakeBusy}
                         onClick={() => {
-                          void reviewWake('disabled');
+                          void reviewWake();
                         }}
                       >
-                        Review disable wake
+                        {wakeBusy ? 'Preparing review…' : 'Review wake settings'} <Icon name="arrow" />
                       </button>
-                      <button
-                        className="button secondary small"
-                        disabled={!app.canChange || wakeBusy}
-                        onClick={() => {
-                          void reviewWake('enabled', true);
-                        }}
-                      >
-                        Review restore policy
-                      </button>
-                    </div>
-                  </details>
+                      {wakeDone && (
+                        <Notice tone="success">
+                          Wake settings were verified. We’ll test physical wake in the final step.
+                        </Notice>
+                      )}
+                    </>
+                  )}
+                  {(canSetWake || wakeDevice?.wake_policy?.managed === true) && (
+                    <details className="details">
+                      <summary>{canSetWake ? 'Disable or restore USB wake' : 'Restore USB wake'}</summary>
+                      <p>
+                        Review these changes before applying them. Restore removes PudgyPad’s
+                        saved policy for this connection.
+                      </p>
+                      <div className="button-row">
+                        {canSetWake && (
+                          <button
+                            className="button secondary small"
+                            disabled={!app.canChange || wakeBusy}
+                            onClick={() => {
+                              void reviewWake('disabled');
+                            }}
+                          >
+                            Review disable wake
+                          </button>
+                        )}
+                        <button
+                          className="button secondary small"
+                          disabled={!app.canChange || wakeBusy}
+                          onClick={() => {
+                            void reviewWake('enabled', true);
+                          }}
+                        >
+                          Review restore policy
+                        </button>
+                      </div>
+                    </details>
+                  )}
                 </>
               )}
             </section>
@@ -1003,6 +1047,88 @@ export function Wizard() {
         </>
       )}
     </div>
+  );
+}
+
+function ReceiverWake({
+  device,
+  selected,
+  busy,
+  scan,
+  review,
+}: {
+  device: Device;
+  selected: boolean;
+  busy: boolean;
+  scan: () => void;
+  review: (undo: boolean) => void;
+}) {
+  const app = useApp();
+  const policy = device.wake_policy;
+  const path = Array.isArray(device.parents) ? device.parents.filter(object) : [];
+  const hub = path.find((node) => node.kind === 'hub');
+  const root = path.find((node) => node.kind === 'root');
+  const direct = root && !hub && device.target.kind === 'usb' && /^\d+-\d+$/.test(device.target.port);
+  const active = Array.isArray(device.gamepads) && device.gamepads.length > 0;
+  const available = policy?.manageable === true && device.wakeup === 'disabled' && policy.managed === false;
+  const restore =
+    policy?.managed === true &&
+    policy.persistent === false &&
+    policy.include_parents === false &&
+    device.target.kind === 'usb' &&
+    policy.managed_identity === device.target.id;
+
+  return (
+    <section className="panel" aria-label="Receiver wake">
+      <div className="section-heading">
+        <h2>Receiver wake</h2>
+        <button className="text-button" disabled={busy} onClick={scan}>
+          Check receiver wake
+        </button>
+      </div>
+      <p aria-live="polite">
+        {targetLabel(device.target)} · {active ? 'Gamepad detected' : 'No gamepad input'}
+        {direct ? ' · Direct USB connection' : hub ? ' · Via hub ' + text(hub.port) : ''}
+        <br />
+        Receiver wake · {text(device.wakeup, 'unknown')}
+        {root && ' · Shared root hub ' + text(root.port) + ' · ' + text(root.wakeup, 'unknown')}
+      </p>
+      {!active && (
+        <p>To save a connection, turn on the pad, choose Look again and select its active receiver.</p>
+      )}
+      {!selected ? (
+        <Notice tone="warning">
+          The USB ID changed. Select the current receiver card to review it. Your saved layout
+          still uses its original port and ID.
+        </Notice>
+      ) : (
+        <>
+          {device.wakeup === 'unavailable' || device.wakeup === 'unsupported' ? (
+            <p>
+              Linux exposes no wake switch for this receiver ID. Dock the pad and check again,
+              then repeat with the pad on. A shared hub setting can affect other ports.
+            </p>
+          ) : text(policy?.reason) ? (
+            <p>{text(policy?.reason)}</p>
+          ) : available ? (
+            <p>Try this receiver alone. This leaves USB hubs and your saved connection unchanged.</p>
+          ) : device.wakeup === 'enabled' ? (
+            <p>Wake is enabled. Test sleep separately to check whether the PC wakes.</p>
+          ) : (
+            <p>Review the current policy in USB wake before changing it.</p>
+          )}
+          {(available || restore) && (
+            <button
+              className="button secondary"
+              disabled={!app.canChange || busy}
+              onClick={() => review(restore)}
+            >
+              {restore ? 'Review receiver restore' : 'Review receiver-only test'}
+            </button>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 

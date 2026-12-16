@@ -120,6 +120,9 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     observations: [] as Data[],
     latest: {} as Data,
     wake: false,
+    receiverId: receiver.id,
+    noWakeSwitch: false,
+    temporaryWake: false,
     ready: false,
     disconnected: false,
     paired: false,
@@ -132,19 +135,22 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     evdev: options.evdev,
   };
   const usb = () => ({
-    target: receiver,
+    target: { ...receiver, id: state.receiverId },
     port: receiver.port,
-    id: receiver.id,
+    id: state.receiverId,
     name: options.pro3 ? '8BitDo Pro 3 Receiver' : '8BitDo Receiver',
     kind: 'controller',
     drivers: ['xpad'],
-    gamepads: ['event-test'],
-    wakeup: state.wake ? 'enabled' : 'disabled',
+    gamepads: state.receiverId === '2dc8:3109' ? [] : ['event-test'],
+    parents: [{ kind: 'root', port: 'usb1', wakeup: 'disabled' }],
+    wakeup: state.noWakeSwitch ? 'unavailable' : state.wake ? 'enabled' : 'disabled',
     wake_policy: {
       state: state.wake ? 'enabled' : 'disabled',
-      persistent: state.wake,
+      persistent: state.wake && !state.temporaryWake,
       managed: state.wake,
-      manageable: true,
+      managed_identity: state.wake ? state.receiverId : null,
+      include_parents: false,
+      manageable: !state.noWakeSwitch,
     },
   });
   const bluetooth = () => ({
@@ -355,13 +361,14 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     }
     if (action === 'wake_preview')
       return {
-        target,
+        target: params.target,
         review,
-        summary: `USB 1-2 · 2dc8:3106\nSet wake ${params.state}.\n${params.persistent ? 'Save the policy for this connection.' : 'Use this setting for now.'}`,
-        plan: { port: '1-2', id: target.id, state: params.state },
+        summary: `USB 1-2 · ${state.receiverId}\nSet wake ${params.state}.\n${params.persistent ? 'Save the policy for this connection.' : 'Use this setting for now.'}`,
+        plan: { port: '1-2', id: state.receiverId, state: params.state },
       };
     if (action === 'wake_apply') {
       state.wake = params.state === 'enabled' && !params.undo;
+      state.temporaryWake = params.receiver_only === true;
       return { verified: true, message: 'Wake settings read back.', device: usb(), plan: {} };
     }
     if (action === 'settings_get') return settings();

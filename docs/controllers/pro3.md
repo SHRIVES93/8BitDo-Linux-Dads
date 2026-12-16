@@ -21,6 +21,17 @@ This setup is experimental. Use the current browser app from a local KDE Plasma 
 
 Follow the positions in the table if the physical caps differ. Both options create an Xbox-compatible virtual gamepad called **PudgyPad Pro 3**. This changes button positions for Linux games and Steam. It leaves the receiver firmware, Steam settings and other controllers alone. The virtual gamepad has no rumble, gyro or extra paddle mappings. A game may still show Xbox prompts.
 
+## Check receiver wake without moving the layout
+
+1. In **Connect**, select the named Pro 3 receiver. **Receiver wake** shows its USB port, current ID, gamepad input and any shared root hub. You can check a different port before choosing **Use this connection**.
+2. Leave the receiver plugged in. Put the controller on its powered dock, wait ten seconds and choose **Check receiver wake**. Repeat when the pad is on. If the ID changes, select the matching card again. The idle ID can have different settings. Only save the active connection with gamepad input.
+3. If Linux reports a disabled switch with no existing policy, choose **Review receiver-only test** and check the port and ID. **Apply wake settings** enables that switch temporarily. It leaves hubs and saved connections alone. Use **Review receiver restore** on the tested ID afterward. If the ID changed, return the controller to the tested state first.
+4. If no switch appears, choose **Skip USB wake**. A root hub setting affects multiple ports and stays read-only. A light on the controller confirms pairing only.
+
+For a wake test, save your work and keep a fallback wake button handy. Confirm the pad stays idle before using the desktop sleep menu. Wait until the PC has been asleep for 20 seconds, then pick up the pad and press Start. Check the PC power light or fans before touching another device. Record any fallback wake separately from TV refresh.
+
+Moving the receiver leaves the Home shortcuts on the old port. Turn off the old layout using [the recovery steps](#turn-off-a-layout), then apply the layout to the new active receiver and choose **Use this connection**.
+
 ## Test before relying on it
 
 ![Gray Pro 3 from the top, front and bottom. The Home button is below the face buttons, beside the right stick.](../../assets/guides/pro3-views.png)

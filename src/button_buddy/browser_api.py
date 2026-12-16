@@ -315,10 +315,23 @@ def _wake_plan(parameters):
     persistent, parents = _boolean(parameters, "persistent"), _boolean(parameters, "parents")
     if (undo and (persistent or parents)) or (state == "disabled" and parents):
         raise RequestError("invalid_request", "Restore uses no persistence or hub choices; hubs can only be enabled with the device.")
+    receiver_only = _boolean(parameters, "receiver_only") if "receiver_only" in parameters else False
+    if receiver_only and (undo or persistent or parents or state != "enabled"):
+        raise RequestError("invalid_request", "A receiver test can only enable temporary wake on one receiver.")
     device = None if undo else _usb_device(binding)
+    if receiver_only:
+        policy = device["wake_policy"]
+        if (binding["id"] not in pro3.IDS or device["name"].casefold() != "8bitdo pro 3 receiver"
+                or device["kind"] not in ("controller", "receiver")
+                or device["wakeup"] != "disabled" or not policy["manageable"] or policy["managed"]):
+            raise RequestError("device_changed", "Check the Pro 3 receiver again. A test needs an unused, disabled wake switch.")
     args = Namespace(port=binding["port"], identity=binding["id"], undo=undo,
                      state=None if undo else state, persist=persistent, parents=parents, graphical=True, apply=True)
     request = wake._request(args)
+    if receiver_only:
+        # Recheck inside the privileged transaction too. Never replace a saved
+        # policy, which could implicitly restore other devices on a shared hub.
+        request["replace"] = False
     plan = wake.helper.plan(request)
     actual = {"state": device.get("wakeup"), "parents": device.get("parents"),
               "policy": device.get("wake_policy")} if device else None
@@ -332,7 +345,7 @@ def _wake_plan(parameters):
 
 
 def _wake_apply(parameters):
-    _keys(parameters, ("target", "state", "persistent", "parents", "review", "confirm"), ("undo",))
+    _keys(parameters, ("target", "state", "persistent", "parents", "review", "confirm"), ("undo", "receiver_only"))
     _confirm(parameters)
     api._require_graphical()
     _args, request, plan, reviewed = _wake_plan(parameters)
@@ -663,7 +676,7 @@ def dispatch(request):
             _plan, result = _setup_plan(parameters["target"])
         return result
     if action == "wake_preview":
-        _keys(parameters, ("target", "state", "persistent", "parents"), ("undo",))
+        _keys(parameters, ("target", "state", "persistent", "parents"), ("undo", "receiver_only"))
         return _wake_plan(parameters)[3]
     if action == "wake_apply":
         return _wake_apply(parameters)

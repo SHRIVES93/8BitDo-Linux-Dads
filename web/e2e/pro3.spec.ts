@@ -120,3 +120,67 @@ for (const evdev of ['missing', 'denied', 'unavailable', 'incomplete'] as const)
     expect(state.calls.some(({ action }) => action === 'pro3_apply')).toBe(false);
   });
 }
+
+test('receiver check follows the port without saving the idle ID or offering a missing switch', async ({
+  page,
+}) => {
+  const state = await mockApp(page, { empty: true, pro3: true });
+  state.noWakeSwitch = true;
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const panel = page.getByRole('region', { name: 'Receiver wake' });
+  await page.goto('/#token=' + TOKEN);
+  await button('Set up a controller').first().click();
+  await page.getByRole('button', { name: /Pro 3 Bluetooth Gamepad/ }).click();
+  await button('Save & connect').click();
+  await page.getByRole('button', { name: /8BitDo Pro 3 Receiver/ }).click();
+  await expect(panel).toContainText('Direct USB connection');
+  await expect(panel).toContainText('Shared root hub usb1');
+  await expect(panel).toContainText('no wake switch');
+  await expect(button('Review receiver-only test')).toHaveCount(0);
+  state.receiverId = '2dc8:3109';
+  await button('Check receiver wake').click();
+  await expect(panel).toContainText('The USB ID changed');
+  await expect(panel).toContainText('2dc8:3109');
+  await page.getByRole('button', { name: /8BitDo Pro 3 Receiver/ }).click();
+  await expect(button('Use this connection')).toBeDisabled();
+  state.receiverId = pro3Target.id;
+  await button('Check receiver wake').click();
+  await expect(panel).toContainText(pro3Target.id);
+  await page.getByRole('button', { name: /8BitDo Pro 3 Receiver/ }).click();
+  await button('Use this connection').click();
+  await expect(page.getByRole('heading', { name: 'USB wake unavailable' })).toBeVisible();
+  await expect(button('Review wake settings')).toHaveCount(0);
+  await expect(button('Review disable wake')).toHaveCount(0);
+  await expect(button('Skip USB wake')).toBeEnabled();
+  expect(state.calls.filter(({ action }) => action.startsWith('wake_'))).toHaveLength(0);
+  expect(state.profiles[0]?.binding).toEqual(pro3Target);
+});
+
+test('a temporary receiver-only change needs confirmation and leaves the saved connection alone', async ({
+  page,
+}) => {
+  const state = await mockApp(page, { empty: true, pro3: true });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.goto('/#token=' + TOKEN);
+  await button('Set up a controller').first().click();
+  await page.getByRole('button', { name: /Pro 3 Bluetooth Gamepad/ }).click();
+  await button('Save & connect').click();
+  await page.getByRole('button', { name: /8BitDo Pro 3 Receiver/ }).click();
+  await button('Review receiver-only test').click();
+  await expect(page.getByRole('dialog')).toContainText(pro3Target.id);
+  expect(state.calls.filter(({ action }) => action === 'wake_apply')).toHaveLength(0);
+  await button('Apply wake settings').click();
+  await button('Review receiver restore').click();
+  await button('Restore wake policy').click();
+  await expect(button('Review receiver-only test')).toBeEnabled();
+  const changes = state.calls.filter(({ action }) => action === 'wake_apply');
+  expect(changes).toHaveLength(2);
+  expect(changes[0]?.parameters).toMatchObject({
+    target: pro3Target, persistent: false, parents: false, receiver_only: true, confirm: true,
+  });
+  expect(changes[1]?.parameters).toMatchObject({
+    target: pro3Target, persistent: false, parents: false, undo: true, confirm: true,
+  });
+  expect(state.profiles[0]?.binding).toBeNull();
+  expect(state.calls.some(({ action }) => action === 'suspend')).toBe(false);
+});

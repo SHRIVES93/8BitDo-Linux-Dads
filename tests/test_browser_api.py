@@ -309,6 +309,41 @@ class BrowserApiTests(unittest.TestCase):
         self.assertTrue(result["blockers"])
         check.assert_not_called()
 
+    def test_pro3_receiver_trial_is_temporary_and_never_replaces_a_policy(self):
+        self.device.update(name="8BitDo Pro 3 Receiver", id="2dc8:3109", gamepads=[])
+        target = {**USB_TARGET, "id": self.device["id"]}
+        self.mock(wake.helper, "plan", side_effect=self.fake_wake_plan)
+        self.mock(wake, "_installed_helper", return_value=Path("/usr/libexec/button-buddy-wake-helper"))
+        self.mock(wake, "_binary", return_value="/usr/bin/python3")
+
+        def authorize(command, graphical, data):
+            sent = json.loads(data)
+            self.assertTrue(graphical)
+            self.assertEqual((sent["port"], sent["identity"]), (target["port"], target["id"]))
+            self.assertFalse(sent["persistent"] or sent["parents"] or sent["replace"])
+            self.device["wakeup"] = "enabled"
+            self.policy.update(state="enabled", saved_state="enabled", managed=True, managed_identity=target["id"])
+            return "done"
+
+        grant = self.mock(wake, "_authorize", side_effect=authorize)
+        choices, preview = self.preview_wake(target=target, receiver_only=True, persistent=False, parents=False)
+        self.assertEqual(preview["plan"]["changes"], [
+            {"port": target["port"], "id": target["id"], "state": "enabled"}])
+        for change in ({"parents": True}, {"persistent": True}, {"undo": True},
+                       {"state": "disabled"}, {"receiver_only": 1}):
+            self.error(self.read("wake_preview", **{**choices, **change}), "invalid_request")
+        for field, changed in (("id", "2dc8:310b"), ("name", "Other receiver"),
+                               ("wakeup", "unavailable"), ("wakeup", "unreadable")):
+            with patch.dict(self.device, {field: changed}):
+                self.error(self.mutate("wake_apply", **choices, review=preview["review"], confirm=True),
+                           "device_changed")
+        with patch.dict(self.policy, managed=True):
+            self.error(self.read("wake_preview", **choices), "device_changed")
+        grant.assert_not_called()
+        result = self.result(self.mutate("wake_apply", **choices, review=preview["review"], confirm=True))
+        self.assertTrue(result["verified"])
+        grant.assert_called_once()
+
     def test_wake_review_rejects_changed_hub_path_before_authorization(self):
         self.mock(wake.helper, "plan", side_effect=self.fake_wake_plan)
         authorize = self.mock(wake, "_authorize")
