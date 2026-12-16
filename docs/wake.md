@@ -69,6 +69,11 @@ you opt in. An existing Linux wake setting stays as it was until you confirm.
 3. Check for **Saved for reboots** and **currently enabled**. Continue to **TV & Steam**. Test sleep with the pad idle, then repeat after restarting the PC. Keep a keyboard or power button handy.
 4. To turn the option off, open **Connect → Review hub restore → Restore hub setting**. This works with the receiver unplugged. It removes the startup rule and restores the first saved value. If wake was already enabled, it stays enabled.
 
+**TV & Steam** shows the receiver and the shared hub separately. The receiver
+can still say **unavailable** when the hub is enabled. **Test & finish** keeps
+your observations with that setup. If you change hubs or remove the rule,
+check wake, picture and audio again. A saved rule alone never records a pass.
+
 There is one system-wide setting per hub. The rule in
 `/etc/udev/rules.d/91-pudgypad-usb2-*.rules` matches the PCI controller address,
 vendor and device and its USB 2 root. It survives a USB bus number change

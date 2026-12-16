@@ -58,18 +58,29 @@ def _usb_context(target):
         device = {"port": port, "id": actual, "kind": target.get("kind"),
                   "wakeup": usb.wake_state(path), "parents": list(usb._parents(path))}
         policy = wake.status(device)
+        shared = wake.shared_root(device)
         if usb.device_id(path) != expected:
             return unknown  # Unplugged or replaced while the policy was read.
         # Keep no product names, other devices' policy owners or error text.
         parents = [{key: parent.get(key) for key in ("kind", "port", "id", "wakeup")}
                    for parent in device["parents"]]
-        complete = (device["wakeup"] in ("enabled", "disabled") and not policy.get("reason")
+        receiver_known = device["wakeup"] in ("enabled", "disabled") and not policy.get("reason")
+        # An absent receiver switch is expected for a direct Pro 3 using
+        # shared wake. Never excuse an unreadable switch or a policy error.
+        shared_known = (shared is not None and shared["managed"] and shared["state"] == "enabled"
+                        and device["wakeup"] in ("unavailable", "unsupported")
+                        and not policy.get("managed") and policy.get("reason") == wake.NO_SWITCH)
+        complete = ((receiver_known or shared_known)
                     and policy.get("managed_identity") in (None, expected)
                     and all(parent["wakeup"] in ("enabled", "disabled", "unsupported") for parent in parents))
-        return {"complete": complete, "state": device["wakeup"], "path": _digest(parents),
-                "saved_state": policy.get("saved_state"), "managed": bool(policy.get("managed")),
-                "persistent": bool(policy.get("persistent")), "include_parents": bool(policy.get("include_parents")),
-                "identity_matches": policy.get("managed_identity") in (None, expected)}
+        result = {"complete": complete, "state": device["wakeup"], "path": _digest(parents),
+                  "saved_state": policy.get("saved_state"), "managed": bool(policy.get("managed")),
+                  "persistent": bool(policy.get("persistent")), "include_parents": bool(policy.get("include_parents")),
+                  "identity_matches": policy.get("managed_identity") in (None, expected)}
+        if shared:
+            result["shared_hub"] = {"identity": _digest(shared["key"]), "state": shared["state"],
+                                    "managed": shared["managed"], "persistent": shared["managed"]}
+        return result
     except (OSError, ValueError, RuntimeError):
         return unknown
 
@@ -307,6 +318,10 @@ def _public_context(facts, check):
         for field in ("state", "saved_state"):
             if _choice(wake.get(field), PUBLIC_WAKE):
                 public[field] = wake[field]
+        shared = wake.get("shared_hub")
+        if isinstance(shared, dict) and _choice(shared.get("state"), {"enabled", "disabled"}):
+            public["shared_hub"] = {"state": shared["state"], **{
+                field: shared[field] for field in ("managed", "persistent") if type(shared.get(field)) is bool}}
         result["usb_wake"] = public
     return result
 

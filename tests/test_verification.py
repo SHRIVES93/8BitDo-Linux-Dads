@@ -163,6 +163,54 @@ class VerificationTests(unittest.TestCase):
             with patch.object(wake, "status", side_effect=swapped):
                 self.assertFalse(self.read_usb(target)["complete"])
 
+    def test_direct_pro3_observations_follow_only_the_verified_shared_root(self):
+        from src.button_buddy import usb, wake
+        target = {**self.target, "id": "2dc8:310b"}
+        host = self.root / "sys/devices/pci0000:00/0000:00:14.0"
+        hub = host / "usb1"
+        receiver = hub / target["port"]
+        bus = self.root / "bus"
+        bus.mkdir()
+        for path in (host, hub, receiver):
+            (path / "power").mkdir(parents=True)
+            if path != receiver:
+                (path / "power/wakeup").write_text("enabled")
+            if path != host:
+                (bus / path.name).symlink_to(path)
+        for path, attrs in (
+                (host, {"vendor": "0x8086", "device": "0xa36d", "class": "0x0c0330"}),
+                (hub, {"idVendor": "1d6b", "idProduct": "0002", "bDeviceClass": "09"}),
+                (receiver, {"idVendor": "2dc8", "idProduct": "310b", "product": "8BitDo Pro 3 Receiver"})):
+            for name, value in attrs.items():
+                (path / name).write_text(value)
+        self.usb_probe.side_effect = self.read_usb
+        with patch.object(usb, "USB", bus), patch.object(wake.helper, "USB", bus), \
+                patch.object(wake.helper, "RULES", self.root), patch.object(wake.helper, "RUNTIME", self.root), \
+                patch.object(wake.helper, "_shared_original", return_value="disabled") as saved, \
+                patch.object(wake.helper, "shared_hubs", side_effect=AssertionError("No broad scan")):
+            answers = {"wake": "skip", "picture": "yes", "audio": "no", "input": "yes"}
+            verification.record_many(target, answers)
+            observed = verification.latest(target)
+            self.assertEqual({k: item["answer"] for k, item in observed.items()}, answers)
+            self.assertFalse(any(item["stale"] for item in observed.values()))
+            public = verification._public_observation(observed["wake"])["context"]["usb_wake"]
+            self.assertEqual(public["state"], "unavailable")
+            self.assertEqual(public["shared_hub"], {"state": "enabled", "managed": True, "persistent": True})
+            self.assertNotIn(host.name, verification._path().read_text())
+            for path, changed in ((hub / "power/wakeup", "disabled"), (host / "device", "0x1234"),
+                                  (receiver / "product", "Other receiver")):
+                with self.subTest(path=path):
+                    before = path.read_text()
+                    path.write_text(changed)
+                    latest = verification.latest(target)
+                    self.assertEqual({k for k, v in latest.items() if v["stale"]}, {"wake", "picture", "audio"})
+                    path.write_text(before)
+            with patch.object(wake, "status", return_value={"reason": "Unsafe policy"}):
+                self.assertFalse(self.read_usb(target)["complete"])
+            saved.return_value = None
+            self.assertTrue(verification.latest(target)["wake"]["stale"])
+            self.assertFalse(self.read_usb(target)["complete"])
+
     def test_manager_failure_is_unknown_and_only_bounded_public_properties_are_kept(self):
         from src.button_buddy import systemd
         with patch.object(systemd, "unit_state", return_value=None) as state:

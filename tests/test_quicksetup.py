@@ -170,6 +170,33 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(self.target.read_text(), previous)
         self.assertEqual(setup.startup.read_profile()["receiver"], ["2dc8:2031", "xbox", "1-11.3"])
 
+    def test_direct_pro3_setup_describes_shared_wake_without_changing_it(self):
+        root = {"port": "usb1", "kind": "root", "wakeup": "enabled"}
+        self.pad.update(id="2dc8:310b", name="8BitDo Pro 3 Receiver", port="1-1",
+                        wakeup="unavailable", parents=[root])
+        self.inputs.return_value = {"/devices/pci/usb1/1-1/input/input92"}
+        with patch.object(setup.wake, "shared_root") as shared, patch.object(setup.wake, "_authorize") as auth:
+            for state, managed, detail in (("enabled", True, "saved for reboots"),
+                                           ("enabled", False, "no saved PudgyPad rule"),
+                                           ("disabled", True, "saved but disabled"),
+                                           ("disabled", False, "optional setting")):
+                with self.subTest(state=state, managed=managed):
+                    root["wakeup"] = state
+                    shared.return_value = {"hub": "usb1", "state": state, "managed": managed}
+                    plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+                    self.assertFalse(plan.blockers)
+                    self.assertIn("Receiver wake unavailable", plan.summary())
+                    self.assertIn("Shared hub wake", plan.summary())
+                    self.assertIn(detail, plan.summary())
+                    self.assertNotIn("Wake Linux first", plan.summary())
+                    self.assertNotIn("observe only", plan.summary())
+                    if state == "enabled":
+                        self.assertIn("Other devices on this hub", plan.summary())
+            shared.side_effect = ValueError("Modified rule")
+            self.assertIn("Could not verify shared hub wake", setup.check().summary())
+            auth.assert_not_called()
+            self.manager.assert_not_called()
+
     def test_multiple_pads_and_no_auto_selection_of_steam(self):
         self.devices.return_value += [dict(self.pad, port="1-9"), dict(self.pad, id="28de:1304", port="1-3")]
         self.assertTrue(setup.check().blockers)
