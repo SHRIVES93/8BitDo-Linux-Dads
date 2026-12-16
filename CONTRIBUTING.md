@@ -113,6 +113,12 @@ recreate the reviewed update as a normal commit with its completed
 commit. There is no bot-account exception to the required context check or an
 automatic-merge path. Avoid broad dependency churn while investigating a failure.
 
+Both npm projects support Node 22 or newer. CI runs unit tests, type checks
+and builds on Node 22 and 24; Node 24 also runs Chromium and Firefox and
+produces the release Decky ZIP. The required bundle waits for both Node legs
+in each frontend workflow. Keep the existing context check and release gates
+in place.
+
 The Linux workflow explicitly tests Python 3.9, the declared compatibility floor,
 and Python 3.15, the current stable language series when this matrix was added.
 Both run the host suite with a virtual display and the Decky packaging tests;
