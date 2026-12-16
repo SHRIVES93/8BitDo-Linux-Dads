@@ -38,7 +38,7 @@ class CecTests(unittest.TestCase):
         self.refresh = self.mock(display, "dpms_refresh")
         self.wait = self.mock(cec.time, "sleep")
         self.output = StringIO()
-        for ctx in (redirect_stdout(self.output), redirect_stderr(self.output)):
+        for ctx in (redirect_stdout(self.output), redirect_stderr(StringIO())):
             ctx.__enter__()
             self.addCleanup(ctx.__exit__, None, None, None)
 
@@ -57,6 +57,15 @@ class CecTests(unittest.TestCase):
         self.assertIn("libcec", self.output.getvalue())
         self.assertEqual(self.worker.call_args_list, [call(), call()])
         self.upgrade.assert_not_called()
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_access_rule_is_scoped_and_printed_without_side_effects(self):
+        self.assertEqual(self.command("udev-rule"), 0)
+        self.assertEqual(self.output.getvalue(),
+                         'SUBSYSTEM=="tty", KERNEL=="ttyACM[0-9]*", ATTRS{idVendor}=="2548", '
+                         'ATTRS{idProduct}=="1001|1002", TAG+="uaccess"\n')
+        self.adapter.assert_not_called()
+        self.worker.assert_not_called()
         self.assertEqual(list(self.home.iterdir()), [])
 
     def test_opt_in_reload_number_change_repeat_and_disable(self):
@@ -173,7 +182,7 @@ class DetectionTests(unittest.TestCase):
                 cec._adapter()
             device(2, "2548", "1001")
             access.return_value = False
-            with self.assertRaisesRegex(RuntimeError, "access"):
+            with self.assertRaisesRegex(RuntimeError, "pudgypad cec udev-rule"):
                 cec._adapter()
             access.return_value = True
             self.assertEqual(cec._adapter(), ("1-2", "/dev/ttyACM2"))

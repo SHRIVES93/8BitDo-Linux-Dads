@@ -12,6 +12,11 @@ from . import cec_edid, config, display, shortcut
 
 
 TTY = Path("/sys/class/tty")
+PULSE_VENDOR = "2548"
+PULSE_PRODUCTS = ("1001", "1002")
+UDEV_RULE = ('SUBSYSTEM=="tty", KERNEL=="ttyACM[0-9]*", '
+             f'ATTRS{{idVendor}}=="{PULSE_VENDOR}", ATTRS{{idProduct}}=="{"|".join(PULSE_PRODUCTS)}", '
+             'TAG+="uaccess"')
 WORKER = Path(__file__).with_name("cec_worker.py")
 INSTALL = ("Install the libCEC Python bindings for /usr/bin/python3. "
            "On CachyOS or Arch run sudo pacman -S --needed libcec.")
@@ -32,7 +37,7 @@ def _adapter():
                 product = (parent / "idProduct").read_text().strip()
             except OSError:
                 break
-            if vendor == "2548" and product in ("1001", "1002"):
+            if vendor == PULSE_VENDOR and product in PULSE_PRODUCTS:
                 devices.append((parent.name, Path("/dev") / tty.name))
             break
     if not devices:
@@ -40,8 +45,16 @@ def _adapter():
     if len(devices) != 1:
         raise RuntimeError("Multiple Pulse-Eight adapters detected. Connect just one.")
     port, node = devices[0]
-    if not node.is_char_device() or not os.access(node, os.R_OK | os.W_OK):
-        raise RuntimeError(f"Check read/write access to {node} as your desktop user.")
+    if not node.is_char_device():
+        raise RuntimeError(f"Waiting for {node}. Reconnect the adapter and try again.")
+    if not os.access(node, os.R_OK | os.W_OK):
+        raise RuntimeError(
+            f"No read/write access to {node}. Try the active local desktop first.\n"
+            "To grant local desktop access to Pulse-Eight adapters, review pudgypad cec udev-rule.\n"
+            "If you choose to install it, create a new rule, reload and reconnect USB.\n"
+            "  pudgypad cec udev-rule | sudo dd of=/etc/udev/rules.d/70-pudgypad-cec.rules conv=excl status=none\n"
+            "  sudo udevadm control --reload-rules"
+        )
     return port, str(node)
 
 
@@ -209,6 +222,8 @@ def main(args):
     if args.action == "status":
         _status()
         print("Read-only check. No CEC commands sent.")
+    elif args.action == "udev-rule":
+        print(UDEV_RULE)
     elif args.action == "disable":
         with config.transaction():
             _file().unlink(missing_ok=True)
@@ -229,6 +244,7 @@ def register(commands):
     actions = parser.add_subparsers(dest="action", required=True)
     for action, description in (
         ("status", "inspect software, USB and PC HDMI routes without touching the CEC bus"),
+        ("udev-rule", "print the optional Pulse-Eight local desktop access rule without installing it"),
         ("setup", "test one input switch and optionally enable it for manual shortcuts"),
         ("test", "try one input switch without saving"),
         ("disable", "restore standard manual screen refresh"),

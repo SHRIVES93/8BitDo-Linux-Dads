@@ -46,6 +46,32 @@ another device in the HDMI path. Keep the whole address. The Linux connector
 name `HDMI-A-1` and the adapter's spare input number do not tell you which
 route to request.
 
+### If the serial port denies access
+
+Skip this step if the adapter is accessible. If you see a permission error,
+try your unlocked local desktop first. On a systemd desktop you can grant
+the active local user access to the two supported Pulse-Eight serial USB IDs
+with an optional [udev rule](https://wiki.archlinux.org/title/Udev).
+This is a system setting that remains after uninstalling PudgyPad.
+
+Preview the rule with `pudgypad cec udev-rule`. It works even before the
+adapter arrives. If you want this access, run the following once. The first
+command refuses to overwrite an existing file.
+
+```sh
+pudgypad cec udev-rule | sudo dd of=/etc/udev/rules.d/70-pudgypad-cec.rules conv=excl status=none
+sudo udevadm control --reload-rules
+```
+
+Unplug and reconnect the adapter's USB cable. Repeat `pudgypad cec status`
+as your normal desktop user. To undo the permission change, remove only the
+rule you created, reload and reconnect USB again.
+
+```sh
+sudo rm /etc/udev/rules.d/70-pudgypad-cec.rules
+sudo udevadm control --reload-rules
+```
+
 ## Test and enable
 
 If your audio equipment has ever popped loudly during an HDMI change,
@@ -79,7 +105,7 @@ reconnect, PC wake and resume keep their existing behavior.
 
 ## Recover or turn it off
 
-- **No adapter or permission denied** — Check the USB data connection, close other CEC clients and check read/write access to the reported `/dev/ttyACM*` device. Use your distribution's serial port permissions. Run PudgyPad as your normal user.
+- **No adapter or permission denied** — Check the USB data connection, close other CEC clients and check read/write access to the reported `/dev/ttyACM*` device. Review the [local access rule](#if-the-serial-port-denies-access). Run PudgyPad as your normal user.
 - **Wrong input or no switch** — Return using the TV remote. Check HDMI-CEC on the TV and any receiver, then recheck the PC route. Try `pudgypad cec test`. If a receiver or HDMI extender reports an unexpected route, verify the actual PC path before entering an override. A competing device may reclaim the input.
 - **Correct input but blank picture** — Try `pudgypad display refresh --apply` for the [two-second screen refresh](display.md#refresh-all-screens-for-two-seconds). That can interrupt HDMI audio. An enabled CEC shortcut never falls back to blanking screens on an error.
 - **Command works but the controller does nothing** — Review the [shortcut checks](display.md#check-keyboard-and-controller-separately). A personal shortcut that runs a custom script still runs that script.
