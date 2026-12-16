@@ -207,7 +207,7 @@ def _profiles():
 
 
 def _profile_save(parameters):
-    _keys(parameters, ("changes", "revision"), ("id",))
+    _keys(parameters, ("changes", "revision"), ("id", "confirm"))
     changes = parameters["changes"]
     if not isinstance(changes, dict) or not changes or set(changes) - controller_profiles.EDITABLE:
         raise RequestError("invalid_request", "Choose supported controller label fields.")
@@ -217,11 +217,17 @@ def _profile_save(parameters):
     if ("model_id" in changes and changes["model_id"] != controller_catalog.LEGACY_RARE
             and controller_catalog.get(changes["model_id"])["id"] != changes["model_id"]):
         raise RequestError("invalid_request", "Choose a catalog model or the unknown model.")
+    if "confirm" in parameters:
+        _boolean(parameters, "confirm")
+    if controller_profiles.automation_enabled(changes):
+        _confirm(parameters)
     if changes.get("binding") is not None:
         _resolve_target(changes["binding"])
     profile, revision = controller_profiles.save(changes, profile_id=parameters.get("id"),
                                                 expected_revision=parameters["revision"])
-    return {"profile": profile, "revision": revision, "message": "Controller label saved."}
+    message = ("Controller preferences saved." if controller_profiles.OPTIONS.intersection(changes)
+               else "Controller label saved.")
+    return {"profile": profile, "revision": revision, "message": message}
 
 
 def _pro3_check(binding):
@@ -375,16 +381,20 @@ def _shared_wake(parameters, apply):
     else:
         binding = _binding(parameters["target"])
         device = _usb_device(binding)
-        if (binding["id"] not in pro3.IDS or device["name"].casefold() != "8bitdo pro 3 receiver"
-                or device["kind"] not in ("controller", "receiver")):
-            raise RequestError("device_changed", "Select the directly connected Pro 3 receiver again.")
+        if (device["port"] != binding["port"] or device["kind"] not in ("controller", "receiver")
+                or device["name"].casefold() not in wake.helper._SHARED_PRODUCTS.get(binding["id"], ())):
+            raise RequestError("device_changed", "Select the directly connected 8BitDo receiver again.")
+        if binding["id"] in wake.helper._ADAPTER_PRODUCTS and not device["gamepads"]:
+            raise RequestError("device_changed", "Reconnect the controller to the adapter and check for input.")
         request = wake.helper.shared_request(key, binding["port"], binding["id"])
+        if "product" in request and request["product"] != device["name"].casefold():
+            raise RequestError("device_changed", "The adapter changed. Refresh devices and review again.")
     hub, original = request["hub"], request["original"]
     review = _fingerprint("shared_hub", request)
     if not apply:
         summary = (f"Remove PudgyPad’s startup rule for {hub} and restore wake to {original}."
                    if undo else
-                   f"Pro 3 on {request['port']} · {request['identity']}. Wake on {hub} is {request['state']}. "
+                   f"{device['name']} on {request['port']} · {request['identity']}. Wake on {hub} is {request['state']}. "
                    f"Enable it now and after reboot. Restore returns wake to {original}.")
         return {"review": review, "summary": summary, "plan": request}
     _review(review, parameters["review"])
@@ -666,20 +676,27 @@ def _invalidate_trial(parameters, checks):
         verification.record_many(target, dict.fromkeys(checks, "skip"))
 
 
-def _idle_pro3_trial(binding, profile_id):
-    """Check the reviewed docked receiver without treating it as the active gamepad."""
-    if binding["kind"] != "usb" or binding["id"] != "2dc8:310b":
-        raise RequestError("invalid_request", "Choose the saved active Pro 3 connection for this sleep test.")
-    idle = dict(binding, id="2dc8:3109")
+def _idle_trial(binding, profile_id, *, adapter):
+    """Recheck the reviewed idle receiver without ever rebinding to it."""
+    if adapter:
+        active_id, idle_id, idle_name = "2dc8:3106", "2dc8:3107", "idle"
+    else:
+        active_id, idle_id, idle_name = "2dc8:310b", "2dc8:3109", "8bitdo pro 3 receiver"
+    if binding["kind"] != "usb" or binding["id"] != active_id:
+        raise RequestError("invalid_request", "Choose the saved active receiver for this sleep test.")
+    idle = dict(binding, id=idle_id)
     profiles = controller_profiles.load()
     profile = controller_profiles.find_by_binding(profiles, binding)
-    if (not profile or profile["id"] != profile_id or profile["model_id"] != "pro-3"
+    if (not profile or profile["id"] != profile_id
+            or (adapter and profile.get("connection_type") not in ("adapter", "adapter2"))
+            or (not adapter and (profile["model_id"] != "pro-3"
+                                 or profile.get("connection_type", "auto") not in ("auto", "receiver")))
             or controller_profiles.find_by_binding(profiles, idle)):
-        raise RequestError("device_changed", "Check the saved Pro 3 connection again before testing sleep.")
+        raise RequestError("device_changed", "Check the saved receiver connection again before testing sleep.")
     receiver = _usb_device(idle)
     if (receiver["port"] != binding["port"] or receiver["kind"] != "receiver"
-            or receiver["name"].casefold() != "8bitdo pro 3 receiver" or receiver["gamepads"] != []):
-        raise RequestError("device_changed", "Check the idle Pro 3 receiver and review the sleep test again.")
+            or receiver["name"].casefold() != idle_name or receiver["gamepads"] != []):
+        raise RequestError("device_changed", "Check the idle receiver and review the sleep test again.")
     # Only invalidate the saved controller's observations. An idle receiver
     # has a different verification.identity and cannot prove any test passed.
     return {**binding, "key": binding["port"], "kind": "controller", "adapter": ""}
@@ -825,19 +842,21 @@ def dispatch(request):
         steam.launch_now()
         return {"message": "Steam Big Picture requested. Test your selected controller's input in Steam."}
     if action == "suspend":
-        _keys(parameters, ("confirm",), ("target", "idle_pro3_profile"))
+        idle_key = "idle_adapter_profile" if "idle_adapter_profile" in parameters else "idle_pro3_profile"
+        _keys(parameters, ("confirm",), ("target", idle_key))
         _confirm(parameters)
         api._require_graphical()
         checks = ("wake", "picture", "audio")
-        if "idle_pro3_profile" in parameters:
+        if idle_key in parameters:
             binding = _binding(parameters.get("target"))
-            profile_id = _identifier(parameters["idle_pro3_profile"])
-            target = _idle_pro3_trial(binding, profile_id)
+            profile_id = _identifier(parameters[idle_key])
+            adapter = idle_key == "idle_adapter_profile"
+            target = _idle_trial(binding, profile_id, adapter=adapter)
             verification.record_many(target, dict.fromkeys(checks, "skip"))
             # Capturing context can take seconds. Stop if the pad woke or
             # the saved connection changed while recording the trial.
             api._require_graphical()
-            _idle_pro3_trial(binding, profile_id)
+            _idle_trial(binding, profile_id, adapter=adapter)
         else:
             _invalidate_trial(parameters, checks)
         subprocess.run(["systemctl", "suspend"], check=True, timeout=30, stdin=subprocess.DEVNULL)

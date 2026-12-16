@@ -4,6 +4,7 @@ import {
   object,
   text,
   targetKey,
+  type ConnectionType,
   type Data,
   type Model,
   type Profile,
@@ -228,10 +229,18 @@ export function ModelImage({
     </div>
   );
 }
+export const connectionNames: Record<ConnectionType, string> = {
+  auto: 'Use detected connection',
+  receiver: '2.4 GHz receiver',
+  adapter: '8BitDo USB Wireless Adapter',
+  adapter2: '8BitDo USB Wireless Adapter 2',
+  bluetooth: 'PC Bluetooth',
+  wired: 'USB cable',
+};
 export function VerifiedBadge({ model }: { model?: Model }) {
   return model?.verified ? (
     <span className="badge good verified-model" title={model.evidence}>
-      <Icon name="check" /> Verified
+      <Icon name="check" /> <span>Verified</span> · 2.4 GHz
     </span>
   ) : null;
 }
@@ -303,6 +312,9 @@ export function ProfileCard({
   onEdit: () => void;
 }) {
   const finish = model?.colorways.find((item) => item.id === profile.colorway);
+  const path = profile.connection_type || 'auto';
+  const tested = model?.verified && (path === 'receiver' || path === 'auto') &&
+    profile.binding?.kind !== 'bluetooth';
   return (
     <article className={`profile-card color-${profile.color}`}>
       <button className="profile-main" onClick={onOpen}>
@@ -319,13 +331,16 @@ export function ProfileCard({
             {model?.name.replace(/^8BitDo /, '') || 'Another controller'}
             {finish && ` · ${finish.name}`}
           </span>
-          <VerifiedBadge model={model} />
+          {tested && <VerifiedBadge model={model} />}
+          {profile.wake_launch && <span className="subtle">Auto-launch on reconnect after sleep</span>}
         </span>
         <Icon name="chevron" />
       </button>
       <div className="profile-bottom">
         <span>
-          {profile.binding
+          {profile.binding && path !== 'auto'
+            ? connectionNames[path]
+            : profile.binding
             ? profile.binding.kind === 'usb'
               ? 'USB connection linked'
               : 'Bluetooth linked'

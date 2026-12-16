@@ -25,7 +25,7 @@ import {
 } from './components.js';
 import { AppContext, type View } from './context.js';
 import { installNavigation } from './navigation.js';
-import { Wizard } from './Wizard.js';
+import { WakeOptions, Wizard } from './Wizard.js';
 import { BluetoothPage, HelpPage, HistoryPage, SettingsPage } from './pages.js';
 import {
   dateLabel,
@@ -412,7 +412,16 @@ export function App({ client, session }: { client: BrowserClient; session: Promi
             ) : view === 'setup' ? (
               <Wizard key={selected?.id || 'new'} />
             ) : view === 'settings' ? (
-              <SettingsPage />
+              <>
+                {profiles.profiles.some((item) => item.wake_launch) && (
+                  <Notice title="Controller wake is selected">
+                    Your resume helper waits for a linked controller with automatic launch turned on.
+                    To restore the usual display and Steam routine, turn off automatic launch for
+                    each controller in My controllers → Edit → Controller wake &amp; shortcuts.
+                  </Notice>
+                )}
+                <SettingsPage />
+              </>
             ) : view === 'bluetooth' ? (
               <BluetoothPage />
             ) : view === 'history' ? (
@@ -473,6 +482,7 @@ export function App({ client, session }: { client: BrowserClient; session: Promi
       {editing && (
         <ProfileEditor
           profile={editing}
+          update={setEditing}
           catalog={catalog}
           revision={profiles.revision}
           canChange={canChange}
@@ -513,6 +523,11 @@ function HelpDialog({ close }: { close: () => void }) {
           Close help <Icon name="close" />
         </button>
       </div>
+      <p>
+        To use a controller without Home, try Start to reconnect. In My controllers, choose
+        Edit → Controller wake &amp; shortcuts to review launch options. Only the PC and
+        adapter can wake the system. The shortcuts work while Linux is awake.
+      </p>
       <HelpPage />
     </dialog>
   );
@@ -782,6 +797,7 @@ function Home({
 
 function ProfileEditor({
   profile,
+  update,
   catalog,
   revision,
   canChange,
@@ -791,6 +807,7 @@ function ProfileEditor({
   confirm,
 }: {
   profile: Profile;
+  update: (profile: Profile) => void;
   catalog: Catalog | null;
   revision: string;
   canChange: boolean;
@@ -896,6 +913,10 @@ function ProfileEditor({
         </div>
       </form>
       <details className="details">
+        <summary>Controller wake & shortcuts</summary>
+        <WakeOptions profile={profile} onSaved={update} editor />
+      </details>
+      <details className="details">
         <summary>Steam player & connection</summary>
         <p>After checking Steam’s controller order, record what you saw.</p>
         <label className="field">
@@ -960,7 +981,7 @@ function ProfileEditor({
           confirm({
             title: `Remove ${profile.nickname}?`,
             description:
-              'This removes the personal label and its link. The controller’s hardware settings and test history are kept.',
+              'This removes the label, its link, automatic launch and button shortcuts. Hardware settings and test history are kept.',
             button: 'Remove label',
             danger: true,
             onConfirm: async () => {

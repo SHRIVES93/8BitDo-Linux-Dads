@@ -14,7 +14,7 @@
 
 ## Names, colors and Steam players
 
-[Controller labels](user-guide.md#your-saved-controllers) live in `controller-profiles.json` beside the main configuration. Two labels cannot claim the same connection. A USB link identifies the receiver at a port. It cannot distinguish individual pads behind it.
+[Controller labels](user-guide.md#your-saved-controllers) live in `controller-profiles.json` beside the main configuration. Two labels cannot claim the same connection. Review [wake launch and held shortcuts](user-guide.md#launch-on-controller-wake) separately for each connection. A USB link identifies the receiver at a port. It cannot distinguish individual pads behind it.
 
 The preferred player is a label. A Steam player check is a manual observation with a UTC date. Changing model, connection or preferred player clears that observation. Renaming a controller or changing its colorway or label color preserves it. These choices leave LEDs and Steam’s live player order alone.
 

@@ -40,7 +40,7 @@ The kernel flag describes the current connection. PudgyPad tracks the saved pref
 
 If a receiver has no wake switch, it may still disconnect and reconnect when
 the controller turns on. Some PCs can wake on that change at a
-[shared USB hub](#shared-hub-wake-for-the-pro-3).
+[shared USB hub](#shared-hub-wake-for-8bitdo-usb-adapters).
 
 ## Change wake in the app
 
@@ -58,13 +58,15 @@ Your desktop handles authentication through polkit. Never enter your password in
 
 Each change uses one privileged transaction. The helper creates no background service or passwordless rule. Its installed copy must match its protected receipt. Edited or unrecognized helpers require administrator review before replacement.
 
-### Shared hub wake for the Pro 3
+<a id="shared-hub-wake-for-the-pro-3"></a>
+
+### Shared hub wake for 8BitDo USB adapters
 
 **Other devices on this hub could wake the PC.** The setting applies to all
 its ports, even with the receiver unplugged. PudgyPad leaves it off unless
 you opt in. An existing Linux wake setting stays as it was until you confirm.
 
-1. In **Connect**, select the [directly connected Pro 3 receiver](controllers/pro3.md#check-receiver-wake-without-moving-the-layout). Look for **Shared hub wake** here or in **USB wake**. It needs a USB 2 root hub with a wake switch on a PCI xHCI controller.
+1. Plug the receiver directly into the PC. In **Connect**, select the [Pro 3 receiver](controllers/pro3.md#check-receiver-wake-without-moving-the-layout) or choose your **8BitDo USB Wireless Adapter** or **8BitDo USB Wireless Adapter 2** under **Connection method**. Pair the controller to the adapter and select the USB row with gamepad input. Look for **Shared hub wake** here or in **USB wake**. It needs a USB 2 root hub with a wake switch on a PCI xHCI controller.
 2. Choose **Review shared hub wake**. Check the hub, port and original setting. Choose **Enable shared hub wake** and approve the desktop prompt.
 3. Check for **Saved for reboots** and **currently enabled**. Continue to **TV & Steam**. Test sleep with the pad idle, then repeat after restarting the PC. Keep a keyboard or power button handy.
 4. To turn the option off, open **Connect → Review hub restore → Restore hub setting**. This works with the receiver unplugged. It removes the startup rule and restores the first saved value. If wake was already enabled, it stays enabled.
@@ -73,6 +75,15 @@ you opt in. An existing Linux wake setting stays as it was until you confirm.
 can still say **unavailable** when the hub is enabled. **Test & finish** keeps
 your observations with that setup. If you change hubs or remove the rule,
 check wake, picture and audio again. A saved rule alone never records a pass.
+
+For Bluetooth through an 8BitDo adapter, PudgyPad checks the product name
+as well as the USB ID (`2dc8:3100`, `2dc8:3105` or `2dc8:3106`). Generic Xbox
+IDs, idle adapters and PC Bluetooth radios cannot authorize shared hub wake.
+If your adapter changes from `2dc8:3106` to `2dc8:3107` (**IDLE**) when the
+pad turns off, keep the active connection saved. You can review a sleep test
+with the idle adapter in the same port. For other ID changes, use the desktop
+sleep control. Try **Start** on a pad without Home and check that the PC
+resumes before checking the TV. Reconnect before recording the results.
 
 There is one system-wide setting per hub. The rule in
 `/etc/udev/rules.d/91-pudgypad-usb2-*.rules` matches the PCI controller address,
@@ -85,7 +96,7 @@ policy, layout or external hubs leave this setting alone.
 ## Terminal controls
 
 These commands manage device and external hub policies. Use the separate
-[shared hub controls](#shared-hub-wake-for-the-pro-3) in the app for a Pro 3 root hub.
+[shared hub controls](#shared-hub-wake-for-8bitdo-usb-adapters) in the app for a supported root hub.
 
 Replace `1-8.1` with your port. Add `--id VVVV:PPPP` to require a specific vendor and product ID. Run each command without `--apply` first to preview the plan.
 

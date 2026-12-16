@@ -11,6 +11,8 @@ import {
   ModelImage,
   Notice,
   VerifiedBadge,
+  connectionNames,
+  serviceState,
   statusPart,
 } from './components.js';
 import { useApp } from './context.js';
@@ -26,7 +28,10 @@ import {
   targetLabel,
   text,
   type Answer,
+  type ButtonPair,
   type Check,
+  type ConnectionType,
+  type ControllerShortcuts,
   type Data,
   type Device,
   type Devices,
@@ -43,10 +48,240 @@ const steps = ['Your controller', 'Connect', 'USB wake', 'TV & Steam', 'Test & f
 const hubWarning =
   'Other devices on this hub could wake the PC. This setting persists across reboots, even with the receiver unplugged.';
 
+const noHome = (id: string) => ['nso-nes', 'nso-famicom', 'nso-snes', 'nso-sfc'].includes(id);
+const viaAdapter = (path: ConnectionType) => path === 'adapter' || path === 'adapter2';
+const matchesPath = (path: ConnectionType, target: Target | null) =>
+  !target || path === 'auto' || (path === 'bluetooth') === (target.kind === 'bluetooth');
+const pairNames: Record<ButtonPair, string> = {
+  off: 'Off',
+  'start-select': 'Start + Select',
+  'select-b': 'Select + B (east)',
+  'select-a': 'Select + A (south)',
+};
+const noShortcuts: ControllerShortcuts = { steam: 'off', refresh: 'off', sleep: 'off' };
+
+function ConnectionPicker({
+  path, change, binding,
+}: {
+  path: ConnectionType;
+  change: (path: ConnectionType) => void;
+  binding?: Target | null;
+}) {
+  return (
+    <label className="field">
+      <span>Connection method</span>
+      <select
+        aria-label="Connection method"
+        value={path}
+        onChange={(event) => change(event.target.value as ConnectionType)}
+      >
+        {(Object.keys(connectionNames) as ConnectionType[]).map((value) => (
+          <option key={value} value={value} disabled={!matchesPath(value, binding || null)}>
+            {connectionNames[value]}
+          </option>
+        ))}
+      </select>
+      <small>
+        {viaAdapter(path)
+          ? 'Press the adapter’s pairing button, then pair one controller to it. Choose the USB device with controller input. An Xbox name can appear in XInput mode.'
+          : path === 'bluetooth'
+            ? 'Pair through the PC’s Bluetooth settings and choose the connected controller by address.'
+            : path === 'receiver'
+              ? 'Use the controller’s own receiver. Choose the USB port with controller input.'
+              : path === 'wired'
+                ? 'Connect a USB data cable. Wireless reconnect tests won’t apply.'
+                : 'Choose your adapter above if you know it. A USB ID alone can identify several different receivers.'}
+      </small>
+    </label>
+  );
+}
+
+export function WakeOptions({
+  profile, onSaved, editor = false,
+}: {
+  profile: Profile;
+  onSaved: (updated: Profile) => void;
+  editor?: boolean;
+}) {
+  const app = useApp();
+  const [path, setPath] = useState<ConnectionType>(profile.connection_type || 'auto');
+  const [launch, setLaunch] = useState(!!profile.wake_launch);
+  const [keys, setKeys] = useState(profile.shortcuts || noShortcuts);
+  const [problem, setProblem] = useState('');
+  const listener = serviceState(app.status, 'listener');
+  const capabilities = statusPart(app.status, 'capabilities');
+  const helperAction = listener.active ? 'Restart resume helper' : 'Enable resume helper';
+  const binding = profile.binding;
+  const active = launch || Object.values(keys).some((value) => value !== 'off');
+  const pathChanged = path !== (profile.connection_type || 'auto');
+  const dirty = pathChanged || launch !== !!profile.wake_launch ||
+    (['steam', 'refresh', 'sleep'] as const).some((key) =>
+      keys[key] !== (profile.shortcuts || noShortcuts)[key]);
+  const save = () => {
+    const revision = app.profiles.revision;
+    const current = app.profiles.profiles.find((item) => item.id === profile.id);
+    if (!current || current.model_id !== profile.model_id ||
+        targetKey(current.binding) !== targetKey(binding) ||
+        current.connection_type !== profile.connection_type ||
+        current.wake_launch !== profile.wake_launch ||
+        JSON.stringify(current.shortcuts) !== JSON.stringify(profile.shortcuts)) {
+      setProblem('The profile changed. Reopen the controller and review its connection before saving.');
+      return;
+    }
+    app.confirm({
+      title: 'Save controller wake & shortcuts?',
+      description: 'USB wake and background services stay unchanged.' +
+        (binding?.kind === 'usb' ? ' These choices apply to any pad using this port and USB ID.' : ''),
+      summary: [
+        profile.nickname + ' · ' + connectionNames[path],
+        binding && targetLabel(binding),
+        launch
+          ? 'Replace the usual resume routine. On a selected reconnect within 15 seconds, refresh screens for two seconds on Plasma Wayland and request Big Picture.'
+          : profile.wake_launch && !app.profiles.profiles.some((p) => p.id !== profile.id && p.wake_launch)
+            ? 'Turn off automatic launch and restore the usual display and Steam routine.'
+            : 'Automatic launch off for this controller.',
+        'Big Picture · ' + pairNames[keys.steam],
+        'Screen refresh · ' + pairNames[keys.refresh],
+        keys.sleep === 'off' ? 'Sleep · Off' :
+          'Start + Select + B (east) for 4 seconds puts the PC to sleep without another prompt, even during a game. Save your work first.',
+      ].filter(Boolean).join('\n'),
+      button: 'Save wake options',
+      danger: keys.sleep !== 'off',
+      onConfirm: async () => {
+        const result = await app.run<{ profile: Profile }>(
+          'profile_save',
+          {
+            id: profile.id, revision,
+            changes: {
+              connection_type: path,
+              ...(binding ? { wake_launch: launch, shortcuts: keys } : {}),
+            },
+            ...(active ? { confirm: true } : {}),
+          },
+          'Save controller wake and shortcuts',
+        );
+        if (!result) {
+          setProblem('Couldn’t save. Check the connection and refresh the app before trying again.');
+          return;
+        }
+        setProblem('');
+        onSaved(result.profile);
+        await app.refreshProfiles();
+        app.message('Wake options saved for ' + result.profile.nickname + '.');
+      },
+    });
+  };
+  const enable = () => app.confirm({
+    title: helperAction + '?',
+    description: 'Run the helper now and at login. This activates saved button shortcuts and listens for the next resume.',
+    button: helperAction,
+    onConfirm: async () => {
+      const result = await app.run('listener', { enabled: true }, helperAction);
+      if (result) await app.refresh();
+      setProblem(result ? '' : 'Couldn’t start the helper. Check Settings on the local desktop.');
+    },
+  });
+  return (
+    <section className={editor ? 'wake-options' : 'panel wake-options'} aria-label="Controller wake and shortcuts">
+      {!editor && <h2>Pick up and play</h2>}
+      {editor && <ConnectionPicker path={path} binding={binding} change={(value) => {
+        setPath(value);
+        setLaunch(false);
+        setKeys(noShortcuts);
+      }} />}
+      <p className="caption">
+        {binding ? targetLabel(binding) : 'Preview only. Link your controller in Connect to enable these options.'}
+        {pathChanged && ' Changing connection method resets launch and shortcuts. Choose them again if needed.'}
+      </p>
+      <label className="check-field">
+        <input
+          type="checkbox"
+          checked={launch}
+          disabled={!binding}
+          aria-label="Automatically launch on controller wake"
+          onChange={(event) => setLaunch(event.target.checked)}
+        />
+        <span>
+          <strong>Automatically launch on controller wake</strong>
+          <small>
+            {noHome(profile.model_id) ? 'Try Start to reconnect. ' : 'Reconnect the controller. '}
+            After Linux wakes, refresh the TV on Plasma Wayland and request Steam Big Picture.
+          </small>
+        </span>
+      </label>
+      {launch && (
+        <Notice title="This changes the automatic routine for this PC">
+          The helper replaces the usual resume routine. It waits up to 15 seconds for a
+          selected controller to reconnect, even if a different device woke the PC.
+          Without a match, it skips the routine.
+          All screens may go dark for two seconds and audio may pause.
+          {statusPart(app.status, 'settings').START_STEAM !== '1' &&
+            ' Keep Steam running or turn on “Start Steam if closed” in Settings.'}
+        </Notice>
+      )}
+      <details className="details">
+        <summary>Button shortcuts while awake</summary>
+        <p>
+          Hold a pair for two seconds. Games also receive these buttons. A and B refer to the
+          XInput positions, which may differ from the letters on your pad.
+        </p>
+        {(['steam', 'refresh'] as const).map((key) => (
+          <label className="field" key={key}>
+            <span>{key === 'steam' ? 'Steam Big Picture' : 'Refresh all screens'}</span>
+            <select
+              disabled={!binding}
+              value={keys[key]}
+              onChange={(event) => {
+                if (!event.target.selectedOptions[0]?.disabled)
+                  setKeys({ ...keys, [key]: event.target.value as ButtonPair });
+              }}
+            >
+              {(Object.keys(pairNames) as ButtonPair[]).map((pair) => (
+                <option key={pair} value={pair}
+                  disabled={pair !== 'off' && keys[key === 'steam' ? 'refresh' : 'steam'] === pair}>
+                  {pairNames[pair]}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <label className="check-field">
+          <input type="checkbox" disabled={!binding} checked={keys.sleep !== 'off'}
+            onChange={(event) => setKeys({ ...keys, sleep: event.target.checked ? 'start-select-b' : 'off' })} />
+          <span>Sleep with Start + Select + B (east)
+            <small>Holding all three for four seconds puts your PC to sleep without another prompt.</small>
+          </span>
+        </label>
+      </details>
+      <div className="button-row">
+        <button type="button" className="button secondary" disabled={!dirty || !app.canChange} onClick={save}>
+          Review wake options
+        </button>
+        {dirty && <span className="subtle">Unsaved changes</span>}
+      </div>
+      <p className="caption">
+        Resume helper · {listener.active ? 'Running' : 'Not running'} · {listener.enabled ? 'Starts at login' : 'Off at login'}.
+        {listener.active && ' After updating, restart the helper or reboot once.'}
+      </p>
+      {binding && !dirty && active && (
+        capabilities.listener === false ? (
+          <Notice>Check the helper in Settings on the active local desktop before testing.</Notice>
+        ) : (
+          <button type="button" className="button secondary" disabled={!app.canChange} onClick={enable}>
+            {helperAction}
+          </button>
+        )
+      )}
+      {problem && <p role="alert">{problem}</p>}
+    </section>
+  );
+}
+
 export function Wizard() {
   const app = useApp();
   const [step, setStep] = useState(app.selected ? 1 : 0),
     [profile, setProfile] = useState<Profile | null>(app.selected);
+  const [path, setPath] = useState<ConnectionType>(app.selected?.connection_type || 'auto');
   const [modelId, setModelId] = useState(app.selected?.model_id || ''),
     [colorway, setColorway] = useState(app.selected?.colorway || ''),
     [nickname, setNickname] = useState(app.selected?.nickname || ''),
@@ -101,8 +336,12 @@ export function Wizard() {
   const canSetWake =
     wakeDevice?.wake_policy?.manageable === true &&
     (wakeDevice.wakeup === 'enabled' || wakeDevice.wakeup === 'disabled');
+  const nativeBluetooth = path === 'bluetooth' || target?.kind === 'bluetooth';
+  const dedicated = path === 'auto' || path === 'receiver';
+  const standardSetup = dedicated && !nativeBluetooth && !noHome(modelId);
+  const usePro3 = modelId === 'pro-3' && dedicated && !nativeBluetooth;
   const pro3Port =
-    modelId === 'pro-3' && target?.kind === 'usb' && ['2dc8:3109', '2dc8:310b'].includes(target.id)
+    usePro3 && target?.kind === 'usb' && ['2dc8:3109', '2dc8:310b'].includes(target.id)
       ? devices?.usb.find(
           (item) =>
             item.target.kind === 'usb' &&
@@ -111,12 +350,16 @@ export function Wizard() {
             item.name?.toLowerCase() === '8bitdo pro 3 receiver',
         )
       : undefined;
-  const receiverIdle =
-    pro3Port && Array.isArray(pro3Port.gamepads) && pro3Port.gamepads.length === 0;
+  const adapterActive = viaAdapter(path) && selectedDevice?.target.kind === 'usb' &&
+    Array.isArray(selectedDevice.gamepads) && selectedDevice.gamepads.length > 0;
+  const receiverIdle = (viaAdapter(path) && !adapterActive) ||
+    (pro3Port && Array.isArray(pro3Port.gamepads) && pro3Port.gamepads.length === 0);
   const selectedReceiver =
     pro3Port?.target.kind === 'usb' && targetKey(pro3Port.target) === targetKey(target)
       ? pro3Port.target
-      : null;
+      : adapterActive && target?.kind === 'usb' && ['2dc8:3100', '2dc8:3105', '2dc8:3106'].includes(target.id)
+        ? target
+        : null;
   const savedHub = selectedReceiver && devices?.shared_hubs?.find(
     (hub) => hub.managed && hub.ports.includes(selectedReceiver.port),
   );
@@ -164,8 +407,8 @@ export function Wizard() {
     }
   }, [target, app.client, app.report]);
   useEffect(() => {
-    if (step === 3) void checkSetup();
-  }, [step, checkSetup]);
+    if (step === 3 && standardSetup) void checkSetup();
+  }, [step, checkSetup, standardSetup]);
   const readHistory = useCallback(async () => {
     if (!target) return;
     const key = targetKey(target),
@@ -207,16 +450,17 @@ export function Wizard() {
     );
     if (result) {
       setProfile(result.profile);
+      setPath(result.profile.connection_type || 'auto');
       await app.refreshProfiles();
       chooseStep(1);
     }
   }
   async function useConnection() {
-    if (!target || !profile) return;
+    if (!target || !profile || !matchesPath(path, target)) return;
     const key = targetKey(target);
     const result = await app.run<{ profile: Profile }>(
       'profile_save',
-      { id: profile.id, revision: app.profiles.revision, changes: { binding: target } },
+      { id: profile.id, revision: app.profiles.revision, changes: { binding: target, connection_type: path } },
       'Link controller connection',
     );
     if (result) {
@@ -373,7 +617,7 @@ export function Wizard() {
   };
   const devicesList = [...(devices?.usb || []), ...(devices?.bluetooth || [])];
   const hubPanels =
-    modelId === 'pro-3' &&
+    (usePro3 || viaAdapter(path)) &&
     devices?.shared_hubs?.map((hub) => {
       const selected = selectedReceiver && hub.ports.includes(selectedReceiver.port);
       if (!selected && !hub.managed) return null;
@@ -454,7 +698,7 @@ export function Wizard() {
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search by model, color or edition"
+                  placeholder="Search by model, NSO, color or edition"
                   aria-label="Search controller models"
                 />
               </label>
@@ -607,7 +851,7 @@ export function Wizard() {
               Over Remote Desktop (RDP) or SSH, PudgyPad may see the receiver but lack permission
               to read your button presses.
             </Notice>
-            {modelId === 'pro-3' ? (
+            {usePro3 ? (
               <>
                 For 2.4 GHz, plug in the Pro 3 receiver, undock the controller and set its rear
                 switch to S/X. Press Start and wait for a solid light. Choose Look again, then
@@ -620,6 +864,29 @@ export function Wizard() {
               </>
             )}
           </Heading>
+          <div className="panel connection-method">
+            <ConnectionPicker path={path} change={setPath} />
+            {modelId === 'nso-gamecube' && viaAdapter(path) && (
+              <Notice tone="warning">Pairing the NSO GameCube controller with this adapter is unconfirmed.</Notice>
+            )}
+            {noHome(modelId) && (
+              <p>Try Start to reconnect. These controllers have no Home button. You can choose shortcuts in TV &amp; Steam.</p>
+            )}
+            {model?.verified && (
+              <p>{path === 'receiver' ? model.evidence :
+                'Only the 2.4 GHz receiver setup has been verified for this model. Check other connections separately.'}</p>
+            )}
+            {!matchesPath(path, target) && (
+              <Notice>{path === 'bluetooth' ? 'Choose the Bluetooth controller by address.' :
+                'Choose the matching USB connection below.'}</Notice>
+            )}
+            {viaAdapter(path) && selectedDevice && !adapterActive && (
+              <Notice>Turn on the paired controller. Choose Look again and select the active USB device before linking.</Notice>
+            )}
+            {profile?.binding && (targetKey(profile.binding) !== targetKey(target) || path !== (profile.connection_type || 'auto')) && (
+              <p>Linking a different connection clears this controller’s automatic launch and shortcut choices.</p>
+            )}
+          </div>
           <div className="split-layout">
             <section className="device-section">
               {devices &&
@@ -702,7 +969,7 @@ export function Wizard() {
             />
           )}
           {hubPanels}
-          {modelId === 'pro-3' && target && (
+          {usePro3 && target && (
             <Pro3Controls
               key={targetKey(target)}
               target={target}
@@ -715,7 +982,7 @@ export function Wizard() {
             </span>
             <button
               className="button primary"
-              disabled={!app.canChange || !target || !selectedDevice || finding || receiverIdle}
+              disabled={!app.canChange || !target || !selectedDevice || finding || receiverIdle || !matchesPath(path, target)}
               onClick={() => {
                 void useConnection();
               }}
@@ -733,10 +1000,20 @@ export function Wizard() {
           </Heading>
           {pro3Port && selectedReceiver && missingWakeSwitch(pro3Port) ? (
             <Pro3WakeHint device={pro3Port} />
-          ) : modelId === 'pro-3' && target?.kind === 'usb' ? (
+          ) : usePro3 && target?.kind === 'usb' ? (
             <Notice>
               Docking can change the Pro 3 USB ID. A saved receiver setting covers only the selected
               ID and port. Test wake with another way to turn the PC on nearby.
+            </Notice>
+          ) : viaAdapter(path) ? (
+            <Notice>
+              Pairing confirms input only. For sleep, try a direct USB port and let the controller
+              go idle. A reconnect might change the adapter’s USB ID. Keep the active ID linked.
+            </Notice>
+          ) : nativeBluetooth ? (
+            <Notice>
+              The wake setting applies to the Bluetooth radio. Other paired devices may wake
+              this PC too. A radio without a matching USB device needs a separate hardware test.
             </Notice>
           ) : null}
           {hubPanels}
@@ -912,7 +1189,7 @@ export function Wizard() {
           <Heading
             eyebrow="YOUR LIVING ROOM ROUTINE"
             title="Bring your TV & Steam together."
-            actions={
+            actions={standardSetup && (
               <button
                 className="button secondary"
                 disabled={checking}
@@ -923,13 +1200,22 @@ export function Wizard() {
                 <Icon name="refresh" />
                 Check again
               </button>
-            }
+            )}
           >
-            Review what this PC needs for the chosen controller. Changes happen only after you
-            choose Apply. Xbox/Guide/Home means the central system button; use the name shown on
-            your controller.
+            Choose what happens after the PC wakes. Test physical wake separately on your TV.
           </Heading>
-          {checking ? (
+          {viaAdapter(path) && (
+            <p className="subtle">
+              Adapter wake · {wakeDevice?.wakeup || 'unknown'} · Shared hub wake · {savedHub?.state || 'no saved rule'}
+            </p>
+          )}
+          {profile && (
+            <WakeOptions profile={profile} onSaved={(updated) => {
+              setProfile(updated);
+              invalidateTrial();
+            }} />
+          )}
+          {standardSetup && (checking ? (
             <Loader label="Checking this connection and your desktop…" />
           ) : plan ? (
             <section className="panel setup-plan">
@@ -1003,14 +1289,14 @@ export function Wizard() {
               The setup check is not available. Choose Check again after reviewing the message
               above.
             </Notice>
-          )}
-          {modelId === 'pro-3' && target?.kind === 'usb' ? (
+          ))}
+          {usePro3 && target?.kind === 'usb' ? (
             <Notice>
               If you enabled a Pro 3 layout in Connect, Home + X already handles TV refresh.
               Skip the separate Steam shortcut to avoid running it twice.
             </Notice>
           ) : null}
-          <ShortcutTools compact onStart={invalidateTrial} />
+          {!noHome(modelId) && <ShortcutTools compact onStart={invalidateTrial} />}
           <div className="wizard-actions">
             <span>Continue whenever you’re ready to test. Navigation makes no changes.</span>
             <button className="button primary" onClick={() => chooseStep(4)}>
@@ -1025,7 +1311,15 @@ export function Wizard() {
             Run these tests on the TV or monitor you’ll play on. Check the picture and sound
             there, then record what happened.
           </Heading>
-          {modelId === 'pro-3' && target?.kind === 'usb' && (
+          {path !== 'wired' && (
+            <Notice title="Try the controller first">
+              Check input, let the pad go idle and put the PC to sleep from the desktop.
+              Wait 15 seconds, then {noHome(modelId) ? 'tap Start' : 'turn on the controller'}.
+              Check whether the PC wakes before touching the keyboard.
+              {profile?.wake_launch && ' Watch for one TV refresh and Big Picture. Repeat with a keyboard wake and leave the controller off.'}
+            </Notice>
+          )}
+          {usePro3 && target?.kind === 'usb' && (
             <Notice title="Test your Pro 3 layout with the PC awake first">
               Check A, B, X and Y in Steam. With a layout active, the first tap of Home (♥)
               refreshes the displays. Hold ♥ and tap X to repeat and request Big Picture.
@@ -1034,7 +1328,9 @@ export function Wizard() {
           )}
           <TrialTools
             target={target}
-            pro3Profile={profile?.model_id === 'pro-3' && targetKey(profile.binding) === targetKey(target)
+            pro3Profile={usePro3 && profile && targetKey(profile.binding) === targetKey(target)
+              ? profile.id : undefined}
+            adapterProfile={viaAdapter(path) && profile && targetKey(profile.binding) === targetKey(target)
               ? profile.id : undefined}
             onStart={invalidateTrial}
             onTrial={async () => {
@@ -1554,11 +1850,13 @@ function DeviceCard({
 export function TrialTools({
   target,
   pro3Profile,
+  adapterProfile,
   onStart,
   onTrial,
 }: {
   target: Target | null;
   pro3Profile?: string;
+  adapterProfile?: string;
   onStart: () => void;
   onTrial: () => Promise<void>;
 }) {
@@ -1588,12 +1886,13 @@ export function TrialTools({
     await app.run(action, { ...withTarget, ...params }, label);
     // The saved connection is unavailable while docked. Saving observations
     // reloads its history after the active receiver has returned.
-    if (!params.idle_pro3_profile) await onTrial();
+    if (!params.idle_pro3_profile && !params.idle_adapter_profile) await onTrial();
   };
   const reviewSleep = async () => {
     const generation = ++sleepReview.current;
     let idle = false;
-    if (pro3Sleep && target?.kind === 'usb') {
+    const adapterSleep = adapterProfile && target?.kind === 'usb' && target.id === '2dc8:3106';
+    if ((pro3Sleep || adapterSleep) && target?.kind === 'usb') {
       setCheckingSleep(true);
       try {
         const devices = await app.client.read<Devices>('devices');
@@ -1601,14 +1900,16 @@ export function TrialTools({
         const receiver = devices.usb.find(
           (item) => item.target.kind === 'usb' && item.target.port === target.port,
         );
+        const name = pro3Sleep ? 'Pro 3' : '8BitDo adapter';
         if (receiver?.target.kind !== 'usb' ||
-            receiver.name?.toLowerCase() !== '8bitdo pro 3 receiver') {
-          throw new Error('Check the saved Pro 3 port in Connect before testing sleep.');
+            (pro3Sleep && receiver.name?.toLowerCase() !== '8bitdo pro 3 receiver')) {
+          throw new Error(`Check the saved ${name} port in Connect before testing sleep.`);
         }
-        idle = receiver.target.id === '2dc8:3109' && receiver.kind === 'receiver' &&
-          Array.isArray(receiver.gamepads) && receiver.gamepads.length === 0;
+        idle = receiver.kind === 'receiver' && Array.isArray(receiver.gamepads) &&
+          receiver.gamepads.length === 0 && (pro3Sleep ? receiver.target.id === '2dc8:3109'
+            : receiver.target.id === '2dc8:3107' && receiver.name?.toLowerCase() === 'idle');
         if (!idle && receiver.target.id !== target.id)
-          throw new Error('Wait for the Pro 3 receiver to settle, then try the sleep test again.');
+          throw new Error(`Wait for the ${name} receiver to settle, then try the sleep test again.`);
       } catch (error) {
         app.report(error);
         return;
@@ -1621,12 +1922,13 @@ export function TrialTools({
       description:
         'Save any open work first. Keep a keyboard or the PC’s power button available in case the controller cannot wake it. When you return, record what actually happened.',
       summary: idle && target?.kind === 'usb'
-        ? `Idle Pro 3 on USB ${target.port} · 2dc8:3109. Keep the active connection saved as 2dc8:310b. Reconnect the pad before saving results.`
+        ? `Idle ${pro3Sleep ? 'Pro 3' : 'adapter'} on USB ${target.port} · ${pro3Sleep ? '2dc8:3109' : '2dc8:3107'}. Keep the active connection saved as ${target.id}. Reconnect the pad before saving results.`
         : undefined,
       button: 'Save work done — sleep now',
       danger: true,
       onConfirm: async () => runTrial('suspend',
-        idle ? { confirm: true, idle_pro3_profile: pro3Profile } : { confirm: true },
+        idle && adapterSleep ? { confirm: true, idle_adapter_profile: adapterProfile } :
+          idle ? { confirm: true, idle_pro3_profile: pro3Profile } : { confirm: true },
         'Test sleep and wake'),
     });
   };

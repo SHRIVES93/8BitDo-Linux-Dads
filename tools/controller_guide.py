@@ -31,8 +31,9 @@ STEPS = {
         "Check the driver and input node. Charging alone cannot confirm input."
     ),
     "bluetooth": (
-        "Use the manufacturer’s pairing controls and pair in your desktop’s Bluetooth settings. "
-        "Check the active connection with `pudgypad bluetooth list`. Keep addresses private. "
+        "For an 8BitDo USB Wireless Adapter, pair directly with the adapter and check its USB connection "
+        "with `pudgypad devices`. For native Bluetooth, pair in your desktop’s Bluetooth settings and "
+        "check the active connection with `pudgypad bluetooth list`. Keep addresses private. "
         "A Bluetooth adapter’s USB wake setting can affect every device using that radio."
     ),
 }
@@ -106,9 +107,10 @@ def setup(model, connection):
             name += f" — {entry['colorway']}"
             choice += f", then choose **{entry['colorway']}** under **Colorway**"
         title = f"{name} over {label}"
-        info = (f"[Manufacturer information]({entry['product_url']})\n\n"
-                f"![{name} from the controller picker]({RAW}/{entry['image']})\n\n"
-                + entry["connection_note"])
+        info = f"[Manufacturer information]({entry['product_url']})\n\n"
+        if entry["image"]:
+            info += f"![{name} from the controller picker]({RAW}/{entry['image']})\n\n"
+        info += entry["connection_note"]
         if label not in entry["connections"]:
             return title, info + ("\n\n## Confirm the connection first\n\n"
                                   "The catalog does not list this connection for the model. "

@@ -11,7 +11,7 @@ import re
 import tempfile
 import uuid
 
-from . import ROOT, VERSION, config
+from . import ROOT, VERSION, config, controller_profiles
 
 CHECKS = ("input", "trigger", "wake", "picture", "audio")
 RELEVANT = {
@@ -39,7 +39,18 @@ def identity(target):
     if not isinstance(target, dict) or not isinstance(target.get("key"), str) or not target["key"]:
         raise ValueError("Choose a specific controller connection before recording a result.")
     # Do not persist Bluetooth addresses, nicknames or arbitrary user labels.
-    return _digest({key: target.get(key) for key in ("key", "kind", "id", "port", "adapter")})
+    fields = {key: target.get(key) for key in ("key", "kind", "id", "port", "adapter")}
+    profile = _linked(target)
+    if profile:
+        # Several gamepads can appear as one emulated USB identity. Never
+        # copy a successful test to another model or connection method.
+        fields.update(model=profile["model_id"], via=profile.get("connection_type", "auto"))
+    return _digest(fields)
+
+
+def _linked(target):
+    binding = controller_profiles.binding_for(target)
+    return controller_profiles.find_by_binding(controller_profiles.load(), binding) if binding else None
 
 
 def _usb_context(target):
@@ -106,6 +117,8 @@ def contexts(target, checks):
     if not set(checks) <= set(CHECKS):
         raise ValueError("Choose supported verification checks.")
     settings = config.load()
+    linked = _linked(target) or {}
+    gated = any(item.get("wake_launch") for item in controller_profiles.load())
     source = None
     try:
         value = (ROOT / "BUILD_COMMIT").read_text(encoding="ascii").strip()
@@ -156,6 +169,9 @@ def contexts(target, checks):
             facts["complete"] &= layout["active"]
         if check in {"trigger", "picture", "audio"}:
             facts.update(watcher=watcher, services={"watcher": services["watcher"]})
+            if gated or linked.get("shortcuts"):
+                facts["controller_actions"] = _digest([gated, linked.get("wake_launch", False),
+                                                       linked.get("shortcuts", controller_profiles.DISABLED)])
             facts["complete"] &= services["watcher"]["complete"] and watcher_readable
         if check in {"picture", "audio"}:
             facts["services"]["listener"] = services["listener"]

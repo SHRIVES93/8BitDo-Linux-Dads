@@ -13,12 +13,57 @@ Open **PudgyPad** from the applications menu or run `pudgypad gui`. The app open
 1. **Your controller** — Search by model, color or edition. Choose **Verified** for models with a [tested setup](pudgy-approved.md#results-so-far), **Unverified** for the others or **All** to clear the filter. Select your model, then its **Colorway**. For example, choose **Ultimate 3-mode Controller for Xbox → Rare 40th Anniversary Edition**. Leave the colorway unspecified if you’re unsure. Choose a name, label color and optional preferred player, then **Save & connect**. If the model is missing, choose **All → Another controller / I’m not sure**.
 2. **Connect** — Plug in your receiver or data cable and turn on the controller in the [right mode](usb.md). Select **Look again** and pick the matching card. If you have a Pro 3 receiver, you can [choose a layout and review Home shortcuts](controllers/pro3.md) here. Choose **Use this connection**. For Bluetooth, [pair your controller](#bluetooth-and-missing-tools).
 3. **USB wake** — Want to wake the PC with this controller? [Review and apply wake settings](#choose-usb-wake-for-each-device). Otherwise choose **Skip USB wake**. Skipping leaves any previous changes in place.
-4. **TV & Steam** — Automatic TV setup needs a supported 8BitDo USB receiver and a local Plasma Wayland session. Choose **Review the complete plan**. If there are [changes to make](quick-setup.md#what-tv--steam-setup-changes) and no blockers, choose **Apply reviewed setup** and confirm. Select **Continue to testing** when ready or to skip TV setup on [another desktop](configurations.md#partial-feature-path-for-gnome-cinnamon-and-other-desktops).
+4. **TV & Steam** — To start playing without a second press, choose [Automatically launch on controller wake](#launch-on-controller-wake). The separate TV button setup needs a supported 8BitDo USB receiver and a local Plasma Wayland session. Choose **Review the complete plan**. If there are [changes to make](quick-setup.md#what-tv--steam-setup-changes) and no blockers, choose **Apply reviewed setup** and confirm. Select **Continue to testing** when ready or to skip TV setup on [another desktop](configurations.md#partial-feature-path-for-gnome-cinnamon-and-other-desktops).
 5. **Test & finish** — With the PC awake and the default TV trigger enabled, wait for the receiver to connect. Tap **Xbox/Guide/Home** alone. This refreshes all displays once per connection. Expect two seconds of darkness and a possible pause in HDMI audio. Check that picture and sound return. If you use Steam, choose **Open Steam Big Picture** and test the buttons.
 6. If you want to test sleep, **save your work** and keep a keyboard or the power button within reach. Check [firmware support](wake.md#check-the-bios-or-uefi-first), then choose **Test sleep & wake** and confirm. Try waking the PC with the controller. If you needed the fallback, mark controller wake **Didn’t work**.
 7. Choose **Worked**, **Didn’t work** or **Not tested** for each result. Select **Save my observations**, then **Finish setup** to see the summary. **Back home** returns to your controller cards.
 
 [What each test checks](quick-setup.md#answer-the-test-questions) · [Fix a problem](#troubleshooting) · [Set up the optional Xbox/Guide/Home + X shortcut](#repeat-the-refresh-with-xboxguidehome--x)
+
+## Launch on controller wake
+
+Try this if you want the TV to refresh and Steam Big Picture to open when
+you pick up a controller. You can explore the controls without connecting
+hardware in **My controllers → Edit → Controller wake & shortcuts**. Use
+your local desktop to link a controller and test it.
+
+1. In **Connect**, choose **Connection method**. For **8BitDo USB Wireless Adapter** or **8BitDo USB Wireless Adapter 2**, pair one controller to the adapter and choose the USB device while the pad works. For **PC Bluetooth**, pair to Linux and choose the controller on the correct radio. Use **2.4 GHz receiver** for the controller’s own dongle. Select **Use this connection**.
+2. Check [USB wake](#choose-usb-wake-for-each-device) separately. Try the direct port you already use for wake. Enabling launch leaves the PC’s wake settings unchanged.
+3. Under **TV & Steam**, select **Automatically launch on controller wake → Review wake options → Save wake options**. Enable the resume helper or restart it after updating. Keep Steam running or allow **Start Steam if closed** in Settings.
+4. Save your work. Turn off the pad, put the PC to sleep from the desktop and wait 15 seconds. Try **Start** on an NSO NES or SNES pad, **Home** on N64, or another regular button if needed. Keep a keyboard or power button within reach. Check PC wake, controller input, TV, sound and Steam separately.
+5. Repeat with a keyboard wake while the pad stays off. The helper should leave the TV and Steam alone. Test again after restarting the PC. In **Test & finish**, record only what you observed for this controller and connection.
+
+**What changes for this PC.** While any controller has this option on, the
+resume helper waits up to 15 seconds for a new input from a selected connection.
+If one appears and stays connected, the helper waits at least the saved resume
+delay and asks Plasma Wayland to turn all screens off for two seconds and back
+on. Audio can pause. It requests Big Picture once unless the system Steam hook
+already handles it. A missing display tool does not block the Steam request.
+
+A different device could wake the PC just before a pad reconnects. PudgyPad
+cannot tell those events apart. A pad that stays connected throughout sleep
+will not trigger this routine. If the PC stays asleep, check hardware wake first.
+A successful pairing alone cannot confirm wake. Bluetooth and NSO results
+still need physical tests. See the [tested setups](pudgy-approved.md#results-so-far).
+
+To return to the ordinary resume routine, turn the option off for every
+controller and save. The automatic reconnect watcher defers to this option
+for the same receiver. Manual refresh and separate Home controls still work.
+
+### Buttons while awake
+
+In **Controller wake & shortcuts**, expand **Button shortcuts while awake**.
+Try **Start + Select** for Big Picture and **Select + B** for a TV refresh.
+Hold either pair for two seconds. A and B use the south and east positions
+reported by Linux. Printed labels can differ. These shortcuts need a readable
+Linux joystick and the resume helper. Games and emulators receive the inputs
+too, so choose unused combinations.
+
+**Optional sleep shortcut.** Holding **Start + Select + B** for four seconds
+suspends the PC without a further prompt. Save your work before testing.
+All shortcuts start off. To remove one, choose **Off** or clear its checkbox
+and save. Changing the model, connection or method clears the linked actions
+unless you explicitly select them again.
 
 ## Your saved controllers
 
@@ -26,7 +71,7 @@ Open **PudgyPad** from the applications menu or run `pudgypad gui`. The app open
 
 In **Edit → Steam player & connection**, choose the player you actually checked in Steam and **Record my Steam check**. The result is a dated manual observation. PudgyPad does not read or change Steam’s live order. Changing model, linked connection or preferred player clears an older Steam observation. Changing the name, colorway or label color preserves it. Select **Not checked / clear check** to remove a previous observation.
 
-**Forget linked connection** removes the label’s connection link. **Remove this label**, followed by its confirmation, removes the personal label while preserving hardware settings and test history. A USB link identifies a receiver at a port, not a unique controller behind that receiver. To change the model, open the controller’s setup and go **Back** to **Your controller**. See the [label and player reference](quick-setup.md#names-colors-and-steam-players).
+**Forget linked connection** also clears its wake launch and shortcuts. **Remove this label**, followed by its confirmation, removes the personal label while preserving hardware settings and test history. A USB link identifies a receiver at a port, not a unique controller behind that receiver. To change the model, open the controller’s setup and go **Back** to **Your controller**. See the [label and player reference](quick-setup.md#names-colors-and-steam-players).
 
 ## Choose USB wake for each device
 

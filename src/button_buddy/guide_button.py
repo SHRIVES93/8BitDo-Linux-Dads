@@ -16,23 +16,30 @@ BUTTON = 0x01
 INITIAL = 0x80
 
 
+def open_mapped(path, node):
+    """Open one current joystick read-only, without claiming it from Steam."""
+    if not re.fullmatch(r"js[0-9]+", node):
+        raise ValueError("Invalid joystick node.")
+    fd = os.open("/dev/input/" + node, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+    try:
+        # A controller may have unplugged and its js number been reused.
+        device = Path("/sys/class/input", node, "device").resolve(strict=True)
+        if str(device) != "/sys" + path:
+            raise OSError("The joystick changed. Recheck your controller.")
+        mapping = BUTTON_MAP.unpack(fcntl.ioctl(fd, JSIOCGBTNMAP, bytes(BUTTON_MAP.size)))
+        return fd, mapping[:256]
+    except BaseException:
+        os.close(fd)
+        raise
+
+
 class Joystick:
     def __init__(self, path, node):
-        if not re.fullmatch(r"js[0-9]+", node):
-            raise ValueError("Invalid joystick node.")
-        self.fd = os.open("/dev/input/" + node, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
-        try:
-            # A controller may have unplugged and its js number been reused.
-            device = Path("/sys/class/input", node, "device").resolve(strict=True)
-            if str(device) != "/sys" + path:
-                raise OSError("The joystick changed. Recheck your controller.")
-            mapping = BUTTON_MAP.unpack(fcntl.ioctl(self.fd, JSIOCGBTNMAP, bytes(BUTTON_MAP.size)))
-            if BTN_MODE not in mapping[:256]:
-                raise ValueError("This input does not report the Xbox/Guide/Home button.")
-            self.guide = mapping.index(BTN_MODE)
-        except BaseException:
+        self.fd, mapping = open_mapped(path, node)
+        if BTN_MODE not in mapping:
             self.close()
-            raise
+            raise ValueError("This input does not report the Xbox/Guide/Home button.")
+        self.guide = mapping.index(BTN_MODE)
         self.held = set()
         self.solo = False
 

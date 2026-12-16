@@ -93,7 +93,7 @@ Optional parameters are followed by `?`. Omitted parameter objects are `{}`.
 | `operation_status` | `id` | Durable operation receipt described above. |
 | `operation_list` | `limit?:integer,cursor?:string` | `{operations:[{operation_id,action,state,created_at,updated_at?}],next_cursor}`. Default limit 100; range 1–200. Timestamps are Unix seconds. Read every page, passing the opaque next cursor unchanged until it is null. |
 | `catalog` | `query?,verified?` | `{controllers,unknown,colors}`. Search includes colorways and editions. Omit the boolean filter for all models. Records contain `id,name,family,image,product_url,connections,connection_note,aliases,verified,evidence,evidence_path,colorways`. Each colorway has `id,name,image`. Images are local `/assets/controllers/<id>.png` URLs or null. Use the model photo when a colorway lacks its own. `colors` maps label colors to hex values. |
-| `profiles` | none | `{profiles,revision}`. Each record contains `id,model_id,colorway,nickname,color,preferred_player,binding,steam_player,steam_confirmed_at`. Colorway is a model-specific ID or null. Players are 1–4 or null. Observation dates are UTC or null. |
+| `profiles` | none | `{profiles,revision}`. Each record contains `id,model_id,colorway,nickname,color,preferred_player,binding,steam_player,steam_confirmed_at` plus optional `connection_type,wake_launch,shortcuts`. Colorway is a model-specific ID or null. Players are 1–4 or null. Observation dates are UTC or null. |
 | `devices` | `all?:boolean` | `{usb,bluetooth,shared_hubs,problems}`. USB records contain `port,id,name,kind,drivers,inputs,gamepads,xpad_candidate,wakeup,parents`, plus `target,wake_policy`. Bluetooth records contain `address,name,adapter,paired,connected,trusted,usb_port?,usb_id?,target,wake_target`. Errors are separate strings; a failed source is never presented as a successful empty scan. |
 | `bluetooth_devices` | `adapter?` | `{adapters,devices,default_adapter}`. Adapters have `adapter,address,name,powered,discovering,is_default`. Devices have `address,name,paired,connected,trusted,adapter,target`. Cached and nearby devices are not hardware certification. |
 | `pro3_check` | `target` | Exact USB receiver only. Returns `current,running,source,problem,needs_evdev,choices`. Without an active local desktop, returns saved status and a session problem without opening input or offering changes. On the active desktop each choice has its own summary and review, including off for a saved, disconnected receiver. |
@@ -117,12 +117,12 @@ Optional parameters are followed by `?`. Omitted parameter objects are `{}`.
 parents,include_parents,managed_identity`. Parent entries add `editable` and
 `managed_by` to the actual USB ancestry. Device policies leave root hubs unchanged.
 
-`shared_hubs` lists eligible direct Pro 3 roots and previously managed roots.
+`shared_hubs` lists eligible direct Pro 3 and USB Wireless Adapter roots and previously managed roots.
 Each record has `key,hub,state,original,managed,ports`. Use the returned
 `key` as `shared_hub`. The hub name can change across boots. The list of
 eligible receiver ports can be empty after unplugging.
 
-For the separate [shared hub setting](../wake.md#shared-hub-wake-for-the-pro-3),
+For the separate [shared hub setting](../wake.md#shared-hub-wake-for-8bitdo-usb-adapters),
 send only `{shared_hub,target}` to `wake_preview` to enable it, or only
 `{shared_hub,undo:true}` to restore. The result contains `review,summary,plan`.
 Warn that other devices on the hub could wake the PC, even after reboot
@@ -131,6 +131,18 @@ to the same choices. The result contains `message,verified,plan`. A verified
 result confirms the live flag and rule on the reviewed controller. Test
 physical wake separately.
 
+### Controller wake preferences
+
+A profile may specify `connection_type` as `auto` (default), `receiver`, `adapter`,
+`adapter2`, `wired` or `bluetooth` (direct BlueZ only). USB adapters use USB
+bindings. The boolean `wake_launch` and all three shortcuts default to off.
+Send `shortcuts` as a complete object. Distinct `steam` and `refresh` choices
+are `start-select`, `select-a` and `select-b`. Either may be `off`. The
+`sleep` choice is `off` or `start-select-b`. Sending enabled actions requires
+a linked profile and top-level `confirm:true` in the action parameters.
+Changes to model, method or binding clear omitted actions. Saving the profile
+leaves service enablement and wake flags alone.
+
 ## Mutations
 
 Add `operation_id` to every row's parameters. Confirmation fields describe a
@@ -138,8 +150,8 @@ specific UI review; the server never infers consent from navigation.
 
 | Action | Parameters other than operation ID | Result / behavior |
 | --- | --- | --- |
-| `profile_save` | `changes,revision,id?` | `{profile,revision,message}`. Omit ID to create. Editable fields are `model_id,colorway,nickname,color,preferred_player,binding`. Null binding unlinks. A non-null binding must resolve to a detected connection. Changing model resets the finish unless a valid new one is supplied. Colorway and label color edits preserve the dated Steam observation. Verification comes from the catalog and cannot be set here. |
-| `profile_delete` | `id,revision,confirm:true` | `{revision,message}`; removes only the label. |
+| `profile_save` | `changes,revision,id?,confirm?` | `{profile,revision,message}`. Omit ID to create. Editable fields are `model_id,colorway,nickname,color,preferred_player,binding,connection_type,wake_launch,shortcuts`. Null binding unlinks. A non-null binding must resolve to a detected connection. Changing model resets the finish unless a valid new one is supplied. Colorway and label color edits preserve the dated Steam observation. Verification comes from the catalog and cannot be set here. |
+| `profile_delete` | `id,revision,confirm:true` | `{revision,message}`; removes the label and its controller actions. |
 | `profile_steam_player` | `id,player,revision,confirm:true` | `{profile,revision,message}`. Player 1–4 records the user's dated observation; null clears it. Never changes or discovers Steam's actual player order. |
 | `pro3_apply` | `target,layout,review,confirm:true` | Rechecks the selected layout (`switch`, `xinput` or `off`) and service under the settings lock. Returns fresh `pro3_check` data. |
 | `setup_apply` | `target,review,confirm:true` | Same shape as `setup_check`, freshly read after the setup transaction. |
@@ -154,7 +166,7 @@ specific UI review; the server never infers consent from navigation.
 | `shortcut_remove` | `confirm:true` | Returns the shortcut report. Refuses modified or foreign assignments. |
 | `steam_launch` | `target?` | `{message}`; launches requested Big Picture using the selected Steam installation. |
 | `steam_controller_settings` | `target?` | `{message}`; opens Steam settings for manual Controller / Guide Button Chord Layout work. |
-| `suspend` | `confirm:true,target?,idle_pro3_profile?` | `{message}` after requesting suspend. Tell the user to save work and retain a keyboard or power button. For an explicitly reviewed, docked Pro 3, supply the saved active target and its profile UUID. Only this action accepts the named idle receiver on the same port. |
+| `suspend` | `confirm:true,target?,idle_pro3_profile?,idle_adapter_profile?` | `{message}` after requesting suspend. Tell the user to save work and retain a keyboard or power button. For a reviewed, docked Pro 3 or 3106 USB adapter, supply the saved active target and exactly one matching profile UUID. Recheck the idle product, ID and port before suspend. Keep the active binding. |
 | `resume_test` | `confirm:true,revision,target?,accept_hdmi_risk?,display_review?` | Runs a captured, revision-checked saved configuration; mode cycle requires the same risk and review fields as settings save. |
 | `verification_record` | `target,answers` | `{observations,latest,message}`. Answers is a non-empty subset of five check names to `yes`, `no`, or `skip`. |
 | `listener` | `enabled:boolean` | Enables or disables the resume listener. |

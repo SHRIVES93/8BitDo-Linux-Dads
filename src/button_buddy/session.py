@@ -7,8 +7,9 @@ import shutil
 import subprocess
 import sys
 import time
+import threading
 
-from . import config, systemd
+from . import ROOT, config, systemd
 from .display import refresh
 from .process import capture
 from .steam import FLATPAK_ID, big_picture
@@ -16,6 +17,7 @@ from .steam import FLATPAK_ID, big_picture
 UNIT = "resume-display.service"
 STEAM_HOOK = Path("/usr/lib/systemd/system-sleep/steam-bigpicture")
 RESUMED = re.compile(r"/org/freedesktop/login1:\s+org\.freedesktop\.login1\.Manager\.PrepareForSleep\s+\(false,?\)")
+SUSPENDING = re.compile(RESUMED.pattern.replace("false", "true"))
 MONITOR = ["gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1",
            "--object-path", "/org/freedesktop/login1"]
 
@@ -124,19 +126,83 @@ def resume(automatic=False, *, settings=None):
     return 0
 
 
+def controller_refresh():
+    # DPMS restoration defers termination signals on its process's main
+    # thread. A background reader cannot block them for the listener.
+    subprocess.run([str(ROOT / "bin/8bitdo-linux"), "display", "refresh", "--apply"],
+                   check=True, timeout=30, stdin=subprocess.DEVNULL)
+
+
+def _after_sleep(before, canceled=None):
+    from . import controller_wake, doctor
+    enabled = controller_wake.selected()
+    if not enabled and not (before and before.profiles):
+        return resume(automatic=True)
+    settings = config.load()
+    if not enabled or not controller_wake.match(before, int(settings["RESUME_DELAY"]), canceled):
+        print("No new selected gamepad after sleep. Skipped controller launch.", flush=True)
+        return
+    update_environment()
+    if (canceled and canceled.is_set()) or not active_desktop():
+        print("No active local desktop. Skipped controller launch.", flush=True)
+        return
+    # This option is its own routine. Never combine it with a saved HDMI
+    # mode cycle or send a second Steam request alongside a system sleep hook.
+    print("Selected controller reconnected after sleep.", flush=True)
+    if doctor._desktop() == "Plasma" and os.getenv("WAYLAND_DISPLAY") and shutil.which("kscreen-doctor"):
+        try:
+            controller_refresh()
+        except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
+            print(f"Controller display refresh failed: {exc}", file=sys.stderr, flush=True)
+    if canceled and canceled.is_set():
+        return
+    if STEAM_HOOK.is_file() and os.access(STEAM_HOOK, os.X_OK):
+        print("Leaving Steam to the existing system sleep hook.", flush=True)
+    else:
+        big_picture(settings)
+
+
+def _controller_resume(before, canceled):
+    try:
+        _after_sleep(before, canceled)
+    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        print(f"Controller resume failed: {exc}", file=sys.stderr, flush=True)
+
+
 def listen():
+    from . import controller_wake, pad_shortcuts
     print("Listening for system resume.", flush=True)
     subscription = ["stdbuf", "-oL", *MONITOR] if shutil.which("stdbuf") else MONITOR
     with subprocess.Popen(subscription, env=dict(os.environ, LC_ALL="C"),
                           stdout=subprocess.PIPE, text=True, errors="replace") as monitor:
+        before = None
+        canceled = threading.Event()
+        stop = pad_shortcuts.start()
         try:
             for line in monitor.stdout:
-                if RESUMED.fullmatch(line.strip()):
-                    try:
-                        resume(automatic=True)
-                    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
-                        print(f"Resume action failed: {exc}", file=sys.stderr, flush=True)
+                try:
+                    if SUSPENDING.fullmatch(line.strip()):
+                        canceled.set()
+                        pad_shortcuts.reset()
+                        before = None
+                        before = controller_wake.prepare()
+                    elif RESUMED.fullmatch(line.strip()):
+                        pad_shortcuts.reset()
+                        snapshot, before = before, None
+                        if snapshot and snapshot.profiles:
+                            # Keep reading logind while waiting for late input. A second
+                            # suspend invalidates the pending action immediately.
+                            canceled.set()
+                            canceled = threading.Event()
+                            threading.Thread(target=_controller_resume, args=(snapshot, canceled),
+                                             name="controller-resume", daemon=True).start()
+                        else:
+                            _after_sleep(snapshot)
+                except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
+                    print(f"Resume action failed: {exc}", file=sys.stderr, flush=True)
         finally:
+            canceled.set()
+            stop.set()
             if monitor.poll() is None:
                 monitor.terminate()
     raise RuntimeError("Lost logind subscription. Check the system bus and systemd-logind.")

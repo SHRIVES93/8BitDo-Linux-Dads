@@ -1,4 +1,4 @@
-"""Private controller labels, independent of hardware setup and Steam state.
+"""Private controller labels and optional actions for exact connections.
 
 A binding identifies a detected connection, not a physical controller behind a
 receiver. Steam player numbers are dated observations explicitly confirmed by
@@ -28,7 +28,11 @@ VERSION = 1
 MAX_BYTES = 262144
 MAX_PROFILES = 100
 EDITABLE = frozenset({"model_id", "colorway", "nickname", "color", "preferred_player", "binding"})
+OPTIONS = frozenset({"connection_type", "wake_launch", "shortcuts"})
+EDITABLE |= OPTIONS
 FIELDS = EDITABLE | {"id", "steam_player", "steam_confirmed_at"}
+PATHS = ("auto", "receiver", "adapter", "adapter2", "bluetooth", "wired")
+DISABLED = {"steam": "off", "refresh": "off", "sleep": "off"}
 _PORT = re.compile(r"[0-9]+-[0-9]+(?:\.[0-9]+)*")
 _USB_ID = re.compile(r"[0-9a-f]{4}:[0-9a-f]{4}")
 _ADDRESS = re.compile(r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}")
@@ -117,8 +121,33 @@ def _normalize_model(fields):
     return dict(fields, model_id=controller_catalog.ULTIMATE_3, colorway=controller_catalog.RARE_FINISH)
 
 
+def automation_enabled(fields):
+    keys = fields.get("shortcuts", DISABLED)
+    return fields.get("wake_launch") is True or keys != DISABLED
+
+
+def _options(profile):
+    via = profile.get("connection_type", "auto")
+    binding = profile["binding"]
+    if via not in PATHS or (binding and via != "auto" and
+                            (via == "bluetooth") != (binding["kind"] == "bluetooth")):
+        raise ProfileError("Choose a matching USB connection or direct Bluetooth.")
+    if type(profile.get("wake_launch", False)) is not bool:
+        raise ProfileError("Choose whether to launch on controller wake.")
+    keys = profile.get("shortcuts", DISABLED)
+    choices = ("off", "start-select", "select-a", "select-b")
+    if (not isinstance(keys, dict) or keys.keys() != DISABLED.keys()
+            or keys["steam"] not in choices or keys["refresh"] not in choices
+            or keys["sleep"] not in ("off", "start-select-b")
+            or keys["steam"] == keys["refresh"] != "off"):
+        raise ProfileError("Choose distinct, supported controller shortcuts.")
+    if not binding and automation_enabled(profile):
+        raise ProfileError("Link one detected controller before enabling wake launch or shortcuts.")
+
+
 def _record(profile):
-    if not isinstance(profile, dict) or set(profile) not in (FIELDS, FIELDS - {"colorway"}):
+    if (not isinstance(profile, dict) or set(profile) - FIELDS
+            or not (FIELDS - OPTIONS - {"colorway"}).issubset(profile)):
         raise ProfileError("Controller labels have an unsupported format. The saved file was left unchanged.")
     # Older version 1 labels lack a finish. Normalize in memory until an explicit save.
     profile = {"colorway": None, **_normalize_model(profile)}
@@ -143,6 +172,7 @@ def _record(profile):
         raise ProfileError("Choose one of the named controller colors.")
     _player(profile["preferred_player"])
     _binding(profile["binding"])
+    _options(profile)
     _player(profile["steam_player"])
     stamp = profile["steam_confirmed_at"]
     if profile["steam_player"] is None:
@@ -267,7 +297,7 @@ def _index(profiles, profile_id):
 def save(changes, *, profile_id=None, expected_revision, blocking=True):
     """Save local labels using the revision the caller actually reviewed."""
     if not isinstance(changes, dict) or not set(changes).issubset(EDITABLE):
-        raise ProfileError("Only the model, finish, name, label color, preferred player and connection can be edited here.")
+        raise ProfileError("Only controller preferences can be edited here.")
     changes = _normalize_model(changes)
     with config.transaction(blocking=blocking):
         profiles = _current(expected_revision)
@@ -281,7 +311,16 @@ def save(changes, *, profile_id=None, expected_revision, blocking=True):
             profile = deepcopy(profiles[index])
         if "model_id" in changes and changes["model_id"] != profile["model_id"]:
             profile["colorway"] = None
-        if any(key in changes and changes[key] != profile[key] for key in ("model_id", "binding", "preferred_player")):
+        if "binding" in changes and changes["binding"] != profile["binding"] and profile["binding"]:
+            profile.pop("connection_type", None)
+        different = (any(key in changes and changes[key] != profile[key] for key in ("model_id", "binding"))
+                     or ("connection_type" in changes
+                         and changes["connection_type"] != profile.get("connection_type", "auto")))
+        if different:
+            # Never transfer a wake or suspend shortcut to another pad implicitly.
+            profile.pop("wake_launch", None)
+            profile.pop("shortcuts", None)
+        if different or changes.get("preferred_player", profile["preferred_player"]) != profile["preferred_player"]:
             profile.update(steam_player=None, steam_confirmed_at=None)
         profile.update(deepcopy(changes))
         if isinstance(profile["nickname"], str):

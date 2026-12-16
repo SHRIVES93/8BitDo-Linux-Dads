@@ -20,16 +20,16 @@ NO_SWITCH = "Linux does not expose a readable on/off USB wake switch for this de
 
 
 def shared_root(device):
-    """Read only this direct Pro 3 connection and its own shared policy."""
+    """Read only this direct receiver connection and its own shared policy."""
     parents = device["parents"]
-    if device["id"] not in helper._PRO3_IDS or not parents or parents[0].get("kind") != "root":
+    if device["id"] not in helper._SHARED_PRODUCTS or not parents or parents[0].get("kind") != "root":
         return None
     root = parents[0]
     if root.get("id") != helper._ROOT_ID or root.get("wakeup") not in helper.STATES:
         return None
     hub = root["port"]
     key = helper._root_key(hub)
-    if not key or not helper._direct_pro3(device["port"], hub, device["id"]):
+    if not key or not helper._direct_receiver(device["port"], hub, device["id"]):
         return None
     # A recognized shared rule always persists. A live flag alone proves no ownership.
     managed = helper._shared_original(key) is not None

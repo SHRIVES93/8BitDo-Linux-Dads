@@ -108,7 +108,10 @@ class BrowserApiTests(unittest.TestCase):
         data = self.result(self.read("catalog"))
         self.assertGreater(len(data["controllers"]), 20)
         self.assertEqual(len(data["colors"]), 6)
-        self.assertTrue(all(item["image"].startswith("/assets/controllers/") for item in data["controllers"]))
+        photos = {item["id"]: item["image"] for item in data["controllers"]}
+        self.assertIsNone(photos["nso-snes"])
+        self.assertEqual(photos["pro-3"], "/assets/controllers/pro-3.png")
+        self.assertTrue(all(path is None or path.startswith("/assets/controllers/") for path in photos.values()))
         self.assertEqual(data["unknown"]["id"], "unknown")
         self.assertEqual(self.result(self.read("profiles"))["profiles"], [])
         self.result(self.read("settings_get"))
@@ -383,7 +386,7 @@ class BrowserApiTests(unittest.TestCase):
         hub = {"key": "0000:00:14.0-0x8086-0xa36d", "hub": "usb1", "state": "disabled",
                "original": "disabled", "managed": False, "ports": ["1-1"]}
         self.shared_hubs.return_value = [hub]
-        self.mock(wake.helper, "_direct_pro3", return_value=True)
+        self.mock(wake.helper, "_direct_receiver", side_effect=lambda *_: self.device["name"].casefold())
         self.mock(wake.helper, "_root_key", return_value=hub["key"])
         self.mock(wake.helper, "current", side_effect=lambda *_: hub["state"])
         self.mock(wake.helper, "_shared_original", side_effect=lambda _: hub["original"] if hub["managed"] else None)
@@ -424,6 +427,26 @@ class BrowserApiTests(unittest.TestCase):
         self.assertTrue(result["verified"])
         self.assertEqual(grant.call_count, 2)
         self.usb_selected.assert_not_called()
+
+    def test_adapter_hub_uses_the_exact_product_and_requires_a_fresh_review(self):
+        hub, choices = self.shared_hub_fixture()
+        grant = self.mock(wake, "_authorize")
+        self.device.update(id="2dc8:3106", name="8BitDo Receiver", kind="controller")
+        choices["target"]["id"] = self.device["id"]
+        preview = self.result(self.read("wake_preview", **choices))
+        self.assertIn("8BitDo Receiver", preview["summary"])
+        apply = {**choices, "review": preview["review"], "confirm": True}
+        self.error(self.mutate("wake_apply", **{**apply, "confirm": False}), "confirmation_required")
+        for changes in ({"name": "8BitDo Ultimate Wireless Controller for PC"}, {"kind": "hub"},
+                        {"kind": "bluetooth"}, {"id": "2dc8:3107"}, {"gamepads": []}):
+            with self.subTest(changes=changes), patch.dict(self.device, changes):
+                self.error(self.mutate("wake_apply", **apply), "device_changed")
+        with patch.dict(self.device, name="8BitDo Wireless Adapter"):
+            self.error(self.mutate("wake_apply", **apply), "review_changed")
+        grant.assert_not_called()
+        grant.side_effect = lambda *_: hub.update(state="enabled", managed=True)
+        self.assertTrue(self.result(self.mutate("wake_apply", **apply))["verified"])
+        grant.assert_called_once()
 
     def test_shared_hub_requires_its_own_confirmation_and_fresh_review(self):
         hub, choices = self.shared_hub_fixture()
@@ -787,6 +810,49 @@ class BrowserApiTests(unittest.TestCase):
         self.result(self.mutate("verification_record", target=target, answers=dict.fromkeys(verification.CHECKS, "yes")))
         self.device.update(kind="receiver", id="2dc8:3109", gamepads=[], drivers=["usbhid"])
         return {"target": target, "idle_pro3_profile": profile["id"]}
+
+    def idle_adapter(self, connection="adapter2"):
+        target = {"kind": "usb", "port": "1-8", "id": "2dc8:3106"}
+        self.device.update(target, kind="controller", name="8BitDo Receiver")
+        changes = {"binding": target, "connection_type": connection}
+        profile = self.result(self.mutate("profile_save", revision=controller_profiles.snapshot()[1],
+                                          changes=changes))["profile"]
+        self.device.update(kind="receiver", id="2dc8:3107", name="IDLE", gamepads=[])
+        return {"target": target, "idle_adapter_profile": profile["id"]}
+
+    def test_idle_adapter_sleep_requires_review_and_preserves_the_active_binding(self):
+        trial = self.idle_adapter()
+        before = controller_profiles.snapshot()
+        record = self.mock(verification, "record_many")
+        self.error(self.mutate("suspend", **trial, confirm=False), "confirmation_required")
+        self.error(self.mutate("suspend", **trial, confirm=True, idle_pro3_profile=str(uuid4())), "invalid_request")
+        self.error(self.mutate("suspend", target=trial["target"], confirm=True), "device_changed")
+        self.error(self.mutate("steam_launch", **trial), "invalid_request")
+        self.error(self.mutate("steam_launch", target=trial["target"]), "device_changed")
+        self.error(self.mutate("suspend", target=trial["target"], confirm=True,
+                               idle_adapter_profile=str(uuid4())), "device_changed")
+        for changes in ({"port": "1-9"}, {"id": "2dc8:3109"}, {"name": "8BitDo Receiver"},
+                        {"kind": "controller"}, {"gamepads": ["event9"]}):
+            with self.subTest(changes=changes), patch.dict(self.device, changes):
+                self.error(self.mutate("suspend", **trial, confirm=True), "device_changed")
+        self.run.assert_not_called()
+        record.assert_not_called()
+        self.result(self.mutate("suspend", **trial, confirm=True))
+        self.assertEqual(record.call_args.args[0]["id"], "2dc8:3106")
+        self.assertEqual(record.call_args.args[1], dict.fromkeys(("wake", "picture", "audio"), "skip"))
+        self.run.assert_called_once_with(["systemctl", "suspend"], check=True, timeout=30, stdin=subprocess.DEVNULL)
+        self.assertEqual(controller_profiles.snapshot(), before)
+
+    def test_idle_adapter_rejects_unrelated_3106_and_rechecks_after_recording(self):
+        trial = self.idle_adapter("receiver")
+        record = self.mock(verification, "record_many", side_effect=lambda *_: self.device.update(id="2dc8:3106"))
+        self.error(self.mutate("suspend", **trial, confirm=True), "device_changed")
+        record.assert_not_called()
+        self.result(self.mutate("profile_save", id=trial["idle_adapter_profile"],
+                                revision=controller_profiles.snapshot()[1], changes={"connection_type": "adapter"}))
+        self.error(self.mutate("suspend", **trial, confirm=True), "device_changed")
+        record.assert_called_once()
+        self.run.assert_not_called()
 
     def test_confirmed_idle_pro3_sleep_preserves_the_active_binding_and_history(self):
         trial = self.dock_pro3()

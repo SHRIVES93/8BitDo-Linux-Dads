@@ -129,6 +129,15 @@ class ControllerGuideTests(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertNotIn("![", self.generate(issue(label)))
 
+    def test_nso_pad_has_pairing_guidance_without_a_broken_photo_or_wake_claim(self):
+        text = self.generate(issue("NSO SNES", "Bluetooth"))
+        self.assertIn("NSO SNES Controller", text)
+        self.assertNotIn("![", text)
+        self.assertIn("pair directly with the adapter", text)
+        self.assertIn("pudgypad bluetooth list", text)
+        self.assertIn("Unverified", text)
+        self.assertIn("Confirm the connection first", self.generate(issue("NSO GameCube", "Bluetooth")))
+
     def test_both_submission_templates_supply_the_expected_fields(self):
         templates = ROOT / ".github/ISSUE_TEMPLATE"
         form = (templates / "device-verification.yml").read_text(encoding="utf-8")

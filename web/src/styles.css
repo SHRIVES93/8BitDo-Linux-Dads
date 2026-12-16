@@ -1203,6 +1203,8 @@ kbd {
 }
 .verified-model {
   align-self: flex-start;
+  flex-wrap: wrap;
+  white-space: normal;
   gap: 0.25rem;
 }
 .verified-model .icon {
@@ -1331,6 +1333,34 @@ kbd {
   color: var(--muted);
   font-size: 0.73rem;
   line-height: 1.6;
+}
+.connection-method,
+.panel.wake-options {
+  margin-bottom: 1.25rem;
+}
+.connection-method > .field {
+  margin: 0;
+}
+.wake-options > .caption,
+.connection-method > p {
+  overflow-wrap: anywhere;
+  margin: 0.6rem 0;
+}
+.wake-options .details {
+  padding-inline: 0.8rem;
+}
+.wake-options strong,
+.wake-options .field > span {
+  color: var(--text);
+}
+.wake-options [role='alert'] {
+  color: var(--warn);
+}
+.profile-dialog > .details > .wake-options .details {
+  border: 0;
+  border-block: 1px solid var(--border);
+  border-radius: 0;
+  padding-inline: 0;
 }
 .split-layout {
   display: grid;

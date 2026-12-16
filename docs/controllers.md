@@ -4,6 +4,8 @@
 
 # Connect an 8BitDo controller
 
+Using a Nintendo Switch Online pad or an 8BitDo USB Wireless Adapter? [Choose the connection and test wake](user-guide.md#launch-on-controller-wake). Both [USB adapter firmware histories](https://support.8bitdo.com/) cover NES, SNES, Famicom, Super Famicom, N64 and Mega Drive pairing. NSO GameCube pairing with these adapters remains unconfirmed.
+
 Start with the model printed on the controller. A USB receiver can identify itself as a different product. The connection determines which part of Linux handles it.
 
 | Connection | What to use | What it tells you |

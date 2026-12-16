@@ -76,29 +76,38 @@ def _colorways(identifier):
                   "image": _PHOTOS.get((identifier, key))} for key in _FINISHES[identifier])
 
 
-def _controller(identifier, name, family, connections, note, *, aliases=(), url=None):
+def _model(identifier, name, family, connections, note, *, aliases, url, image=None):
     return {
         "id": identifier,
-        "name": "8BitDo " + name,
+        "name": name,
         "family": family,
-        "image": "assets/controllers/" + identifier + ".png",
-        "product_url": url or "https://support.8bitdo.com/",
+        "image": image,
+        "product_url": url,
         "connections": tuple(connections),
         "connection_note": note,
         "aliases": tuple(aliases),
-        "colorways": _colorways(identifier),
+        "colorways": _colorways(identifier) if identifier in _FINISHES else (),
         "verified": identifier in _VERIFIED,
         "evidence": _VERIFIED.get(identifier, "Not personally tested"),
         "evidence_path": "docs/hardware-notes.md" if identifier in _VERIFIED else "docs/configurations.md",
     }
 
 
+def _controller(identifier, name, family, connections, note, *, aliases=(), url=None):
+    return _model(identifier, "8BitDo " + name, family, connections, note, aliases=aliases,
+                  url=url or "https://support.8bitdo.com/", image="assets/controllers/" + identifier + ".png")
+
+
 _WIRELESS = ("2.4 GHz receiver", "Bluetooth", "USB cable")
 _BLUETOOTH = ("Bluetooth", "USB cable")
 _WIRED = ("USB cable",)
+_NSO = "Nintendo Switch Online"
+_ADAPTER = ("Bluetooth", "8BitDo USB Wireless Adapter")
+_START = ("Try Start to reconnect. Pair with the 8BitDo adapter or with this PC’s Bluetooth. "
+          "Test wake separately.")
+_NINTENDO_SUPPORT = "https://en-americas-support.nintendo.com/app/answers/detail/a_id/"
 
-# A representative finish is shown for each model. Different colors and
-# editions can share a silhouette; read the name printed on the controller.
+# Only models with sourced photos have an image. Others use the picker icon.
 # Keep the six common choices first so the first page stays useful offline.
 CONTROLLERS = (
     _controller(ULTIMATE_3, "Ultimate 3-mode Controller for Xbox", "Ultimate", _WIRELESS,
@@ -218,6 +227,47 @@ CONTROLLERS = (
                 "Use its receiver or USB cable for PC setup. The manufacturer lists Bluetooth gameplay for Android.",
                 aliases=("neo geo", "snk", "neogeo cd"),
                 url="https://www.8bitdo.com/neogeo-wireless-controller/"),
+    # 8BitDo's USB adapter firmware notes list NSO N64 and Mega Drive support
+    # and pairing fixes for NES, FC, SNES and SFC. None establish Linux wake.
+    _model("nso-nes", "NSO NES Controller", _NSO, _ADAPTER, _START,
+           aliases=("Nintendo Entertainment System",), url=_NINTENDO_SUPPORT + "41192/"),
+    _model("nso-famicom", "NSO Famicom Controller", _NSO, _ADAPTER,
+           "Try Start to reconnect, or A if your pad has no Start button. Test wake separately.",
+           aliases=("FC", "Family Computer"), url="https://support.nintendo.com/jp/switch/controller/familycomputer.html"),
+    _model("nso-snes", "NSO SNES Controller", _NSO, _ADAPTER, _START,
+           aliases=("Super Nintendo Entertainment System", "Super NES"), url=_NINTENDO_SUPPORT + "47357/"),
+    _model("nso-sfc", "NSO Super Famicom Controller", _NSO, _ADAPTER, _START,
+           aliases=("SFC",), url="https://support.nintendo.com/jp/switch/controller/superfamicom.html"),
+    _model("nso-n64", "NSO Nintendo 64 Controller", _NSO, _ADAPTER,
+           "Try Home to reconnect. Check the C buttons in Steam and test wake separately.",
+           aliases=("N64", "Nintendo64"), url=_NINTENDO_SUPPORT + "56381/"),
+    _model("nso-genesis", "NSO SEGA Genesis (Mega Drive)", _NSO, _ADAPTER,
+           "Try Home to reconnect. Check the button layout for your region before testing wake.",
+           aliases=("MD", "MegaDrive", "Control Pad"), url=_NINTENDO_SUPPORT + "56658/"),
+    _model("nso-gamecube", "NSO GameCube Controller", _NSO, ("Switch 2 wireless",),
+           "Switch 2 model. Pairing with either 8BitDo USB Wireless Adapter is unconfirmed. "
+           "Check for working input before testing wake.",
+           aliases=("GC", "NGC", "Game Cube", "Switch 2"), url=_NINTENDO_SUPPORT + "68609/"),
+    _model("xbox-one-bluetooth", "Xbox One Wireless Controller (Bluetooth)", "Xbox", _BLUETOOTH,
+           "Check that your Xbox One controller supports Bluetooth. For Bluetooth LE firmware, use "
+           "USB Wireless Adapter 2 or pair with the PC.",
+           aliases=("Microsoft", "Xbox One S", "Xbox One X"),
+           url="https://news.xbox.com/en-us/2021/09/08/xbox-controller-firmware-update-rolling-out-to-insiders-starting-today/"),
+    _model("xbox-series", "Xbox Wireless Controller (Series X and S)", "Xbox", _BLUETOOTH,
+           "Use USB Wireless Adapter 2 or pair with the PC over Bluetooth. Try the Xbox button to reconnect.",
+           aliases=("Microsoft", "Series X", "Series S"),
+           url="https://www.xbox.com/en-US/accessories/controllers/xbox-wireless-controller"),
+    _model("dualshock-4", "PlayStation DualShock 4", "PlayStation", _BLUETOOTH,
+           "Hold Share and PS to pair. Try the PS button to reconnect.",
+           aliases=("Sony", "PS4", "DS4", "DualShock4"),
+           url="https://www.playstation.com/en-us/support/hardware/ps4-pair-dualshock-4-wireless-with-pc-or-mac/"),
+    _model("dualsense", "PlayStation DualSense", "PlayStation", _BLUETOOTH,
+           "Hold Create and PS to pair. Try the PS button to reconnect.",
+           aliases=("Sony", "PS5", "Dual Sense"),
+           url="https://www.playstation.com/en-us/support/hardware/pair-dualsense-controller-bluetooth/"),
+    _model("switch-pro", "Nintendo Switch Pro Controller", "Nintendo Switch", _BLUETOOTH,
+           "Original Switch model. Hold SYNC to pair and try Home to reconnect.",
+           aliases=("Switch Pro", "Switch 1"), url=_NINTENDO_SUPPORT + "22417/"),
 )
 
 UNKNOWN = {
