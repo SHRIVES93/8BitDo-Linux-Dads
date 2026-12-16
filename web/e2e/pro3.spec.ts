@@ -136,6 +136,8 @@ test('receiver check follows the port without saving the idle ID or offering a m
   await expect(panel).toContainText('Direct USB connection');
   await expect(panel).toContainText('Shared root hub usb1');
   await expect(panel).toContainText('no wake switch');
+  await expect(panel).toContainText('PudgyPad leaves it unchanged');
+  await expect(panel).not.toContainText('Try a direct USB port');
   await expect(button('Review receiver-only test')).toHaveCount(0);
   state.receiverId = '2dc8:3109';
   await button('Check receiver wake').click();
@@ -183,4 +185,37 @@ test('a temporary receiver-only change needs confirmation and leaves the saved c
   });
   expect(state.profiles[0]?.binding).toBeNull();
   expect(state.calls.some(({ action }) => action === 'suspend')).toBe(false);
+});
+
+test('a hub and a missing Pro 3 wake switch suggest a direct port without moving the layout', async ({
+  page,
+}) => {
+  const state = await mockApp(page, { empty: true, pro3: true });
+  state.viaHub = true;
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const panel = page.getByRole('region', { name: 'Receiver wake' });
+  const pick = page.getByRole('button', { name: /8BitDo Pro 3 Receiver/ });
+  await page.goto('/#token=' + TOKEN);
+  await button('Set up a controller').first().click();
+  await page.getByRole('button', { name: /Pro 3 Bluetooth Gamepad/ }).click();
+  await button('Save & connect').click();
+  await pick.click();
+  await expect(panel).toContainText('Via hub 1-11');
+  await expect(panel).not.toContainText('Try a direct USB port');
+  state.noWakeSwitch = true;
+  await button('Check receiver wake').click();
+  await expect(panel).toContainText('Try a direct USB port');
+  await expect(panel).toContainText('dongle out of the dock');
+  await expect(panel).toContainText('PC case or motherboard');
+  await button('Use this connection').click();
+  await expect(page.getByText('Try a direct USB port', { exact: true })).toBeVisible();
+  await page.locator('.wizard-top').getByRole('button', { name: 'Back' }).click();
+  state.viaHub = false;
+  await button('Look again').click();
+  await expect(pick).toContainText(pro3Target.port);
+  await pick.click();
+  await expect(panel).toContainText('This USB path is direct');
+  await expect(panel).not.toContainText('Try a direct USB port');
+  expect(state.profiles[0]?.binding).toEqual({ ...pro3Target, port: '1-11.4' });
+  expect(state.calls.some(({ action }) => ['pro3_apply', 'wake_apply', 'suspend'].includes(action))).toBe(false);
 });

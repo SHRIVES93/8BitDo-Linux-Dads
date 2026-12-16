@@ -73,6 +73,16 @@ I ran a long HDMI cable from the basement PC to the living-room TV. On my setup,
 - A software package cannot manufacture missing hardware/firmware remote-wake support. Do not claim generic 8BitDo wake support based on one receiver ID.
 - USB port paths can change and direct sysfs writes are temporary. Use the [wake guide](wake.md) to preview the exact path and create a reversible rule for a supported receiver.
 
+### Pro 3 direct USB test
+
+On December 15, 2026, a tester reported one successful wake with the [8BitDo Pro 3](controllers/pro3.md#check-receiver-wake-without-moving-the-layout) in S/X mode. The 2.4 GHz receiver was in a PC case port with no intervening USB hub. The PC ran CachyOS, kernel `6.18.67-1-cachyos-lts`, KDE Plasma Wayland and preview build `5b29d56`.
+
+- Both idle `2dc8:3109` and active `2dc8:310b` lacked a receiver wake switch. A separate test temporarily enabled wake on the shared USB root hub while the controller was idle.
+- Linux entered deep sleep (S3) and resumed as the receiver returned to its active ID. The test restored the hub’s original disabled setting. Linux did not identify a unique wake source.
+- PudgyPad restored XInput and refreshed the displays. Steam received a Big Picture request. An awake Home + X test also restored the picture and opened Big Picture.
+
+The earlier hub observation remains separate. This trial leaves receiver-only wake, the effect of removing the dock alone, audio and reboot persistence unverified.
+
 ## HDMI/display observations
 
 - Disabling `HDMI-A-1` failed because it was the only active output.

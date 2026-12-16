@@ -598,12 +598,14 @@ export function Wizard() {
             Let this USB connection request wake from sleep. Your PC, receiver, and controller still
             need to support it.
           </Heading>
-          {modelId === 'pro-3' && target?.kind === 'usb' && (
+          {pro3Port && targetKey(pro3Port.target) === targetKey(target) && missingWakeSwitch(pro3Port) ? (
+            <Pro3WakeHint device={pro3Port} />
+          ) : modelId === 'pro-3' && target?.kind === 'usb' ? (
             <Notice>
               Docking can change the Pro 3 USB ID. A saved wake setting covers only the selected
               ID and port. Test wake with another way to turn the PC on nearby.
             </Notice>
-          )}
+          ) : null}
           <div className="split-layout">
             <section className="panel wake-panel">
               <div className="feature-symbol">
@@ -1050,6 +1052,40 @@ export function Wizard() {
   );
 }
 
+function missingWakeSwitch(device: Device) {
+  return device.wakeup === 'unavailable' || device.wakeup === 'unsupported';
+}
+
+function receiverPath(device: Device) {
+  const path = Array.isArray(device.parents) ? device.parents.filter(object) : [];
+  const hub = path.find((node) => node.kind === 'hub');
+  const root = path.find((node) => node.kind === 'root');
+  const direct = root && !hub && device.target.kind === 'usb' && /^\d+-\d+$/.test(device.target.port);
+  return { hub, root, direct };
+}
+
+function Pro3WakeHint({ device }: { device: Device }) {
+  const { hub, direct } = receiverPath(device);
+  if (hub)
+    return (
+      <Notice title="Try a direct USB port">
+        Linux shows a hub and no wake switch for this receiver. Turn off any saved Pro 3 layout
+        before moving it. Take the dongle out of the dock if needed and plug it directly into a
+        USB data port on your PC case or motherboard. In Connect, choose Look again and set up
+        the layout on the new port when you see Direct USB connection.
+      </Notice>
+    );
+  if (direct)
+    return (
+      <Notice title="This USB path is direct">
+        Linux shows no wake switch for this receiver. One PC woke during a Pro 3 test with
+        shared root hub wake enabled temporarily. That setting affects other ports and PudgyPad leaves it unchanged.
+        To test reconnecting, let the pad go idle before putting the PC to sleep.
+      </Notice>
+    );
+  return <p>Linux shows no wake switch. Choose Look again in Connect to check the USB path.</p>;
+}
+
 function ReceiverWake({
   device,
   selected,
@@ -1065,10 +1101,7 @@ function ReceiverWake({
 }) {
   const app = useApp();
   const policy = device.wake_policy;
-  const path = Array.isArray(device.parents) ? device.parents.filter(object) : [];
-  const hub = path.find((node) => node.kind === 'hub');
-  const root = path.find((node) => node.kind === 'root');
-  const direct = root && !hub && device.target.kind === 'usb' && /^\d+-\d+$/.test(device.target.port);
+  const { hub, root, direct } = receiverPath(device);
   const active = Array.isArray(device.gamepads) && device.gamepads.length > 0;
   const available = policy?.manageable === true && device.wakeup === 'disabled' && policy.managed === false;
   const restore =
@@ -1103,11 +1136,8 @@ function ReceiverWake({
         </Notice>
       ) : (
         <>
-          {device.wakeup === 'unavailable' || device.wakeup === 'unsupported' ? (
-            <p>
-              Linux exposes no wake switch for this receiver ID. Dock the pad and check again,
-              then repeat with the pad on. A shared hub setting can affect other ports.
-            </p>
+          {missingWakeSwitch(device) ? (
+            <Pro3WakeHint device={device} />
           ) : text(policy?.reason) ? (
             <p>{text(policy?.reason)}</p>
           ) : available ? (

@@ -4,7 +4,7 @@ Use the [8BitDo Pro 3 Bluetooth Gamepad](https://www.8bitdo.com/pro3/) with its 
 
 ![Orange Pro 3 on its dock, as shown in the controller picker](../../assets/controllers/pro-3.png)
 
-This setup is experimental. Use the current browser app from a local KDE Plasma Wayland session with systemd and KScreen. Physical input, sleep, wake, reboot and TV behavior still need a Pro 3 test.
+This setup is experimental. Use the current browser app from a local KDE Plasma Wayland session with systemd and KScreen. One [direct USB test](../hardware-notes.md#pro-3-direct-usb-test) showed XInput reconnecting and the TV refreshing after sleep. Check your own setup before relying on wake.
 
 ## Connect and choose the layout
 
@@ -26,11 +26,11 @@ Follow the positions in the table if the physical caps differ. Both options crea
 1. In **Connect**, select the named Pro 3 receiver. **Receiver wake** shows its USB port, current ID, gamepad input and any shared root hub. You can check a different port before choosing **Use this connection**.
 2. Leave the receiver plugged in. Put the controller on its powered dock, wait ten seconds and choose **Check receiver wake**. Repeat when the pad is on. If the ID changes, select the matching card again. The idle ID can have different settings. Only save the active connection with gamepad input.
 3. If Linux reports a disabled switch with no existing policy, choose **Review receiver-only test** and check the port and ID. **Apply wake settings** enables that switch temporarily. It leaves hubs and saved connections alone. Use **Review receiver restore** on the tested ID afterward. If the ID changed, return the controller to the tested state first.
-4. If no switch appears, choose **Skip USB wake**. A root hub setting affects multiple ports and stays read-only. A light on the controller confirms pairing only.
+4. If you see **Try a direct USB port**, Linux found a hub and no receiver wake switch. [Turn off the old layout](#turn-off-a-layout) first. Remove the dongle from the charging dock if it’s inside. Plug it into a USB data port on the PC case or motherboard. The dock can stay powered for charging.
+5. Choose **Look again** in **Connect** and select the active receiver. Look for **Direct USB connection**. Even a built-in USB-C port can go through a hub. Apply your layout to the new active port and choose **Use this connection** to restore Home shortcuts.
+6. If the direct receiver still has no switch, choose **Skip USB wake**. One PC woke during a separate [shared root hub test](../hardware-notes.md#pro-3-direct-usb-test). That setting can wake the PC from other ports too. PudgyPad only displays it.
 
 For a wake test, save your work and keep a fallback wake button handy. Confirm the pad stays idle before using the desktop sleep menu. Wait until the PC has been asleep for 20 seconds, then pick up the pad and press Start. Check the PC power light or fans before touching another device. Record any fallback wake separately from TV refresh.
-
-Moving the receiver leaves the Home shortcuts on the old port. Turn off the old layout using [the recovery steps](#turn-off-a-layout), then apply the layout to the new active receiver and choose **Use this connection**.
 
 ## Test before relying on it
 

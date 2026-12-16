@@ -122,6 +122,7 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     wake: false,
     receiverId: receiver.id,
     noWakeSwitch: false,
+    viaHub: false,
     temporaryWake: false,
     ready: false,
     disconnected: false,
@@ -135,14 +136,17 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     evdev: options.evdev,
   };
   const usb = () => ({
-    target: { ...receiver, id: state.receiverId },
-    port: receiver.port,
+    target: { ...receiver, port: state.viaHub ? '1-11.4' : receiver.port, id: state.receiverId },
+    port: state.viaHub ? '1-11.4' : receiver.port,
     id: state.receiverId,
     name: options.pro3 ? '8BitDo Pro 3 Receiver' : '8BitDo Receiver',
     kind: 'controller',
     drivers: ['xpad'],
     gamepads: state.receiverId === '2dc8:3109' ? [] : ['event-test'],
-    parents: [{ kind: 'root', port: 'usb1', wakeup: 'disabled' }],
+    parents: [
+      ...(state.viaHub ? [{ kind: 'hub', port: '1-11', wakeup: 'enabled' }] : []),
+      { kind: 'root', port: 'usb1', wakeup: 'disabled' },
+    ],
     wakeup: state.noWakeSwitch ? 'unavailable' : state.wake ? 'enabled' : 'disabled',
     wake_policy: {
       state: state.wake ? 'enabled' : 'disabled',
