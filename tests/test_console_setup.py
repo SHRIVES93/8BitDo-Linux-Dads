@@ -20,8 +20,6 @@ class ConsoleTests(unittest.TestCase):
         stack.enter_context(patch.dict(os.environ, HOME=str(self.home), WAYLAND_DISPLAY="wayland-0",
                                      KDE_SESSION_VERSION="6", XDG_CURRENT_DESKTOP="KDE"))
         stack.enter_context(patch.object(config, "CONFIG", self.home / "settings/config"))
-        stack.enter_context(patch.object(os, "getuid", return_value=1000))
-        stack.enter_context(patch.object(os, "geteuid", return_value=1000))
         self.desktop = stack.enter_context(patch.object(session, "desktop_problem", return_value=None))
         self.which = stack.enter_context(patch.object(console.shutil, "which", side_effect=lambda n: "/usr/bin/" + n))
         stack.enter_context(patch.object(console.console_steam, "inspect",
