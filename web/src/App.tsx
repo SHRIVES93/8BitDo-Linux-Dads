@@ -529,6 +529,11 @@ function HelpDialog({ close }: { close: () => void }) {
         Edit → Controller wake &amp; shortcuts to review launch options. Only the PC and
         adapter can wake the system. The shortcuts work while Linux is awake.
       </p>
+      <p>
+        In TV &amp; Steam or Settings, choose Console setup to review or undo startup, pointer and
+        screen lock changes. Manage automatic login in KDE Login Screen. Keep login and locking
+        protection on shared PCs.
+      </p>
       <HelpPage />
     </dialog>
   );

@@ -15,6 +15,7 @@ import {
   serviceState,
   statusPart,
 } from './components.js';
+import { ConsoleSetup } from './ConsoleSetup.js';
 import { useApp } from './context.js';
 import { exportReport } from './download.js';
 import { ShortcutTools } from './pages.js';
@@ -1204,6 +1205,7 @@ export function Wizard() {
           >
             Choose what happens after the PC wakes. Test physical wake separately on your TV.
           </Heading>
+          <ConsoleSetup wizard />
           {viaAdapter(path) && (
             <p className="subtle">
               Adapter wake · {wakeDevice?.wakeup || 'unknown'} · Shared hub wake · {savedHub?.state || 'no saved rule'}
