@@ -162,8 +162,13 @@ class SetupTests(unittest.TestCase):
         layout = setup.pro3.unit_text(self.pad["port"], self.pad["id"], "xinput")
         setup.pro3.path(self.pad["port"]).write_text(layout)
         live = {"current": "xinput", "active": True, "enabled": True, "status": "Mapping xinput"}
+        with patch.object(setup.pro3, "inspect", return_value={**live, "active": False}):
+            inactive = setup.check(self.pad["port"], expected_id=self.pad["id"])
+            self.assertEqual(inactive.pro3_layout, "xinput")
+            self.assertIn("layout is inactive", inactive.summary())
         with patch.object(setup.pro3, "inspect", return_value=live):
             plan = setup.check(self.pad["port"], expected_id=self.pad["id"])
+            self.assertEqual(plan.pro3_layout, "xinput")
             self.assertFalse(plan.watcher)
             self.assertTrue(setup.apply(plan).ready)
         self.guide.assert_not_called()

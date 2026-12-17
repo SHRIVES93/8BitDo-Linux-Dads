@@ -540,6 +540,7 @@ test('TV shortcut preparation requires review and leaves the Steam assignment fo
   await page.goto('/#token=' + TOKEN);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByLabel('Keyboard shortcut').selectOption('Ctrl+Alt+Shift+C');
+  await expect(page.getByRole('button', { name: 'Open PudgyPad layout in Steam' })).toHaveCount(0);
   const prepare = page.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true });
   await prepare.click();
   const dialog = page.getByRole('dialog');
@@ -561,6 +562,7 @@ test('TV shortcut preparation requires review and leaves the Steam assignment fo
   await expect(page.getByLabel('Keyboard shortcut')).toBeDisabled();
   const call = state.calls.find((item) => item.action === 'shortcut_prepare')!;
   expect(call.parameters.key).toBe('Ctrl+Alt+Shift+C');
+  expect(call.parameters.community_layout).toBeUndefined();
   expect(call.parameters.confirm).toBe(true);
   expect(state.shortcut).toBe(true);
   expect(state.steamSettingsRequests).toBe(1);
@@ -591,7 +593,9 @@ test('compact shortcut preparation reviews the existing key before requesting St
   await page
     .getByText('Optional: repeat TV refresh with Xbox/Guide/Home + X', { exact: true })
     .click();
-  await page.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
+  await expect(page.getByLabel('Keyboard shortcut')).toHaveValue('Ctrl+Alt+Shift+C');
+  await expect(page.getByRole('button', { name: 'Open PudgyPad layout in Steam' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Open Steam to map Xbox/Guide/Home + X' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Ctrl+Alt+Shift+C is already registered');
   await expect(dialog).not.toContainText('Ctrl+Alt+Shift+R');
@@ -608,7 +612,7 @@ test('compact shortcut preparation reviews the existing key before requesting St
   ]);
 });
 
-test('preparing a shortcut invalidates saved wizard answers only after confirmation', async ({
+test('the community layout only requests Steam and invalidates input after confirmation', async ({
   page,
 }) => {
   const state = await mockApp(page);
@@ -629,8 +633,11 @@ test('preparing a shortcut invalidates saved wizard answers only after confirmat
   await page
     .getByText('Optional: repeat TV refresh with Xbox/Guide/Home + X', { exact: true })
     .click();
-  await page.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
+  const preview = page.getByRole('button', { name: 'Open PudgyPad layout in Steam' });
+  await preview.click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Ctrl+Alt+Shift+R');
+  await expect(dialog).toContainText('replaces your entire Guide Button Chord Layout');
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Continue to testing' }).click();
   await expect(input.getByLabel('Worked', { exact: true })).toBeChecked();
@@ -643,9 +650,19 @@ test('preparing a shortcut invalidates saved wizard answers only after confirmat
   await page
     .getByText('Optional: repeat TV refresh with Xbox/Guide/Home + X', { exact: true })
     .click();
-  await page.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
-  await expect(page.locator('.steam-mapping')).toHaveAttribute('open', '');
+  await preview.click();
+  await dialog.getByRole('button', { name: 'Open community layout', exact: true }).click();
+  await expect(page.locator('.shortcut-section')).toContainText('Apply Layout');
+  await expect(page.locator('.steam-mapping')).not.toHaveAttribute('open', '');
+  await page.getByText('Test shortcut', { exact: true }).click();
+  await expect(page.getByText(/Record the result under Controller shortcut/)).toBeVisible();
+  const call = state.calls.find((item) => item.action === 'shortcut_prepare')!;
+  expect(call.parameters).toMatchObject({
+    key: 'Ctrl+Alt+Shift+R',
+    community_layout: true,
+    confirm: true,
+    target,
+  });
   await page.getByRole('button', { name: 'Continue to testing' }).click();
   await expect(input.getByLabel('Not tested', { exact: true })).toBeChecked();
   await expect(input.getByLabel('Worked', { exact: true })).not.toBeChecked();
@@ -667,21 +684,39 @@ test('preparing a shortcut invalidates saved wizard answers only after confirmat
   expect(state.calls.filter((call) => call.action === 'verification_record')).toHaveLength(2);
 });
 
+test('a failed preview keeps the installed key and manual fallback available', async ({ page }) => {
+  const state = await mockApp(page, { steamRequestFails: true });
+  await page.goto('/#token=' + TOKEN);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Open PudgyPad layout in Steam' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Open community layout' }).click();
+  await expect(page.locator('.shortcut-section')).toContainText('request could not be confirmed');
+  await expect(page.getByLabel('Keyboard shortcut')).toBeDisabled();
+  state.steamRequestFails = false;
+  await page.getByRole('button', { name: 'Set up manually', exact: true }).click();
+  await expect(dialog).toContainText('Ctrl+Alt+Shift+R is already registered');
+  await dialog.getByRole('button', { name: 'Open Steam', exact: true }).click();
+  await expect(page.locator('.steam-mapping')).toHaveAttribute('open', '');
+  const calls = state.calls.filter((call) => call.action === 'shortcut_prepare');
+  expect(calls.map((call) => call.parameters.community_layout)).toEqual([true, undefined]);
+  expect(state.observations).toHaveLength(0);
+});
+
 test('a shortcut conflict found during preparation leaves Steam and the shortcut unchanged', async ({
   page,
 }) => {
   const state = await mockApp(page);
   await page.goto('/#token=' + TOKEN);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
+  const preview = page.getByRole('button', { name: 'Open PudgyPad layout in Steam' });
+  await preview.click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   state.shortcutConflict = true;
-  await dialog.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Open community layout' }).click();
   await expect(page.getByRole('alert')).toContainText('Plasma already uses this keyboard shortcut');
-  await expect(
-    page.getByRole('button', { name: 'Prepare shortcut & open Steam', exact: true }),
-  ).toBeDisabled();
+  await expect(preview).toBeDisabled();
   expect(state.shortcut).toBe(false);
   expect(state.steamSettingsRequests).toBe(0);
 });

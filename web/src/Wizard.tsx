@@ -1292,13 +1292,19 @@ export function Wizard() {
               above.
             </Notice>
           ))}
-          {usePro3 && target?.kind === 'usb' ? (
+          {standardSetup && plan?.pro3_layout_saved ? (
             <Notice>
-              If you enabled a Pro 3 layout in Connect, Home + X already handles TV refresh.
-              Skip the separate Steam shortcut to avoid running it twice.
+              Your saved Pro 3 layout handles Home + X when active. Skip the Steam mapping to avoid
+              a second refresh when the controller connects.
             </Notice>
-          ) : null}
-          {!noHome(modelId) && <ShortcutTools compact onStart={invalidateTrial} />}
+          ) : usePro3 && !plan ? (
+            <Notice>
+              Check your Pro 3 layout before adding a Steam shortcut. It may already handle Home +
+              X.
+            </Notice>
+          ) : (
+            !noHome(modelId) && <ShortcutTools compact onStart={invalidateTrial} />
+          )}
           <div className="wizard-actions">
             <span>Continue whenever you’re ready to test. Navigation makes no changes.</span>
             <button className="button primary" onClick={() => chooseStep(4)}>

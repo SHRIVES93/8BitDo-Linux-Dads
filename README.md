@@ -62,7 +62,7 @@ Try the Xbox/Guide/Home tap with Linux awake first. Waking a sleeping PC also de
 
 ## Set up Xbox/Guide/Home + X
 
-TV says **No signal** again? This optional [Steam Input shortcut](docs/user-guide.md#repeat-the-refresh-with-xboxguidehome--x) lets you repeat the refresh without reconnecting.
+TV says **No signal** again? [Open the PudgyPad community layout or map the shortcut manually](docs/user-guide.md#repeat-the-refresh-with-xboxguidehome--x) to repeat the refresh without reconnecting.
 
 ![Our frustrated penguin holds Xbox/Guide/Home and taps X. He cheers when the TV shows his Steam Big Picture library again.](assets/8bitdo-linux-xbox-x-comic.png)
 

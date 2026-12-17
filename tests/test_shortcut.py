@@ -259,12 +259,59 @@ class ShortcutTests(unittest.TestCase):
             sc.open_steam()
         self.assertEqual(self.run.call_args.args[0][-2:], ["/usr/bin/steam", "steam://open/settings"])
 
+    def test_community_layout_uses_the_fixed_steam_uri_after_plasma_registration(self):
+        launches = []
+
+        def run(command, **kwargs):
+            if command[0] != "systemd-run":
+                return self.bus(command, **kwargs)
+            self.assertTrue(sc._matches(sc.DEFAULT_KEY))
+            launches.append(command[command.index("--") + 1:])
+
+        self.run.side_effect = run
+        with patch.object(sc.config, "load", return_value={"STEAM_CLIENT": "flatpak"}), \
+                patch.object(steam, "running_steam", return_value=None), \
+                patch("shutil.which", return_value="/usr/bin/flatpak"), \
+                patch.object(steam, "capture", return_value="app/com.valvesoftware.Steam/x86_64/stable"):
+            result = sc.prepare(community_layout=True)
+        self.assertEqual(launches, [["/usr/bin/flatpak", "run", "com.valvesoftware.Steam",
+                                     "steam://controllerconfig/443510/3857532588"]])
+        self.assertTrue(result["steam_requested"])
+        self.assertIn("Apply Layout", result["message"])
+        self.assertIn("tap X to test", result["message"])
+
+    def test_community_layout_refuses_alternate_and_conflicting_keys_before_launch(self):
+        with patch.object(sc, "open_steam") as opened:
+            with self.assertRaisesRegex(ValueError, "requires"):
+                sc.prepare("Ctrl+Alt+Shift+T", community_layout=True)
+            self.run.assert_not_called()
+            self.busy = True
+            with self.assertRaises(ValueError):
+                sc.prepare(community_layout=True)
+        opened.assert_not_called()
+        self.assertFalse(self.launcher.exists())
+
+    def test_failed_layout_request_can_reuse_the_key_for_manual_setup(self):
+        with patch.object(sc, "open_steam", side_effect=RuntimeError("Steam unavailable")) as opened:
+            failed = sc.prepare(community_layout=True)
+        opened.assert_called_once_with(community_layout=True)
+        self.assertFalse(failed["steam_requested"])
+        self.assertIn("manually", failed["message"])
+        self.assertTrue(sc._matches(sc.DEFAULT_KEY))
+        with patch.object(sc, "open_steam", return_value="Requested Steam settings.") as manual:
+            retried = sc.prepare()
+        manual.assert_called_once_with(community_layout=False)
+        self.assertTrue(retried["steam_requested"])
+        self.assertEqual(self.methods.count("setForeignShortcutKeys"), 1)
+
     def test_prepare_registers_the_selected_key_before_requesting_steam_settings(self):
         key = "Ctrl+Alt+Shift+T"
 
-        def open_settings():
+        def open_settings(*, community_layout):
+            self.assertFalse(community_layout)
             self.assertTrue(sc._matches(key))
             self.assertEqual(self.launcher.read_bytes(), sc._entry(key))
+            return "Requested Steam settings."
 
         with patch.object(sc, "open_steam", side_effect=open_settings) as opened:
             result = sc.prepare(key)
@@ -273,7 +320,7 @@ class ShortcutTests(unittest.TestCase):
         self.assertTrue(result["steam_requested"])
         self.assertIn("save the layout", result["message"])
         self.assertIn("still needs to be tested", result["message"])
-        opened.assert_called_once_with()
+        opened.assert_called_once_with(community_layout=False)
 
     def test_prepare_conflict_and_registration_failure_do_not_open_steam(self):
         with patch.object(sc, "open_steam") as opened:

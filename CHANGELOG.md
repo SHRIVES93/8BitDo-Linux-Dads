@@ -5,6 +5,7 @@
 - Set up a controller in a local browser, review changes to USB wake and TV settings, and record what worked.
 - Choose [Console setup](docs/user-guide.md#console-setup) to start Big Picture at sign-in, hide the idle pointer or review Plasma locking and automatic login. Each option needs a separate confirmation.
 - Refresh the TV from the couch and choose whether Steam Big Picture opens after resume.
+- Preview the [PudgyPad community layout](docs/user-guide.md#repeat-the-refresh-with-xboxguidehome--x) in Steam for Guide + X, or keep your other chords and set up one button manually.
 - Try [HDMI Slap](docs/hdmi-cec.md) to request the PC input with your manual refresh shortcut. This experiment requires a separate Pulse-Eight USB-CEC adapter.
 - Check hardware guidance, export a private report and recover interrupted actions.
 

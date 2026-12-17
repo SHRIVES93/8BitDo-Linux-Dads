@@ -331,6 +331,16 @@ class BrowserApiTests(unittest.TestCase):
             self.error(self.mutate("setup_apply", target=USB_TARGET, review=reviewed["review"], confirm=True), "review_changed")
         self.assertEqual(apply.call_count, 1)
 
+    def test_setup_reports_saved_pro3_shortcuts_for_the_selected_receiver(self):
+        target = {**USB_TARGET, "id": "2dc8:310b"}
+        self.device.update(id=target["id"], name="8BitDo Pro 3 Receiver")
+        plan = quicksetup.Plan(port=target["port"], identity=target["id"])
+        self.mock(quicksetup, "check", return_value=plan)
+        for layout in ("xinput", "switch", ""):
+            plan.pro3_layout = layout
+            result = self.result(self.read("setup_check", target=target))
+            self.assertIs(result["pro3_layout_saved"], bool(layout))
+
     def test_setup_does_not_accept_serialized_plan_or_substitute_matching_receiver(self):
         apply = self.mock(quicksetup, "apply")
         self.error(self.mutate("setup_apply", target=USB_TARGET, review="a" * 64, confirm=True, plan={}), "invalid_request")
@@ -748,6 +758,22 @@ class BrowserApiTests(unittest.TestCase):
         self.error(self.mutate("shortcut_prepare", confirm=True), "wrong_user")
         prepare.assert_not_called()
 
+    def test_community_layout_validates_the_preset_before_invalidating_any_input(self):
+        prepare = self.mock(shortcut, "prepare", return_value={"steam_requested": True})
+        invalidate = self.mock(web, "_invalidate_trial")
+        for invalid in ({"community_layout": 1}, {"community_layout": None},
+                        {"community_layout": "true"}, {"uri": "steam://open/settings"},
+                        {"community_layout": True, "key": "Ctrl+Alt+Shift+T"}):
+            self.error(self.mutate("shortcut_prepare", confirm=True, target=USB_TARGET, **invalid),
+                       "invalid_request")
+        invalidate.assert_not_called()
+        prepare.assert_not_called()
+        self.result(self.mutate("shortcut_prepare", confirm=True, target=USB_TARGET, community_layout=True))
+        prepare.assert_called_once_with(shortcut.DEFAULT_KEY, community_layout=True)
+        invalidate.assert_called_once()
+        self.result(self.mutate("shortcut_prepare", confirm=True, community_layout=False))
+        prepare.assert_called_with(shortcut.DEFAULT_KEY, community_layout=False)
+
     def test_shortcut_prepare_retains_partial_success_without_replaying_or_claiming_input(self):
         key = "Ctrl+Alt+Shift+T"
         partial = {"state": "installed", "key": key, "message": "Desktop ready; open Steam and save the mapping.",
@@ -763,7 +789,7 @@ class BrowserApiTests(unittest.TestCase):
         replay = self.mutate("shortcut_prepare", confirm=True, key=key, target=USB_TARGET,
                              operation_id=operation_id)
         self.assertEqual(replay, first)
-        prepare.assert_called_once_with(key)
+        prepare.assert_called_once_with(key, community_layout=False)
         latest = self.result(self.read("verification_history", target=USB_TARGET))["latest"]
         self.assertEqual(latest["input"]["answer"], "skip")
         self.assertTrue(all(latest[check]["answer"] == "yes" for check in verification.CHECKS if check != "input"))

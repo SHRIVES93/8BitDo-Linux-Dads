@@ -42,11 +42,18 @@ test('Pro 3 layouts require review for the selected receiver and can be removed'
     if (layout === 'xinput') {
       await button('Use this connection').click();
       await expect(page.getByRole('heading', { name: 'Wake up, ready to play.' })).toBeVisible();
+      await button('Continue to TV & Steam').click();
+      await expect(page.getByText(/Your saved Pro 3 layout handles/)).toBeVisible();
+      await expect(page.locator('.shortcut-section')).toHaveCount(0);
+      await page.locator('.wizard-top').getByRole('button', { name: 'Back' }).click();
       await page.locator('.wizard-top').getByRole('button', { name: 'Back' }).click();
       await expect(button('Turn off layout')).toBeEnabled();
     }
   }
   await expect(button('Turn off layout')).toHaveCount(0);
+  await button('Use this connection').click();
+  await button('Continue to TV & Steam').click();
+  await expect(page.locator('.shortcut-section')).toBeVisible();
   expect(changes()).toHaveLength(3);
   expect(state.calls.some(({ action }) => action === 'wake_apply' || action === 'suspend')).toBe(
     false,
@@ -66,6 +73,9 @@ test('a receiver name alone does not opt the Rare controller into Pro 3 controls
   await expect(page.getByRole('button', { name: 'Review shared hub wake' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Use this connection' }).click();
   await expect(page.getByRole('heading', { name: 'Wake up, ready to play.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue to TV & Steam' }).click();
+  await expect(page.locator('.setup-plan')).toBeVisible();
+  await expect(page.locator('.shortcut-section')).toBeVisible();
   expect(state.calls.filter(({ action }) => action.startsWith('pro3_'))).toHaveLength(0);
 });
 

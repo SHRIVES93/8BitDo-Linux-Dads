@@ -13,7 +13,7 @@ Open **PudgyPad** from the applications menu or run `pudgypad gui`. The app open
 1. **Your controller** — Search by model, color or edition. Choose **Verified** for models with a [tested setup](pudgy-approved.md#results-so-far), **Unverified** for the others or **All** to clear the filter. Select your model, then its **Colorway**. For example, choose **Ultimate 3-mode Controller for Xbox → Rare 40th Anniversary Edition**. Leave the colorway unspecified if you’re unsure. Choose a name, label color and optional preferred player, then **Save & connect**. If the model is missing, choose **All → Another controller / I’m not sure**.
 2. **Connect** — Plug in your receiver or data cable and turn on the controller in the [right mode](usb.md). Select **Look again** and pick the matching card. If you have a Pro 3 receiver, you can [choose a layout and review Home shortcuts](controllers/pro3.md) here. Choose **Use this connection**. For Bluetooth, [pair your controller](#bluetooth-and-missing-tools).
 3. **USB wake** — Want to wake the PC with this controller? [Review and apply wake settings](#choose-usb-wake-for-each-device). Otherwise choose **Skip USB wake**. Skipping leaves any previous changes in place.
-4. **TV & Steam** — Choose [Console setup](#console-setup) for desktop startup and sign-in options, or **Skip for now**. To start playing without a second press, choose [Automatically launch on controller wake](#launch-on-controller-wake). The separate TV button setup needs a supported 8BitDo USB receiver and a local Plasma Wayland session. Choose **Review the complete plan**. If there are [changes to make](quick-setup.md#what-tv--steam-setup-changes) and no blockers, choose **Apply reviewed setup** and confirm. Select **Continue to testing** when ready or to skip TV setup on [another desktop](configurations.md#partial-feature-path-for-gnome-cinnamon-and-other-desktops).
+4. **TV & Steam** — Choose [Console setup](#console-setup) for desktop startup and sign-in options, or **Skip for now**. To start playing without a second press, choose [Automatically launch on controller wake](#launch-on-controller-wake). The separate TV button setup needs a supported 8BitDo USB receiver and a local Plasma Wayland session. Choose **Review the complete plan**. If there are [changes to make](quick-setup.md#what-tv--steam-setup-changes) and no blockers, choose **Apply reviewed setup** and confirm. For repeat refreshes, try the optional [Guide + X community layout](#repeat-the-refresh-with-xboxguidehome--x). Select **Continue to testing** when ready or to skip TV setup on [another desktop](configurations.md#partial-feature-path-for-gnome-cinnamon-and-other-desktops).
 5. **Test & finish** — With the PC awake and the default TV trigger enabled, wait for the receiver to connect. Tap **Xbox/Guide/Home** alone. This refreshes all displays once per connection. Expect two seconds of darkness and a possible pause in HDMI audio. Check that picture and sound return. If you use Steam, choose **Open Steam Big Picture** and test the buttons.
 6. If you want to test sleep, **save your work** and keep a keyboard or the power button within reach. Check [firmware support](wake.md#check-the-bios-or-uefi-first), then choose **Test sleep & wake** and confirm. Try waking the PC with the controller. If you needed the fallback, mark controller wake **Didn’t work**.
 7. Choose **Worked**, **Didn’t work** or **Not tested** for each result. Select **Save my observations**, then **Finish setup** to see the summary. **Back home** returns to your controller cards.
@@ -172,7 +172,7 @@ At login, PudgyPad checks the saved managed preferences, services, trigger, and 
 
 ## Repeat the refresh with Xbox/Guide/Home + X
 
-Using a [Pro 3 layout](controllers/pro3.md)? **Home + X** already requests a refresh. Skip the Steam mapping below.
+The wizard skips this step for a saved [Pro 3 layout](controllers/pro3.md). Once active, it handles **Home + X** directly. Adding a Steam mapping too can refresh the TV twice.
 
 Use this optional shortcut if the picture disappears again while the controller remains connected. It lets you repeat the TV refresh without reconnecting the controller. With the default controller helper enabled, the first standalone Xbox/Guide/Home tap after connecting already refreshes the TV once; you can skip this Steam mapping and keep that behavior.
 
@@ -180,8 +180,22 @@ Linux must already be awake. By default this shortcut switches all displays off 
 
 **TV on another input?** With a separate Pulse-Eight USB-CEC adapter and the Python bindings for libCEC, you can [try HDMI Slap](hdmi-cec.md). This experimental option changes the manual shortcut to request the PC input once. Keep your Steam mapping. The first solo Guide tap, automatic refresh and resume actions stay the same.
 
-1. Expand **Optional: repeat TV refresh with Xbox/Guide/Home + X** in the wizard’s **TV & Steam** step, or open **Settings → TV refresh shortcut**. Choose **Prepare shortcut & open Steam**. PudgyPad checks Plasma and shows the exact keyboard shortcut for review. It reuses an existing managed shortcut, including a different letter, and preserves conflicting or modified assignments. You can choose another letter before installing a new shortcut.
-2. Confirm the review. PudgyPad registers the desktop shortcut and requests Steam’s settings together. An existing shortcut uses **Open Steam to map Xbox/Guide/Home + X** instead; it is checked and reused. **Desktop shortcut ready** confirms the keyboard assignment. The Steam controller assignment still needs your review, save and test.
+Open **TV & Steam → Optional: repeat TV refresh with Xbox/Guide/Home + X** in the wizard, or **Settings → TV refresh shortcut**. PudgyPad checks Plasma for your existing shortcut and preserves conflicting or edited assignments.
+
+### Use the community layout
+
+**Save your current Guide Button Chord Layout in Steam first.** Applying the preset replaces the whole layout. To keep your other chords or use a different letter, [set up one button manually](#set-up-one-button-manually).
+
+1. Connect the controller. In **Steam Settings → Controller**, turn on **Enable Guide Button Chords for controllers**.
+2. In PudgyPad, keep **Ctrl+Alt+Shift+R** and choose **Open PudgyPad layout in Steam**. Confirm with **Open community layout**. PudgyPad registers or reuses the keyboard shortcut and asks Steam to preview `steam://controllerconfig/443510/3857532588`.
+3. Check that the preview matches your controller and maps **Guide + X** to those four keys. Review the other chords, then choose **Apply Layout** in Steam. [Test the shortcut](#test-the-shortcut).
+
+If the preview never opens or the layout is unavailable for your controller, the registered keyboard shortcut stays ready. Try opening the layout again or use the manual steps.
+
+### Set up one button manually
+
+1. For the default keys, choose **Set up manually**. For another letter, choose it before installation and select **Prepare shortcut & open Steam**. If you already have a custom shortcut, choose **Open Steam to map Xbox/Guide/Home + X**.
+2. Confirm the keys to register or reuse in Plasma. PudgyPad requests Steam’s settings. If Steam stays closed, open the settings yourself.
 3. In **Steam Settings → Controller**, scroll down to **Non-Game Controller Layouts**.
 
    ![Controller selected in Steam Settings](../assets/steam-controller.webp)
@@ -199,15 +213,13 @@ Linux must already be awake. By default this shortcut switches all displays off 
 
    ![X expanded with Right Shift as Command 1 and Alt, Control and R as sub commands](../assets/steam-binding.webp)
 
-   Use this shortcut once the PC is awake. [USB wake](#choose-usb-wake-for-each-device) is a separate setup step.
+### Test the shortcut
 
-8. With Steam running, hold **Xbox/Guide/Home** and tap **X** or your chosen button. Check whether the TV picture recovered and record the controller-shortcut observation. [Steam mapping details](display.md#map-a-controller-shortcut).
-
-If the Steam settings request cannot be confirmed, the registered keyboard shortcut stays ready. Choose **Try opening Steam again**, or open Steam’s settings yourself and follow the same mapping instructions. A successful launch request does not establish that a controller binding was saved or worked.
+Expand **Test shortcut** once you see **Desktop shortcut ready**. With Linux awake, try the keyboard combination first. Then hold **Xbox/Guide/Home** and tap **X** or your chosen button with Steam running. Look for one refresh and check that audio returns. In **Test & finish**, record what happened under **Controller shortcut**. [Troubleshoot the keyboard and controller separately](display.md#check-keyboard-and-controller-separately).
 
 ![Hold Xbox/Guide/Home and tap X to repeat the TV refresh after configuring the optional Steam shortcut.](../assets/8bitdo-linux-xbox-x-comic.png)
 
-If you stop after preparing the desktop shortcut, its keyboard combination still works by itself. Xbox/Guide/Home + X keeps its existing Steam assignment until you map it. PudgyPad prepares the managed Plasma shortcut and requests Steam’s settings; it does not edit Steam Input layouts. **Desktop shortcut options** contains the separate installation and removal controls. **Remove shortcut** removes the managed desktop assignment; any Steam chord you created remains yours to edit in Steam.
+**Undo** — In **Desktop shortcut options**, choose **Remove shortcut** to remove the managed Plasma assignment. Restore your saved Guide Button Chord Layout separately in Steam. [USB wake](#choose-usb-wake-for-each-device) is independent of this shortcut.
 
 ## Bluetooth and missing tools
 

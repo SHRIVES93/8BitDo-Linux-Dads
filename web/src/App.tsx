@@ -530,6 +530,11 @@ function HelpDialog({ close }: { close: () => void }) {
         adapter can wake the system. The shortcuts work while Linux is awake.
       </p>
       <p>
+        To repeat a TV refresh, open TV &amp; Steam or Settings → TV refresh shortcut. Preview
+        the PudgyPad community layout for Ctrl+Alt+Shift+R, or set up one button manually to
+        keep your other Guide chords. An active Pro 3 layout already handles Home + X.
+      </p>
+      <p>
         In TV &amp; Steam or Settings, choose Console setup to review or undo startup, pointer and
         screen lock changes. Manage automatic login in KDE Login Screen. Keep login and locking
         protection on shared PCs.

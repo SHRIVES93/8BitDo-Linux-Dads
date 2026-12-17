@@ -611,6 +611,8 @@ export function AutomationControls() {
   );
 }
 
+const COMMUNITY_KEY = 'Ctrl+Alt+Shift+R';
+
 export function ShortcutTools({
   compact = false,
   onStart,
@@ -619,7 +621,7 @@ export function ShortcutTools({
   onStart?: () => void;
 }) {
   const app = useApp(),
-    [key, setKey] = useState('Ctrl+Alt+Shift+R'),
+    [key, setKey] = useState(COMMUNITY_KEY),
     [data, setData] = useState<Data | null>(null),
     [loading, setLoading] = useState(false),
     [mappingOpen, setMappingOpen] = useState(false);
@@ -650,9 +652,8 @@ export function ShortcutTools({
       inspection.current++;
     };
   }, [compact, inspect]);
-  const prepare = async () => {
-    // The compact wizard has not queried Plasma yet. Review the live binding,
-    // including an existing different key, before asking to prepare anything.
+  const prepare = async (route: 'community' | 'manual') => {
+    // Recheck the live binding before review, even if the panel is already open.
     const current = await inspect();
     if (!current || !['available', 'installed'].includes(text(current.state))) return;
     const reviewedKey = text(current.key);
@@ -662,14 +663,28 @@ export function ShortcutTools({
       );
       return;
     }
+    const community = route === 'community';
+    if (community && reviewedKey !== COMMUNITY_KEY) {
+      app.report(new Error(`Plasma uses ${reviewedKey}. Set up this shortcut manually in Steam.`));
+      return;
+    }
     const reviewedTarget = app.target ? { ...app.target } : null;
     const installed = current.state === 'installed';
+    const desktop = installed
+      ? `${reviewedKey} is already registered in Plasma.`
+      : `Register ${reviewedKey} in Plasma.`;
     app.confirm({
-      title: installed ? 'Open Steam for the TV shortcut?' : 'Prepare the TV shortcut?',
-      description: installed
-        ? `${reviewedKey} is already registered in Plasma. Open Steam’s settings to review the Xbox/Guide/Home + X assignment, save it, and test the controller shortcut.`
-        : `Register ${reviewedKey} in Plasma and open Steam’s settings. You will still assign Xbox/Guide/Home + X to those keys and save the layout in Steam.`,
-      button: installed ? 'Open Steam' : 'Prepare shortcut & open Steam',
+      title: community
+        ? 'Preview the PudgyPad layout in Steam?'
+        : 'Set up the TV shortcut manually?',
+      description: community
+        ? `${desktop} Ask Steam to preview the layout. Applying it replaces your entire Guide Button Chord Layout. Save any custom chords first. Check the controller and bindings before choosing Apply Layout in Steam.`
+        : `${desktop} Open Steam’s settings. You will still assign Xbox/Guide/Home + X to those keys and save the layout in Steam.`,
+      button: community
+        ? 'Open community layout'
+        : installed
+          ? 'Open Steam'
+          : 'Prepare shortcut & open Steam',
       onConfirm: async () => {
         // A late inspection must not erase an installed shortcut or its
         // partial-success message while the Steam request is in progress.
@@ -681,13 +696,14 @@ export function ShortcutTools({
           {
             key: reviewedKey,
             confirm: true,
+            ...(community ? { community_layout: true } : {}),
             ...(reviewedTarget ? { target: reviewedTarget } : {}),
           },
           'Prepare TV shortcut and open Steam',
         );
         if (result) {
           remember(result);
-          if (result.state === 'installed') setMappingOpen(true);
+          if (result.state === 'installed') setMappingOpen(!community);
         } else {
           await inspect();
         }
@@ -711,21 +727,23 @@ export function ShortcutTools({
         if (result) remember(result);
       },
     });
+  const offerLayout = key === COMMUNITY_KEY;
+  const disabled =
+    !app.canChange ||
+    loading ||
+    (data !== null && !['available', 'installed'].includes(text(data.state)));
   const content = (
     <>
-      <p className="subtle">
-        Xbox/Guide/Home means your controller’s central system button. Use the button labeled Xbox,
-        Guide or Home on your controller.
-      </p>
       <p>
-        Add Xbox/Guide/Home + X if the picture disappears again while your controller is still
-        connected. It gives you a TV refresh you can repeat without reconnecting.
+        Hold your controller’s center button (Xbox/Guide/Home) and tap X to refresh the TV again
+        without reconnecting. The first Guide tap after connecting still works on its own with the
+        default helper.
       </p>
-      <p className="subtle">
-        With the default controller helper enabled, the first tap of Xbox/Guide/Home alone after
-        connecting already refreshes the TV once. You can skip this optional shortcut and keep that
-        behavior.
-      </p>
+      {!compact && (
+        <p className="subtle">
+          Using a PudgyPad Pro 3 layout? Skip this step. Home + X already refreshes the TV.
+        </p>
+      )}
       <p className="subtle">
         Keep the PC awake. By default, the shortcut turns all screens off for two seconds and back
         on. HDMI audio can briefly pause.
@@ -776,26 +794,35 @@ export function ShortcutTools({
           {text(data.message)}
         </Notice>
       )}
-      {data?.state === 'installed' && (
+      {offerLayout ? (
+        <p>
+          The <strong>PudgyPad community layout</strong> maps Guide + X to the default keys. Enable
+          Guide Button Chords in Steam Settings → Controller. Save your current Guide Button Chord
+          Layout first. Applying the preset in Steam replaces all its chords. To keep your other
+          chords, choose <strong>Set up manually</strong>.
+        </p>
+      ) : (
         <p className="subtle">
-          <strong>Desktop shortcut ready.</strong> Review and save its controller assignment in
-          Steam, then test it. Remove the desktop shortcut before choosing another key.
+          The community layout uses R. Map your chosen letter manually in Steam.
         </p>
       )}
       <div className="button-row">
+        {offerLayout && (
+          <button
+            className="button primary"
+            disabled={disabled}
+            onClick={() => void prepare('community')}
+          >
+            Open PudgyPad layout in Steam
+          </button>
+        )}
         <button
-          className="button primary"
-          disabled={
-            !app.canChange ||
-            loading ||
-            (data !== null && !['available', 'installed'].includes(text(data.state)))
-          }
-          onClick={() => {
-            void prepare();
-          }}
+          className={offerLayout ? 'button secondary' : 'button primary'}
+          disabled={disabled}
+          onClick={() => void prepare('manual')}
         >
-          {loading
-            ? 'Checking shortcut…'
+          {offerLayout
+            ? 'Set up manually'
             : data?.steam_requested === false
               ? 'Try opening Steam again'
               : data?.state === 'installed'
@@ -803,12 +830,34 @@ export function ShortcutTools({
                 : 'Prepare shortcut & open Steam'}
         </button>
       </div>
+      {data?.state === 'installed' && (
+        <>
+          <p>
+            <strong>Desktop shortcut ready.</strong> Remove it before choosing another key.
+          </p>
+          <details className="details">
+            <summary>Test shortcut</summary>
+            <p>
+              Keep the PC awake. Press <kbd>{key.split('+').join(' + ')}</kbd> on the keyboard. Once
+              the picture returns, hold Xbox/Guide/Home and tap X with Steam running. Check that the
+              same TV action happens once and audio returns.
+              {compact && ' Record the result under Controller shortcut in Test & finish.'}
+            </p>
+            <p>
+              If only the keyboard works, turn on{' '}
+              <strong>Enable Guide Button Chords for controllers</strong> in Steam Settings →
+              Controller. Check the layout for the connected controller or use the manual steps
+              below.
+            </p>
+          </details>
+        </>
+      )}
       <details
         className="details steam-mapping"
         open={mappingOpen}
         onToggle={(event) => setMappingOpen(event.currentTarget.open)}
       >
-        <summary>Optional: map Xbox/Guide/Home + X for repeat TV refreshes</summary>
+        <summary>Manual setup in Steam</summary>
         <p>
           After preparing the desktop shortcut above, map Xbox/Guide/Home + X to{' '}
           <kbd>{key.split('+').join(' + ')}</kbd> in Steam. If you stop here, the installed keyboard
@@ -861,16 +910,16 @@ export function ShortcutTools({
             />
           </li>
           <li>
-            This refreshes the picture after the PC wakes. Set up USB wake separately.
-            Save the layout. With Steam running, hold <strong>Xbox/Guide/Home</strong> and tap{' '}
+            This refreshes the picture after the PC wakes. Set up USB wake separately. Save the
+            layout. With Steam running, hold <strong>Xbox/Guide/Home</strong> and tap{' '}
             <strong>X</strong> (or your chosen button), then record whether the TV picture recovered
             in the setup wizard.
           </li>
         </ol>
         <p>
-          PudgyPad prepares the desktop shortcut and requests Steam’s settings. Assigning and
-          saving the controller buttons is a separate step in Steam. Steam’s wording and available
-          controls may vary by installation and controller.
+          PudgyPad prepares the desktop shortcut. Assigning and saving the controller buttons is a
+          separate step in Steam. Steam’s wording and available controls may vary by installation
+          and controller.
         </p>
       </details>
       <details className="details">
@@ -919,7 +968,13 @@ export function ShortcutTools({
     </>
   );
   return compact ? (
-    <details className="details shortcut-section">
+    <details
+      className="details shortcut-section"
+      onToggle={(event) => {
+        if (event.target === event.currentTarget && event.currentTarget.open && !data && !loading)
+          void inspect();
+      }}
+    >
       <summary>Optional: repeat TV refresh with Xbox/Guide/Home + X</summary>
       {content}
     </details>

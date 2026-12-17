@@ -207,8 +207,9 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     hdmi_warning:
       'HDMI mode changes can cause a loud soundbar pop even while muted. Disconnect affected audio equipment before using this option.',
   });
-  const setup = () => ({
-    target,
+  const setup = (selected: unknown) => ({
+    target: selected,
+    pro3_layout_saved: state.layout !== 'off',
     review,
     ready: state.ready,
     checks: ['Exact receiver found on USB 1-2.', 'Plasma Wayland display tools are available.'],
@@ -423,10 +424,10 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       option.review = '5'.repeat(64);
       return { message: 'Desktop settings updated.' };
     }
-    if (action === 'setup_check') return setup();
+    if (action === 'setup_check') return setup(params.target);
     if (action === 'setup_apply') {
       state.ready = true;
-      return setup();
+      return setup(params.target);
     }
     if (params.shared_hub === sharedHubKey && action === 'wake_preview')
       return {
@@ -534,8 +535,10 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
         legacy: false,
         steam_requested: !state.steamRequestFails,
         message: state.steamRequestFails
-          ? `Desktop shortcut ${state.shortcutKey} is ready. The Steam settings request could not be confirmed. Open Steam’s settings manually or try again.`
-          : `Desktop shortcut ${state.shortcutKey} is ready. Steam settings were requested; assign Xbox/Guide/Home + X to ${state.shortcutKey} and save the layout in Steam, then test it.`,
+          ? `Desktop shortcut ${state.shortcutKey} is ready. The Steam request could not be confirmed. Try again or map the shortcut manually.`
+          : params.community_layout
+            ? 'Requested the PudgyPad community layout in Steam. Review it and choose Apply Layout.'
+            : `Desktop shortcut ${state.shortcutKey} is ready. Assign Xbox/Guide/Home + X to ${state.shortcutKey} and save the layout in Steam, then test it.`,
       };
     }
     if (action === 'shortcut_install') {
