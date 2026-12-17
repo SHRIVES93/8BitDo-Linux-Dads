@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Icon, Loader, Notice } from './components.js';
 import { useApp } from './context.js';
+import { PlexSetup } from './PlexSetup.js';
 
 interface Option {
   id: 'steam' | 'cursor' | 'lock' | 'login';
@@ -55,7 +56,7 @@ const labels = {
 };
 
 export function ConsoleSetup({ wizard = false }: { wizard?: boolean }) {
-  const [view, setView] = useState<'prompt' | 'expanded' | 'skipped' | 'closed'>('prompt');
+  const [view, setView] = useState<'prompt' | 'expanded' | 'plex' | 'skipped' | 'closed'>('prompt');
   const expanded = view === 'expanded';
   const toggle = useRef<HTMLButtonElement>(null);
   const title = useId();
@@ -72,8 +73,8 @@ export function ConsoleSetup({ wizard = false }: { wizard?: boolean }) {
         <p>Skipped. You can return to Console setup in Settings.</p>
       ) : (
         <p>
-          Want this PC to feel like a console? Start Steam in Big Picture, hide the idle pointer or
-          review automatic login and screen locking. You choose and confirm each change separately.
+          Start Steam in Big Picture, add Plex HTPC, hide the idle pointer or review sign-in and
+          screen locking. You choose and confirm each change separately.
         </p>
       )}
       <div className="button-row">
@@ -84,6 +85,13 @@ export function ConsoleSetup({ wizard = false }: { wizard?: boolean }) {
           onClick={() => setView(expanded ? 'closed' : 'expanded')}
         >
           {expanded ? 'Close console options' : 'Review console options'}
+        </button>
+        <button
+          className="button secondary"
+          aria-expanded={view === 'plex'}
+          onClick={() => setView(view === 'plex' ? 'closed' : 'plex')}
+        >
+          {view === 'plex' ? 'Close Plex HTPC' : 'Review Plex HTPC'}
         </button>
         {wizard && view === 'prompt' && (
           <button
@@ -98,6 +106,7 @@ export function ConsoleSetup({ wizard = false }: { wizard?: boolean }) {
         )}
       </div>
       {expanded && <ConsoleOptions />}
+      {view === 'plex' && <PlexSetup />}
     </section>
   );
 }

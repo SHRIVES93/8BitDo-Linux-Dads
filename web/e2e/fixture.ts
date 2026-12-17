@@ -145,6 +145,14 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     shortcutConflict: !!options.shortcutConflict,
     steamRequestFails: !!options.steamRequestFails,
     steamSettingsRequests: 0,
+    plex: {
+      accounts: [] as string[],
+      running: false,
+      installed: false,
+      shortcut: 'available',
+      art: 'available',
+      layout: 'available',
+    },
     consoleOptions: [
       { id: 'steam', state: 'available', detail: 'Native Steam', review: '1'.repeat(64) },
       { id: 'cursor', state: 'available', detail: 'KWin Hide Cursor', review: '2'.repeat(64) },
@@ -412,6 +420,30 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     if (action === 'listener') {
       state.listener = params.enabled === true;
       return { message: 'Updated resume helper.' };
+    }
+    if (action === 'plex_check') {
+      const { accounts, running, installed, shortcut, art, layout } = state.plex;
+      const account = String(params.account || '');
+      const options = [
+        { id: 'install', state: installed ? 'already' : 'available', detail: installed ? 'Plex installed.' : 'Download from Flathub.', review },
+      ];
+      if (!accounts.length || account) {
+        options.push({ id: 'shortcut', state: installed ? shortcut : 'unavailable', detail: 'Native Steam shortcut', review });
+        if (shortcut !== 'available') {
+          options.push({ id: 'art', state: art, detail: 'Plex library images', review });
+        }
+        options.push({ id: 'layout', state: layout, detail: 'Local XInput templates', review });
+      }
+      return { accounts, account, running, options, problem: '' };
+    }
+    if (action === 'plex_apply') {
+      const feature = params.feature;
+      if (feature === 'install') state.plex.installed = true;
+      else if (feature === 'shortcut' || feature === 'art' || feature === 'layout') {
+        state.plex[feature] = params.undo ? 'available' : 'managed';
+        if (feature === 'shortcut') state.plex.art = state.plex.shortcut;
+      }
+      return { message: 'Plex setup updated.' };
     }
     if (action === 'console_check') return { options: state.consoleOptions };
     if (action === 'console_apply') {

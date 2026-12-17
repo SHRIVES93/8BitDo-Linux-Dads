@@ -93,6 +93,21 @@ and restore the saved settings here. Newer edits are preserved. If a
 backup is unreadable, use **Screen Locking** or **Desktop Effects** in KDE.
 Sign out and back in after restoring, then verify the result.
 
+## Plex HTPC
+
+[Review Plex HTPC](user-guide.md#plex-in-big-picture) reads local Flatpak
+and Steam data only when you open the panel or recheck it. Each change
+needs confirmation on the active local desktop. Exit Steam before editing
+its files and keep it closed until the change finishes.
+
+- **Install Plex HTPC** downloads `tv.plex.PlexHTPC` and its runtime for your account. If your user has no `flathub` remote, the confirmation explains that Flatpak can add it. Manage that source in your software center. A stable system installation also works. Remove the app separately through your software center.
+- **Remove Plex shortcut** removes the unchanged PudgyPad entry and its unchanged artwork for the selected Steam account. If you edited the shortcut, manage it in Steam. Before replacing an existing `userdata/<account>/config/shortcuts.vdf`, PudgyPad saves a private `shortcuts.vdf.pudgypad-*.bak` beside it. If recovery is necessary, exit Steam and preserve the current file before restoring a backup. Restoring a whole backup can lose later shortcut changes.
+- **Remove Plex artwork** keeps the shortcut and its icon. It removes only unchanged PudgyPad covers and the banner in `config/grid`. Custom images stay in place.
+- **Remove Plex controls** removes unchanged Xbox 360 and Xbox One templates from `controller_base/templates` for all accounts in this Steam installation. Switch to a different active layout in Steam. The templates are local and do not change Guide chords.
+
+If interrupted, recheck Plex before retrying. Removing PudgyPad leaves
+Plex and the Steam changes in place.
+
 ## Terminal equivalent for TV setup
 
 `pudgypad setup` previews the TV/Steam plan without installing packages,

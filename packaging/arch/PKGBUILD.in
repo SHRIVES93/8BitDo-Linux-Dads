@@ -11,7 +11,7 @@ optdepends=(
     'tk: optional native interface (button-buddy gui --native)'
     'libkscreen: KDE display controls'
     'steam: native Big Picture support'
-    'flatpak: support for Flatpak Steam'
+    'flatpak: Plex HTPC or Flatpak Steam'
     'sudo: applying driver or USB wake changes'
 )
 source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")

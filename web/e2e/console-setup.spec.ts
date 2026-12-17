@@ -15,12 +15,13 @@ test('first setup can skip console settings without even reading them', async ({
   await button(page, 'Use this connection').click();
   await button(page, 'Skip USB wake').click();
   await expect(button(page, 'Review console options')).toHaveAttribute('aria-expanded', 'false');
+  await expect(button(page, 'Review Plex HTPC')).toHaveAttribute('aria-expanded', 'false');
   await button(page, 'Skip for now').click();
   await expect(page.getByRole('region', { name: 'Console setup' })).toContainText('Skipped');
   await button(page, 'Apply reviewed setup').click();
   await confirm(page, 'Apply reviewed setup').click();
   await button(page, 'Continue to testing').click();
-  expect(state.calls.filter(({ action }) => action.startsWith('console_'))).toEqual([]);
+  expect(state.calls.filter(({ action }) => /^(console|plex)_/.test(action))).toEqual([]);
 });
 
 test('each access change requires its own acknowledgment and a fresh review', async ({ page }) => {

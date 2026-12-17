@@ -20290,6 +20290,106 @@ function installNavigation(back) {
     };
 }
 
+const choices$1 = {
+    install: {
+        title: 'Plex HTPC',
+        action: 'Install Plex HTPC',
+        description: 'This download may take several minutes. To remove Plex later, use your software center.',
+    },
+    shortcut: {
+        title: 'Big Picture shortcut',
+        action: 'Add Plex to Steam',
+        description: 'Back up existing shortcuts, then add Plex HTPC and missing artwork to the native Steam library. Keep Steam closed until this finishes.',
+        remove: 'Remove Plex shortcut',
+        undo: 'Remove the shortcut and unchanged artwork added by PudgyPad. Plex HTPC stays installed.',
+    },
+    art: {
+        title: 'Library artwork',
+        action: 'Add Plex artwork',
+        description: 'Fill empty artwork slots for this shortcut. Your custom images stay in place.',
+        remove: 'Remove Plex artwork',
+        undo: 'Remove only unchanged artwork created by PudgyPad. Keep the Steam shortcut.',
+    },
+    layout: {
+        title: 'Controller templates',
+        action: 'Install Plex controls',
+        description: 'Make the XInput templates available to all Steam accounts on this desktop. Your current layout stays active until you apply a template in Steam.',
+        remove: 'Remove Plex controls',
+        undo: 'Remove the local templates for all Steam accounts on this desktop. To switch away from an active layout, select another in Steam.',
+    },
+};
+const labels$1 = {
+    available: 'Available',
+    managed: 'Set by PudgyPad',
+    already: 'Already set',
+    unavailable: 'Unavailable',
+};
+const controls = [
+    ['D-pad', 'Navigate', 'Arrow keys'],
+    ['A', 'Select', 'Enter'],
+    ['B', 'Go back', 'Esc'],
+    ['X', 'Play or pause', 'Space'],
+    ['Y', 'Toggle subtitles', 'S'],
+    ['LB / RB', 'Rewind / fast-forward', 'R / F'],
+    ['Start', 'Show information', 'I'],
+    ['Select', 'Plex home', 'H'],
+    ['Hold Select', 'Exit Plex', 'E'],
+];
+function PlexSetup() {
+    const app = useApp();
+    const [review, setReview] = reactExports.useState(null);
+    const [loading, setLoading] = reactExports.useState(true);
+    const [problem, setProblem] = reactExports.useState('');
+    const load = reactExports.useCallback(async (account = '') => {
+        setLoading(true);
+        try {
+            const result = await app.client.read('plex_check', account ? { account } : {});
+            setReview(result);
+            setProblem(result.problem);
+        }
+        catch (error) {
+            setReview(null);
+            setProblem(error instanceof Error ? error.message : 'Couldn’t check Plex HTPC.');
+        }
+        finally {
+            setLoading(false);
+        }
+    }, [app.client]);
+    reactExports.useEffect(() => {
+        void load();
+    }, [load]);
+    const account = review?.account || '';
+    const installed = review?.options.some((item) => item.id === 'install' && item.state === 'already');
+    const hasShortcut = review?.options.some((item) => item.id === 'shortcut' && (item.state === 'managed' || item.state === 'already'));
+    return (jsxRuntimeExports.jsxs("section", { "aria-label": "Plex HTPC setup", "aria-busy": loading, children: [jsxRuntimeExports.jsxs("div", { className: "button-row", children: [jsxRuntimeExports.jsx("h3", { children: "Plex in Big Picture" }), jsxRuntimeExports.jsxs("button", { className: "text-button", disabled: loading, onClick: () => void load(account), children: [jsxRuntimeExports.jsx(Icon, { name: "refresh" }), " Recheck Plex"] })] }), loading && !review && jsxRuntimeExports.jsx(Loader, { label: "Checking Plex HTPC and Steam\u2026" }), problem && jsxRuntimeExports.jsx(Notice, { tone: "warning", children: problem }), review?.running && !problem && (jsxRuntimeExports.jsx(Notice, { children: "Choose Steam \u2192 Exit, then Recheck Plex before changing your Steam library or controls." })), review && review.accounts.length > 1 && (jsxRuntimeExports.jsxs("fieldset", { className: "button-row", disabled: loading, children: [jsxRuntimeExports.jsx("legend", { children: "Choose the Steam account for the shortcut and artwork." }), review.accounts.map((id) => (jsxRuntimeExports.jsxs("button", { className: id === account ? 'button primary' : 'button secondary', "aria-pressed": id === account, onClick: () => void load(id), children: ["Steam account ", id] }, id)))] })), jsxRuntimeExports.jsx("div", { className: "settings-grid console-options", children: review?.options.map((option) => {
+                    const choice = choices$1[option.id];
+                    const undo = option.state === 'managed';
+                    const button = undo && 'remove' in choice ? choice.remove : choice.action;
+                    const description = undo && 'undo' in choice ? choice.undo : choice.description;
+                    const perAccount = option.id === 'shortcut' || option.id === 'art';
+                    const blocked = (review.running && option.id !== 'install') ||
+                        (perAccount && review.accounts.length > 1 && !account);
+                    function confirm() {
+                        app.confirm({
+                            title: button + '?',
+                            description,
+                            summary: account && perAccount
+                                ? 'Steam account ' + account + ' · ' + option.detail
+                                : option.detail,
+                            button,
+                            onConfirm: async () => {
+                                await app.run('plex_apply', { feature: option.id, account, undo, review: option.review, confirm: true }, button);
+                                await load(account);
+                            },
+                        });
+                    }
+                    return (jsxRuntimeExports.jsxs("section", { className: "console-option", children: [jsxRuntimeExports.jsxs("h3", { children: [choice.title, " ", jsxRuntimeExports.jsx("span", { className: "badge", children: labels$1[option.state] })] }), jsxRuntimeExports.jsx("p", { children: option.detail }), (option.state === 'available' || undo) && (jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: !app.canChange || loading || blocked || !option.review, onClick: confirm, children: button }))] }, option.id));
+                }) }), hasShortcut && installed && (jsxRuntimeExports.jsxs(Notice, { title: "Finish in Steam", children: ["Choose Plex HTPC in Big Picture. If you installed the templates, enable Steam Input for Plex and select Controller Layout \u2192 current layout \u2192 Templates \u2192 PudgyPad Plex HTPC \u2192 Apply Layout. Launch Plex and sign in the first time.", !review?.running && (jsxRuntimeExports.jsx("div", { className: "button-row", children: jsxRuntimeExports.jsxs("button", { className: "button secondary", disabled: !app.canChange || loading, onClick: async () => {
+                                await app.run('steam_launch', {}, 'Open Steam Big Picture');
+                                await load(account);
+                            }, children: [jsxRuntimeExports.jsx(Icon, { name: "steam" }), " Open Steam Big Picture"] }) }))] })), jsxRuntimeExports.jsxs("details", { className: "details", children: [jsxRuntimeExports.jsx("summary", { children: "Plex controller buttons" }), jsxRuntimeExports.jsx("p", { children: "Hold Select for one second to exit Plex. To set up the buttons manually in Steam, use the keys shown here." }), jsxRuntimeExports.jsx("dl", { className: "fact-list", children: controls.map(([input, action, key]) => (jsxRuntimeExports.jsxs("div", { children: [jsxRuntimeExports.jsx("dt", { children: input }), jsxRuntimeExports.jsxs("dd", { children: [action, " ", jsxRuntimeExports.jsx("kbd", { children: key })] })] }, input))) })] })] }));
+}
+
 const choices = {
     steam: {
         title: 'Steam Big Picture',
@@ -20334,10 +20434,10 @@ function ConsoleSetup({ wizard = false }) {
     const expanded = view === 'expanded';
     const toggle = reactExports.useRef(null);
     const title = reactExports.useId();
-    return (jsxRuntimeExports.jsxs("section", { className: "panel console-setup", "aria-labelledby": title, children: [jsxRuntimeExports.jsxs("div", { className: "section-heading", children: [jsxRuntimeExports.jsxs("h2", { id: title, children: [jsxRuntimeExports.jsx(Icon, { name: "tv" }), "Console setup"] }), jsxRuntimeExports.jsx("span", { className: "badge", children: "Optional" })] }), view === 'skipped' ? (jsxRuntimeExports.jsx("p", { children: "Skipped. You can return to Console setup in Settings." })) : (jsxRuntimeExports.jsx("p", { children: "Want this PC to feel like a console? Start Steam in Big Picture, hide the idle pointer or review automatic login and screen locking. You choose and confirm each change separately." })), jsxRuntimeExports.jsxs("div", { className: "button-row", children: [jsxRuntimeExports.jsx("button", { className: "button secondary", ref: toggle, "aria-expanded": expanded, onClick: () => setView(expanded ? 'closed' : 'expanded'), children: expanded ? 'Close console options' : 'Review console options' }), wizard && view === 'prompt' && (jsxRuntimeExports.jsx("button", { className: "text-button", onClick: () => {
+    return (jsxRuntimeExports.jsxs("section", { className: "panel console-setup", "aria-labelledby": title, children: [jsxRuntimeExports.jsxs("div", { className: "section-heading", children: [jsxRuntimeExports.jsxs("h2", { id: title, children: [jsxRuntimeExports.jsx(Icon, { name: "tv" }), "Console setup"] }), jsxRuntimeExports.jsx("span", { className: "badge", children: "Optional" })] }), view === 'skipped' ? (jsxRuntimeExports.jsx("p", { children: "Skipped. You can return to Console setup in Settings." })) : (jsxRuntimeExports.jsx("p", { children: "Start Steam in Big Picture, add Plex HTPC, hide the idle pointer or review sign-in and screen locking. You choose and confirm each change separately." })), jsxRuntimeExports.jsxs("div", { className: "button-row", children: [jsxRuntimeExports.jsx("button", { className: "button secondary", ref: toggle, "aria-expanded": expanded, onClick: () => setView(expanded ? 'closed' : 'expanded'), children: expanded ? 'Close console options' : 'Review console options' }), jsxRuntimeExports.jsx("button", { className: "button secondary", "aria-expanded": view === 'plex', onClick: () => setView(view === 'plex' ? 'closed' : 'plex'), children: view === 'plex' ? 'Close Plex HTPC' : 'Review Plex HTPC' }), wizard && view === 'prompt' && (jsxRuntimeExports.jsx("button", { className: "text-button", onClick: () => {
                             setView('skipped');
                             toggle.current?.focus();
-                        }, children: "Skip for now" }))] }), expanded && jsxRuntimeExports.jsx(ConsoleOptions, {})] }));
+                        }, children: "Skip for now" }))] }), expanded && jsxRuntimeExports.jsx(ConsoleOptions, {}), view === 'plex' && jsxRuntimeExports.jsx(PlexSetup, {})] }));
 }
 function ConsoleOptions() {
     const app = useApp();
@@ -22077,7 +22177,7 @@ function HelpDialog({ close }) {
     return (jsxRuntimeExports.jsxs("dialog", { ref: dialog, className: "help-dialog", "aria-label": "Help & recovery", onCancel: (event) => {
             event.preventDefault();
             close();
-        }, children: [jsxRuntimeExports.jsxs("div", { className: "help-dialog-top", children: [jsxRuntimeExports.jsx("strong", { children: "Help & recovery" }), jsxRuntimeExports.jsxs("button", { className: "button secondary small", autoFocus: true, onClick: close, children: ["Close help ", jsxRuntimeExports.jsx(Icon, { name: "close" })] })] }), jsxRuntimeExports.jsx("p", { children: "To use a controller without Home, try Start to reconnect. In My controllers, choose Edit \u2192 Controller wake & shortcuts to review launch options. Only the PC and adapter can wake the system. The shortcuts work while Linux is awake." }), jsxRuntimeExports.jsx("p", { children: "To repeat a TV refresh, open TV & Steam or Settings \u2192 TV refresh shortcut. Preview the PudgyPad community layout for Ctrl+Alt+Shift+R, or set up one button manually to keep your other Guide chords. An active Pro 3 layout already handles Home + X." }), jsxRuntimeExports.jsx("p", { children: "In TV & Steam or Settings, choose Console setup to review or undo startup, pointer and screen lock changes. Manage automatic login in KDE Login Screen. Keep login and locking protection on shared PCs." }), jsxRuntimeExports.jsx(HelpPage, {})] }));
+        }, children: [jsxRuntimeExports.jsxs("div", { className: "help-dialog-top", children: [jsxRuntimeExports.jsx("strong", { children: "Help & recovery" }), jsxRuntimeExports.jsxs("button", { className: "button secondary small", autoFocus: true, onClick: close, children: ["Close help ", jsxRuntimeExports.jsx(Icon, { name: "close" })] })] }), jsxRuntimeExports.jsx("p", { children: "To use a controller without Home, try Start to reconnect. In My controllers, choose Edit \u2192 Controller wake & shortcuts to review launch options. Only the PC and adapter can wake the system. The shortcuts work while Linux is awake." }), jsxRuntimeExports.jsx("p", { children: "To repeat a TV refresh, open TV & Steam or Settings \u2192 TV refresh shortcut. Preview the PudgyPad community layout for Ctrl+Alt+Shift+R, or set up one button manually to keep your other Guide chords. An active Pro 3 layout already handles Home + X." }), jsxRuntimeExports.jsx("p", { children: "In TV & Steam or Settings, choose Console setup to review or undo startup, pointer and screen lock changes. Manage automatic login in KDE Login Screen. Keep login and locking protection on shared PCs." }), jsxRuntimeExports.jsx("p", { children: "To use Plex in Big Picture, choose Review Plex HTPC in Console setup. Exit Steam before changing the shortcut, artwork or controls. Select the Plex template in Steam to use it." }), jsxRuntimeExports.jsx(HelpPage, {})] }));
 }
 function PendingRequests({ state, client, refresh, report, }) {
     const [checking, setChecking] = reactExports.useState(false);
@@ -22419,6 +22519,7 @@ class BrowserClient {
                     profile_save: 'Save controller label',
                     setup_apply: 'Apply TV & Steam setup',
                     console_apply: 'Review console setup in Settings',
+                    plex_apply: 'Review Plex HTPC in Settings',
                     wake_apply: 'Apply USB wake settings',
                     settings_save: 'Save preferences',
                     bluetooth_scan: 'Look for Bluetooth controllers',
