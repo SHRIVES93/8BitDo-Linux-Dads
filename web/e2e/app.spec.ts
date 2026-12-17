@@ -295,6 +295,28 @@ test('a new origin discovers unknown server work before allowing another change'
   expect(state.calls.filter((call) => call.parameters.operation_id)).toHaveLength(0);
 });
 
+test('Home keeps Pudgy visible at 200 percent across screen sizes', async ({ page }) => {
+  await mockApp(page);
+  await page.goto('/#token=' + TOKEN);
+  await expect(page.locator('html')).toHaveAttribute('data-zoom', '200');
+  const pudgy = page.getByRole('img', { name: 'Pudgy holding his controller' });
+  await pudgy.evaluate((image: HTMLImageElement) => image.decode());
+
+  for (const [width, height] of [
+    [3840, 2160],
+    [1920, 1080],
+    [1280, 720],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(pudgy).toBeVisible();
+    await expect(page.locator('.mascot-frame')).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width + 1,
+    );
+  }
+});
+
 test('TV sizing shortcuts and offline help work at 200 percent on a narrow screen', async ({
   page,
 }, info) => {
