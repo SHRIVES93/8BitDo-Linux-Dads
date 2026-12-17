@@ -10,6 +10,7 @@
 | Connect | Scanning is read-only. Linking saves the exact USB port and ID or Bluetooth address and adapter. **Apply layout** starts a separate [Pro 3 service](controllers/pro3.md) immediately and at login. |
 | USB wake | Only an approved plan changes the selected adapter or receiver. Saving across restarts and including external hubs are separate choices. [Wake flags and rollback](wake.md#change-wake-in-the-app) |
 | TV & Steam | Rechecks the selected connection and [reviewed plan](#what-tv--steam-setup-changes) before applying changes. You can skip this step and keep existing services. |
+| [Console setup](user-guide.md#console-setup) in TV & Steam | Optional desktop changes have their own review. Applying TV setup, enabling login repair and continuing to testing leave them alone. |
 | Test & finish | Runs only the trials you select. Finishing shows saved results without applying skipped changes or marking unanswered checks as passed. |
 
 ## Names, colors and Steam players
@@ -70,6 +71,27 @@ enabled by the TV setup plan.
 Pulse-Eight USB-CEC adapter and the Python bindings for libCEC. The read-only
 `pudgypad cec status` check works before the adapter arrives. With the adapter
 connected, `pudgypad cec setup` tests input switching and asks whether to save it.
+
+## Console settings
+
+Use **Settings → Console setup → Review console options** on the active
+local desktop. You don’t need a controller to restore a setting. Changes
+persist until you undo them, even if you remove PudgyPad.
+
+| Control | Scope and recovery |
+| --- | --- |
+| **Remove Big Picture startup** | Removes only PudgyPad’s unchanged launcher in the user’s XDG autostart directory. It targets the native Steam or Flatpak installation selected at setup. Remove and reapply to switch clients. Check Steam’s Interface settings and desktop Autostart if another launcher already exists. |
+| **Restore pointer settings** | Restores the changed Hide Cursor preferences in `kwinrc`. Setup requires Plasma Wayland with the KWin Hide Cursor effect (6.1 or newer). Typing preferences are untouched. |
+| **Restore screen locking** | Restores the automatic locking preferences changed in `kscreenlockerrc`. Check **System Settings → Screen Locking** before leaving the PC unattended. Manual lock, display power saving and independent screen savers keep their own settings. |
+| **Open KDE Login Screen** | Clear **Automatically log in** in Plasma Login or SDDM, select **Apply** and restart to check for the sign-in prompt. PudgyPad only requests that KDE open the settings page. |
+
+Plasma changes use `kreadconfig6` and `kwriteconfig6`. PudgyPad saves
+the original user overrides in `console-cursor.json` or `console-lock.json`
+beside the [configuration file](customization/settings.md#configure).
+If a write fails, PudgyPad tries to roll it back. If interrupted, recheck
+and restore the saved settings here. Newer edits are preserved. If a
+backup is unreadable, use **Screen Locking** or **Desktop Effects** in KDE.
+Sign out and back in after restoring, then verify the result.
 
 ## Terminal equivalent for TV setup
 

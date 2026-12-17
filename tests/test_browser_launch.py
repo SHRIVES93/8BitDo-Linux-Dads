@@ -61,6 +61,7 @@ class BrowserLauncherTests(unittest.TestCase):
         with patch.dict(os.environ, {"PATH": "/untrusted", "PYTHONPATH": "/untrusted/python",
                                     "LD_PRELOAD": "/untrusted/lib.so", "BROWSER": "sh -c bad",
                                     "KDE_SESSION_VERSION": "6", "KDE_FULL_SESSION": "true",
+                                    "XDG_CONFIG_DIRS": "/etc/xdg:/usr/share/kde-settings",
                                     "HTTPS_PROXY": "http://example.test", "XAUTHORITY": str(self.root / "$auth file")}):
             env = launch.desktop_environment()
             command = launch.transient_command(env, "web-service", unit=launch.UNIT)
@@ -68,6 +69,7 @@ class BrowserLauncherTests(unittest.TestCase):
         self.assertEqual(env["KDE_SESSION_VERSION"], "6")
         self.assertEqual(env["KDE_FULL_SESSION"], "true")
         self.assertIn("KDE_SESSION_VERSION=6", command)
+        self.assertIn("XDG_CONFIG_DIRS=/etc/xdg:/usr/share/kde-settings", command)
         self.assertFalse({"PYTHONPATH", "LD_PRELOAD", "BROWSER", "HTTPS_PROXY"} & set(env))
         self.assertIn("-i", command)
         self.assertIn("XAUTHORITY=" + str(self.root / "$$auth file"), command)

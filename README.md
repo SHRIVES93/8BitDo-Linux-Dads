@@ -76,6 +76,7 @@ Once mapped, hold **Xbox/Guide/Home** and tap **X** while the PC is awake. [See 
 
 | I want to… | Go here |
 | --- | --- |
+| Open Big Picture at login or change pointer and sign-in settings | [Optional console setup](docs/user-guide.md#console-setup) |
 | Refresh the TV automatically on connection | [Controller triggers](docs/reconnect.md) |
 | Pair a different controller or check a driver | [Controllers](docs/controllers/README.md) |
 | Change Steam, delay or display preferences | [Settings](docs/customization/settings.md) |

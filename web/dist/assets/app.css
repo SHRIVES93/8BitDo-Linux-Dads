@@ -1739,6 +1739,41 @@ kbd {
   gap: 1.4rem;
   align-items: start;
 }
+.console-setup,
+.confirm-dialog {
+  overflow-wrap: anywhere;
+}
+.console-setup .section-heading {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.console-options {
+  margin-top: 1.25rem;
+  align-items: stretch;
+}
+.console-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  min-width: 0;
+  font-size: 0.83rem;
+  color: var(--muted);
+}
+.console-option h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
+}
+.console-option button {
+  margin-top: auto;
+}
+.console-risk {
+  color: var(--warn);
+}
 .settings-group h2 {
   margin-bottom: 1.3rem;
 }

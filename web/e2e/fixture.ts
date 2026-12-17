@@ -145,6 +145,12 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     shortcutConflict: !!options.shortcutConflict,
     steamRequestFails: !!options.steamRequestFails,
     steamSettingsRequests: 0,
+    consoleOptions: [
+      { id: 'steam', state: 'available', detail: 'Native Steam', review: '1'.repeat(64) },
+      { id: 'cursor', state: 'available', detail: 'KWin Hide Cursor', review: '2'.repeat(64) },
+      { id: 'lock', state: 'available', detail: 'Skip automatic locking after sleep.', review: '3'.repeat(64) },
+      { id: 'login', state: 'manual', detail: 'Plasma Login', review: '4'.repeat(64) },
+    ],
     layout: 'off',
     evdev: options.evdev,
   };
@@ -405,6 +411,17 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     if (action === 'listener') {
       state.listener = params.enabled === true;
       return { message: 'Updated resume helper.' };
+    }
+    if (action === 'console_check') return { options: state.consoleOptions };
+    if (action === 'console_apply') {
+      const option = state.consoleOptions.find((item) => item.id === params.feature)!;
+      if (option.id === 'login')
+        return {
+          message: 'Requested KDE Login Screen. Choose your account and session there and select Apply to finish.',
+        };
+      option.state = params.undo ? 'available' : 'managed';
+      option.review = '5'.repeat(64);
+      return { message: 'Desktop settings updated.' };
     }
     if (action === 'setup_check') return setup();
     if (action === 'setup_apply') {

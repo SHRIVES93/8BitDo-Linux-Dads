@@ -33,6 +33,29 @@ env -i HOME="$scratch" PATH="$scratch/bin:/usr/bin" LANG=C.UTF-8 \
     XDG_DATA_HOME="$scratch/data" XDG_STATE_HOME="$scratch/state" \
     XDG_RUNTIME_DIR="$scratch/runtime" XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 \
     QT_QPA_PLATFORM=xcb xvfb-run -a dbus-run-session -- bash -euo pipefail <<'TEST'
+# Exercise the actual KConfig tools against disposable Plasma files. A
+# restored setting must inherit later distro changes and retain manual locking.
+mkdir "$HOME/defaults"
+XDG_CONFIG_DIRS="$HOME/defaults" python3 -B - <<'PYTHON'
+from pathlib import Path
+from src.button_buddy import console_setup as console
+
+user = Path.home() / "config/kscreenlockerrc"
+defaults = Path.home() / "defaults/kscreenlockerrc"
+user.write_text("[Daemon]\nLockOnStart=true\nRequirePassword=true\n")
+defaults.write_text("[Daemon]\nAutolock=true\n")
+plan = console.inspect("lock")
+assert plan["state"] == "available", plan
+console.apply("lock", plan, False)
+assert all(console._read("lock", k) == "false" for k in console._KEYS["lock"])
+console.apply("lock", console.inspect("lock"), True)
+assert console._read("lock", "LockOnStart") == "true"
+assert console._read("lock", "LockOnResume", local=True) is None
+defaults.write_text("[Daemon]\nAutolock=false\n")
+assert console._read("lock", "Autolock") == "false"
+assert "RequirePassword=true" in user.read_text()
+PYTHON
+
 start_service() {
     WAYLAND_DISPLAY=wayland-test "$HOME/host" &
     pid=$!

@@ -12,6 +12,7 @@ import {
   serviceState,
   statusPart,
 } from './components.js';
+import { ConsoleSetup } from './ConsoleSetup.js';
 import { useApp } from './context.js';
 import { exportReport } from './download.js';
 import { WakeResearch } from './WakeResearch.js';
@@ -311,6 +312,7 @@ export function SettingsPage() {
           the current state.
         </Notice>
       )}
+      <ConsoleSetup />
       <AutomationControls />
       <ShortcutTools />
     </>

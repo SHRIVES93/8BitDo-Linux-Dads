@@ -13,12 +13,42 @@ Open **PudgyPad** from the applications menu or run `pudgypad gui`. The app open
 1. **Your controller** — Search by model, color or edition. Choose **Verified** for models with a [tested setup](pudgy-approved.md#results-so-far), **Unverified** for the others or **All** to clear the filter. Select your model, then its **Colorway**. For example, choose **Ultimate 3-mode Controller for Xbox → Rare 40th Anniversary Edition**. Leave the colorway unspecified if you’re unsure. Choose a name, label color and optional preferred player, then **Save & connect**. If the model is missing, choose **All → Another controller / I’m not sure**.
 2. **Connect** — Plug in your receiver or data cable and turn on the controller in the [right mode](usb.md). Select **Look again** and pick the matching card. If you have a Pro 3 receiver, you can [choose a layout and review Home shortcuts](controllers/pro3.md) here. Choose **Use this connection**. For Bluetooth, [pair your controller](#bluetooth-and-missing-tools).
 3. **USB wake** — Want to wake the PC with this controller? [Review and apply wake settings](#choose-usb-wake-for-each-device). Otherwise choose **Skip USB wake**. Skipping leaves any previous changes in place.
-4. **TV & Steam** — To start playing without a second press, choose [Automatically launch on controller wake](#launch-on-controller-wake). The separate TV button setup needs a supported 8BitDo USB receiver and a local Plasma Wayland session. Choose **Review the complete plan**. If there are [changes to make](quick-setup.md#what-tv--steam-setup-changes) and no blockers, choose **Apply reviewed setup** and confirm. Select **Continue to testing** when ready or to skip TV setup on [another desktop](configurations.md#partial-feature-path-for-gnome-cinnamon-and-other-desktops).
+4. **TV & Steam** — Choose [Console setup](#console-setup) for desktop startup and sign-in options, or **Skip for now**. To start playing without a second press, choose [Automatically launch on controller wake](#launch-on-controller-wake). The separate TV button setup needs a supported 8BitDo USB receiver and a local Plasma Wayland session. Choose **Review the complete plan**. If there are [changes to make](quick-setup.md#what-tv--steam-setup-changes) and no blockers, choose **Apply reviewed setup** and confirm. Select **Continue to testing** when ready or to skip TV setup on [another desktop](configurations.md#partial-feature-path-for-gnome-cinnamon-and-other-desktops).
 5. **Test & finish** — With the PC awake and the default TV trigger enabled, wait for the receiver to connect. Tap **Xbox/Guide/Home** alone. This refreshes all displays once per connection. Expect two seconds of darkness and a possible pause in HDMI audio. Check that picture and sound return. If you use Steam, choose **Open Steam Big Picture** and test the buttons.
 6. If you want to test sleep, **save your work** and keep a keyboard or the power button within reach. Check [firmware support](wake.md#check-the-bios-or-uefi-first), then choose **Test sleep & wake** and confirm. Try waking the PC with the controller. If you needed the fallback, mark controller wake **Didn’t work**.
 7. Choose **Worked**, **Didn’t work** or **Not tested** for each result. Select **Save my observations**, then **Finish setup** to see the summary. **Back home** returns to your controller cards.
 
 [What each test checks](quick-setup.md#answer-the-test-questions) · [Fix a problem](#troubleshooting) · [Set up the optional Xbox/Guide/Home + X shortcut](#repeat-the-refresh-with-xboxguidehome--x)
+
+## Console setup
+
+In **TV & Steam** or **Settings**, choose **Review console options**.
+You can start Steam and hide the pointer while keeping both password prompts.
+Each choice applies to your desktop account across controllers. Skipping
+leaves existing settings alone.
+
+| Choose | What to check |
+| --- | --- |
+| **Start Big Picture at login** | Sign out and back in. Steam should open in Big Picture once. This works independently of the resume helper. |
+| **Hide the pointer after 5 seconds** | On Plasma Wayland with the Hide Cursor effect, leave the mouse still for five seconds. Move it to bring the pointer back. |
+
+**Keep login and automatic locking on for shared PCs.** Anyone who can
+start or wake an unlocked PC could read files, use signed-in apps or buy
+games. A separate gaming account can limit what they can reach. Each
+of the following choices needs its own risk acknowledgment.
+
+- **Turn off automatic locking** skips Plasma’s lock at session start,
+  after inactivity and on wake. You can still lock manually. The display
+  can still turn off to protect the screen.
+- **Open KDE Login Screen** opens Plasma Login or SDDM settings. Select
+  **Automatically log in**, choose your account and Plasma session, leave
+  immediate login after logout off and select **Apply**. Approve the change
+  in KDE. Disk encryption and KDE Wallet can still ask for passwords.
+
+Save your work and sign out and back in after Plasma changes. Check idle,
+sleep and manual locking while you’re present. Restart to test automatic
+login. [Restore previous settings](quick-setup.md#console-settings) before
+sharing the PC or removing PudgyPad.
 
 ## Launch on controller wake
 

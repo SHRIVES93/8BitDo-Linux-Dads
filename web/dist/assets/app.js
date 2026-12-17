@@ -20087,6 +20087,7 @@ function ConfirmDialog({ request, onClose, }) {
     const dialog = reactExports.useRef(null), title = reactExports.useId(), description = reactExports.useId();
     const [busy, setBusy] = reactExports.useState(false);
     const [failure, setFailure] = reactExports.useState('');
+    const [acknowledged, setAcknowledged] = reactExports.useState(false);
     reactExports.useEffect(() => {
         const active = document.activeElement;
         dialog.current?.showModal();
@@ -20099,7 +20100,7 @@ function ConfirmDialog({ request, onClose, }) {
             event.preventDefault();
             if (!busy)
                 onClose();
-        }, children: [jsxRuntimeExports.jsx("div", { className: `dialog-icon ${request.danger ? 'warning' : ''}`, children: jsxRuntimeExports.jsx(Icon, { name: request.danger ? 'warning' : 'shield' }) }), jsxRuntimeExports.jsx("h2", { id: title, children: request.title }), jsxRuntimeExports.jsx("p", { id: description, children: request.description }), request.summary && jsxRuntimeExports.jsx("div", { className: "plan-summary", children: request.summary }), failure && (jsxRuntimeExports.jsx("p", { role: "alert", className: "danger-text", children: failure })), jsxRuntimeExports.jsxs("div", { className: "dialog-actions", children: [jsxRuntimeExports.jsx("button", { autoFocus: true, className: "button secondary", disabled: busy, onClick: onClose, children: "Cancel" }), jsxRuntimeExports.jsx("button", { className: `button ${request.danger ? 'danger' : 'primary'}`, disabled: busy, onClick: async () => {
+        }, children: [jsxRuntimeExports.jsx("div", { className: `dialog-icon ${request.danger ? 'warning' : ''}`, children: jsxRuntimeExports.jsx(Icon, { name: request.danger ? 'warning' : 'shield' }) }), jsxRuntimeExports.jsx("h2", { id: title, children: request.title }), jsxRuntimeExports.jsx("p", { id: description, children: request.description }), request.summary && jsxRuntimeExports.jsx("div", { className: "plan-summary", children: request.summary }), request.acknowledgment && (jsxRuntimeExports.jsxs("label", { className: "check-field", children: [jsxRuntimeExports.jsx("input", { type: "checkbox", checked: acknowledged, disabled: busy, onChange: (event) => setAcknowledged(event.target.checked) }), jsxRuntimeExports.jsx("span", { children: request.acknowledgment })] })), failure && (jsxRuntimeExports.jsx("p", { role: "alert", className: "danger-text", children: failure })), jsxRuntimeExports.jsxs("div", { className: "dialog-actions", children: [jsxRuntimeExports.jsx("button", { autoFocus: true, className: "button secondary", disabled: busy, onClick: onClose, children: "Cancel" }), jsxRuntimeExports.jsx("button", { className: `button ${request.danger ? 'danger' : 'primary'}`, disabled: busy || (!!request.acknowledgment && !acknowledged), onClick: async () => {
                             setBusy(true);
                             setFailure('');
                             try {
@@ -20287,6 +20288,111 @@ function installNavigation(back) {
         document.removeEventListener('keydown', key);
         cancelAnimationFrame(frame);
     };
+}
+
+const choices = {
+    steam: {
+        title: 'Steam Big Picture',
+        action: 'Start Big Picture at login',
+        restore: 'Remove Big Picture startup',
+        description: 'Steam can start even if you closed it before signing out. Your wake routine stays the same.',
+        undo: 'Remove only the startup entry PudgyPad added. Steam can still start through its own settings.',
+    },
+    cursor: {
+        title: 'Hide the idle pointer',
+        action: 'Hide the pointer after 5 seconds',
+        restore: 'Restore pointer settings',
+        description: 'The pointer hides after five seconds of inactivity across the desktop. Sign out and back in to test it.',
+        undo: 'Restore the previous pointer settings in Plasma.',
+    },
+    lock: {
+        title: 'Skip automatic screen locking',
+        action: 'Turn off automatic locking',
+        restore: 'Restore screen locking',
+        description: 'Display power saving stays as it is. Sign out and back in to test this change.',
+        undo: 'Restore your previous Plasma lock settings. Check Screen Locking in KDE to see when a password is required.',
+        risk: 'Anyone nearby could wake the PC, read your files and use signed-in apps.',
+        acknowledgment: 'I understand my desktop can stay unlocked when I walk away.',
+    },
+    login: {
+        title: 'Automatic login',
+        action: 'Open KDE Login Screen',
+        description: 'Choose your account and Plasma session. Leave automatic relogin after logout off. Select Apply and approve the change there. To undo, clear automatic login in KDE.',
+        risk: 'Anyone who starts this PC could use your account and make purchases. Keep password protection on shared PCs.',
+        acknowledgment: 'I understand automatic login can give others access to my account without a password.',
+    },
+};
+const labels = {
+    available: 'Available',
+    managed: 'Set by PudgyPad',
+    already: 'Already set',
+    unavailable: 'Unavailable',
+    manual: 'Finish in KDE',
+};
+function ConsoleSetup({ wizard = false }) {
+    const [view, setView] = reactExports.useState('prompt');
+    const expanded = view === 'expanded';
+    const toggle = reactExports.useRef(null);
+    const title = reactExports.useId();
+    return (jsxRuntimeExports.jsxs("section", { className: "panel console-setup", "aria-labelledby": title, children: [jsxRuntimeExports.jsxs("div", { className: "section-heading", children: [jsxRuntimeExports.jsxs("h2", { id: title, children: [jsxRuntimeExports.jsx(Icon, { name: "tv" }), "Console setup"] }), jsxRuntimeExports.jsx("span", { className: "badge", children: "Optional" })] }), view === 'skipped' ? (jsxRuntimeExports.jsx("p", { children: "Skipped. You can return to Console setup in Settings." })) : (jsxRuntimeExports.jsx("p", { children: "Want this PC to feel like a console? Start Steam in Big Picture, hide the idle pointer or review automatic login and screen locking. You choose and confirm each change separately." })), jsxRuntimeExports.jsxs("div", { className: "button-row", children: [jsxRuntimeExports.jsx("button", { className: "button secondary", ref: toggle, "aria-expanded": expanded, onClick: () => setView(expanded ? 'closed' : 'expanded'), children: expanded ? 'Close console options' : 'Review console options' }), wizard && view === 'prompt' && (jsxRuntimeExports.jsx("button", { className: "text-button", onClick: () => {
+                            setView('skipped');
+                            toggle.current?.focus();
+                        }, children: "Skip for now" }))] }), expanded && jsxRuntimeExports.jsx(ConsoleOptions, {})] }));
+}
+function ConsoleOptions() {
+    const app = useApp();
+    const [options, setOptions] = reactExports.useState([]);
+    const [loading, setLoading] = reactExports.useState(true);
+    const [problem, setProblem] = reactExports.useState('');
+    const load = reactExports.useCallback(async () => {
+        setLoading(true);
+        try {
+            const result = await app.client.read('console_check');
+            setOptions(result.options);
+            setProblem('');
+        }
+        catch (error) {
+            setOptions([]);
+            setProblem(error instanceof Error ? error.message : 'Couldn’t check console options.');
+        }
+        finally {
+            setLoading(false);
+        }
+    }, [app.client]);
+    reactExports.useEffect(() => {
+        void load();
+    }, [load]);
+    function review(option) {
+        const choice = choices[option.id];
+        const undo = option.state === 'managed';
+        const button = undo && 'restore' in choice ? choice.restore : choice.action;
+        const risk = !undo && 'risk' in choice ? choice.risk : '';
+        const description = undo && 'undo' in choice ? choice.undo : choice.description;
+        app.confirm({
+            title: button + '?',
+            description: risk ? risk + ' ' + description : description,
+            summary: option.detail,
+            danger: !!risk,
+            acknowledgment: !undo && 'acknowledgment' in choice ? choice.acknowledgment : undefined,
+            button,
+            onConfirm: async () => {
+                await app.run('console_apply', {
+                    feature: option.id,
+                    undo,
+                    review: option.review,
+                    confirm: true,
+                    ...(risk ? { accept_risk: true } : {}),
+                }, button);
+                await load();
+            },
+        });
+    }
+    return (jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [problem && jsxRuntimeExports.jsx(Notice, { tone: "warning", children: problem }), loading && !options.length && jsxRuntimeExports.jsx(Loader, { label: "Checking desktop settings\u2026" }), jsxRuntimeExports.jsx("div", { className: "settings-grid console-options", children: options.map((option) => {
+                    const choice = choices[option.id];
+                    const undo = option.state === 'managed';
+                    const enabled = option.state === 'available' || option.state === 'manual' || undo;
+                    return (jsxRuntimeExports.jsxs("section", { className: "console-option", children: [jsxRuntimeExports.jsxs("h3", { children: [choice.title, " ", jsxRuntimeExports.jsx("span", { className: "badge", children: labels[option.state] })] }), jsxRuntimeExports.jsx("p", { children: option.detail }), enabled && !undo && jsxRuntimeExports.jsx("p", { children: choice.description }), option.state !== 'unavailable' && 'risk' in choice && (jsxRuntimeExports.jsx("p", { className: "console-risk", children: choice.risk })), enabled && (jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: !app.canChange || loading || !option.review, onClick: () => review(option), children: undo && 'restore' in choice ? choice.restore : choice.action }))] }, option.id));
+                }) }), jsxRuntimeExports.jsx("div", { className: "button-row", children: jsxRuntimeExports.jsxs("button", { className: "text-button", disabled: loading, onClick: () => void load(), children: [jsxRuntimeExports.jsx(Icon, { name: "refresh" }), " Recheck console options"] }) })] }));
 }
 
 function downloadJson(report, filename) {
@@ -20537,7 +20643,7 @@ function SettingsPage() {
                                             void loadDisplays();
                                         }, children: "Refresh display modes" }), jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: !app.canChange || !outputs.length, onClick: () => {
                                             void testMode();
-                                        }, children: "Review temporary mode test" })] })] })] })) : (jsxRuntimeExports.jsx(Notice, { tone: "warning", children: "Settings could not be loaded. The saved file is preserved. Use Help & recovery to inspect the current state." })), jsxRuntimeExports.jsx(AutomationControls, {}), jsxRuntimeExports.jsx(ShortcutTools, {})] }));
+                                        }, children: "Review temporary mode test" })] })] })] })) : (jsxRuntimeExports.jsx(Notice, { tone: "warning", children: "Settings could not be loaded. The saved file is preserved. Use Help & recovery to inspect the current state." })), jsxRuntimeExports.jsx(ConsoleSetup, {}), jsxRuntimeExports.jsx(AutomationControls, {}), jsxRuntimeExports.jsx(ShortcutTools, {})] }));
 }
 function SettingInput({ field, value, values, outputs, setValue, }) {
     const id = `setting-${field.key}`;
@@ -21393,7 +21499,7 @@ function Wizard() {
                                                                     void reviewWake('enabled', true);
                                                                 }, children: "Review restore policy" })] })] }))] }))] }), jsxRuntimeExports.jsxs("aside", { className: "panel guidance", children: [jsxRuntimeExports.jsx(Icon, { name: "help" }), jsxRuntimeExports.jsx("h2", { children: "Sleep and power-off are different." }), jsxRuntimeExports.jsx("p", { children: "USB wake here is for sleep. Starting from a full shutdown depends on your motherboard firmware and standby power." }), jsxRuntimeExports.jsx("p", { children: "A successful settings check does not prove physical wake. Keep a keyboard or the PC\u2019s power button handy when you test." }), jsxRuntimeExports.jsxs("button", { className: "text-button", onClick: () => app.navigate('help'), children: ["Read power-on guidance ", jsxRuntimeExports.jsx(Icon, { name: "arrow" })] })] })] }), jsxRuntimeExports.jsxs("div", { className: "wizard-actions", children: [!savedHub && (jsxRuntimeExports.jsx("button", { className: "text-button", onClick: () => chooseStep(3), children: "Skip USB wake" })), jsxRuntimeExports.jsxs("button", { className: "button primary", onClick: () => chooseStep(3), children: ["Continue to TV & Steam ", jsxRuntimeExports.jsx(Icon, { name: "arrow" })] })] })] })), step === 3 && (jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [jsxRuntimeExports.jsx(Heading, { eyebrow: "YOUR LIVING ROOM ROUTINE", title: "Bring your TV & Steam together.", actions: standardSetup && (jsxRuntimeExports.jsxs("button", { className: "button secondary", disabled: checking, onClick: () => {
                                 void checkSetup();
-                            }, children: [jsxRuntimeExports.jsx(Icon, { name: "refresh" }), "Check again"] })), children: "Choose what happens after the PC wakes. Test physical wake separately on your TV." }), viaAdapter(path) && (jsxRuntimeExports.jsxs("p", { className: "subtle", children: ["Adapter wake \u00B7 ", wakeDevice?.wakeup || 'unknown', " \u00B7 Shared hub wake \u00B7 ", savedHub?.state || 'no saved rule'] })), profile && (jsxRuntimeExports.jsx(WakeOptions, { profile: profile, onSaved: (updated) => {
+                            }, children: [jsxRuntimeExports.jsx(Icon, { name: "refresh" }), "Check again"] })), children: "Choose what happens after the PC wakes. Test physical wake separately on your TV." }), jsxRuntimeExports.jsx(ConsoleSetup, { wizard: true }), viaAdapter(path) && (jsxRuntimeExports.jsxs("p", { className: "subtle", children: ["Adapter wake \u00B7 ", wakeDevice?.wakeup || 'unknown', " \u00B7 Shared hub wake \u00B7 ", savedHub?.state || 'no saved rule'] })), profile && (jsxRuntimeExports.jsx(WakeOptions, { profile: profile, onSaved: (updated) => {
                             setProfile(updated);
                             invalidateTrial();
                         } })), standardSetup && (checking ? (jsxRuntimeExports.jsx(Loader, { label: "Checking this connection and your desktop\u2026" })) : plan ? (jsxRuntimeExports.jsxs("section", { className: "panel setup-plan", children: [jsxRuntimeExports.jsxs("div", { className: "section-heading", children: [jsxRuntimeExports.jsx("h2", { children: plan.ready ? 'Your setup is ready for a test.' : 'Here’s the plan.' }), jsxRuntimeExports.jsx("span", { className: `badge ${plan.ready ? 'good' : ''}`, children: plan.ready ? 'Settings checked' : 'Review required' })] }), plan.checks?.length ? (jsxRuntimeExports.jsx("ul", { className: "check-list", children: plan.checks.map((check) => (jsxRuntimeExports.jsxs("li", { children: [jsxRuntimeExports.jsx(Icon, { name: "check" }), check] }, check))) })) : null, plan.blockers?.map((blocker) => (jsxRuntimeExports.jsx(Notice, { tone: "warning", children: blocker }, blocker))), plan.actions?.length ? (jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [jsxRuntimeExports.jsx("h3", { children: "Changes to make" }), jsxRuntimeExports.jsx("ul", { className: "action-list", children: plan.actions.map((action) => (jsxRuntimeExports.jsx("li", { children: action }, action))) })] })) : null, jsxRuntimeExports.jsx(Details, { title: "Review the complete plan", value: plan.summary }), jsxRuntimeExports.jsxs("div", { className: "button-row", children: [jsxRuntimeExports.jsx("button", { className: "button primary", disabled: !app.canChange || !!plan.blockers?.length || plan.ready, onClick: () => app.confirm({
@@ -21953,7 +22059,7 @@ function HelpDialog({ close }) {
     return (jsxRuntimeExports.jsxs("dialog", { ref: dialog, className: "help-dialog", "aria-label": "Help & recovery", onCancel: (event) => {
             event.preventDefault();
             close();
-        }, children: [jsxRuntimeExports.jsxs("div", { className: "help-dialog-top", children: [jsxRuntimeExports.jsx("strong", { children: "Help & recovery" }), jsxRuntimeExports.jsxs("button", { className: "button secondary small", autoFocus: true, onClick: close, children: ["Close help ", jsxRuntimeExports.jsx(Icon, { name: "close" })] })] }), jsxRuntimeExports.jsx("p", { children: "To use a controller without Home, try Start to reconnect. In My controllers, choose Edit \u2192 Controller wake & shortcuts to review launch options. Only the PC and adapter can wake the system. The shortcuts work while Linux is awake." }), jsxRuntimeExports.jsx(HelpPage, {})] }));
+        }, children: [jsxRuntimeExports.jsxs("div", { className: "help-dialog-top", children: [jsxRuntimeExports.jsx("strong", { children: "Help & recovery" }), jsxRuntimeExports.jsxs("button", { className: "button secondary small", autoFocus: true, onClick: close, children: ["Close help ", jsxRuntimeExports.jsx(Icon, { name: "close" })] })] }), jsxRuntimeExports.jsx("p", { children: "To use a controller without Home, try Start to reconnect. In My controllers, choose Edit \u2192 Controller wake & shortcuts to review launch options. Only the PC and adapter can wake the system. The shortcuts work while Linux is awake." }), jsxRuntimeExports.jsx("p", { children: "In TV & Steam or Settings, choose Console setup to review or undo startup, pointer and screen lock changes. Manage automatic login in KDE Login Screen. Keep login and locking protection on shared PCs." }), jsxRuntimeExports.jsx(HelpPage, {})] }));
 }
 function PendingRequests({ state, client, refresh, report, }) {
     const [checking, setChecking] = reactExports.useState(false);
@@ -22294,6 +22400,7 @@ class BrowserClient {
                 const labels = {
                     profile_save: 'Save controller label',
                     setup_apply: 'Apply TV & Steam setup',
+                    console_apply: 'Review console setup in Settings',
                     wake_apply: 'Apply USB wake settings',
                     settings_save: 'Save preferences',
                     bluetooth_scan: 'Look for Bluetooth controllers',

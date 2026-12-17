@@ -373,6 +373,7 @@ export interface Confirmation {
   summary?: string;
   button: string;
   danger?: boolean;
+  acknowledgment?: string;
   onConfirm: () => Promise<void>;
 }
 export function ConfirmDialog({
@@ -387,6 +388,7 @@ export function ConfirmDialog({
     description = useId();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
+  const [acknowledged, setAcknowledged] = useState(false);
   useEffect(() => {
     const active = document.activeElement as HTMLElement | null;
     dialog.current?.showModal();
@@ -412,6 +414,17 @@ export function ConfirmDialog({
       <h2 id={title}>{request.title}</h2>
       <p id={description}>{request.description}</p>
       {request.summary && <div className="plan-summary">{request.summary}</div>}
+      {request.acknowledgment && (
+        <label className="check-field">
+          <input
+            type="checkbox"
+            checked={acknowledged}
+            disabled={busy}
+            onChange={(event) => setAcknowledged(event.target.checked)}
+          />
+          <span>{request.acknowledgment}</span>
+        </label>
+      )}
       {failure && (
         <p role="alert" className="danger-text">
           {failure}
@@ -423,7 +436,7 @@ export function ConfirmDialog({
         </button>
         <button
           className={`button ${request.danger ? 'danger' : 'primary'}`}
-          disabled={busy}
+          disabled={busy || (!!request.acknowledgment && !acknowledged)}
           onClick={async () => {
             setBusy(true);
             setFailure('');

@@ -17,7 +17,7 @@ import sys
 import time
 from uuid import UUID
 
-from . import (VERSION, api, bluetooth, config, controller_catalog, controller_profiles, decky,
+from . import (VERSION, api, bluetooth, config, console_setup, controller_catalog, controller_profiles, decky,
                dependencies, display, doctor, operations, power_on, pro3, quicksetup,
                reconnect, session, shortcut, startup, steam, usb, verification, wake, wake_research)
 
@@ -26,13 +26,13 @@ MAX_REQUEST = 16384
 READ_ACTIONS = frozenset({
     "status", "operation_status", "operation_list", "catalog", "profiles", "devices", "bluetooth_devices",
     "pro3_check", "settings_get", "display_modes", "display_diagnose", "display_cycle_preview",
-    "setup_check", "wake_preview",
+    "setup_check", "wake_preview", "console_check",
     "dependencies_check", "shortcut_inspect", "verification_history", "support_report",
     "system_checks", "decky_check", "power_on", "wake_research", "recovery_status",
 })
 MUTATION_ACTIONS = frozenset({
     "settings", "listener", "receiver", "startup", "refresh_display", "open_desktop",
-    "pro3_apply", "profile_save", "profile_delete", "profile_steam_player", "setup_apply", "wake_apply",
+    "pro3_apply", "profile_save", "profile_delete", "profile_steam_player", "setup_apply", "wake_apply", "console_apply",
     "settings_save", "display_cycle", "bluetooth_scan", "bluetooth_connect",
     "shortcut_install", "shortcut_remove", "shortcut_prepare", "steam_launch", "steam_controller_settings",
     "suspend", "resume_test", "verification_record", "dependencies_install",
@@ -298,6 +298,36 @@ def _pro3(action, parameters):
         _review(choice["review"], parameters["review"])
         pro3.apply(binding["port"], binding["id"], layout, state)
         return _pro3_check(binding)[1]
+
+
+def _console_option(feature, problem=None):
+    plan = ({"state": "unavailable", "detail": problem} if problem else console_setup.inspect(feature))
+    option = {"id": feature, "state": plan["state"], "detail": plan["detail"],
+              "review": _fingerprint("console_" + feature, plan)}
+    return plan, option
+
+
+def _console(action, parameters):
+    if action == "console_check":
+        _keys(parameters, ())
+        problem = session.desktop_problem()
+        return {"options": [_console_option(feature, problem)[1] for feature in console_setup.FEATURES]}
+    _keys(parameters, ("feature", "undo", "review", "confirm"), ("accept_risk",))
+    _confirm(parameters)
+    feature = parameters["feature"]
+    if feature not in console_setup.FEATURES:
+        raise RequestError("invalid_request", "Choose a Console setup option.")
+    undo = _boolean(parameters, "undo")
+    if feature in ("lock", "login") and not undo:
+        if parameters.get("accept_risk") is not True:
+            raise RequestError("confirmation_required", "Acknowledge the risk of access to your account first.")
+    elif "accept_risk" in parameters:
+        raise RequestError("invalid_request", "Review only the selected Console setup option.")
+    with config.transaction():
+        api._require_graphical()
+        plan, option = _console_option(feature)
+        _review(option["review"], parameters["review"])
+        return {"message": console_setup.apply(feature, plan, undo)}
 
 
 def _setup_plan(target):
@@ -752,6 +782,8 @@ def dispatch(request):
         return _devices(_boolean(parameters, "all") if "all" in parameters else False)
     if action in {"pro3_check", "pro3_apply"}:
         return _pro3(action, parameters)
+    if action in {"console_check", "console_apply"}:
+        return _console(action, parameters)
     if action in {"setup_check", "setup_apply"}:
         _keys(parameters, ("target",) if action == "setup_check" else ("target", "review", "confirm"))
         if action == "setup_apply":
