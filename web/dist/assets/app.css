@@ -2730,10 +2730,10 @@ dialog > p {
   :root:is([data-zoom='150'], [data-zoom='200']) .profile-grid {
     grid-template-columns: 1fr;
   }
-  :root:is([data-zoom='150'], [data-zoom='200']) .hero {
+  :root[data-zoom='150'] .hero {
     grid-template-columns: 1fr;
   }
-  :root:is([data-zoom='150'], [data-zoom='200']) .hero-art {
+  :root[data-zoom='150'] .hero-art {
     display: none;
   }
 }
@@ -2786,11 +2786,54 @@ select {
 :root[data-zoom='200'] .tool-grid {
   grid-template-columns: 1fr;
 }
-:root[data-zoom='200'] .hero {
-  grid-template-columns: 1fr;
+/* Use the space left after the TV sidebar expands or collapses. */
+:root[data-zoom='200'] .main-content:has(> .hero) {
+  container: home / inline-size;
 }
-:root[data-zoom='200'] .hero-art {
-  display: none;
+@container home (width < 40rem) {
+  .hero {
+    grid-template-columns: 2fr 1fr;
+    gap: 0 0.5rem;
+    min-height: auto;
+    justify-items: start;
+  }
+  .hero-copy {
+    display: contents;
+  }
+  .hero-copy > :not(.eyebrow, h1) {
+    grid-column: 1 / -1;
+  }
+  .hero h1 {
+    font-size: clamp(2rem, 9.5cqi, 2.75rem);
+  }
+  .hero-art {
+    display: flex;
+    grid-column: 2;
+    grid-row: 1 / 3;
+    width: 100%;
+    margin: 0;
+  }
+  .hero-caption {
+    display: none;
+  }
+}
+@container home (width < 21rem) {
+  .hero {
+    grid-template-columns: 1fr min(32%, 4.5rem);
+  }
+  .hero h1 {
+    grid-column: 1 / -1;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .hero-art {
+    grid-row: 1;
+  }
+}
+@container home (width >= 40rem) {
+  .hero-caption {
+    bottom: 0;
+  }
 }
 @media (max-width: 700px) {
   :root:is([data-zoom='150'], [data-zoom='200']) .profile-main {
@@ -2802,9 +2845,6 @@ select {
   :root:is([data-zoom='150'], [data-zoom='200']) .profile-copy {
     flex: 1;
     min-width: 4rem;
-  }
-  :root[data-zoom='200'] .hero h1 {
-    font-size: 2rem;
   }
   :root[data-zoom='200'] .page-heading h1 {
     font-size: 1.6rem;
