@@ -250,6 +250,7 @@ export class BrowserClient {
           profile_save: 'Save controller label',
           setup_apply: 'Apply TV & Steam setup',
           console_apply: 'Review console setup in Settings',
+          plex_apply: 'Review Plex HTPC in Settings',
           wake_apply: 'Apply USB wake settings',
           settings_save: 'Save preferences',
           bluetooth_scan: 'Look for Bluetooth controllers',

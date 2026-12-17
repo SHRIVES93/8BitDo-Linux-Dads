@@ -17,6 +17,8 @@ Checking uses only local information. A check exits with status 1 if any selecte
 
 ## Optional: Steam Big Picture / Decky
 
+[Adding Plex to Big Picture](user-guide.md#plex-in-big-picture) needs the native Steam client and Flatpak for Plex HTPC. Choose that option separately in the browser app. The installer’s `--with-steam` option can install Steam as a Flatpak, which cannot use this shortcut.
+
 The [Decky check](diagnostics.md#optional-decky-check) reports Loader and plugin status. It never installs or restarts Decky. To include this report with the dependency check, run the command below.
 
 ```sh

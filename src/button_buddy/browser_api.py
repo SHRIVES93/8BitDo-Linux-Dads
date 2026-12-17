@@ -5,7 +5,7 @@ socket, authentication, worker lifetime or arbitrary command dispatcher. Reviewe
 plans are rebuilt from live state; a browser never supplies executable plans.
 """
 from argparse import Namespace
-from contextlib import redirect_stdout
+from contextlib import nullcontext, redirect_stdout
 from dataclasses import asdict, is_dataclass
 import hashlib
 import json
@@ -18,7 +18,7 @@ import time
 from uuid import UUID
 
 from . import (VERSION, api, bluetooth, config, console_setup, controller_catalog, controller_profiles, decky,
-               dependencies, display, doctor, operations, power_on, pro3, quicksetup,
+               dependencies, display, doctor, operations, plex, power_on, pro3, quicksetup,
                reconnect, session, shortcut, startup, steam, usb, verification, wake, wake_research)
 
 API_VERSION = 1
@@ -26,14 +26,14 @@ MAX_REQUEST = 16384
 READ_ACTIONS = frozenset({
     "status", "operation_status", "operation_list", "catalog", "profiles", "devices", "bluetooth_devices",
     "pro3_check", "settings_get", "display_modes", "display_diagnose", "display_cycle_preview",
-    "setup_check", "wake_preview", "console_check",
+    "setup_check", "wake_preview", "console_check", "plex_check",
     "dependencies_check", "shortcut_inspect", "verification_history", "support_report",
     "system_checks", "decky_check", "power_on", "wake_research", "recovery_status",
 })
 MUTATION_ACTIONS = frozenset({
     "settings", "listener", "receiver", "startup", "refresh_display", "open_desktop",
     "pro3_apply", "profile_save", "profile_delete", "profile_steam_player", "setup_apply", "wake_apply", "console_apply",
-    "settings_save", "display_cycle", "bluetooth_scan", "bluetooth_connect",
+    "plex_apply", "settings_save", "display_cycle", "bluetooth_scan", "bluetooth_connect",
     "shortcut_install", "shortcut_remove", "shortcut_prepare", "steam_launch", "steam_controller_settings",
     "suspend", "resume_test", "verification_record", "dependencies_install",
 })
@@ -328,6 +328,40 @@ def _console(action, parameters):
         plan, option = _console_option(feature)
         _review(option["review"], parameters["review"])
         return {"message": console_setup.apply(feature, plan, undo)}
+
+
+def _plex(action, parameters):
+    if action == "plex_check":
+        _keys(parameters, (), ("account",))
+    else:
+        _keys(parameters, ("feature", "account", "undo", "review", "confirm"))
+        _confirm(parameters)
+    account = parameters.get("account", "")
+    if not isinstance(account, str) or (account and not re.fullmatch(r"[1-9][0-9]{0,9}", account)):
+        raise RequestError("invalid_request", "Choose a listed Steam account.")
+
+    if action == "plex_check":
+        problem = session.desktop_problem()
+        if problem:
+            return dict(accounts=[], account="", problem=problem, running=False, options=[])
+        plan = plex.inspect(account)
+        options = [{"id": key, "state": item["state"], "detail": item["detail"],
+                    "review": _fingerprint("plex_" + key, plan)}
+                   for key, item in plan["options"].items()]
+        return {key: plan[key] for key in ("accounts", "account", "running", "problem")} | {"options": options}
+
+    feature = parameters["feature"]
+    if feature not in ("install", "shortcut", "art", "layout"):
+        raise RequestError("invalid_request", "Choose a Plex setup option.")
+    undo = _boolean(parameters, "undo")
+    # Flatpak downloads do not need to hold the desktop settings lock.
+    with (nullcontext() if feature == "install" else config.transaction()):
+        api._require_graphical()
+        plan = plex.inspect(account)
+        if account != plan["account"]:
+            raise RequestError("review_changed", "Recheck Plex and choose a Steam account.")
+        _review(_fingerprint("plex_" + feature, plan), parameters["review"])
+        return {"message": plex.apply(plan, feature, undo)}
 
 
 def _setup_plan(target):
@@ -782,6 +816,8 @@ def dispatch(request):
         return _devices(_boolean(parameters, "all") if "all" in parameters else False)
     if action in {"pro3_check", "pro3_apply"}:
         return _pro3(action, parameters)
+    if action in {"plex_check", "plex_apply"}:
+        return _plex(action, parameters)
     if action in {"console_check", "console_apply"}:
         return _console(action, parameters)
     if action in {"setup_check", "setup_apply"}:

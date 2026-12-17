@@ -539,6 +539,10 @@ function HelpDialog({ close }: { close: () => void }) {
         screen lock changes. Manage automatic login in KDE Login Screen. Keep login and locking
         protection on shared PCs.
       </p>
+      <p>
+        To use Plex in Big Picture, choose Review Plex HTPC in Console setup. Exit Steam before
+        changing the shortcut, artwork or controls. Select the Plex template in Steam to use it.
+      </p>
       <HelpPage />
     </dialog>
   );

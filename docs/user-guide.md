@@ -50,6 +50,22 @@ sleep and manual locking while you’re present. Restart to test automatic
 login. [Restore previous settings](quick-setup.md#console-settings) before
 sharing the PC or removing PudgyPad.
 
+## Plex in Big Picture
+
+Use **TV & Steam → Console setup → Review Plex HTPC** during setup or
+find the same option in **Settings**. It works independently of wake and
+sign-in settings. You need native Steam on Linux for the library changes.
+
+1. Choose **Install Plex HTPC** if it's missing. This downloads the TV app from Flathub. If the option is unavailable, install [Plex HTPC](https://flathub.org/apps/tv.plex.PlexHTPC) through your software center and select **Recheck Plex**.
+2. Sign in to Steam once. Choose **Steam → Exit**, then **Recheck Plex**. If you see several accounts, choose the number matching your Steam friend code.
+3. Choose **Add Plex to Steam** for a new shortcut with artwork. Already have a shortcut? Keep it and use **Add Plex artwork** to fill empty slots.
+4. For an XInput controller, choose **Install Plex controls**. Select **Open Steam Big Picture**, find **Plex HTPC** and enable Steam Input for that shortcut. Under **Controller Layout**, select the current layout, then **Templates → PudgyPad Plex HTPC → Apply Layout**. Save any custom layout first.
+5. Launch Plex and sign in there. Try the D-pad to browse, **A** to select, **B** to go back and **X** to pause. Hold **Select** for one second to exit. Check that you return to Big Picture.
+
+If Steam doesn't show a matching template, expand **Plex controller buttons**
+in PudgyPad and assign the listed keyboard keys to the shortcut manually.
+[Review what changed or undo it](quick-setup.md#plex-htpc).
+
 ## Launch on controller wake
 
 Try this if you want the TV to refresh and Steam Big Picture to open when
