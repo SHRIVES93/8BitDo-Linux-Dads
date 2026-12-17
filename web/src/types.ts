@@ -85,6 +85,7 @@ export interface Plan {
   summary: string;
   target?: Target;
   ready?: boolean;
+  pro3_layout_saved?: boolean;
   checks?: string[];
   actions?: string[];
   blockers?: string[];

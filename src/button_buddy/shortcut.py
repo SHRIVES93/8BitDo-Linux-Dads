@@ -11,6 +11,7 @@ from . import APP_NAME, ROOT, config, steam
 from .desktop import desktop_arg
 
 DEFAULT_KEY = "Ctrl+Alt+Shift+R"
+COMMUNITY_LAYOUT_URI = "steam://controllerconfig/443510/3857532588"
 KEYS = tuple("Ctrl+Alt+Shift+" + c for c in string.ascii_uppercase)
 COMPONENT = "io.github.SHRIVES93.RefreshTV.desktop"
 NAME = f"{APP_NAME} – Refresh TV"
@@ -279,31 +280,39 @@ def _remove():
     return _report("available", key, f"Removed {key} from Plasma. Steam bindings are unchanged.")
 
 
-def open_steam():
+def open_steam(*, community_layout=False):
     """User-initiated navigation only. Steam owns its controller layouts."""
     settings = {**config.load(), "START_STEAM": "1"}
-    launcher = steam.steam_command(settings, "steam://open/settings")
+    launcher = steam.steam_command(settings, COMMUNITY_LAYOUT_URI if community_layout else "steam://open/settings")
     subprocess.run(["systemd-run", "--user", "--quiet", "--collect",
                     "--property=Type=exec", "--", *launcher], timeout=15, check=True)
+    if community_layout:
+        return "Requested the PudgyPad community layout in Steam."
     return "Requested Steam settings. Open Controller and find Guide Button Chord Layout."
 
 
-def prepare(key=DEFAULT_KEY):
+def prepare(key=DEFAULT_KEY, *, community_layout=False):
     """Prepare the desktop binding, then hand off the remaining assignment to Steam."""
+    if community_layout and key != DEFAULT_KEY:
+        raise ValueError(f"The PudgyPad community layout requires {DEFAULT_KEY}.")
     result = install(key)
     ready = f"Desktop shortcut {result['key']} is ready."
-    mapping = (f"Assign Xbox/Guide/Home + X to {result['key']} in Steam's Guide Button Chord Layout "
-               "and save the layout. The controller mapping still needs to be tested.")
+    if community_layout:
+        mapping = ("Review the full Guide Button Chord Layout in Steam. Choose Apply Layout, "
+                   "then hold Xbox/Guide/Home and tap X to test it.")
+    else:
+        mapping = (f"Assign Xbox/Guide/Home + X to {result['key']} and save the layout. "
+                   "The controller mapping still needs to be tested.")
     try:
-        open_steam()
+        requested = open_steam(community_layout=community_layout)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         # A Steam launch failure does not undo a successfully registered key.
         # A deliberate retry reuses that key through install's ownership checks.
         return {**result, "steam_requested": False,
-                "message": f"{ready} The Steam settings request could not be confirmed: {str(exc)[:500]}. "
-                           f"Retry opening Steam or open its settings yourself. {mapping}"}
+                "message": f"{ready} The Steam request could not be confirmed. {str(exc)[:500]}. "
+                           "Try again or map the shortcut manually in Steam’s Guide Button Chord Layout."}
     return {**result, "steam_requested": True,
-            "message": f"{ready} Steam settings were requested. {mapping}"}
+            "message": f"{ready} {requested} {mapping}"}
 
 
 def _command(args):

@@ -344,7 +344,7 @@ def _setup_plan(target):
     review = _fingerprint("setup", {"target": binding, "selected": selected, "plan": asdict(plan)})
     return plan, {"target": binding, "review": review, "ready": plan.ready, "checks": plan.checks,
                   "actions": plan.actions, "blockers": plan.blockers, "summary": plan.summary(),
-                  "instruction": plan.instruction}
+                  "instruction": plan.instruction, "pro3_layout_saved": bool(plan.pro3_layout)}
 
 
 def _wake_plan(parameters):
@@ -851,12 +851,15 @@ def dispatch(request):
                 result = _dependency_plan(features)
         return result
     if action == "shortcut_prepare":
-        _keys(parameters, ("confirm",), ("key", "target"))
+        _keys(parameters, ("confirm",), ("key", "target", "community_layout"))
         _confirm(parameters)
         api._require_graphical()
         key = _shortcut_key(parameters)
+        community = _boolean(parameters, "community_layout") if "community_layout" in parameters else False
+        if community and key != shortcut.DEFAULT_KEY:
+            raise RequestError("invalid_request", f"The PudgyPad community layout requires {shortcut.DEFAULT_KEY}.")
         _invalidate_trial(parameters, ("input",))
-        return shortcut.prepare(key)
+        return shortcut.prepare(key, community_layout=community)
     if action in {"shortcut_inspect", "shortcut_install", "shortcut_remove"}:
         _keys(parameters, () if action == "shortcut_inspect" else ("confirm",),
               ("key",) if action != "shortcut_remove" else ())

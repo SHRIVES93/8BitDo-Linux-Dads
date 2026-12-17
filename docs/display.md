@@ -146,7 +146,7 @@ If the picture disappears again while Linux is awake, [map Xbox/Guide/Home + X i
 
 Use Plasma 6 Wayland with `busctl` and `kscreen-doctor`. Run `pudgypad deps --features display --apply` if you need those tools.
 
-- If another action uses **Ctrl+Alt+Shift+R**, choose a different letter and select **Check again**.
+- The community layout sends **Ctrl+Alt+Shift+R**. If another action uses those keys, choose a different letter, select **Check again** and use the manual Steam steps.
 - If a keyboard shortcut already runs your own TV script, test the keys first. You can map them directly in Steam. The app leaves personal scripts and Steam Input layouts alone.
 - Registering the shortcut leaves the display unchanged. By default, pressing it has the same effect as `pudgypad display refresh --apply`. Expect every screen to go dark for two seconds and a possible pause in HDMI audio.
 
