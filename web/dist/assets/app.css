@@ -2915,3 +2915,39 @@ select {
     display: block;
   }
 }
+
+.firmware {
+  overflow-wrap: anywhere;
+}
+.firmware .firmware-device,
+.firmware .firmware-result {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.65rem;
+}
+.firmware strong {
+  color: var(--text);
+}
+.firmware .firmware-result strong {
+  color: var(--mint);
+}
+.firmware section {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  margin: 1rem 0;
+}
+.firmware h3 {
+  font-size: 0.96rem;
+  color: var(--text);
+  margin-bottom: 0.45rem;
+}
+.firmware [role='status'] p {
+  margin-top: 0.85rem;
+}
+.firmware a {
+  display: inline-block;
+  padding: 0.25rem 0;
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}

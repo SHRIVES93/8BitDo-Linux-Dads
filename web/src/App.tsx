@@ -25,7 +25,7 @@ import {
 } from './components.js';
 import { AppContext, type View } from './context.js';
 import { installNavigation } from './navigation.js';
-import { WakeOptions, Wizard } from './Wizard.js';
+import { FirmwarePanel, WakeOptions, Wizard } from './Wizard.js';
 import { BluetoothPage, HelpPage, HistoryPage, SettingsPage } from './pages.js';
 import {
   dateLabel,
@@ -526,7 +526,7 @@ function HelpDialog({ close }: { close: () => void }) {
       </div>
       <p>
         To use a controller without Home, try Start to reconnect. In My controllers, choose
-        Edit → Controller wake &amp; shortcuts to review launch options. Only the PC and
+        Edit → Controller wake &amp; shortcuts to review launch options. Open Firmware &amp; updates to check a linked device. Only the PC and
         adapter can wake the system. The shortcuts work while Linux is awake.
       </p>
       <p>
@@ -931,6 +931,7 @@ function ProfileEditor({
         <summary>Controller wake & shortcuts</summary>
         <WakeOptions profile={profile} onSaved={update} editor />
       </details>
+      <FirmwarePanel key={revision} profile={profile} />
       <details className="details">
         <summary>Steam player & connection</summary>
         <p>After checking Steam’s controller order, record what you saw.</p>

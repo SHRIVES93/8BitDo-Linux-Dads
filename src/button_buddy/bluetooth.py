@@ -96,23 +96,93 @@ def _devices(adapter):
                     raise
 
 
-def _is_controller(path):
-    """Use advertised device categories, never names, to identify game inputs."""
+def _controller_category(key, value):
     # Icon, Class and Appearance are optional BlueZ Device1 properties. GAP
     # appearance 0x03c3/0x03c4 and peripheral minor class 1/2 identify
     # joysticks/gamepads; keyboards, mice and generic HID do not suffice.
+    return (key == "Icon" and value == "input-gaming"
+            or key == "Class" and isinstance(value, int)
+            and value & 0x1f00 == 0x0500 and value & 0x3c in (4, 8)
+            or key == "Appearance" and value in (0x03c3, 0x03c4))
+
+
+def _is_controller(path):
+    """Use advertised device categories, never names, to identify game inputs."""
     for key in ("Icon", "Class", "Appearance"):
         try:
             value = _properties(path, DEVICE, key)[key]
         except RuntimeError:
             continue
-        if key == "Icon" and value == "input-gaming":
-            return True
-        if key == "Class" and isinstance(value, int) and value & 0x1f00 == 0x0500 and value & 0x3c in (4, 8):
-            return True
-        if key == "Appearance" and value in (0x03c3, 0x03c4):
+        if _controller_category(key, value):
             return True
     return False
+
+
+def _firmware_path(objects, device, address):
+    """Find exactly one readable Firmware Revision in this pad's Device Information."""
+    def values(path, interface):
+        return {k: v["data"] for k, v in objects[path][interface].items()}
+
+    pad = values(device, DEVICE)
+    if (pad["Address"] != address or pad["Adapter"] != device.rsplit("/", 1)[0]
+            or not all(pad[k] is True for k in ("Paired", "Trusted", "Connected", "ServicesResolved"))
+            or not any(_controller_category(k, pad.get(k)) for k in ("Icon", "Class", "Appearance"))):
+        return None
+
+    # Ignore the cached Value, PnP ID, and hardware and software revisions.
+    services = [path for path in objects if re.fullmatch(device + r"/service[0-9a-fA-F]+", path)
+                and values(path, "org.bluez.GattService1")["UUID"] == "0000180a-0000-1000-8000-00805f9b34fb"]
+    if len(services) != 1 or values(services[0], "org.bluez.GattService1")["Device"] != device:
+        return None
+    service = services[0]
+    matches = []
+    for path in objects:
+        if re.fullmatch(service + r"/char[0-9a-fA-F]+", path):
+            char = values(path, "org.bluez.GattCharacteristic1")
+            if char["UUID"] == "00002a26-0000-1000-8000-00805f9b34fb":
+                if (char["Service"] != service or not isinstance(char["Flags"], list)
+                        or "read" not in char["Flags"]):
+                    return None
+                matches.append(path)
+    return matches[0] if len(matches) == 1 else None
+
+
+def firmware_revision(binding):
+    """Read a linked gamepad's optional GATT firmware string on explicit request."""
+    if not isinstance(binding, dict) or binding.get("kind") != "bluetooth":
+        return None
+    adapter, address = binding.get("adapter"), binding.get("address")
+    if (not isinstance(adapter, str) or not re.fullmatch(r"hci[0-9]{1,8}", adapter)
+            or not isinstance(address, str) or not re.fullmatch(ADDRESS, address)):
+        return None
+    address = address.upper()
+    device = f"/org/bluez/{adapter}/dev_" + address.replace(":", "_")
+
+    def call(signature, *args, timeout=1):
+        response = json.loads(_run(*BUS, "--auto-start=no", "--allow-interactive-authorization=no",
+                                   "--json=short", "call", "org.bluez", *args, timeout=timeout))
+        if response["type"] != signature or len(response["data"]) != 1:
+            raise ValueError("Unexpected BlueZ response")
+        return response["data"][0]
+
+    def locate():
+        objects = call("a{oa{sa{sv}}}", "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects")
+        return _firmware_path(objects, device, address)
+
+    try:
+        path = locate()
+        if path is None:
+            return None
+        raw = call("ay", path, "org.bluez.GattCharacteristic1", "ReadValue", "a{sv}", "0", timeout=2)
+        if not isinstance(raw, list) or not 1 <= len(raw) <= 64 or any(type(b) is not int for b in raw):
+            return None
+        revision = bytes(raw).decode("ascii").rstrip("\0").strip(" ")
+        if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+ -]{0,47}", revision)
+                or not re.search(r"[1-9]", revision)):
+            return None
+        return revision if locate() == path else None
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError):
+        return None
 
 
 def _usb_adapter(adapter):
