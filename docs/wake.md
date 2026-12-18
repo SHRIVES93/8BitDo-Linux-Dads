@@ -68,7 +68,7 @@ you opt in. An existing Linux wake setting stays as it was until you confirm.
 
 1. Plug the receiver directly into the PC. In **Connect**, select the [Pro 3 receiver](controllers/pro3.md#check-receiver-wake-without-moving-the-layout) or choose your **8BitDo USB Wireless Adapter** or **8BitDo USB Wireless Adapter 2** under **Connection method**. Pair the controller to the adapter and select the USB row with gamepad input. Look for **Shared hub wake** here or in **USB wake**. It needs a USB 2 root hub with a wake switch on a PCI xHCI controller.
 2. Choose **Review shared hub wake**. Check the hub, port and original setting. Choose **Enable shared hub wake** and approve the desktop prompt.
-3. Check for **Saved for reboots** and **currently enabled**. Continue to **TV & Steam**. Test sleep with the pad idle, then repeat after restarting the PC. Keep a keyboard or power button handy.
+3. Check for **Saved for reboots** and **currently enabled**. Continue to **TV & Steam**. [Test wake](user-guide.md#test-wireless-controller-wake) with the pad off before sleep, then repeat after restarting the PC. Keep a keyboard or power button handy.
 4. To turn the option off, open **Connect → Review hub restore → Restore hub setting**. This works with the receiver unplugged. It removes the startup rule and restores the first saved value. If wake was already enabled, it stays enabled.
 
 **TV & Steam** shows the receiver and the shared hub separately. The receiver
@@ -82,8 +82,7 @@ IDs, idle adapters and PC Bluetooth radios cannot authorize shared hub wake.
 If your adapter changes from `2dc8:3106` to `2dc8:3107` (**IDLE**) when the
 pad turns off, keep the active connection saved. You can review a sleep test
 with the idle adapter in the same port. For other ID changes, use the desktop
-sleep control. Try **Start** on a pad without Home and check that the PC
-resumes before checking the TV. Reconnect before recording the results.
+sleep control. Reconnect before recording the results.
 
 There is one system-wide setting per hub. The rule in
 `/etc/udev/rules.d/91-pudgypad-usb2-*.rules` matches the PCI controller address,
@@ -109,7 +108,7 @@ Run as your regular user. The terminal uses `sudo` for the system helper. Add `-
 
 The default state is `enabled`. Use `--state` explicitly to replace a managed choice and keep its original rollback state. Only include `--parents` when enabling wake through external hubs.
 
-Save work and keep a keyboard or power button within reach. Suspend the PC and try waking it with the controller. Compare the system journal and the power indicator if the display stays black. A working USB wake path and a blank HDMI screen can occur together.
+Save work and keep a keyboard or power button within reach. [Test wake using the steps for your connection](user-guide.md#test-wireless-controller-wake). Compare the system journal and the power indicator if the display stays black. A working USB wake path and a blank HDMI screen can occur together.
 
 Linux can reset temporary settings after a disconnect, mode change or reboot.
 The temporary recovery record `/run/8bitdo-linux-1-8.1.wake` lasts until reboot

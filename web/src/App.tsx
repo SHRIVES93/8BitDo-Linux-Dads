@@ -525,6 +525,12 @@ function HelpDialog({ close }: { close: () => void }) {
         </button>
       </div>
       <p>
+        With a USB receiver, turn the controller off before each wake test and leave the receiver plugged in.
+        With PC Bluetooth, keep the controller connected until the PC sleeps, then turn it off if needed.
+        On Nintendo Switch Online controllers, tap SYNC once and release it. Holding it starts pairing.
+        Once the PC is asleep, turn the controller back on in the same mode.
+      </p>
+      <p>
         To use a controller without Home, try Start to reconnect. In My controllers, choose
         Edit → Controller wake &amp; shortcuts to review launch options. Open Firmware &amp; updates to check a linked device. Only the PC and
         adapter can wake the system. The shortcuts work while Linux is awake.

@@ -59,8 +59,11 @@ TOPICS = {
          "Follow each question and choose Yes, it worked, No, it didn't or Not tested. Next check "
          "moves through Steam input, the controller TV trigger while awake, controller wake, picture "
          "and sound after resume. The guide explains what to try after a failure. Launch Steam Big "
-         "Picture opens Steam now; Test screen refresh only tests the display command. Save work "
-         "before Try suspend. If a keyboard or power button woke the PC, do not count it as controller "
+         "Picture opens Steam now. Test screen refresh only tests the display command. Save work "
+         "before Try suspend. With a USB receiver, leave it plugged in and turn the controller off first. "
+         "With PC Bluetooth, stay connected until the PC sleeps, then turn the controller off if needed. "
+         "After 15 seconds asleep (20 for a docked Pro 3), turn it back on in the same mode. "
+         "If a keyboard or power button woke the PC, do not count it as controller "
          "wake. Dated answers are saved privately per connection; relevant setup changes require a retest. "
          "Finish setup preserves your answers and applies no extra changes."),
         ("Check the player in Steam",

@@ -1133,8 +1133,9 @@ export function Wizard() {
             </Notice>
           ) : viaAdapter(path) ? (
             <Notice>
-              Pairing confirms input only. For sleep, try a direct USB port and let the controller
-              go idle. A reconnect might change the adapter’s USB ID. Keep the active ID linked.
+              Keep the controller on during setup. When you turn it off for the wake test,
+              leave the adapter plugged in. Keep the active USB ID linked even if the ID changes.
+              If wake fails, try a direct USB port.
             </Notice>
           ) : nativeBluetooth ? (
             <Notice>
@@ -1444,11 +1445,16 @@ export function Wizard() {
             Run these tests on the TV or monitor you’ll play on. Check the picture and sound
             there, then record what happened.
           </Heading>
-          {path !== 'wired' && (
-            <Notice title="Try the controller first">
-              Check input, let the pad go idle and put the PC to sleep from the desktop.
-              Wait 15 seconds, then {noHome(modelId) ? 'tap Start' : 'turn on the controller'}.
-              Check whether the PC wakes before touching the keyboard.
+          {nativeBluetooth ? (
+            <Notice title="Test a fresh Bluetooth connection">
+              Check the controller input first. Leave it connected until the PC is asleep.
+              Steady controller lights alone don’t confirm wake. Reconnect the controller before saving results.
+            </Notice>
+          ) : path !== 'wired' && (
+            <Notice title="Turn the controller off before each wake test">
+              Check input while the PC is awake. Putting the PC to sleep can leave the controller
+              connected. {target?.kind === 'usb' && 'Leave the receiver plugged in. '}
+              Follow the steps under Sleep &amp; wake to test a fresh connection.
               {profile?.wake_launch && ' Watch for one TV refresh and Big Picture. Repeat with a keyboard wake and leave the controller off.'}
             </Notice>
           )}
@@ -1464,6 +1470,8 @@ export function Wizard() {
           )}
           <TrialTools
             target={target}
+            modelId={modelId}
+            path={path}
             pro3Profile={usePro3 && profile && targetKey(profile.binding) === targetKey(target)
               ? profile.id : undefined}
             adapterProfile={viaAdapter(path) && profile && targetKey(profile.binding) === targetKey(target)
@@ -1658,7 +1666,7 @@ function Pro3WakeHint({ device }: { device: Device }) {
       <Notice title="This USB path is direct">
         Linux shows no wake switch for this receiver. One PC woke during a Pro 3 test with
         shared hub wake enabled. Results depend on your PC.
-        To test reconnecting, let the pad go idle before putting the PC to sleep.
+        Before testing sleep, turn the controller off or dock it for 10 seconds.
       </Notice>
     );
   return <p>Linux shows no wake switch. Choose Look again in Connect to check the USB path.</p>;
@@ -2153,14 +2161,40 @@ function DeviceCard({
   );
 }
 
+function wirelessTest(modelId: string, pro3: boolean) {
+  if (pro3) {
+    return {
+      before: 'Dock the controller for 10 seconds or turn it off. Check that the player lights go out.',
+      after: 'Once the PC has been asleep for 20 seconds, lift the controller or restore its previous mode. Press Start if needed.',
+    };
+  }
+  if (modelId.startsWith('nso-')) {
+    const wake = modelId === 'nso-famicom'
+      ? 'tap Start (or A on a controller without Start)'
+      : noHome(modelId) ? 'tap Start' : 'press Home';
+    return {
+      before: 'Tap SYNC once on the controller. Holding it starts pairing. Wait for the player lights to go out.',
+      after: `Once the PC has been asleep for 15 seconds, ${wake} to turn the controller back on.`,
+    };
+  }
+  return {
+    before: 'Note the current mode. Turn the controller off using its power switch or button and wait for its player lights to go out.',
+    after: 'Once the PC has been asleep for 15 seconds, turn the controller back on in the same mode.',
+  };
+}
+
 export function TrialTools({
   target,
+  modelId,
+  path,
   pro3Profile,
   adapterProfile,
   onStart,
   onTrial,
 }: {
   target: Target | null;
+  modelId: string;
+  path: ConnectionType;
   pro3Profile?: string;
   adapterProfile?: string;
   onStart: () => void;
@@ -2184,6 +2218,11 @@ export function TrialTools({
     }
   };
   const pro3Sleep = pro3Profile && target?.kind === 'usb' && target.id === '2dc8:310b';
+  const bluetoothSleep = target?.kind === 'bluetooth';
+  const wakeTest = path === 'wired' ? null : wirelessTest(modelId, !!pro3Sleep);
+  const bluetoothSteps = modelId.startsWith('nso-')
+    ? 'If the player lights stay on once the PC is asleep, tap SYNC once and wait for them to go dark. Holding it starts pairing.'
+    : 'Once the PC is asleep, turn the controller off if needed.';
   const sleepReview = useRef(0);
   useEffect(() => () => { sleepReview.current++; }, [target, pro3Profile]);
   const withTarget = target ? { target } : {};
@@ -2226,7 +2265,11 @@ export function TrialTools({
     app.confirm({
       title: 'Put this PC to sleep now?',
       description:
-        'Save any open work first. Keep a keyboard or the PC’s power button available in case the controller cannot wake it. When you return, record what actually happened.',
+        'Save your work and keep a keyboard or the PC’s power button handy. ' +
+        (wakeTest ? (bluetoothSleep
+          ? `Stay connected until the PC sleeps. ${bluetoothSteps} ${wakeTest.after} `
+          : `Check that the controller is off before confirming. ${wakeTest.after} `) : '') +
+        'Check whether the PC wakes before touching another device.',
       summary: idle && target?.kind === 'usb'
         ? `Idle ${pro3Sleep ? 'Pro 3' : 'adapter'} on USB ${target.port} · ${pro3Sleep ? '2dc8:3109' : '2dc8:3107'}. Keep the active connection saved as ${target.id}. Reconnect the pad before saving results.`
         : undefined,
@@ -2349,11 +2392,22 @@ export function TrialTools({
       <section className="panel trial-card">
         <Icon name="power" />
         <h3>Sleep & wake</h3>
-        <p>
-          {pro3Sleep
-            ? 'Dock the pad for 10 seconds first. After 20 seconds asleep, lift it and press Start if needed. Check the PC lights before using another wake method. Once awake, wait for a steady light and give the layout a few seconds to reconnect before tapping ♥.'
-            : 'Put the PC to sleep, then try waking it with this controller. Keep another way to wake it nearby.'}
-        </p>
+        {bluetoothSleep && wakeTest ? (
+          <>
+            <p>Keep the controller connected when you choose Test sleep &amp; wake so PudgyPad can verify it.</p>
+            <p>{bluetoothSteps} {wakeTest.after} Check the PC lights or fans before touching the keyboard.</p>
+          </>
+        ) : wakeTest ? (
+          <>
+            <p><strong>Before sleep</strong> — {wakeTest.before} Then choose Test sleep &amp; wake.</p>
+            <p>
+              <strong>Wake the PC</strong> — {wakeTest.after} Check the PC lights or fans first.
+              {pro3Sleep && ' Once awake, wait for a steady light and give the layout a few seconds to reconnect before tapping ♥.'}
+            </p>
+          </>
+        ) : (
+          <p>Leave the cable connected. Put the PC to sleep, then try waking it with this controller. Keep another way to wake it nearby.</p>
+        )}
         <button
           className="button secondary"
           disabled={!app.canChange || !target || checkingSleep}
@@ -2361,6 +2415,9 @@ export function TrialTools({
         >
           {checkingSleep ? 'Checking receiver…' : 'Test sleep & wake'}
         </button>
+        {wakeTest && !bluetoothSleep && (
+          <small>If the saved connection disappears, use Sleep from the desktop. Reconnect before saving results.</small>
+        )}
       </section>
     </div>
   );

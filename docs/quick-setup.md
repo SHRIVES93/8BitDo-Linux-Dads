@@ -169,4 +169,4 @@ sharing and add any additional hardware details deliberately.
 - **Open Steam Big Picture** (`pudgypad play`) starts the selected client even if the resume preference leaves Steam closed. **Open Steam controller settings** opens the input controls. Neither changes the resume preference. **Open Steam** on the final screen starts a fresh input trial.
 - **Test display refresh** asks before running the display action. Test the physical button or Steam Input shortcut separately.
 - **Test saved resume routine** runs the reviewed saved actions immediately. Check the [display and audio risks](user-guide.md#big-picture) first.
-- **Test sleep & wake** asks before suspending the PC. Save your work and have a fallback ready. A receiver light or enabled flag alone cannot confirm controller wake.
+- **Test sleep & wake** asks before suspending the PC. Save your work and have a fallback ready. [Follow the steps for your connection](user-guide.md#test-wireless-controller-wake). With a USB receiver, turn the pad off before sleep. With PC Bluetooth, keep it connected until the PC sleeps. A receiver light or enabled flag alone cannot confirm controller wake.

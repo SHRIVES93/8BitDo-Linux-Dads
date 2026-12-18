@@ -405,10 +405,12 @@ test('sleep review follows a docked Pro 3 without saving its idle ID', async ({ 
   await button('Skip USB wake').click();
   await button('Continue to testing').click();
   await expect(button('Test sleep & wake')).toBeVisible();
+  await expect(page.getByText(/Dock the controller for 10 seconds/)).toBeVisible();
   state.receiverId = '2dc8:3109';
   await button('Test sleep & wake').click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('2dc8:3109');
+  await expect(dialog).toContainText('asleep for 20 seconds');
   await expect(dialog).toContainText('2dc8:310b');
   await button('Cancel').click();
   expect(sleep()).toHaveLength(0);

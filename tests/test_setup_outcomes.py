@@ -220,6 +220,10 @@ class OutcomeCallbacks(unittest.TestCase):
 
     def test_wake_answer_is_self_reported_and_fallback_has_explicit_guidance(self):
         self.view.move(self.keys.index("wake"))
+        self.assertIn("turn the controller off before each test", self.text("instructions"))
+        self.assertIn("With PC Bluetooth, stay connected until the PC sleeps", self.text("instructions"))
+        self.assertIn("tap SYNC once", self.text("instructions"))
+        self.assertIn("back on in the same mode", self.text("instructions"))
         self.assertIn("If you needed that fallback, answer No", self.text("instructions"))
         self.view.answer("yes")
         self.assertIn("does not identify the wake source", self.text("feedback"))
