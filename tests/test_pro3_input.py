@@ -1,13 +1,13 @@
 """Exercise the Pro 3 relay without opening an input device or suspending."""
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 from pathlib import Path
 import stat
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock, call, patch
+from unittest.mock import MagicMock, Mock, call, patch
 
-from src.button_buddy import pro3_input as p
+from src.button_buddy import pro3_input as p, pro3_test
 
 
 def event(code, value, kind=p.KEY, stamp=100.2):
@@ -107,6 +107,60 @@ class RelayTests(unittest.TestCase):
                              [call(3, axis, -1) for axis in p.STICKS_AND_HAT] +
                              [call(3, axis, v) for axis in (2, 5) for v in (255, 0)])
             self.out.syn.assert_called_once()
+
+    def start_test(self):
+        test = self.pad.test
+        self.assertTrue(test.respond(pro3_test._START.pack(test.challenge, 500.4), True))
+
+    def test_trial_counts_only_shortcuts_and_resumes_normal_gameplay(self):
+        with patch.object(pro3_test, "_now") as clock:
+            for layout, b, x in (("xinput", p.B, p.X), ("switch", p.A, p.Y)):
+                clock.return_value = 500.0
+                self.relay(layout=layout)
+                self.clock.return_value = 100.0
+                self.start_test()
+                self.clock.return_value = 100.5
+                for second in (None, b, x):
+                    self.key(p.HOME)
+                    if second is not None:
+                        self.key(second)
+                        self.key(second, 0)
+                    self.key(p.HOME, 0)
+                self.assertEqual(self.pad.test.seen, {"home", "refresh", "suspend"})
+                self.action.assert_not_called()
+                self.out.write.assert_not_called()
+                self.key(b)
+                self.key(p.HOME)
+                self.key(p.HOME, 0)
+                self.key(b, 0)
+                self.assertEqual(self.out.write.call_args_list, [call(p.KEY, p.B, 1), call(p.KEY, p.B, 0)])
+                self.out.reset_mock()
+                clock.return_value = 523
+                self.clock.return_value = 123.4
+                self.key(p.HOME, stamp=123.1)
+                self.key(b, stamp=123.2)
+                self.key(b, 0, stamp=123.2)
+                self.key(p.HOME, 0, stamp=123.3)
+                self.action.assert_called_once_with("suspend")
+                self.out.write.assert_not_called()
+
+    def test_trial_never_delivers_held_or_late_home_as_a_real_action(self):
+        self.relay()
+        with patch.object(pro3_test, "_now", return_value=500.0) as clock:
+            self.start_test()
+            self.clock.return_value = 120.1
+            clock.return_value = 519.6
+            self.key(p.HOME, stamp=120.1)
+            clock.return_value = 522.1
+            self.clock.return_value = 122.6
+            self.key(p.B, stamp=122.5)
+            self.key(p.B, 0, stamp=122.5)
+            self.key(p.HOME, 0, stamp=122.6)
+            self.key(p.HOME, stamp=120.0)
+            self.key(p.HOME, 0, stamp=120.1)
+            self.assertFalse(self.pad.test.seen)
+            self.action.assert_not_called()
+            self.out.write.assert_not_called()
 
 
 class DeviceTests(unittest.TestCase):
@@ -218,6 +272,35 @@ class DeviceTests(unittest.TestCase):
         self.pad.ungrab.assert_called_once()
         self.pad.close.assert_called_once()
         self.virtual.close.assert_called_once()
+
+    def test_running_relay_can_check_all_shortcuts_without_another_grab(self):
+        listener, client = Mock(), MagicMock()
+        listener.accept.return_value = (client, None)
+        client.__enter__.return_value = client
+        challenge = b"a" * 32
+        client.recv.side_effect = [pro3_test._START.pack(challenge, 300.5), b"status"]
+        self.pad.read.return_value = [event(key, value) for key, value in (
+            (p.HOME, 1), (p.HOME, 0), (p.HOME, 1), (p.X, 1), (p.X, 0), (p.HOME, 0),
+            (p.HOME, 1), (p.B, 1), (p.B, 0), (p.HOME, 0))]
+        readable = [([listener], [], []), ([self.pad.fd], [], []), ([listener], [], []),
+                    OSError("test done")]
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(pro3_test, "listen", return_value=nullcontext(listener)))
+            stack.enter_context(patch.object(pro3_test, "_peer", return_value=True))
+            stack.enter_context(patch.object(pro3_test, "_now", return_value=300.0))
+            stack.enter_context(patch.object(pro3_test.secrets, "token_bytes", side_effect=[challenge, b"b" * 32]))
+            stack.enter_context(patch.object(p.time, "time", side_effect=[100.0, 100.0, 100.5, 100.5, 100.5]))
+            stack.enter_context(patch.object(p.select, "select", side_effect=readable))
+            with self.assertRaisesRegex(OSError, "test done"):
+                p.run(*self.target, "xinput", self.action, self.ready, lambda: True, lambda: True)
+        self.assertEqual(client.sendall.call_count, 2)
+        self.assertEqual(pro3_test._STATUS.unpack(client.sendall.call_args[0][0]),
+                         (b"b" * 32, 320, True, True, True))
+        self.pad.grab.assert_called_once()
+        self.pad.ungrab.assert_called_once()
+        self.ready.assert_called_once()
+        self.action.assert_not_called()
+        self.assertFalse(any(entry.args[0] == p.KEY for entry in self.virtual.write.call_args_list))
 
     def test_disconnect_or_overflow_releases_both_devices(self):
         for reason in (OSError("unplugged"), [event(p.DROPPED, 0, p.SYN)]):

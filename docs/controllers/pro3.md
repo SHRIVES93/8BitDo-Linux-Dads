@@ -21,6 +21,16 @@ For the [tested CachyOS setup](../hardware-notes.md#pro-3-direct-usb-test), plug
 
 Follow the positions in the table if the physical caps differ. Both options create an Xbox-compatible virtual gamepad called **PudgyPad Pro 3**. This changes button positions for Linux games and Steam. It leaves the receiver firmware, Steam settings and other controllers alone. The virtual gamepad has no rumble, gyro or extra paddle mappings. A game may still show Xbox prompts.
 
+### Check the buttons without running shortcuts
+
+Close games and keep the pad connected. With the layout **Active**, choose **Review button test → Start 20-second test** in **Connect**. Keep all buttons released until **Ready** appears. While it says **Ready**, try each of these once.
+
+1. Tap ♥ by itself.
+2. Hold ♥ and tap X within three seconds. Release both buttons.
+3. Hold ♥ and tap B within three seconds. Release both buttons.
+
+Use the positions shown on screen. PudgyPad reports which presses reached this layout and pauses its shortcuts during the test. Other apps may still see the original controller. **Stop immediately** if the prompt changes or the pad disconnects. Outside the test, ♥ + B can suspend the PC. A detected press alone cannot confirm sleep, TV recovery or Steam input.
+
 ## Check receiver wake without moving the layout
 
 1. In **Connect**, select the named Pro 3 receiver. **Receiver wake** shows its USB port, current ID, gamepad input and any shared root hub. You can check a different port before choosing **Use this connection**.

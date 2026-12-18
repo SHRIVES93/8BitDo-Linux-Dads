@@ -161,6 +161,10 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       { id: 'login', state: 'manual', detail: 'Plasma Login', review: '4'.repeat(64) },
     ],
     layout: 'off',
+    testReview: 'c'.repeat(64),
+    buttonTest: { ready: false, remaining: 0, home: false, refresh: false, suspend: false },
+    testUnavailable: false,
+    testInterrupted: false,
     evdev: options.evdev,
   };
   const usb = () => ({
@@ -230,6 +234,15 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       'USB 1-2 · 2dc8:3106\nEnable the Xbox/Guide/Home button TV shortcut and save the managed setup for login.',
   });
   function result(action: string, params: Data): Data {
+    if (options.pro3 && action === 'pro3_test') {
+      const test = { ready: true, remaining: 20, home: false, refresh: false, suspend: false };
+      const test_review = 'd'.repeat(64);
+      if (!state.testInterrupted) {
+        state.buttonTest = test;
+        state.testReview = test_review;
+      }
+      return { message: 'Button test requested.', test, test_review };
+    }
     if (options.pro3 && (action === 'pro3_check' || action === 'pro3_apply')) {
       if (state.evdev)
         return {
@@ -251,6 +264,9 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       return {
         current: state.layout,
         running: state.layout !== 'off',
+        ...(state.layout !== 'off' && !state.testUnavailable
+          ? { test_review: state.testReview, test: state.buttonTest }
+          : {}),
         source: 'xpad',
         problem: '',
         needs_evdev: false,

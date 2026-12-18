@@ -71,7 +71,7 @@ def inspect(port, identity):
     target = path(port)
     layout = saved(port, identity)
     state = systemd.unit_state(target.name, user=True,
-                               properties=(*systemd.UNIT_PROPERTIES, "StatusText", "NeedDaemonReload"))
+                               properties=(*systemd.UNIT_PROPERTIES, "StatusText", "NeedDaemonReload", "MainPID"))
     if not state or not state.get("LoadState"):
         raise RuntimeError("The systemd user manager is unavailable. Sign in to your desktop and check again.")
     if (state.get("DropInPaths") or state.get("NeedDaemonReload") == "yes" or
@@ -82,6 +82,7 @@ def inspect(port, identity):
                               or state.get("ActiveState") not in ("active", "inactive", "failed")))):
         raise ValueError("Pro 3 service registration changed or has overrides. Review the user service first.")
     return {"current": layout, "enabled": state.get("UnitFileState") == "enabled",
+            "pid": int(state.get("MainPID") or 0),
             "active": state.get("ActiveState") == "active", "status": state.get("StatusText", "")}
 
 
@@ -191,6 +192,11 @@ def _connection(node, port, identity, layout):
             if not actions:
                 actions.append((name, time.monotonic()))
 
+    def can_test():
+        # Keep already queued actions outside the acknowledged test window.
+        with guard:
+            return not actions and not stopped.is_set()
+
     def ready():
         _notify("Mapping " + layout)
 
@@ -198,7 +204,7 @@ def _connection(node, port, identity, layout):
     last = float("-inf")
     with ThreadPoolExecutor(max_workers=1) as pool:
         device = pool.submit(pro3_input.run, node, port, identity, layout, request, ready,
-                             lambda: not stopped.is_set())
+                             lambda: not stopped.is_set(), can_test)
         try:
             next_check = time.monotonic() + 3
             while not device.done():

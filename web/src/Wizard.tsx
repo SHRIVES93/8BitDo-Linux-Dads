@@ -1096,6 +1096,9 @@ export function Wizard() {
             <Pro3Controls
               key={targetKey(target)}
               target={target}
+              connected={
+                !!selectedReceiver && Array.isArray(pro3Port?.gamepads) && pro3Port.gamepads.length === 1
+              }
               onChange={invalidateTrial}
             />
           )}
@@ -1739,6 +1742,14 @@ function ReceiverWake({
 
 type Pro3Layout = 'xinput' | 'switch' | 'off';
 
+interface ButtonTest {
+  ready: boolean;
+  remaining: number;
+  home: boolean;
+  refresh: boolean;
+  suspend: boolean;
+}
+
 interface Pro3State {
   current: Pro3Layout;
   running: boolean;
@@ -1746,12 +1757,164 @@ interface Pro3State {
   problem: string;
   needs_evdev: boolean;
   choices: Partial<Record<Pro3Layout, Plan>>;
+  test_review?: string;
+  test?: ButtonTest;
 }
 
-function Pro3Controls({ target, onChange }: { target: Target; onChange: () => void }) {
+function Pro3ButtonTest({
+  target,
+  state,
+  lock,
+}: {
+  target: Target;
+  state: Pro3State;
+  lock: (active: boolean) => void;
+}) {
+  const app = useApp();
+  const [session, setSession] = useState<{ review: string; until: number } | null>(null);
+  const [result, setResult] = useState<ButtonTest | 'lost' | null>(null);
+  const layout = state.current;
+
+  useEffect(() => {
+    if (!session) return;
+    lock(true);
+    const { review } = session;
+    const cutoff = session.until + 3000;
+    let until = session.until;
+    let stopped = false;
+    let timer: number, watchdog: number;
+    const finish = (last: ButtonTest | 'lost') => {
+      if (stopped) return;
+      stopped = true;
+      setResult(last);
+      setSession(null);
+    };
+    const lost = () => finish('lost');
+    const poll = async () => {
+      if (stopped) return;
+      const sent = Date.now();
+      try {
+        const live = await app.client.read<Pro3State>('pro3_check', { target });
+        if (stopped) return;
+        const test = live.test;
+        if (
+          !test || live.test_review !== review || !live.running || live.problem ||
+          live.current !== layout || document.hidden || Date.now() - sent > 1500
+        ) return lost();
+        if (!test.ready || test.remaining <= 0) return finish({ ...test, ready: false });
+        if (Date.now() > cutoff) return lost();
+        // A delayed receipt or read must never extend the service's test window.
+        until = Math.min(until, sent + test.remaining * 1000);
+        const remaining = Math.max(0, Math.floor((until - Date.now()) / 1000));
+        setResult({ ...test, remaining });
+        window.clearTimeout(watchdog);
+        watchdog = window.setTimeout(lost, 2000);
+        // Leave room for a 1.5-second read within the two-second watchdog.
+        timer = window.setTimeout(poll, 400);
+      } catch {
+        lost();
+      }
+    };
+    document.addEventListener('visibilitychange', lost);
+    watchdog = window.setTimeout(lost, 2000);
+    void poll();
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+      window.clearTimeout(watchdog);
+      document.removeEventListener('visibilitychange', lost);
+      lock(false);
+    };
+  }, [session, app.client, target, layout, lock]);
+
+  function review() {
+    app.confirm({
+      title: 'Test Home shortcuts for 20 seconds?',
+      description:
+        'Close games and keep the controller connected. Wait for Ready before pressing buttons. Stop when prompted or if the connection drops.',
+      summary: `${targetLabel(target)} · ${layout === 'switch' ? 'Nintendo Switch Pro' : 'XInput'}
+PudgyPad pauses this layout’s TV refresh, Steam and sleep shortcuts during the test. Outside the test, Home + B can put the PC to sleep immediately.`,
+      button: 'Start 20-second test',
+      onConfirm: async () => {
+        const until = Date.now() + 20000;
+        const next = await app.run<{ test: ButtonTest; test_review: string }>(
+          'pro3_test',
+          { target, confirm: true, review: state.test_review },
+          'Test Pro 3 buttons',
+        );
+        // Operation receipts can be replayed. Only a fresh read can show Ready.
+        if (next?.test?.ready && next.test_review && Date.now() < until)
+          setSession({ review: next.test_review, until });
+        else setResult('lost');
+      },
+    });
+  }
+
+  if (result === 'lost')
+    return (
+      <Notice tone="warning" title="Release the buttons. Test unconfirmed.">
+        Home + B may put the PC to sleep. Reconnect the controller and choose Check again.
+      </Notice>
+    );
+  const complete = result?.home && result.refresh && result.suspend;
+  const ready = result?.ready && result.remaining > 5 && !complete;
+  return (
+    <section aria-label="Pro 3 button test">
+      <h3>Test Home shortcuts</h3>
+      {result ? (
+        <>
+          <Notice
+            tone={ready ? 'success' : 'warning'}
+            title={ready ? `Ready · ${result.remaining} seconds left` : 'Release all buttons now.'}
+          >
+            {ready
+              ? 'Tap Home (♥) once. For each pair, hold ♥ and tap the face button within three seconds. Release both before the next pair.'
+              : result.ready
+                ? `${complete ? 'All three detected.' : 'The test is finishing.'} ${result.remaining} seconds left.`
+                : 'Test ended. Home + B can suspend the PC again. Wait a moment, then choose Check again for another test.'}
+          </Notice>
+          <dl className="fact-list" aria-live="polite">
+            {([
+              ['Home (♥)', result.home],
+              [layout === 'switch' ? '♥ + X (top)' : '♥ + X (left)', result.refresh],
+              [layout === 'switch' ? '♥ + B (bottom)' : '♥ + B (right)', result.suspend],
+            ] as const).map(([name, seen]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{seen ? 'Detected' : 'Not detected'}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      ) : session ? (
+        <p>Keep buttons released while PudgyPad checks the connection.</p>
+      ) : state.test?.ready ? (
+        <p>A test is already running. Release the buttons and choose Check again after it ends.</p>
+      ) : (
+        <>
+          <p>Check the buttons without triggering this layout’s shortcuts. Wait for Ready.</p>
+          <button className="button secondary" disabled={!app.canChange} onClick={review}>
+            Review button test
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Pro3Controls({
+  target,
+  connected,
+  onChange,
+}: {
+  target: Target;
+  connected: boolean;
+  onChange: () => void;
+}) {
   const app = useApp();
   const [state, setState] = useState<Pro3State | null>(null);
   const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [checkError, setCheckError] = useState('');
   const [toolsError, setToolsError] = useState('');
   const generation = useRef(0);
@@ -1866,7 +2029,7 @@ function Pro3Controls({ target, onChange }: { target: Target; onChange: () => vo
     <section className="panel" aria-label="Pro 3 controls">
       <div className="section-heading">
         <h2>Pro 3 button layout</h2>
-        <button className="text-button" disabled={busy} onClick={() => void check()}>
+        <button className="text-button" disabled={busy || testing} onClick={() => void check()}>
           Check again
         </button>
       </div>
@@ -1923,7 +2086,10 @@ function Pro3Controls({ target, onChange }: { target: Target; onChange: () => vo
                     key={layout}
                     className={layout === state.current ? 'button primary' : 'button secondary'}
                     aria-pressed={layout === state.current}
-                    disabled={!app.canChange || busy || (layout === state.current && state.running)}
+                    disabled={
+                      !app.canChange || busy || testing || state.test?.ready ||
+                      (layout === state.current && state.running)
+                    }
                     onClick={() => choose(layout)}
                   >
                     {layout === 'switch' ? 'Nintendo Switch Pro' : layout === 'xinput' ? 'XInput' : 'Turn off layout'}
@@ -1931,13 +2097,20 @@ function Pro3Controls({ target, onChange }: { target: Target; onChange: () => vo
                 ),
             )}
           </div>
-          {state.current !== 'off' && (
+          {state.current !== 'off' && !testing && (
             <Notice>
-              Hold Home (♥). Within three seconds, tap B to sleep or X to refresh the TV and request Big Picture.
+              Outside a test, Home (♥) + B immediately suspends the PC. Home + X refreshes the TV and requests Big Picture.
               {state.current === 'switch' ? ' B is below, X is on top.' : ' B is on the right, X is on the left.'}
               {' '}After sleep, reconnect first. USB wake depends on your hardware. If Steam gets
               double presses, turn off the layout.
             </Notice>
+          )}
+          {connected && state.running && !state.problem && state.current !== 'off' && (
+            state.test_review && state.test ? (
+              <Pro3ButtonTest target={target} state={state} lock={setTesting} />
+            ) : (
+              <p>To use the button test after updating PudgyPad, sign out of your desktop and back in.</p>
+            )
           )}
         </>
       )}

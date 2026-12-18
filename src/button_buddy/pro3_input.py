@@ -8,7 +8,7 @@ import select
 import stat
 import time
 
-from . import APP_NAME, usb
+from . import APP_NAME, pro3_test, usb
 
 # Linux input-event-codes.h. Keep the optional evdev import out of app startup.
 SYN, KEY, ABS = 0, 1, 3
@@ -114,6 +114,8 @@ class _Relay:
         self.held = set(held)
         self.suppressed = set(held)
         self.home = None
+        self.test = pro3_test.Window()
+        self.test_home = None
         self.armed = time.time()
 
     def event(self, event):
@@ -129,6 +131,19 @@ class _Relay:
             self._button(code, value, event.timestamp())
 
     def _button(self, code, value, stamp):
+        button = self.mapping.get(code, code)
+        # Latch the decision on Home-down. Release and any chord stay
+        # suppressed even if the countdown ends between the two events.
+        if code == HOME and value and self.test.masks(stamp):
+            if not self.held:
+                self.test_home = stamp
+            self.held.add(HOME)
+            self.suppressed.add(HOME)
+            return
+        if self.test_home is not None and (value or code == HOME):
+            if code == HOME or button in CHORDS:
+                self.test.observe("home" if code == HOME else CHORDS[button], self.test_home, stamp)
+            self.test_home = None
         if value:
             if code == HOME and not self.held:
                 self.home = stamp
@@ -139,7 +154,6 @@ class _Relay:
                 self.suppressed.remove(code)
                 return
 
-        button = self.mapping.get(code, code)
         if code != HOME and button in CHORDS and HOME in self.suppressed and value:
             self.suppressed.add(code)
             return
@@ -165,7 +179,7 @@ class _Relay:
             self.output.write(ABS, self.triggers[code], value * 255)
 
 
-def run(node, port, identity, layout, action, ready, keep_running):
+def run(node, port, identity, layout, action, ready, keep_running, can_test=None):
     """Hold the physical input only while its replacement is usable."""
     if layout not in ("switch", "xinput"):
         raise ValueError("Choose the Switch Pro or XInput button layout.")
@@ -188,14 +202,18 @@ def run(node, port, identity, layout, action, ready, keep_running):
                     if axis not in relay.triggers.values():
                         virtual.write(ABS, axis, pad.absinfo(axis).value)
                 virtual.syn()
+                listener = grabbed.enter_context(pro3_test.listen(node, port, identity, layout)) if can_test else None
+                readers = [pad.fd, listener] if listener else [pad.fd]
                 ready()
                 check = time.monotonic() + 1
                 while True:
-                    readable, _, _ = select.select([pad.fd], [], [], max(0, check - time.monotonic()))
+                    readable, _, _ = select.select(readers, [], [], max(0, check - time.monotonic()))
                     if time.monotonic() >= check:
                         if not keep_running():
                             return
                         check = time.monotonic() + 1
-                    if readable:
+                    if readable and (listener is None or pad.fd in readable):
                         for event in pad.read():
                             relay.event(event)
+                    if listener and listener in readable:
+                        relay.test.serve(listener, not relay.held and can_test())

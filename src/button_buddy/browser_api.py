@@ -18,7 +18,7 @@ import time
 from uuid import UUID
 
 from . import (VERSION, api, bluetooth, config, console_setup, controller_catalog, controller_profiles, decky,
-               dependencies, display, doctor, firmware, operations, plex, power_on, pro3, quicksetup,
+               dependencies, display, doctor, firmware, operations, plex, power_on, pro3, pro3_test, quicksetup,
                reconnect, session, shortcut, startup, steam, usb, verification, wake, wake_research)
 
 API_VERSION = 1
@@ -32,7 +32,7 @@ READ_ACTIONS = frozenset({
 })
 MUTATION_ACTIONS = frozenset({
     "settings", "listener", "receiver", "startup", "refresh_display", "open_desktop",
-    "pro3_apply", "profile_save", "profile_delete", "profile_steam_player", "setup_apply", "wake_apply", "console_apply",
+    "pro3_apply", "pro3_test", "profile_save", "profile_delete", "profile_steam_player", "setup_apply", "wake_apply", "console_apply",
     "plex_apply", "settings_save", "display_cycle", "bluetooth_scan", "bluetooth_connect",
     "shortcut_install", "shortcut_remove", "shortcut_prepare", "steam_launch", "steam_controller_settings",
     "suspend", "resume_test", "verification_record", "dependencies_install",
@@ -239,7 +239,7 @@ def _pro3_check(binding):
     problem = session.desktop_problem()
     if problem:
         result["problem"] = f"{problem} At the PC, return to your desktop and choose Check again."
-        return state, result
+        return state, result, None
     receiver = f"Pro 3 · USB {port} · {identity}"
     if state["current"] != "off":
         result["choices"]["off"] = {
@@ -261,7 +261,7 @@ def _pro3_check(binding):
     except _ERRORS as exc:
         result["problem"] = str(exc)
         result["running"] = False
-        return state, result
+        return state, result, None
     if state["active"] and not result["running"]:
         result["problem"] = state["status"] or "Waiting for the selected gamepad."
     for layout, name in pro3.LAYOUTS.items():
@@ -274,24 +274,48 @@ def _pro3_check(binding):
                        "Home + B suspends the PC immediately. Home + X refreshes all screens for two seconds "
                        "and requests Big Picture according to your Steam settings. The first solo Home tap also "
                        "refreshes the screens. HDMI audio may pause. USB wake is separate."}
-    return state, result
+    if result["running"]:
+        probe = pro3_test.Probe(state["pid"], node, port, identity, state["current"])
+        test = probe.query()
+        if test is not None:
+            result.update(_test_status(result, probe, test))
+            return state, result, probe
+    return state, result, None
+
+
+def _test_status(result, probe, test):
+    layout_review = result["choices"][result["current"]]["review"]
+    return {"test": test, "test_review": _fingerprint("pro3_test", [layout_review, probe.challenge.hex()])}
 
 
 def _pro3(action, parameters):
-    change = action == "pro3_apply"
-    _keys(parameters, ("target", "layout", "review", "confirm") if change else ("target",))
+    fields = {"pro3_check": ("target",), "pro3_apply": ("target", "layout", "review", "confirm"),
+              "pro3_test": ("target", "review", "confirm")}
+    _keys(parameters, fields[action])
     binding = _binding(parameters["target"])
     if binding["kind"] != "usb" or binding["id"] not in pro3.IDS:
         raise RequestError("invalid_request", "Select the active Pro 3 2.4 GHz USB receiver.")
-    if not change:
+    if action == "pro3_check":
         return _pro3_check(binding)[1]
     _confirm(parameters)
     api._require_graphical()
-    layout = parameters["layout"]
-    if layout not in ("switch", "xinput", "off"):
-        raise RequestError("invalid_request", "Choose Nintendo Switch Pro, XInput or off.")
     with config.transaction():
-        state, result = _pro3_check(binding)
+        state, result, probe = _pro3_check(binding)
+        if result.get("test", {}).get("ready"):
+            raise RequestError("test_running", "Wait until the current button test finishes.")
+        if action == "pro3_test":
+            if probe is None:
+                raise RequestError("device_changed", result["problem"] or
+                                   "Check the running Pro 3 layout before testing buttons.")
+            _review(result["test_review"], parameters["review"])
+            test = probe.query(start=True)
+            if not test or not test["ready"]:
+                raise RequestError("test_unavailable", "Test not confirmed. Release all buttons and check again.")
+            return {"message": "Button test requested. Follow the live status in Connect.",
+                    **_test_status(result, probe, test)}
+        layout = parameters["layout"]
+        if layout not in ("switch", "xinput", "off"):
+            raise RequestError("invalid_request", "Choose Nintendo Switch Pro, XInput or off.")
         choice = result["choices"].get(layout)
         if not choice:
             raise RequestError("device_changed", result["problem"] or "Check the receiver again.")
@@ -822,7 +846,7 @@ def dispatch(request):
     if action == "devices":
         _keys(parameters, (), ("all",))
         return _devices(_boolean(parameters, "all") if "all" in parameters else False)
-    if action in {"pro3_check", "pro3_apply"}:
+    if action in {"pro3_check", "pro3_apply", "pro3_test"}:
         return _pro3(action, parameters)
     if action in {"plex_check", "plex_apply"}:
         return _plex(action, parameters)

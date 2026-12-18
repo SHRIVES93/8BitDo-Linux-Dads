@@ -15,6 +15,7 @@ test('Pro 3 layouts require review for the selected receiver and can be removed'
   await button('Save & connect').click();
   await expect(page.getByText(/S\/X/).first()).toBeVisible();
   await page.getByRole('button', { name: /8BitDo Pro 3 Receiver/ }).click();
+  await expect(button('Review button test')).toHaveCount(0);
   await button('XInput').click();
   await expect(dialog).toContainText('1-2');
   await expect(dialog).toContainText('Home + B');
@@ -51,6 +52,7 @@ test('Pro 3 layouts require review for the selected receiver and can be removed'
     }
   }
   await expect(button('Turn off layout')).toHaveCount(0);
+  await expect(button('Review button test')).toHaveCount(0);
   await button('Use this connection').click();
   await button('Continue to TV & Steam').click();
   await expect(page.locator('.shortcut-section')).toBeVisible();
@@ -58,6 +60,80 @@ test('Pro 3 layouts require review for the selected receiver and can be removed'
   expect(state.calls.some(({ action }) => action === 'wake_apply' || action === 'suspend')).toBe(
     false,
   );
+});
+
+for (const layout of ['xinput', 'switch'] as const) {
+  test(`Home button test requires review and a live ${layout} session`, async ({ page }) => {
+    const state = await mockApp(page, { empty: true, pro3: true });
+    state.layout = layout;
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const panel = page.getByRole('region', { name: 'Pro 3 button test' });
+    const dialog = page.getByRole('dialog');
+    const starts = () => state.calls.filter(({ action }) => action === 'pro3_test');
+    await page.goto('/#token=' + TOKEN);
+    await button('Set up a controller').first().click();
+    await page.getByRole('button', { name: /Pro 3 Bluetooth Gamepad/ }).click();
+    await button('Save & connect').click();
+    await page.getByRole('button', { name: /8BitDo Pro 3 Receiver/ }).click();
+    await button('Review button test').click();
+    await expect(dialog).toContainText('Close games');
+    await expect(dialog).toContainText('Wait for Ready');
+    await expect(dialog).toContainText('Home + B can put the PC to sleep');
+    await button('Cancel').click();
+    expect(starts()).toHaveLength(0);
+    await expect(panel).not.toContainText('Tap Home');
+    await button('Review button test').click();
+    await button('Start 20-second test').click();
+    await expect(panel).toContainText('Ready ·');
+    expect(starts()[0]?.parameters).toEqual({
+      target: pro3Target,
+      review: 'c'.repeat(64),
+      confirm: true,
+      operation_id: expect.any(String),
+    });
+    await expect(button('Turn off layout')).toBeDisabled();
+    await expect(panel).toContainText(layout === 'xinput' ? '♥ + X (left)' : '♥ + X (top)');
+    await expect(panel).toContainText(layout === 'xinput' ? '♥ + B (right)' : '♥ + B (bottom)');
+    Object.assign(state.buttonTest, { home: true, refresh: true });
+    await expect(panel.getByText('Detected', { exact: true })).toHaveCount(2);
+    state.buttonTest.remaining = 4;
+    await expect(panel).toContainText('Release all buttons now');
+    await expect(panel).not.toContainText('Tap Home');
+    Object.assign(state.buttonTest, { ready: false, remaining: 0, suspend: true });
+    await expect(panel).toContainText('Test ended');
+    await expect(panel.getByText('Detected', { exact: true })).toHaveCount(3);
+    await expect(button('Turn off layout')).toBeEnabled();
+    expect(starts()).toHaveLength(1);
+    expect(state.calls.filter(({ parameters }) => parameters.operation_id).map(({ action }) => action))
+      .toEqual(['profile_save', 'pro3_test']);
+  });
+}
+
+test('a stale button test receipt cannot invite presses after a reconnect', async ({ page }) => {
+  const state = await mockApp(page, { empty: true, pro3: true });
+  state.layout = 'xinput';
+  state.testUnavailable = true;
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const controls = page.getByRole('region', { name: 'Pro 3 controls' });
+  await page.goto('/#token=' + TOKEN);
+  await button('Set up a controller').first().click();
+  await page.getByRole('button', { name: /Pro 3 Bluetooth Gamepad/ }).click();
+  await button('Save & connect').click();
+  await page.getByRole('button', { name: /8BitDo Pro 3 Receiver/ }).click();
+  await expect(controls).toContainText('sign out of your desktop');
+  await expect(button('Review button test')).toHaveCount(0);
+  state.testUnavailable = false;
+  state.testInterrupted = true;
+  await controls.getByRole('button', { name: 'Check again' }).click();
+  await button('Review button test').click();
+  await button('Start 20-second test').click();
+  await expect(controls).toContainText('Test unconfirmed');
+  await expect(controls).not.toContainText('Ready ·');
+  await expect(controls).not.toContainText('Tap Home');
+  state.receiverId = '2dc8:3109';
+  await button('Look again').click();
+  await expect(page.getByText(/The USB ID changed/)).toBeVisible();
+  await expect(button('Review button test')).toHaveCount(0);
 });
 
 test('a receiver name alone does not opt the Rare controller into Pro 3 controls', async ({
