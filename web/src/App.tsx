@@ -543,6 +543,12 @@ function HelpDialog({ close }: { close: () => void }) {
         To use Plex in Big Picture, choose Review Plex HTPC in Console setup. Exit Steam before
         changing the shortcut, artwork or controls. Select the Plex template in Steam to use it.
       </p>
+      <p>
+        In Settings → Quiver layouts, choose the game and how your NSO Nintendo 64 controller
+        connects. For Bluetooth, pair it with the PC first. Choose Check Quiver. An 8BitDo adapter
+        in XInput mode also needs you to follow the button prompts. Copy the flags into the game’s
+        launch options in Quiver. Remove the copied flags to undo the layout.
+      </p>
       <HelpPage />
     </dialog>
   );

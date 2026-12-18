@@ -507,6 +507,34 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       state.temporaryWake = params.receiver_only === true;
       return { verified: true, message: 'Wake settings read back.', device: usb(), plan: {} };
     }
+    if (action === 'quiver_layout') {
+      const buttons = ['A', 'B', 'Z', 'L', 'R', 'Start', 'C up', 'C down', 'C left', 'C right'];
+      const direct = params.connection === 'bluetooth';
+      const outputs =
+        params.project === 'zelda64'
+          ? ['A', 'X', 'LT', 'LB', 'RT', 'Start', 'Right stick click', 'RB', 'Y', 'B']
+          : ['A', 'X', 'LT', 'Right stick click', 'RT', 'Start', 'RB', 'LB', 'Y', 'B'];
+      const mapping = 'SDL_GAMECONTROLLERCONFIG=' + String(params.project);
+      const flags = direct
+        ? 'SDL_JOYSTICK_HIDAPI_NINTENDO_CLASSIC=0 ' + mapping
+        : params.inputs
+          ? mapping
+          : '';
+      return {
+        ready: !options.missingDevice,
+        message: direct
+          ? options.missingDevice
+            ? 'Connect a Bluetooth N64 controller.'
+            : 'Bluetooth connected. No calibration required.'
+          : options.missingDevice
+            ? 'Connect one receiver.'
+            : 'Found an 8BitDo receiver.',
+        existing: true,
+        camera: params.project === 'zelda64',
+        steps: buttons.map((button, index) => ({ button, output: outputs[index] })),
+        options: options.missingDevice ? '' : flags,
+      };
+    }
     if (action === 'settings_get') return settings();
     if (action === 'settings_save') {
       Object.assign(state.settings, params.changes);
