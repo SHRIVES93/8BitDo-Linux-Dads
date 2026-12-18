@@ -323,6 +323,11 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
             aliases: ['Super Nintendo Entertainment System', 'Super NES'],
             colorways: [], verified: false, evidence: 'Unverified',
             connection_note: 'Pair with an adapter or use PC Bluetooth.',
+          }, {
+            ...model, id: 'nso-n64', name: 'NSO Nintendo 64 Controller',
+            family: 'Nintendo Switch Online', image: '/assets/controllers/nso-n64.png',
+            aliases: ['N64'], colorways: [], verified: false, evidence: 'Unverified',
+            connection_note: 'Try Home to reconnect.',
           }] : []),
           ...(options.pro3
             ? [

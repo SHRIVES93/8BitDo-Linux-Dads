@@ -271,7 +271,10 @@ class App(DevicePages, ResumePage):
         if self.busy or not messagebox.askyesno(
                 "Suspend this PC now?",
                 "Save your game first. Have a keyboard or the power button handy. "
-                "Your receiver may reconnect without waking Linux.",
+                "With a USB receiver, turn the controller off now and leave the receiver plugged in. "
+                "With PC Bluetooth, stay connected until the PC sleeps, then turn the controller off if needed. "
+                "After 15 seconds asleep (20 for a docked Pro 3), turn the wireless controller back on. "
+                "A controller can reconnect without waking Linux.",
                 default="no", parent=self.root):
             return False
         self.run("Requesting suspend", lambda: subprocess.run(

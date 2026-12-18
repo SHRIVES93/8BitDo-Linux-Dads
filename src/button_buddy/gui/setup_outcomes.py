@@ -19,8 +19,12 @@ CHECKS = (
      "If Test screen refresh works but the controller trigger does not, reconnect the controller and try the "
      "configured trigger again. An optional Xbox/Guide/Home + X shortcut also needs its Steam Input mapping."),
     ("wake", "Controller wake", "Did this controller wake the PC from suspend?",
-     "Save your work, then choose Try suspend and approve its confirmation. Turn on the selected controller, "
-     "let it reconnect and use its wake control if it has one. Keep a keyboard or power button available. "
+     "Save your work. With a USB receiver, leave it plugged in and turn the controller off before each test. "
+     "With PC Bluetooth, stay connected until the PC sleeps, then turn the controller off if needed. "
+     "To turn off a Nintendo Switch Online controller, tap SYNC once "
+     "and release it. Holding it starts pairing. Choose Try suspend and confirm. After 15 seconds asleep "
+     "(20 for a docked Pro 3), "
+     "turn the controller back on in the same mode. Keep a keyboard or power button available. "
      "If you needed that fallback, answer No. If you did not attempt a controller wake, choose Not tested.",
      "If the PC stayed asleep, use the keyboard or power button to return. Go Back to the USB wake step to "
      "recheck this adapter. If its saved wake settings are on, check USB wake support in your PC's BIOS/UEFI. "

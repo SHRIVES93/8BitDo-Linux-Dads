@@ -42,7 +42,7 @@ Use the positions shown on screen. PudgyPad reports which presses reached this l
 
 ### Test sleep with the controller docked
 
-1. Save your work and keep a keyboard or power button handy. With the active connection saved, open **Test & finish**. Dock the pad for ten seconds and leave the dongle plugged into the PC.
+1. Save your work and keep a keyboard or power button handy. With the active connection saved, open **Test & finish**. Before each [wake test](../user-guide.md#test-wireless-controller-wake), dock the pad for ten seconds and check that its player lights go out. Leave the dongle plugged into the PC.
 2. Choose **Test sleep & wake**. Check the idle receiver ID (`2dc8:3109`) and port before confirming. Your layout stays on `2dc8:310b`. If the receiver changes while you review it, check the port again.
 3. Wait until the PC has been asleep for 20 seconds. Lift the pad and press Start if needed. Check the PC lights or fans before touching another device. If the PC stays asleep, use your fallback.
 4. Once the PC is awake and the light is steady, give XInput a few seconds to reconnect. Tap **♥** to refresh the TV. Record your observations when the active receiver returns. If you can’t tell what woke the PC, leave wake unconfirmed and record picture and audio separately.
@@ -55,7 +55,7 @@ Use **Home (♥)** as Guide. Look just to the right of the right stick. **Start*
 
 1. With Linux awake, open Steam's controller test. Verify each face button once, both sticks, the D-pad and triggers. Avoid a second Nintendo layout swap in Steam. If Steam also sees the original through raw HID, check which controller responds. Turn off the layout if one press produces two inputs.
 2. Wait for the connection. The **first solo Home (♥)** tap refreshes all screens once. Hold **Home** first and tap **X** within three seconds for a repeatable refresh and Big Picture request. Each refresh darkens all screens for about two seconds and can pause HDMI audio. With [HDMI Slap](../hdmi-cec.md) enabled, **♥ + X** requests the PC’s TV input and Big Picture. The solo tap and Steam launch preferences stay the same.
-3. Save your work and keep a keyboard or the power button handy. Hold **Home** and tap **B** within three seconds to suspend immediately. Reconnect the controller and wait for a steady light. Check whether Linux wakes and Big Picture opens automatically. The helper can refresh the TV only after Linux wakes. If the PC stays asleep, wake it another way. Once Linux is awake, try **Home + X** and record that manual request separately.
+3. Save your work and keep a keyboard or the power button handy. Hold **Home** and tap **B** within three seconds to suspend immediately. This tests the sleep shortcut and can leave the pad on. Wake the PC with your fallback. Run the [docked wake test](#test-sleep-with-the-controller-docked) separately and check whether Big Picture opens automatically. Once Linux is awake, try **Home + X** and record that manual request separately.
 4. Dock and undock, then reboot and sign in. Use the same USB port. Check the saved layout under **Connect** and repeat the Steam test. Record input, shortcut, wake, picture and audio separately under **Test & finish**. Follow the [controller reporting steps](./README.md#add-your-controller) to share results.
 
 ## If the layout is unavailable

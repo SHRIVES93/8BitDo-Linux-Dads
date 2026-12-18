@@ -134,6 +134,9 @@ test('guided controller setup reviews exact changes and records only explicit ob
   await expect(page.getByRole('heading', { name: 'Give it a real-world try.' })).toBeVisible();
   await expect(page.locator('.page-heading')).toContainText('TV or monitor');
   await expect(page.locator('.page-heading')).toContainText('picture and sound');
+  await expect(page.getByText(/Turn the controller off before each wake test/)).toBeVisible();
+  await expect(page.getByText(/power switch or button/)).toBeVisible();
+  await expect(page.getByText(/back on in the same mode/)).toBeVisible();
   await page
     .getByRole('group', { name: 'Controller input', exact: true })
     .getByLabel('Worked', { exact: true })
@@ -329,6 +332,7 @@ test('TV sizing shortcuts and offline help work at 200 percent on a narrow scree
   await expect(page.locator('html')).toHaveAttribute('data-zoom', '200');
   await page.keyboard.press('F1');
   await expect(page.getByRole('heading', { name: 'A little help, right here.' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('tap SYNC once');
   const remote = page.getByRole('dialog').locator('details').filter({ hasText: 'RDP or SSH' });
   await remote.locator('summary').click();
   await expect(remote.locator('p')).toContainText('sign-in screen');

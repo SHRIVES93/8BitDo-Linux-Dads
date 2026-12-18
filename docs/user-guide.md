@@ -15,10 +15,27 @@ Open **PudgyPad** from the applications menu or run `pudgypad gui`. The app open
 3. **USB wake** — Want to wake the PC with this controller? [Review and apply wake settings](#choose-usb-wake-for-each-device). Otherwise choose **Skip USB wake**. Skipping leaves any previous changes in place.
 4. **TV & Steam** — Choose [Console setup](#console-setup) for desktop startup and sign-in options, or **Skip for now**. To start playing without a second press, choose [Automatically launch on controller wake](#launch-on-controller-wake). The separate TV button setup needs a supported 8BitDo USB receiver and a local Plasma Wayland session. Choose **Review the complete plan**. If there are [changes to make](quick-setup.md#what-tv--steam-setup-changes) and no blockers, choose **Apply reviewed setup** and confirm. For repeat refreshes, try the optional [Guide + X community layout](#repeat-the-refresh-with-xboxguidehome--x). Select **Continue to testing** when ready or to skip TV setup on [another desktop](configurations.md#partial-feature-path-for-gnome-cinnamon-and-other-desktops).
 5. **Test & finish** — With the PC awake and the default TV trigger enabled, wait for the receiver to connect. Tap **Xbox/Guide/Home** alone. This refreshes all displays once per connection. Expect two seconds of darkness and a possible pause in HDMI audio. Check that picture and sound return. If you use Steam, choose **Open Steam Big Picture** and test the buttons.
-6. If you want to test sleep, **save your work** and keep a keyboard or the power button within reach. Check [firmware support](wake.md#check-the-bios-or-uefi-first), then choose **Test sleep & wake** and confirm. Try waking the PC with the controller. If you needed the fallback, mark controller wake **Didn’t work**.
+6. To test wake, check [firmware support](wake.md#check-the-bios-or-uefi-first). Follow the [sleep and wake test](#test-wireless-controller-wake) for your connection.
 7. Choose **Worked**, **Didn’t work** or **Not tested** for each result. Select **Save my observations**, then **Finish setup** to see the summary. **Back home** returns to your controller cards.
 
 [What each test checks](quick-setup.md#answer-the-test-questions) · [Fix a problem](#troubleshooting) · [Set up the optional Xbox/Guide/Home + X shortcut](#repeat-the-refresh-with-xboxguidehome--x)
+
+## Test wireless controller wake
+
+Putting the PC to sleep can leave the controller connected. To test a fresh
+connection, start with the steps for your connection type.
+
+1. Save your work and keep a keyboard or the PC’s power button within reach. Check that the controller works while the PC is awake.
+2. **USB receiver or 8BitDo USB Wireless Adapter** — Turn off the controller using the table below and wait for its player lights to go out. Leave the receiver in the same port. Unplugging it can reset temporary wake settings. **PC Bluetooth** — Keep the controller connected so PudgyPad can verify it.
+3. In **Test & finish**, choose **Test sleep & wake** and confirm. With PC Bluetooth, turn off the controller if needed once the PC sleeps. If PudgyPad can’t verify an [idle USB receiver](wake.md#shared-hub-wake-for-8bitdo-usb-adapters), use **Sleep** from the desktop. Keep the saved connection.
+4. Once the PC is asleep, wait 15 seconds (20 for a docked Pro 3). **Turn the controller back on** in the same mode.
+5. Check the PC’s lights or fans before touching another device. If the PC stays asleep, use your fallback and mark controller wake **Didn’t work**. Once reconnected, check input, picture, audio and Steam separately. A blank TV can hide an awake PC.
+
+| Controller | Turn off | Turn back on |
+| --- | --- | --- |
+| 8BitDo with a power switch | Note the current mode and switch the controller off. | Switch back to the same mode. |
+| [Docked Pro 3](controllers/pro3.md#test-sleep-with-the-controller-docked) | Place it on the powered dock for ten seconds. | Lift it and press **Start** if needed. |
+| Nintendo Switch Online | [Tap and release SYNC once](https://en-americas-support.nintendo.com/app/answers/detail/a_id/56727/) on the controller. Holding SYNC starts pairing. Leave the adapter’s button alone. | Try **Home** on N64 or Genesis, **Start** on NES or SNES, or **A** on a Famicom pad without Start. |
 
 ## Console setup
 
@@ -76,7 +93,7 @@ your local desktop to link a controller and test it.
 1. In **Connect**, choose **Connection method**. For **8BitDo USB Wireless Adapter** or **8BitDo USB Wireless Adapter 2**, pair one controller to the adapter and choose the USB device while the pad works. For **PC Bluetooth**, pair to Linux and choose the controller on the correct radio. Use **2.4 GHz receiver** for the controller’s own dongle. Select **Use this connection**.
 2. Check [USB wake](#choose-usb-wake-for-each-device) separately. Try the direct port you already use for wake. Enabling launch leaves the PC’s wake settings unchanged.
 3. Under **TV & Steam**, select **Automatically launch on controller wake → Review wake options → Save wake options**. Enable the resume helper or restart it after updating. Keep Steam running or allow **Start Steam if closed** in Settings.
-4. Save your work. Turn off the pad, put the PC to sleep from the desktop and wait 15 seconds. Try **Start** on an NSO NES or SNES pad, **Home** on N64, or another regular button if needed. Keep a keyboard or power button within reach. Check PC wake, controller input, TV, sound and Steam separately.
+4. [Test wireless controller wake](#test-wireless-controller-wake) using the steps for your connection. Watch for one TV refresh and one Big Picture launch when the pad reconnects.
 5. Repeat with a keyboard wake while the pad stays off. The helper should leave the TV and Steam alone. Test again after restarting the PC. In **Test & finish**, record only what you observed for this controller and connection.
 
 **What changes for this PC.** While any controller has this option on, the
