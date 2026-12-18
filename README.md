@@ -94,7 +94,11 @@ See the [roadmap](docs/roadmap.md) for planned controller support, TV power cont
 
 ## Support and contributions
 
-Tested your setup? [Share what worked or failed](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md) or [send a fix](CONTRIBUTING.md). Partial results help. Mark anything you skipped as untested.
+My goal is to support as many controllers as I can. I’ll personally test the ones I own and others I can get my hands on. If I don’t have your model, your testing can help me add support.
+
+I welcome [controller issues](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md) and [pull requests](CONTRIBUTING.md#send-changes-through-a-pull-request) with [evidence from real hardware](CONTRIBUTING.md#help-confirm-another-configuration). Failures and partial results help too. Mark anything you skipped as untested.
+
+Haven’t tested yet? [Request a setup guide](docs/controllers/README.md#request-a-setup-guide) for your model and connection.
 
 For a whole living-room PC, use the [system report](docs/hardware-notes.md#system-capability-reports) to record Wake-on-LAN, USB power and wake, HDMI-CEC and any changes you needed.
 

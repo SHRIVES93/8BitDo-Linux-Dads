@@ -8,30 +8,45 @@
 
 ## Help confirm another configuration
 
-Tried a different controller, desktop or distro? [Share what happened](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md).
-Failures and partial results help too. The [other configurations](docs/configurations.md)
-are starting points that the maintainer hasn't personally tested.
+I welcome [issues](https://github.com/SHRIVES93/pudgypad/issues/new?template=controller-report.md)
+and pull requests even if I don’t own your controller. For a controller bug,
+fix or compatibility claim, include evidence from real hardware in the issue
+or PR. You can also link a tester’s report for the same build and setup.
+Need help getting started? [Request a setup guide](docs/controllers/README.md#request-a-setup-guide)
+before testing.
 
 - **One controller** — Follow the [field checklist](docs/hardware-notes.md#field-reports).
-  Record the exact build, hardware and connection. Report PC wake, picture,
-  audio and Steam input separately. Mark anything you skipped as untested.
+  Give the model, mode, receiver or connection, Linux session and exact build.
+  Describe the steps, expected result and what happened in each trial.
+  Include the completed trial table or a reviewed hardware report.
+  Add a redacted log excerpt, screenshot or short clip when it helps
+  show what happened. Failures and partial tests count.
+  Mark anything you skipped as untested.
 - **A whole PC** — Use a [system capability report](docs/hardware-notes.md#system-capability-reports)
   for each configuration. Separate sleep from shutdown, USB power from wake,
   and each HDMI-CEC action. Include any changes or extra hardware.
   Run `pudgypad hardware system-check --require-result PATH` before sharing.
 
+Testing another desktop or distro? Check the [starting configurations](docs/configurations.md).
 Review the full file for private data. Put extra context and source URLs in
 the issue. For bugs, include the distro, desktop session, systemd version,
 Steam installation, affected USB IDs and only relevant journal excerpts.
 Remove addresses, usernames, serial numbers and unrelated device names.
 
-When updating compatibility, link the human report for the exact build and
-setup. Keep conflicting results visible. Software checks alone cannot confirm
-physical behavior.
+When updating compatibility, link the report for each feature and keep
+conflicting results visible. A successful community test can earn
+[Community Verified](docs/pudgy-approved.md#what-the-badges-mean).
+I reserve **Pudgy Approved** for features I’ve tested myself.
+Software checks alone cannot confirm physical behavior.
 
 Before proposing a default display-mode cycle, document its effect on HDMI audio, HDR, VRR, color range, resolution, refresh rate, and multi-display layouts.
 
 ## Send changes through a pull request
+
+List the checks you ran and their results. For a controller fix, show what
+happened before and after the change on the same setup. For new support,
+test the proposed build and link or include the results. For changes that
+don’t affect hardware, describe how you checked the code or documentation.
 
 Write for someone setting up PudgyPad for the first time. When the steps
 change, update the [main walkthrough](docs/development/README.md#documentation-owners)

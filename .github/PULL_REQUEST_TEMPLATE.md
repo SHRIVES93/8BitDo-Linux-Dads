@@ -8,7 +8,9 @@ Describe what people can do and any limitations they should know about.
 
 ## Verification
 
-List the checks actually run and any untested hardware.
+- Which checks did you run and what were the results?
+- For controller changes, include or link [hands-on test evidence](https://github.com/SHRIVES93/pudgypad/blob/main/CONTRIBUTING.md#help-confirm-another-configuration) for the proposed build. Show before and after results for fixes.
+- What failed or remains untested?
 
 - [ ] Atomic Conventional Commits include their completed change notes.
 - [ ] If docs or behavior changed, I used the [documentation map](https://github.com/SHRIVES93/pudgypad/blob/main/docs/development/README.md#documentation-owners) to check the first-run steps, remove outdated directions and verify claims against this build.
