@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Set up a controller in a local browser, review changes to USB wake and TV settings, and record what worked.
+- Pair with [PC Bluetooth](docs/user-guide.md#bluetooth-and-missing-tools) inside the wizard and review controller wake separately from the Bluetooth adapter’s USB wake setting.
 - Choose [Console setup](docs/user-guide.md#console-setup) to start Big Picture at sign-in, hide the idle pointer or review Plasma locking and automatic login. Each option needs a separate confirmation.
 - [Add Plex HTPC to Big Picture](docs/user-guide.md#plex-in-big-picture) with optional library artwork and local XInput templates. Keep existing Steam shortcuts and custom images.
 - Try [Quiver layouts](docs/user-guide.md#quiver-layouts) for an NSO N64 controller paired directly over Bluetooth or connected through an 8BitDo XInput adapter. Copy separate launch flags for Zelda and Banjo.

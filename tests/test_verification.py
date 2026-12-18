@@ -91,6 +91,16 @@ class VerificationTests(unittest.TestCase):
                 self.wake_context[key] = previous
         self.assertEqual(len(verification.history(self.target)), 2)
 
+    def test_bluetooth_permission_changes_only_invalidate_wake_related_observations(self):
+        target = {**self.target, "key": "bluetooth:hci0:AA:BB:CC:DD:EE:FF", "adapter": "hci0",
+                  "kind": "bluetooth-controller", "wake_allowed": True}
+        verification.record_many(target, dict.fromkeys(verification.CHECKS, "yes"))
+        self.assertFalse(verification.latest(target)["wake"]["stale"])
+        for allowed in (False, None):
+            latest = verification.latest({**target, "wake_allowed": allowed})
+            self.assertEqual({key for key, item in latest.items() if item["stale"]}, {"wake", "picture", "audio"})
+        self.assertNotIn("AA:BB:CC:DD:EE:FF", verification._path().read_text())
+
     def test_watcher_and_listener_live_states_only_invalidate_relevant_checks(self):
         verification.record_many(self.target, {check: "yes" for check in verification.CHECKS})
         for unit, field, value, affected in (

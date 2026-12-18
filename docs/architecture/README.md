@@ -13,6 +13,7 @@ for Decky’s JSON contract.
 
 | Event or request | Owner | Action and boundary |
 | --- | --- | --- |
+| [Pair and configure PC Bluetooth](../user-guide.md#bluetooth-and-missing-tools) | `BluetoothPanel`, `Wizard.tsx` → `browser_api.py` → `bluetooth.py` | The local service uses BlueZ for confirmed radio power-on, requested discovery and confirmed pairing. `_bluetooth_wake()` checks the connected gamepad’s radio and address and verifies `Device1.WakeAllowed`. The radio’s USB policy has a separate review. |
 | Review, apply or undo USB wake | `web/src/Wizard.tsx` → `browser_api.py` → `wake.py`, `wake_helper.py` | `reviewWake` requests `wake_preview`. Only confirmation requests `wake_apply`. See the [API contract](../development/browser-api.md#mutations), `tests/test_browser_api.py` for stale plans and readback, and `tests/test_usb_wake.py` for shared hubs and rollback. [Physical results](../hardware-notes.md#usb-wake-observations) are separate. |
 | Review or apply automatic setup | `quicksetup.py` | Check prerequisites and the chosen receiver; apply the reviewed plan, verify it and preserve explicit choices. Own setup rollback and login-repair enrollment. |
 | Check [firmware](../user-guide.md#check-firmware) | `FirmwarePanel` → `browser_api.dispatch` → `firmware.check` | Read the linked device only on request. Require a unique, stable USB match for the 8BitDo fwupd plugin or read the standard Bluetooth firmware characteristic. External links open separately. No release catalog, downloads or firmware writes. |

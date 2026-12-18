@@ -106,6 +106,7 @@ const success = (result: Data) => ({ api_version: 1, ok: true, result });
 export interface FixtureOptions {
   empty?: boolean;
   nso?: boolean;
+  pcBluetooth?: boolean;
   pro3?: boolean;
   evdev?: 'missing' | 'denied' | 'unavailable' | 'incomplete';
   expired?: boolean;
@@ -141,6 +142,10 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     listener: false,
     disconnected: false,
     paired: false,
+    radioOn: true,
+    gamepadDetected: true,
+    controllerWake: false as boolean | null,
+    radioWake: false,
     shortcut: !!options.shortcutKey,
     shortcutKey: options.shortcutKey || 'Ctrl+Alt+Shift+R',
     shortcutConflict: !!options.shortcutConflict,
@@ -189,22 +194,27 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       manageable: !state.noWakeSwitch,
     },
   });
+  const radio = { kind: 'usb', port: '1-14', id: '8087:0aaa' };
   const bluetooth = () => ({
     adapters: [
       {
         adapter: 'hci0',
         address: '00:00:00:00:00:01',
         name: 'Built-in Bluetooth',
-        powered: true,
+        powered: state.radioOn,
         is_default: true,
+        ...(options.pcBluetooth ? { usb_port: radio.port, usb_id: radio.id } : {}),
       },
+      ...(options.pcBluetooth
+        ? [{ adapter: 'hci1', name: 'External Bluetooth', powered: true, is_default: false }]
+        : []),
     ],
     default_adapter: 'hci0',
     devices: [
       {
         address: 'AA:BB:CC:DD:EE:FF',
         adapter: 'hci0',
-        name: '8BitDo Pro 2',
+        name: options.pcBluetooth ? 'N64 Controller' : '8BitDo Pro 2',
         paired: state.paired,
         connected: state.paired,
         trusted: state.paired,
@@ -317,17 +327,18 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
       return {
         controllers: [
           model,
+          ...(options.pcBluetooth || options.nso ? [{
+            ...model, id: 'nso-n64', name: 'NSO Nintendo 64 Controller',
+            family: 'Nintendo Switch Online', image: '/assets/controllers/nso-n64.png',
+            aliases: ['N64'], colorways: [], verified: false, evidence: 'Unverified',
+            connection_note: 'Pair with an adapter or use PC Bluetooth.',
+          }] : []),
           ...(options.nso ? [{
             ...model, id: 'nso-snes', name: 'NSO SNES Controller',
             family: 'Nintendo Switch Online', image: '/assets/controllers/nso-snes.png',
             aliases: ['Super Nintendo Entertainment System', 'Super NES'],
             colorways: [], verified: false, evidence: 'Unverified',
             connection_note: 'Pair with an adapter or use PC Bluetooth.',
-          }, {
-            ...model, id: 'nso-n64', name: 'NSO Nintendo 64 Controller',
-            family: 'Nintendo Switch Online', image: '/assets/controllers/nso-n64.png',
-            aliases: ['N64'], colorways: [], verified: false, evidence: 'Unverified',
-            connection_note: 'Try Home to reconnect.',
           }] : []),
           ...(options.pro3
             ? [
@@ -413,6 +424,11 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
           ? []
           : [
               usb(),
+              ...(options.pcBluetooth ? [{
+                ...radio, kind: 'bluetooth', name: 'Intel Bluetooth', target: radio,
+                wakeup: state.radioWake ? 'enabled' : 'disabled',
+                wake_policy: { manageable: true, persistent: state.radioWake },
+              }] : []),
               ...(options.secondDevice
                 ? [
                     {
@@ -437,7 +453,13 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
                 },
               ]
             : [],
-        bluetooth: state.paired ? bluetooth().devices : [],
+        bluetooth: state.paired && state.gamepadDetected
+          ? bluetooth().devices.map((device) => ({
+              ...device,
+              wake_allowed: state.controllerWake,
+              wake_target: options.pcBluetooth ? radio : null,
+            }))
+          : [],
         problems: [],
       };
     if (action === 'listener') {
@@ -499,6 +521,13 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
         state.hubWake = 'enabled';
       }
       return { verified: true, message: 'Hub settings read back.' };
+    }
+    if (options.pcBluetooth && (params.target as Data)?.port === radio.port) {
+      if (action === 'wake_preview') return { review, summary: 'USB 1-14 · 8087:0aaa' };
+      if (action === 'wake_apply') {
+        state.radioWake = params.state === 'enabled' && !params.undo;
+        return { verified: true };
+      }
     }
     if (action === 'wake_preview')
       return {
@@ -603,7 +632,15 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
           observations: state.observations,
         },
       };
+    if (action === 'bluetooth_power_on') {
+      state.radioOn = true;
+      return { adapter: params.adapter, powered: true };
+    }
     if (action === 'bluetooth_devices' || action === 'bluetooth_scan') return bluetooth();
+    if (action === 'bluetooth_wake') {
+      state.controllerWake = params.enabled === true;
+      return { target: params.target, wake_allowed: state.controllerWake, verified: true };
+    }
     if (action === 'bluetooth_connect') {
       state.paired = true;
       return { device: bluetooth().devices[0], message: 'Controller paired and connected.' };

@@ -179,6 +179,8 @@ def contexts(target, checks):
         if check in {"wake", "picture", "audio"}:
             facts["usb_wake"] = wake
             facts["complete"] &= wake["complete"]
+            if target.get("kind") == "bluetooth-controller" and type(target.get("wake_allowed")) is bool:
+                facts["bluetooth_wake_allowed"] = target["wake_allowed"]
         result[check] = facts
     return result
 

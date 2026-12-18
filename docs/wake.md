@@ -27,7 +27,7 @@ If the controller cannot wake your PC, explore [Wake-on-LAN or a physical remote
 
 ## Inspect the connection
 
-Run `pudgypad devices` to inspect the [USB inventory](usb.md). Match the port and USB ID, especially if two receivers look alike. A Bluetooth pad uses the matching USB adapter’s wake path when Linux can identify it. Changing that adapter affects its other Bluetooth devices too.
+Run `pudgypad devices` to inspect the [USB inventory](usb.md). Match the port and USB ID, especially if two receivers look alike. A built-in Bluetooth radio can use an internal USB port. Its USB wake setting affects every device sharing the radio. The [individual controller’s Bluetooth wake permission](user-guide.md#bluetooth-and-missing-tools) is separate. Restoring USB wake leaves that permission unchanged.
 
 The kernel flag describes the current connection. PudgyPad tracks the saved preference separately.
 

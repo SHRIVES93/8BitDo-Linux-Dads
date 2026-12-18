@@ -11,8 +11,8 @@ Open **PudgyPad** from the applications menu or run `pudgypad gui`. The app open
 [Install PudgyPad](getting-started/install.md), open it and choose **Set up a controller** on Home. To add another, choose **My controllers → Add a controller**.
 
 1. **Your controller** — Search by model, color or edition. Choose **Verified** for models with a [tested setup](pudgy-approved.md#results-so-far), **Unverified** for the others or **All** to clear the filter. Select your model, then its **Colorway**. For example, choose **Ultimate 3-mode Controller for Xbox → Rare 40th Anniversary Edition**. Leave the colorway unspecified if you’re unsure. Choose a name, label color and optional preferred player, then **Save & connect**. If the model is missing, choose **All → Another controller / I’m not sure**.
-2. **Connect** — Plug in your receiver or data cable and turn on the controller in the [right mode](usb.md). Select **Look again** and pick the matching card. If you have a Pro 3 receiver, you can [choose a layout and review Home shortcuts](controllers/pro3.md) here. Choose **Use this connection**. For Bluetooth, [pair your controller](#bluetooth-and-missing-tools).
-3. **USB wake** — Want to wake the PC with this controller? [Review and apply wake settings](#choose-usb-wake-for-each-device). Otherwise choose **Skip USB wake**. Skipping leaves any previous changes in place.
+2. **Connect** — For built-in Bluetooth, choose [PC Bluetooth](#bluetooth-and-missing-tools) under **Connection method**. For USB, plug in your receiver or data cable and turn on the controller in the [right mode](usb.md). Select **Look again** and pick the matching card. If you have a Pro 3 receiver, you can [choose a layout and review Home shortcuts](controllers/pro3.md) here. Choose **Use this connection**.
+3. **USB wake** or **Bluetooth wake** — To wake the PC with this controller, [review the USB settings](#choose-usb-wake-for-each-device) and, for PC Bluetooth, the [controller’s permission](#bluetooth-and-missing-tools). You can continue without making changes. Skipping leaves previous choices in place.
 4. **TV & Steam** — Choose [Console setup](#console-setup) for desktop startup and sign-in options, or **Skip for now**. To start playing without a second press, choose [Automatically launch on controller wake](#launch-on-controller-wake). The separate TV button setup needs a supported 8BitDo USB receiver and a local Plasma Wayland session. Choose **Review the complete plan**. If there are [changes to make](quick-setup.md#what-tv--steam-setup-changes) and no blockers, choose **Apply reviewed setup** and confirm. For repeat refreshes, try the optional [Guide + X community layout](#repeat-the-refresh-with-xboxguidehome--x). Select **Continue to testing** when ready or to skip TV setup on [another desktop](configurations.md#partial-feature-path-for-gnome-cinnamon-and-other-desktops).
 5. **Test & finish** — With the PC awake and the default TV trigger enabled, wait for the receiver to connect. Tap **Xbox/Guide/Home** alone. This refreshes all displays once per connection. Expect two seconds of darkness and a possible pause in HDMI audio. Check that picture and sound return. If you use Steam, choose **Open Steam Big Picture** and test the buttons.
 6. To test wake, check [firmware support](wake.md#check-the-bios-or-uefi-first). Follow the [sleep and wake test](#test-wireless-controller-wake) for your connection.
@@ -90,8 +90,8 @@ you pick up a controller. You can explore the controls without connecting
 hardware in **My controllers → Edit → Controller wake & shortcuts**. Use
 your local desktop to link a controller and test it.
 
-1. In **Connect**, choose **Connection method**. For **8BitDo USB Wireless Adapter** or **8BitDo USB Wireless Adapter 2**, pair one controller to the adapter and choose the USB device while the pad works. For **PC Bluetooth**, pair to Linux and choose the controller on the correct radio. Use **2.4 GHz receiver** for the controller’s own dongle. Select **Use this connection**.
-2. Check [USB wake](#choose-usb-wake-for-each-device) separately. Try the direct port you already use for wake. Enabling launch leaves the PC’s wake settings unchanged.
+1. In **Connect**, choose **Connection method**. For **8BitDo USB Wireless Adapter** or **8BitDo USB Wireless Adapter 2**, pair one controller to the adapter and choose the USB device while the pad works. For [PC Bluetooth](#bluetooth-and-missing-tools), choose the connected controller on the correct radio. Use **2.4 GHz receiver** for the controller’s own dongle. Select **Use this connection**.
+2. Check the controller’s Bluetooth wake permission where available and [USB wake](#choose-usb-wake-for-each-device) separately. Enabling launch leaves the PC’s wake settings unchanged.
 3. Under **TV & Steam**, select **Automatically launch on controller wake → Review wake options → Save wake options**. Enable the resume helper or restart it after updating. Keep Steam running or allow **Start Steam if closed** in Settings.
 4. [Test wireless controller wake](#test-wireless-controller-wake) using the steps for your connection. Watch for one TV refresh and one Big Picture launch when the pad reconnects.
 5. Repeat with a keyboard wake while the pad stays off. The helper should leave the TV and Steam alone. Test again after restarting the PC. In **Test & finish**, record only what you observed for this controller and connection.
@@ -153,7 +153,7 @@ notes, available versions and installation on its own site or in its software.
 
 For a Pro 3, [check receiver wake in Connect](controllers/pro3.md#check-receiver-wake-without-moving-the-layout) before saving a different port. If you see **Receiver wake unavailable**, a direct connection may still offer [Shared hub wake](wake.md#shared-hub-wake-for-the-pro-3). This separate option persists across reboots and lets other devices on that hub wake the PC too. Choose **Skip USB wake** to leave the settings alone.
 
-Open your controller’s setup and select its connection. On **USB wake**, check the device and port. For Bluetooth, the setting applies to every device sharing that USB adapter. If the adapter has no usable USB wake path, keep another way to wake the PC.
+Open your controller’s setup and select its connection. Check the device and port. For [PC Bluetooth](#bluetooth-and-missing-tools), USB wake affects the entire radio. Other devices sharing it may also wake the PC. Changing the radio setting leaves the controller’s own permission alone.
 
 1. Leave **Keep this wake setting after reconnects and restarts** checked to save it for this device and port. Clear it for a temporary test.
 2. **Include supported external USB hubs** is off by default. Select it only if you want to enable the hubs shown in the review. Other devices on those hubs may wake the PC too.
@@ -174,7 +174,7 @@ Press **F1** for offline **Help & recovery**. Opening help keeps your draft and 
 | --- | --- |
 | Identify a controller, link its connection, configure wake, and test it | **Home → Set up a controller**, or a card in **My controllers** |
 | Change a saved controller’s name, color, or manually observed Steam player | **My controllers → Edit** |
-| Pair or reconnect a Bluetooth controller | **Bluetooth** |
+| Pair or reconnect a Bluetooth controller | **Connect → PC Bluetooth** in setup, or **Bluetooth** for pairing alone |
 | Change Steam, delay, or display preferences | **Settings → Steam / After resume / Display / Display mode** |
 | Change the resume helper or the receiver trigger | **Settings → Background helpers & recovery** |
 | Save or restore a working setup | **Settings** or **Help & recovery → Background helpers & recovery** |
@@ -316,9 +316,17 @@ Expand **Test shortcut** once you see **Desktop shortcut ready**. With Linux awa
 
 ## Bluetooth and missing tools
 
-Turn on the PC radio, put the controller in pairing mode, and open **Bluetooth**. Verify the selected radio, then choose **Look for controllers** for a ten-second scan. Check the device name, address, and adapter before **Pair & connect**; use **Connect** for an already paired device. **Trust the controller I choose** is an explicit optional choice to allow later reconnection. An existing trust setting is preserved when this choice is off.
+Use **PC Bluetooth** to pair directly with Linux through the PC’s built-in radio or a standard Bluetooth adapter. If you’re switching from an 8BitDo USB Wireless Adapter, unplug it before pairing. To keep using it, [choose its USB connection](#launch-on-controller-wake) instead.
 
-Scanning and new connection initiation use the desktop’s default radio. To use another one, make it the default in desktop Bluetooth settings first. Already connected devices can still be managed on their exact radio. A paired name does not establish controller input or wake support. After pairing, choose **Set up a controller** and link its Bluetooth connection. [Bluetooth reference](controllers.md).
+1. In **Connect**, choose **Pair a Bluetooth controller** or select **PC Bluetooth** under **Connection method**. Check the adapter name and radio number (such as `hci0`). A built-in radio may also show an internal USB port and ID. If already connected, skip to step 4. If it’s off, confirm **Turn on Bluetooth**. Other paired devices may reconnect. Scanning uses your default radio. Use desktop Bluetooth settings to change the default or turn the radio off.
+2. Put the controller in [pairing mode](controllers.md#set-the-hardware-mode). On an NSO N64, hold **SYNC** until the lights cycle. Choose **Look for controllers** to scan for ten seconds.
+3. Check the name and address. Optionally select **Trust the controller I choose** to allow later reconnections. Leaving it unchecked preserves existing trust. Confirm **Pair & connect** or **Connect** for a paired device. Watch for a prompt on the desktop.
+4. Under **Connected controllers**, select the matching card and choose **Use this connection**. If the card is missing, try **Refresh Bluetooth** and [check the controller mode](controllers.md#if-something-goes-wrong).
+5. In **Bluetooth wake → Controller wake**, choose **Allow controller wake** if available and confirm. Look for **Allowed**. To revoke permission, choose **Turn off controller wake**. Under **Bluetooth radio wake**, [review the radio’s USB settings](#choose-usb-wake-for-each-device) separately. You can continue without changing either setting.
+
+**Test wake with PC Bluetooth.** Check input while the PC is awake. Save your work and keep a keyboard handy. Leave the controller connected when you choose **Test sleep & wake**. Once the PC sleeps, turn the controller off if it’s still on. On an NSO N64, tap **SYNC** once and wait for the lights to go out. After 15 seconds asleep, turn the controller back on (press **Home** on N64). Check whether the PC resumes before touching the keyboard. Steady controller lights alone don’t confirm wake.
+
+For pairing alone, open **Bluetooth** from the main menu. PudgyPad uses the PC’s Bluetooth service, BlueZ. Scanning starts only when requested.
 
 For missing software, open **Help & recovery → Check the tools this PC needs**. Select the feature groups, choose **Check selected tools**, and read the package summary. **Review & install tools** requires a fresh review and desktop administrator approval where needed. [Dependency reference](dependencies.md). Use **Help & recovery → Optional: Decky companion → Check Decky** to inspect an existing Loader/plugin installation only when you request it. The optional [Decky companion](decky.md) remains separate and is not required for this browser interface; this check does not install Loader.
 

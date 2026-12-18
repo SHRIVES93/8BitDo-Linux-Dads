@@ -303,10 +303,13 @@ class BrowserApiTests(unittest.TestCase):
         self.device.update(kind="bluetooth", id="8087:0033")
         self.bt_connected.return_value = [{"adapter": "hci0", "address": BT_TARGET["address"],
                                           "name": "Controller", "usb_port": self.device["port"],
-                                          "usb_id": self.device["id"], "paired": True, "connected": True, "trusted": False}]
+                                          "usb_id": self.device["id"], "paired": True, "connected": True,
+                                          "trusted": False, "wake_allowed": False}]
         found = self.result(self.read("devices", all=True))
         self.assertEqual(found["bluetooth"][0]["wake_target"], found["usb"][0]["target"])
         self.assertEqual(found["bluetooth"][0]["target"], BT_TARGET)
+        self.assertIs(found["bluetooth"][0]["wake_allowed"], False)
+        self.assertIs(web._resolve_target(BT_TARGET)["wake_allowed"], False)
         self.usb_discover.side_effect = RuntimeError("USB unavailable")
         found = self.result(self.read("devices"))
         self.assertEqual(len(found["bluetooth"]), 1)
@@ -718,6 +721,8 @@ class BrowserApiTests(unittest.TestCase):
     def test_known_bluetooth_devices_include_radio_and_cached_state_without_scanning(self):
         self.mock(bluetooth, "_paths", return_value=["/org/bluez/hci0", "/org/bluez/hci1"])
         self.mock(bluetooth, "_adapter", return_value="/org/bluez/hci1")
+        self.mock(bluetooth, "_usb_adapter", side_effect=lambda radio:
+                  {"usb_port": "1-14", "usb_id": "8087:0aaa"} if radio == "hci0" else {})
         self.mock(bluetooth, "_properties", return_value={"Address": "11:22:33:44:55:66",
                                                         "Alias": "Radio\x1b", "Powered": True, "Discovering": False})
         self.mock(bluetooth, "_devices", side_effect=lambda path: [(path + "/dev_AA_BB_CC_DD_EE_FF", {
@@ -730,7 +735,100 @@ class BrowserApiTests(unittest.TestCase):
         self.assertEqual(found["devices"][0]["target"], BT_TARGET)
         self.assertFalse(found["devices"][0]["connected"])
         self.assertEqual(found["adapters"][0]["name"], "Radio")
+        self.assertEqual(found["adapters"][0]["usb_port"], "1-14")
+        self.assertEqual(found["adapters"][0]["usb_id"], "8087:0aaa")
+        self.assertNotIn("usb_port", found["adapters"][1])
         discovery.assert_not_called()
+
+    def test_bluetooth_power_on_requires_reviewed_radio_and_readback(self):
+        params = {"adapter": "hci0", "address": "AA:00:11:22:33:44", "confirm": True}
+        before = {"Address": params["address"], "Powered": False}
+        after = {**before, "Powered": True}
+        props = self.mock(bluetooth, "_properties", return_value=before)
+        write = self.mock(bluetooth, "_run")
+        self.mock(bluetooth.time, "sleep")
+        for extra, code in (({"confirm": False}, "confirmation_required"),
+                            ({"adapter": "hci0/other"}, "invalid_request"),
+                            ({"address": "00:11:22:33:44:55"}, "adapter_changed"),
+                            ({"powered": False}, "invalid_request")):
+            self.error(self.mutate("bluetooth_power_on", **{**params, **extra}), code)
+        write.assert_not_called()
+        self.error(self.mutate("bluetooth_power_on", **params), "action_failed")
+        write.reset_mock()
+        props.side_effect = [before, before, after, after]
+        for _ in range(2):
+            self.assertTrue(self.result(self.mutate("bluetooth_power_on", **params))["powered"])
+        write.assert_called_once_with(*bluetooth.BUS, "--timeout=5s", "set-property", "org.bluez",
+                                      "/org/bluez/hci0", bluetooth.ADAPTER, "Powered", "b", "true")
+
+    def bluetooth_wake_device(self):
+        path = "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF"
+        state = {"Alias": "N64 Controller", "Address": BT_TARGET["address"], "Icon": "input-gaming",
+                 "Paired": True, "Connected": True, "Trusted": False, "WakeAllowed": False}
+
+        def read(device_path, interface, *keys):
+            self.assertEqual((device_path, interface), (path, bluetooth.DEVICE))
+            try:
+                return {key: state[key] for key in keys}
+            except KeyError as exc:
+                raise RuntimeError("Unsupported field") from exc
+
+        self.mock(bluetooth, "_paths", return_value=[path])
+        self.mock(bluetooth, "_properties", side_effect=read)
+        return path, state, self.mock(bluetooth, "_run")
+
+    def test_bluetooth_wake_updates_only_the_selected_controller_and_checks_readback(self):
+        path, state, write = self.bluetooth_wake_device()
+        write.side_effect = lambda *args: state.update(WakeAllowed=args[-1] == "true")
+        for enabled in (True, False):
+            params = {"target": BT_TARGET, "enabled": enabled, "confirm": True, "operation_id": str(uuid4())}
+            result = self.result(self.mutate("bluetooth_wake", **params))
+            self.assertEqual(result["target"], BT_TARGET)
+            self.assertIs(result["wake_allowed"], enabled)
+            self.assertTrue(result["verified"])
+            self.assertEqual(self.result(self.mutate("bluetooth_wake", **params)), result)
+            self.result(self.mutate("bluetooth_wake", target=BT_TARGET, enabled=enabled, confirm=True))
+            write.assert_called_once_with(*bluetooth.BUS, "--timeout=5s", "set-property", "org.bluez",
+                                          path, bluetooth.DEVICE, "WakeAllowed", "b", str(enabled).lower())
+            write.reset_mock()
+        self.assertFalse(state["Trusted"])
+        self.usb_selected.assert_not_called()
+        self.actions.assert_not_called()
+
+    def test_bluetooth_wake_refuses_stale_unsupported_and_malformed_targets(self):
+        _, state, write = self.bluetooth_wake_device()
+        params = {"target": BT_TARGET, "enabled": True, "confirm": True}
+        self.error(self.read("bluetooth_wake", **params), "operation_id_required")
+        for extra, code in (({"confirm": False}, "confirmation_required"), ({"enabled": 1}, "invalid_request"),
+                            ({"target": USB_TARGET}, "invalid_request"), ({"path": "/org/bluez"}, "invalid_request"),
+                            ({"target": {**BT_TARGET, "adapter": "hci1"}}, "device_changed"),
+                            ({"target": {**BT_TARGET, "address": "00:11:22:33:44:55"}}, "device_changed")):
+            self.error(self.mutate("bluetooth_wake", **{**params, **extra}), code)
+        for field, value in (("Paired", False), ("Connected", False), ("Icon", "input-keyboard")):
+            with patch.dict(state, {field: value}):
+                self.error(self.mutate("bluetooth_wake", **params), "device_changed")
+        # The paired device can disconnect between discovery and the write.
+        def disconnect(_path):
+            state["Connected"] = False
+            return False
+
+        with patch.dict(state), patch.object(bluetooth, "_wake_allowed", side_effect=disconnect):
+            self.error(self.mutate("bluetooth_wake", **params), "device_changed")
+        del state["WakeAllowed"]
+        self.error(self.mutate("bluetooth_wake", **params), "wake_unavailable")
+        write.assert_not_called()
+
+    def test_bluetooth_wake_cannot_claim_success_on_denial_stale_readback_or_disconnect(self):
+        _, state, write = self.bluetooth_wake_device()
+        params = {"target": BT_TARGET, "enabled": True, "confirm": True}
+        write.side_effect = RuntimeError("Access denied")
+        denied = self.mutate("bluetooth_wake", **params)
+        self.error(denied, "action_failed")
+        self.assertIn("Access denied", denied["error"]["message"])
+        write.side_effect = None
+        self.error(self.mutate("bluetooth_wake", **params), "action_failed")
+        write.side_effect = lambda *_: state.update(Connected=False, WakeAllowed=True)
+        self.error(self.mutate("bluetooth_wake", **params), "device_changed")
 
     def test_shortcut_keys_and_mutation_confirmations_preserve_existing_ownership_checks(self):
         inspect = self.mock(shortcut, "inspect", return_value={"state": "available", "key": shortcut.DEFAULT_KEY,
@@ -1021,6 +1119,7 @@ class BrowserApiTests(unittest.TestCase):
         problem = "This desktop is not in the foreground, which can be normal during Remote Desktop."
         self.session_problem.side_effect = lambda *, require_active=True: problem if require_active else None
         for action, params in (("steam_launch", {}), ("suspend", {"confirm": True}),
+                               ("bluetooth_wake", {"target": BT_TARGET, "enabled": True, "confirm": True}),
                                ("bluetooth_scan", {"seconds": 1}), ("shortcut_remove", {"confirm": True})):
             response = self.mutate(action, **params)
             self.error(response, "session_unavailable")

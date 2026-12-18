@@ -525,6 +525,10 @@ function HelpDialog({ close }: { close: () => void }) {
         </button>
       </div>
       <p>
+        For built-in Bluetooth, choose Connect → PC Bluetooth in setup. Pair the controller
+        there, then check its wake permission and the radio’s USB wake setting separately.
+      </p>
+      <p>
         With a USB receiver, turn the controller off before each wake test and leave the receiver plugged in.
         With PC Bluetooth, keep the controller connected until the PC sleeps, then turn it off if needed.
         On Nintendo Switch Online controllers, tap SYNC once and release it. Holding it starts pairing.

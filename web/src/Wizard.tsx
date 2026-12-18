@@ -18,7 +18,7 @@ import {
 import { ConsoleSetup } from './ConsoleSetup.js';
 import { useApp } from './context.js';
 import { exportReport } from './download.js';
-import { ShortcutTools } from './pages.js';
+import { BluetoothPanel, ShortcutTools } from './pages.js';
 import {
   CHECKS,
   EMPTY_ANSWERS,
@@ -208,7 +208,7 @@ function ConnectionPicker({
         {viaAdapter(path)
           ? 'Press the adapter’s pairing button, then pair one controller to it. Choose the USB device with controller input. An Xbox name can appear in XInput mode.'
           : path === 'bluetooth'
-            ? 'Pair through the PC’s Bluetooth settings and choose the connected controller by address.'
+            ? 'Use the PC’s built-in Bluetooth or a standard Bluetooth radio. For an 8BitDo USB Wireless Adapter, choose its own connection method.'
             : path === 'receiver'
               ? 'Use the controller’s own receiver. Choose the USB port with controller input.'
               : path === 'wired'
@@ -416,6 +416,7 @@ export function Wizard() {
     [allUsb, setAllUsb] = useState(false);
   const [devices, setDevices] = useState<Devices | null>(null),
     [finding, setFinding] = useState(false),
+    [radio, setRadio] = useState(''),
     [target, setTarget] = useState<Target | null>(app.selected?.binding || null);
   const [persistent, setPersistent] = useState(true),
     [parents, setParents] = useState(false),
@@ -427,9 +428,10 @@ export function Wizard() {
     [answers, setAnswers] = useState<Record<Check, Answer>>({ ...EMPTY_ANSWERS });
   const [savedAnswers, setSavedAnswers] = useState(false);
   const selectedKey = useRef(targetKey(target));
-  const historyRead = useRef(0),
+  const devicesRead = useRef(0),
+    historyRead = useRef(0),
     planRead = useRef(0);
-  const chooseTarget = (next: Target) => {
+  const chooseTarget = (next: Target | null) => {
     if (targetKey(next) === selectedKey.current) return;
     selectedKey.current = targetKey(next);
     historyRead.current++;
@@ -442,17 +444,20 @@ export function Wizard() {
     setPlan(null);
     setChecking(false);
   };
+  const chooseRadio = (next: string) => {
+    setRadio(next);
+    if (target?.kind === 'bluetooth' && target.adapter !== next) chooseTarget(null);
+  };
+  const choosePath = (next: ConnectionType) => {
+    setPath(next);
+    if (!matchesPath(next, target)) chooseTarget(null);
+  };
   const model =
     app.catalog?.controllers.find((item) => item.id === modelId) || app.catalog?.unknown;
   const selectedDevice = [...(devices?.usb || []), ...(devices?.bluetooth || [])].find(
     (item) => targetKey(item.target) === targetKey(target),
   );
-  const wakeTarget =
-    target?.kind === 'usb'
-      ? target
-      : selectedDevice && object(selectedDevice.wake_target)
-        ? (selectedDevice.wake_target as unknown as Target)
-        : null;
+  const wakeTarget = target?.kind === 'usb' ? target : selectedDevice?.wake_target ?? null;
   const wakeDevice = devices?.usb.find(
     (device) => targetKey(device.target) === targetKey(wakeTarget),
   );
@@ -502,13 +507,18 @@ export function Wizard() {
     document.querySelector<HTMLElement>('[data-page-heading]')?.focus({ preventScroll: true });
   }, [step]);
   const findDevices = useCallback(async () => {
+    const generation = ++devicesRead.current;
     setFinding(true);
     try {
-      setDevices(await app.client.read<Devices>('devices', { all: allUsb }));
+      const result = await app.client.read<Devices>('devices', { all: allUsb });
+      if (devicesRead.current === generation) setDevices(result);
     } catch (error) {
-      app.report(error);
+      if (devicesRead.current === generation) {
+        setDevices(null);
+        app.report(error);
+      }
     } finally {
-      setFinding(false);
+      if (devicesRead.current === generation) setFinding(false);
     }
   }, [app.client, app.report, allUsb]);
   useEffect(() => {
@@ -579,7 +589,7 @@ export function Wizard() {
     }
   }
   async function useConnection() {
-    if (!target || !profile || !matchesPath(path, target)) return;
+    if (!target || !profile || !canLink) return;
     const key = targetKey(target);
     const result = await app.run<{ profile: Profile }>(
       'profile_save',
@@ -594,6 +604,25 @@ export function Wizard() {
         chooseStep(2);
       }
     }
+  }
+  function reviewControllerWake() {
+    if (target?.kind !== 'bluetooth' || !selectedDevice?.paired ||
+        typeof selectedDevice.wake_allowed !== 'boolean') return;
+    const enabled = !selectedDevice.wake_allowed;
+    const label = enabled ? 'Allow controller wake' : 'Turn off controller wake';
+    app.confirm({
+      title: label + '?',
+      description: enabled
+        ? 'Allow this paired controller to request wake from sleep. The radio’s USB wake setting stays unchanged.'
+        : 'Remove wake permission for this controller. Pairing and the radio’s USB wake setting stay unchanged.',
+      summary: deviceName(selectedDevice) + ' · ' + targetLabel(target),
+      button: label,
+      onConfirm: async () => {
+        invalidateTrial();
+        await app.run('bluetooth_wake', { target, enabled, confirm: true }, label);
+        await findDevices();
+      },
+    });
   }
   async function reviewWake(
     state: 'enabled' | 'disabled' = 'enabled',
@@ -640,8 +669,8 @@ export function Wizard() {
             undo ? 'Restore USB wake policy' : 'Apply USB wake settings',
           );
           if (result) {
-            if (selectedKey.current === targetKey(baseTarget))
-              setWakeDone(!undo && result.verified === true);
+            if (selectedKey.current === key && targetKey(baseTarget) === targetKey(wakeTarget))
+              setWakeDone(!undo && state === 'enabled' && result.verified === true);
             await findDevices();
             app.message(
               result.verified === true
@@ -738,7 +767,15 @@ export function Wizard() {
     if (!nickname || (!profile && nickname === defaultName(model))) setNickname(defaultName(item));
     setModelId(item.id);
   };
-  const devicesList = [...(devices?.usb || []), ...(devices?.bluetooth || [])];
+  const pairing = path === 'bluetooth';
+  const devicesList = pairing
+    ? (devices?.bluetooth || []).filter((device) =>
+        device.target.kind === 'bluetooth' && device.target.adapter === radio)
+    : [...(devices?.usb || []).filter((item) => item.kind !== 'bluetooth' || allUsb),
+       ...(devices?.bluetooth || [])];
+  const canLink = !!selectedDevice && devicesList.includes(selectedDevice) &&
+    !finding && !receiverIdle && matchesPath(path, target) &&
+    !(target?.kind === 'usb' && selectedDevice.kind === 'bluetooth');
   const hubPanels =
     (usePro3 || viaAdapter(path)) &&
     devices?.shared_hubs?.map((hub) => {
@@ -804,7 +841,7 @@ export function Wizard() {
             aria-current={step === index ? 'step' : undefined}
           >
             <span className="step-number">{step > index ? <Icon name="check" /> : index + 1}</span>
-            <span>{label}</span>
+            <span>{index === 2 && nativeBluetooth ? 'Bluetooth wake' : label}</span>
           </li>
         ))}
       </ol>
@@ -957,7 +994,7 @@ export function Wizard() {
           <Heading
             eyebrow="LET’S FIND EACH OTHER"
             title="Connect your controller."
-            actions={
+            actions={!pairing && (
               <button
                 className="button secondary"
                 disabled={finding}
@@ -968,13 +1005,15 @@ export function Wizard() {
                 <Icon name="refresh" />
                 {finding ? 'Looking…' : 'Look again'}
               </button>
-            }
+            )}
           >
             <Notice title="Set up and test on the TV or monitor you’ll play on">
               Over Remote Desktop (RDP) or SSH, PudgyPad may see the receiver but lack permission
               to read your button presses.
             </Notice>
-            {usePro3 ? (
+            {pairing ? (
+              <>Choose the radio you want to use with {profile?.nickname || 'your controller'}.</>
+            ) : usePro3 ? (
               <>
                 For 2.4 GHz, plug in the Pro 3 receiver, undock the controller and set its rear
                 switch to S/X. Press Start and wait for a solid light. Choose Look again, then
@@ -988,7 +1027,12 @@ export function Wizard() {
             )}
           </Heading>
           <div className="panel connection-method">
-            <ConnectionPicker path={path} change={setPath} />
+            <ConnectionPicker path={path} change={choosePath} />
+            {!pairing && (
+              <button className="text-button" onClick={() => choosePath('bluetooth')}>
+                Pair a Bluetooth controller <Icon name="arrow" />
+              </button>
+            )}
             {modelId === 'nso-gamecube' && viaAdapter(path) && (
               <Notice tone="warning">Pairing the NSO GameCube controller with this adapter is unconfirmed.</Notice>
             )}
@@ -1003,18 +1047,34 @@ export function Wizard() {
               <Notice>{path === 'bluetooth' ? 'Choose the Bluetooth controller by address.' :
                 'Choose the matching USB connection below.'}</Notice>
             )}
-            {viaAdapter(path) && selectedDevice && !adapterActive && (
+            {target?.kind === 'usb' && selectedDevice?.kind === 'bluetooth' ? (
+              <Notice>That’s the radio. Choose PC Bluetooth to link a controller paired to it.</Notice>
+            ) : viaAdapter(path) && selectedDevice && !adapterActive && (
               <Notice>Turn on the paired controller. Choose Look again and select the active USB device before linking.</Notice>
             )}
             {profile?.binding && (targetKey(profile.binding) !== targetKey(target) || path !== (profile.connection_type || 'auto')) && (
               <p>Linking a different connection clears this controller’s automatic launch and shortcut choices.</p>
             )}
           </div>
-          <div className="split-layout">
+          {pairing && (
+            <BluetoothPanel
+              modelId={modelId}
+              initialAdapter={target?.kind === 'bluetooth' ? target.adapter : radio}
+              onAdapterChange={chooseRadio}
+              onRefresh={findDevices}
+              onConnected={async (connected) => {
+                chooseTarget(connected);
+                await findDevices();
+              }}
+            />
+          )}
+          <div className={pairing ? undefined : 'split-layout'}>
             <section className="device-section">
+              {pairing && <h2>Connected controllers</h2>}
               {devices &&
+                !pairing &&
                 profile?.binding?.kind === 'usb' &&
-                !devicesList.some(
+                !devices.usb.some(
                   (device) => targetKey(device.target) === targetKey(profile.binding),
                 ) && (
                   <Notice title="The saved receiver is not connected.">
@@ -1033,6 +1093,12 @@ export function Wizard() {
                     </button>
                   </Notice>
                 )}
+              {pairing && target && !selectedDevice && !finding && (
+                <Notice tone="warning">
+                  Linux hasn’t identified the selected device as a connected gamepad on this radio.
+                  Check its input mode, then choose Refresh Bluetooth.
+                </Notice>
+              )}
               {finding && !devices ? (
                 <Loader label="Looking for your controller…" />
               ) : devicesList.length ? (
@@ -1046,6 +1112,8 @@ export function Wizard() {
                     />
                   ))}
                 </div>
+              ) : pairing ? (
+                !target && <p className="subtle">No gamepad connected on this radio yet.</p>
               ) : (
                 <Empty title="Nothing connected yet.">
                   Turn on the controller, check its mode switch, and use a data-capable USB cable or
@@ -1057,30 +1125,31 @@ export function Wizard() {
                   {problem}
                 </Notice>
               ))}
-              <label className="check-field">
-                <input
-                  type="checkbox"
-                  checked={allUsb}
-                  onChange={(event) => setAllUsb(event.target.checked)}
-                />
-                <span>Show all USB devices</span>
-              </label>
+              {!pairing && (
+                <label className="check-field">
+                  <input
+                    type="checkbox"
+                    checked={allUsb}
+                    onChange={(event) => setAllUsb(event.target.checked)}
+                  />
+                  <span>Show all USB devices</span>
+                </label>
+              )}
             </section>
-            <aside className="panel guidance">
-              <Icon name="controller" />
-              <h2>One connection at a time.</h2>
-              <p>
-                The controller picture is a label. This step links the exact receiver, cable, or
-                Bluetooth connection detected on your PC.
-              </p>
-              <p>
-                Two identical receivers can appear separately. Unplug the one you want, choose Look
-                again, then reconnect it if you need help telling them apart.
-              </p>
-              <button className="text-button" onClick={() => app.navigate('bluetooth')}>
-                Pair a Bluetooth controller <Icon name="arrow" />
-              </button>
-            </aside>
+            {!pairing && (
+              <aside className="panel guidance">
+                <Icon name="controller" />
+                <h2>One connection at a time.</h2>
+                <p>
+                  The controller picture is a label. This step links the exact receiver, cable, or
+                  Bluetooth connection detected on your PC.
+                </p>
+                <p>
+                  Two identical receivers can appear separately. Unplug the one you want, choose Look
+                  again, then reconnect it if you need help telling them apart.
+                </p>
+              </aside>
+            )}
           </div>
           {pro3Port && (
             <ReceiverWake
@@ -1108,7 +1177,7 @@ export function Wizard() {
             </span>
             <button
               className="button primary"
-              disabled={!app.canChange || !target || !selectedDevice || finding || receiverIdle || !matchesPath(path, target)}
+              disabled={!app.canChange || !canLink}
               onClick={() => {
                 void useConnection();
               }}
@@ -1120,9 +1189,19 @@ export function Wizard() {
       )}
       {step === 2 && (
         <>
-          <Heading eyebrow="A LITTLE WAKE-UP CALL" title="Wake up, ready to play.">
-            Let this USB connection request wake from sleep. Your PC, receiver, and controller still
-            need to support it.
+          <Heading
+            eyebrow="A LITTLE WAKE-UP CALL"
+            title="Wake up, ready to play."
+            actions={nativeBluetooth && (
+              <button className="button secondary" disabled={finding || wakeBusy || !app.canChange}
+                onClick={() => void findDevices()}>
+                <Icon name="refresh" /> Check again
+              </button>
+            )}
+          >
+            {nativeBluetooth
+              ? 'Check the controller and its radio separately. Keep a keyboard handy for the sleep test.'
+              : 'Let this USB connection request wake from sleep. Your PC, receiver, and controller still need to support it.'}
           </Heading>
           {pro3Port && selectedReceiver && missingWakeSwitch(pro3Port) ? (
             <Pro3WakeHint device={pro3Port} />
@@ -1137,32 +1216,72 @@ export function Wizard() {
               leave the adapter plugged in. Keep the active USB ID linked even if the ID changes.
               If wake fails, try a direct USB port.
             </Notice>
-          ) : nativeBluetooth ? (
-            <Notice>
-              The wake setting applies to the Bluetooth radio. Other paired devices may wake
-              this PC too. A radio without a matching USB device needs a separate hardware test.
-            </Notice>
           ) : null}
           {hubPanels}
-          <div className="split-layout">
+          <div className={nativeBluetooth ? 'split-layout bluetooth-wake' : 'split-layout'}>
+            {target?.kind === 'bluetooth' && (
+              <section className="panel wake-panel" aria-label="Controller wake">
+                <div className="feature-symbol"><Icon name="bluetooth" /></div>
+                <h2>Controller wake</h2>
+                <p>{selectedDevice ? deviceName(selectedDevice) : profile?.nickname}</p>
+                <div className="connection-pill">{targetLabel(target)}</div>
+                {!selectedDevice ? (
+                  <Notice>Reconnect the controller on this radio and choose Check again.</Notice>
+                ) : !selectedDevice.paired ? (
+                  <Notice>Go back to Connect and pair this controller before allowing wake.</Notice>
+                ) : typeof selectedDevice.wake_allowed !== 'boolean' ? (
+                  <Notice>
+                    Linux didn’t report a wake permission for this controller. You can still
+                    check the radio and test the controller.
+                  </Notice>
+                ) : (
+                  <>
+                    <dl className="fact-list" aria-live="polite">
+                      <div>
+                        <dt>Wake permission</dt>
+                        <dd>{selectedDevice.wake_allowed ? 'Allowed' : 'Off'}</dd>
+                      </div>
+                    </dl>
+                    <p>This permission applies only to the paired controller above.</p>
+                    <button
+                      className={selectedDevice.wake_allowed ? 'button secondary' : 'button primary'}
+                      disabled={!app.canChange || wakeBusy || finding}
+                      onClick={reviewControllerWake}
+                    >
+                      {selectedDevice.wake_allowed ? 'Turn off controller wake' : 'Allow controller wake'}
+                    </button>
+                  </>
+                )}
+              </section>
+            )}
             <section className="panel wake-panel">
               <div className="feature-symbol">
                 <Icon name="power" />
               </div>
               <h2>
-                {canSetWake
-                  ? 'Set up USB wake'
-                  : pro3Port
-                    ? 'Receiver wake unavailable'
-                    : 'USB wake unavailable'}
+                {nativeBluetooth
+                  ? 'Bluetooth radio wake'
+                  : canSetWake
+                    ? 'Set up USB wake'
+                    : pro3Port
+                      ? 'Receiver wake unavailable'
+                      : 'USB wake unavailable'}
               </h2>
               <p>
-                {canSetWake
-                  ? 'Review the detected connection before changing its wake settings.'
-                  : wakeDevice
-                    ? text(wakeDevice.wake_policy?.reason) || 'Linux has no usable wake switch for this device.'
-                    : 'No matching USB device was found. Go back and choose Look again to check the port and ID.'}
+                {nativeBluetooth && !wakeTarget
+                  ? 'No matching USB radio was found. You can continue setup without changing USB wake.'
+                  : canSetWake
+                    ? 'Review the detected connection before changing its wake settings.'
+                    : wakeDevice
+                      ? text(wakeDevice.wake_policy?.reason) || 'Linux has no usable wake switch for this device.'
+                      : 'No matching USB device was found. Go back and choose Look again to check the port and ID.'}
               </p>
+              {nativeBluetooth && wakeTarget && (
+                <Notice tone="warning">
+                  Built-in Bluetooth often uses USB internally. Allowing wake on this radio can
+                  let other paired devices wake your PC.
+                </Notice>
+              )}
               {wakeTarget && (
                 <>
                   <div className="connection-pill">
@@ -1235,14 +1354,14 @@ export function Wizard() {
                       </label>
                       <button
                         className="button primary"
-                        disabled={!app.canChange || wakeBusy}
+                        disabled={!app.canChange || wakeBusy || finding}
                         onClick={() => {
                           void reviewWake();
                         }}
                       >
                         {wakeBusy ? 'Preparing review…' : 'Review wake settings'} <Icon name="arrow" />
                       </button>
-                      {wakeDone && (
+                      {wakeDone && wakeDevice?.wakeup === 'enabled' && (
                         <Notice tone="success">
                           Wake settings were verified. We’ll test physical wake in the final step.
                         </Notice>
@@ -1283,21 +1402,23 @@ export function Wizard() {
                 </>
               )}
             </section>
-            <aside className="panel guidance">
-              <Icon name="help" />
-              <h2>Sleep and power-off are different.</h2>
-              <p>
-                USB wake here is for sleep. Starting from a full shutdown depends on your
-                motherboard firmware and standby power.
-              </p>
-              <p>
-                A successful settings check does not prove physical wake. Keep a keyboard or the
-                PC’s power button handy when you test.
-              </p>
-              <button className="text-button" onClick={() => app.navigate('help')}>
-                Read power-on guidance <Icon name="arrow" />
-              </button>
-            </aside>
+            {!nativeBluetooth && (
+              <aside className="panel guidance">
+                <Icon name="help" />
+                <h2>Sleep and power-off are different.</h2>
+                <p>
+                  USB wake here is for sleep. Starting from a full shutdown depends on your
+                  motherboard firmware and standby power.
+                </p>
+                <p>
+                  A successful settings check does not prove physical wake. Keep a keyboard or the
+                  PC’s power button handy when you test.
+                </p>
+                <button className="text-button" onClick={() => app.navigate('help')}>
+                  Read power-on guidance <Icon name="arrow" />
+                </button>
+              </aside>
+            )}
           </div>
           <div className="wizard-actions">
             {!savedHub && (
