@@ -544,9 +544,10 @@ function HelpDialog({ close }: { close: () => void }) {
         changing the shortcut, artwork or controls. Select the Plex template in Steam to use it.
       </p>
       <p>
-        In Settings → Quiver layouts, teach PudgyPad the buttons on your NSO Nintendo 64 controller
-        using an 8BitDo adapter in XInput mode. Copy the launch flags into the selected game in
-        Quiver. Remove those flags to undo the layout.
+        In Settings → Quiver layouts, choose the game and how your NSO Nintendo 64 controller
+        connects. For Bluetooth, pair it with the PC first. Choose Check Quiver. An 8BitDo adapter
+        in XInput mode also needs you to follow the button prompts. Copy the flags into the game’s
+        launch options in Quiver. Remove the copied flags to undo the layout.
       </p>
       <HelpPage />
     </dialog>

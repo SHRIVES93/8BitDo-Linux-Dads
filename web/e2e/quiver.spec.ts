@@ -24,6 +24,44 @@ async function setPad(page: Page, signal = -1) {
   }, signal);
 }
 
+test('direct Bluetooth prepares two flags without learning or changing wake settings', async ({
+  page,
+}) => {
+  const state = await mockApp(page);
+  await page.goto('/#token=' + TOKEN);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Quiver layouts' });
+  const connection = panel.getByLabel('Controller connection');
+  const flags = panel.getByRole('textbox', { name: 'Launch flags' });
+  const check = panel.getByRole('button', { name: 'Check Quiver' });
+  await expect(connection).toHaveValue('bluetooth');
+  await expect(panel).toContainText('Pair the controller directly');
+  await check.click();
+  await expect(flags).toHaveValue(
+    'SDL_JOYSTICK_HIDAPI_NINTENDO_CLASSIC=0 SDL_GAMECONTROLLERCONFIG=zelda64',
+  );
+  await expect(panel).toContainText('ZR to open the game menu');
+  await expect(panel).toContainText('both copied settings');
+  await expect(panel.getByRole('button', { name: 'Learn buttons' })).toHaveCount(0);
+  await panel.getByLabel('Quiver project').selectOption('banjo');
+  await expect(flags).toHaveCount(0);
+  await check.click();
+  await expect(flags).toHaveValue(
+    'SDL_JOYSTICK_HIDAPI_NINTENDO_CLASSIC=0 SDL_GAMECONTROLLERCONFIG=banjo',
+  );
+  await connection.selectOption('xinput');
+  await expect(flags).toHaveCount(0);
+  expect(
+    state.calls
+      .filter((entry) => entry.action === 'quiver_layout')
+      .map((entry) => entry.parameters),
+  ).toEqual([
+    { project: 'zelda64', connection: 'bluetooth' },
+    { project: 'banjo', connection: 'bluetooth' },
+  ]);
+  expect(state.operations.size).toBe(0);
+});
+
 test('learn once, check each Quiver project separately and keep gamepad navigation out of capture', async ({
   page,
 }) => {
@@ -37,6 +75,8 @@ test('learn once, check each Quiver project separately and keep gamepad navigati
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(check).toBeVisible();
   expect(reads()).toHaveLength(0);
+  const connection = panel.getByLabel('Controller connection');
+  await connection.selectOption('xinput');
   await check.click();
   await expect(panel).toContainText('Dual-analog camera');
   await panel.getByRole('button', { name: 'Learn buttons' }).click();
@@ -53,19 +93,38 @@ test('learn once, check each Quiver project separately and keep gamepad navigati
   await expect(flags).toHaveCount(0);
   await check.click();
   await expect(flags).toHaveValue('SDL_GAMECONTROLLERCONFIG=banjo');
+  await connection.selectOption('bluetooth');
+  await expect(flags).toHaveCount(0);
+  await check.click();
+  await expect(flags).toHaveValue(
+    'SDL_JOYSTICK_HIDAPI_NINTENDO_CLASSIC=0 SDL_GAMECONTROLLERCONFIG=banjo',
+  );
+  await connection.selectOption('xinput');
+  await check.click();
+  await expect(panel.getByRole('button', { name: 'Learn buttons', exact: true })).toBeVisible();
+  await expect(flags).toHaveCount(0);
   expect(reads().map((entry) => entry.parameters)).toEqual([
-    { project: 'zelda64' },
-    { project: 'zelda64', inputs },
-    { project: 'banjo', inputs },
+    { project: 'zelda64', connection: 'xinput' },
+    { project: 'zelda64', connection: 'xinput', inputs },
+    { project: 'banjo', connection: 'xinput', inputs },
+    { project: 'banjo', connection: 'bluetooth' },
+    { project: 'banjo', connection: 'xinput' },
   ]);
   expect(state.operations.size).toBe(0);
 });
 
-test('manual layout remains available without a matching XInput adapter', async ({ page }) => {
+test('manual layout remains available without a connected controller in either mode', async ({
+  page,
+}) => {
   await mockApp(page, { missingDevice: true });
   await page.goto('/#token=' + TOKEN);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const panel = page.getByRole('region', { name: 'Quiver layouts' });
+  await panel.getByRole('button', { name: 'Check Quiver' }).click();
+  await expect(panel).toContainText('Connect a Bluetooth N64 controller');
+  await expect(panel.getByText('Right stick click')).toBeVisible();
+  await expect(panel.getByRole('textbox')).toHaveCount(0);
+  await panel.getByLabel('Controller connection').selectOption('xinput');
   await panel.getByRole('button', { name: 'Check Quiver' }).click();
   await expect(panel).toContainText('Connect one receiver');
   await expect(panel.getByText('Right stick click')).toBeVisible();

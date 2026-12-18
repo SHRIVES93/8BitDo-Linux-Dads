@@ -190,26 +190,30 @@ Display mode cycling is an advanced fallback. The app requires a supported activ
 
 ## Quiver layouts
 
-**Experimental.** Try the original buttons on a Nintendo Switch Online N64
-controller with an 8BitDo USB adapter in XInput mode. The Linux builds of
-Zelda 64: Recompiled 1.2.2 and Banjo: Recompiled 1.0.2 use different
-buttons for L, C-up and C-down. Each project gets its own launch flag.
-Keep the default controls in the game. Physical testing is still needed.
+**Experimental.** Try original Nintendo 64 controls in the Linux releases of
+Zelda 64: Recompiled 1.2.2 and Banjo: Recompiled 1.0.2. Keep the default
+in-game bindings. The two games assign L, C-up and C-down differently.
+PudgyPad prepares separate launch flags for each. Test PC wake separately.
 
-1. Connect just the N64 pad and its adapter. In **Settings → Quiver layouts**,
-   choose the project and select **Check Quiver**. PudgyPad looks for the
-   project in Quiver’s default Linux library and a matching Xbox 360 input
-   (`045e:028e`, xpad). It cannot tell which controller is paired.
-2. Choose **Learn buttons**. Press and release each button as prompted.
-   If two buttons keep reporting the same input, check the adapter mode.
-   Software cannot separate identical signals. Use **Undo last press**
-   to correct a mistake.
-3. Review the assignments and select **Copy launch flags**. In that game’s
-   Quiver page, open **Manage → Setup → Launch options → Launch flags**.
-   Paste the flag first, leave one space before any previous options and save.
-   Avoid combining it with another SDL controller mapping. To set up the
-   other game, select it on the same PudgyPad page and choose **Check Quiver**
-   again. Copy the new flag to that game only.
+1. Open **Settings → Quiver layouts** and select the game in your default
+   Quiver library. Choose how the Nintendo Switch Online N64 controller connects.
+2. **Direct Bluetooth** is selected first. [Pair with the PC](#bluetooth-and-missing-tools),
+   turn on the controller and choose **Check Quiver**. A matching Linux
+   `hid-nintendo` controller (`057e:2019`) needs no calibration. ZR opens
+   the game menu. The first flag lets Linux handle Nintendo Classic pads
+   in this game. The second maps the N64 buttons.
+
+   **8BitDo adapter (XInput)** requires one matching adapter (`045e:028e`,
+   xpad). Select **Check Quiver → Learn buttons**, then press and release
+   each button as prompted. Choose **Undo last press** to correct mistakes.
+   If two buttons send the same signal, check the adapter mode.
+3. Select **Copy launch flags**. In that game’s Quiver page, open
+   **Manage → Setup → Launch options → Launch flags**. Paste everything
+   at the start, leave a space before any previous options and save. Avoid
+   combining this with another SDL controller mapping. To set up the other
+   game, select it on the same PudgyPad page and choose **Check Quiver**
+   again. XInput keeps the learned buttons until you switch connections or
+   leave the page.
 4. Start the game from Quiver. If Steam is translating the inputs, use
    the game’s own Steam entry. Create it with **Add to Steam** in Quiver
    if needed, choosing **Launch through Quiver** when offered. Restart
@@ -220,11 +224,11 @@ Keep the default controls in the game. Physical testing is still needed.
    a C press activates its item or action without moving the camera.
    Try another project to confirm that its layout is independent.
 
-**Other controllers** that appear as the same Xbox device may use these
-bindings in that game too. The flag lasts until you remove it, even after
-uninstalling PudgyPad. To undo, remove just the copied
-`SDL_GAMECONTROLLERCONFIG=…` entry in Quiver, restore the shortcut’s
-previous Steam Input choice and restart the game.
+**Other controllers** with the same device ID may use these bindings in
+the same game. Quiver keeps the flags even after you uninstall PudgyPad.
+To undo or switch connections, remove the copied `SDL_GAMECONTROLLERCONFIG=…`
+and, for Bluetooth, `SDL_JOYSTICK_HIDAPI_NINTENDO_CLASSIC=0`. Keep any
+unrelated flags, restore the shortcut’s Steam Input choice and restart the game.
 
 **Prefer Steam Input?** Skip the launch flag and use **Manual Steam Input
 layout** in PudgyPad. Enable Steam Input on the game’s own shortcut and

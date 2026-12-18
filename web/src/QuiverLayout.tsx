@@ -6,6 +6,7 @@ import { inputNames, N64Reader } from './quiver-input.js';
 
 const projects = { zelda64: 'Zelda 64: Recompiled', banjo: 'Banjo: Recompiled' };
 type Project = keyof typeof projects;
+type Connection = 'bluetooth' | 'xinput';
 interface Layout {
   ready: boolean;
   message: string;
@@ -77,7 +78,7 @@ function Learn({
   );
 }
 
-function Flags({ game, layout }: { game: string; layout: Layout }) {
+function Flags({ game, layout, direct }: { game: string; layout: Layout; direct: boolean }) {
   const text = useRef<HTMLTextAreaElement>(null);
   const [status, setStatus] = useState('');
   async function copy() {
@@ -93,6 +94,12 @@ function Flags({ game, layout }: { game: string; layout: Layout }) {
   return (
     <>
       <h3>Use this layout for {game}</h3>
+      {direct && (
+        <p>
+          Copy both settings together. One lets Linux handle Nintendo Classic controllers in this
+          game only. The other maps the N64 buttons, including ZR to open the game menu.
+        </p>
+      )}
       <label className="field">
         <span>Launch flags</span>
         <textarea readOnly ref={text} rows={4} value={layout.options} />
@@ -118,8 +125,9 @@ function Flags({ game, layout }: { game: string; layout: Layout }) {
         </li>
       </ol>
       <p className="subtle">
-        Other pads with the same device ID may use this layout in this game too. To undo, remove
-        only the copied flags and restore the shortcut’s Steam Input setting.
+        Other pads with the same device ID may use this layout in this game too. To undo, remove{' '}
+        {direct ? 'both copied settings' : 'the copied flag'} from Launch flags and restore any
+        Steam Input setting you changed on the shortcut.
       </p>
     </>
   );
@@ -128,6 +136,8 @@ function Flags({ game, layout }: { game: string; layout: Layout }) {
 export function QuiverLayout() {
   const app = useApp();
   const [project, setProject] = useState<Project>('zelda64');
+  const [connection, setConnection] = useState<Connection>('bluetooth');
+  const direct = connection === 'bluetooth';
   const [layout, setLayout] = useState<Layout | null>(null);
   const [inputs, setInputs] = useState<number[]>([]);
   const [loading, setLoading] = useState(false);
@@ -139,7 +149,10 @@ export function QuiverLayout() {
     setLayout(null);
     setInputs(learned);
     try {
-      const params = learned.length ? { project, inputs: learned } : { project };
+      const params =
+        !direct && learned.length
+          ? { project, connection, inputs: learned }
+          : { project, connection };
       setLayout(await app.client.read<Layout>('quiver_layout', params));
     } catch (error) {
       app.report(error);
@@ -152,9 +165,9 @@ export function QuiverLayout() {
     <section className="panel" aria-labelledby="quiver-title">
       <h2 id="quiver-title">Quiver layouts</h2>
       <p>
-        Try the original controls with a Nintendo Switch Online (NSO) N64 controller and an 8BitDo
-        USB adapter in XInput mode. PudgyPad prepares a layout for one game. Nothing changes until
-        you save the flags in Quiver.
+        Try the original controls with a Nintendo Switch Online (NSO) N64 controller. Save the
+        launch flags in Quiver to apply the layout to one game. Checking a layout does not change
+        wake settings or test whether the controller can wake your PC.
       </p>
       <div className="shortcut-layout">
         <label className="field">
@@ -174,6 +187,21 @@ export function QuiverLayout() {
             ))}
           </select>
         </label>
+        <label className="field">
+          <span>Controller connection</span>
+          <select
+            disabled={loading || learning}
+            value={connection}
+            onChange={(event) => {
+              setConnection(event.target.value as Connection);
+              setInputs([]);
+              setLayout(null);
+            }}
+          >
+            <option value="bluetooth">Direct Bluetooth</option>
+            <option value="xinput">8BitDo adapter (XInput)</option>
+          </select>
+        </label>
         <button
           className="button secondary"
           disabled={loading || learning}
@@ -182,6 +210,13 @@ export function QuiverLayout() {
           {loading ? 'Checking…' : 'Check Quiver'}
         </button>
       </div>
+      {!layout && !loading && !inputs.length && (
+        <p className="subtle">
+          {direct
+            ? 'Pair the controller directly with your PC in Bluetooth settings and connect it before checking. No button learning is needed.'
+            : 'Connect the controller through one 8BitDo USB adapter in XInput mode before checking.'}
+        </p>
+      )}
       {!layout && inputs.length > 0 && !loading && (
         <p className="subtle">
           Check Quiver to reuse the buttons learned on this page with the same adapter.
@@ -204,8 +239,10 @@ export function QuiverLayout() {
             />
           ) : (
             <>
-              {layout.ready && layout.options && <Flags game={projects[project]} layout={layout} />}
-              {layout.ready && (
+              {layout.ready && layout.options && (
+                <Flags game={projects[project]} layout={layout} direct={direct} />
+              )}
+              {layout.ready && !direct && (
                 <>
                   <p className="subtle">
                     Connect only this controller. Gamepad navigation pauses while learning. Use a
@@ -218,7 +255,7 @@ export function QuiverLayout() {
               )}
               <details className="details" open={!layout.ready || !!layout.options}>
                 <summary>
-                  {inputs.length ? 'Review button assignments' : 'Manual Steam Input layout'}
+                  {layout.options ? 'Review button assignments' : 'Manual Steam Input layout'}
                 </summary>
                 <p>
                   These outputs assume the game’s default controls. Check any custom bindings first.
@@ -237,8 +274,9 @@ export function QuiverLayout() {
                   ))}
                 </dl>
                 <p>
-                  The D-pad, left stick and Guide keep their usual inputs. If two buttons send the
-                  same signal, check your adapter mode. PudgyPad needs ten distinct inputs.
+                  The D-pad, left stick and Guide keep their usual inputs.{' '}
+                  {!direct &&
+                    'If two buttons send the same signal, check your adapter mode. PudgyPad needs ten distinct inputs.'}
                 </p>
               </details>
             </>

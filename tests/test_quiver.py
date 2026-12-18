@@ -136,3 +136,69 @@ class QuiverTests(unittest.TestCase):
         self.discover.return_value = [RECEIVER]
         (self.node / "modalias").write_text(ALIAS.replace("133,", "132,133,"))
         self.assertFalse(quiver.layout("zelda64", PRESSES)["options"])
+
+    def bluetooth_pad(self, event="event42", driver="nintendo"):
+        node = self.root / event / "device"
+        (node / "capabilities").mkdir(parents=True)
+        hid = self.root / "drivers" / driver
+        hid.mkdir(parents=True, exist_ok=True)
+        (node / "device").mkdir()
+        (node / "device/driver").symlink_to(hid)
+        (node / "capabilities/key").write_text("1fff000000000000 0 0 0 0")
+        (node / "modalias").write_text(
+            "input:b0005v057Ep2019e8001-e0,1,3,15,k130,131,132,133,134,135,136,137,138,139,13A,"
+            "13B,13C,ra0,1,10,11,mlsf50,51,58,59,5A,60,w")
+        return node
+
+    def test_direct_n64_needs_no_xinput_calibration_or_radio_change(self):
+        self.bluetooth_pad()
+        for project, targets in (("zelda64", ("leftshoulder", "rightstick", "rightshoulder")),
+                                 ("banjo", ("rightstick", "rightshoulder", "leftshoulder"))):
+            result = self.request(project=project, connection="bluetooth")["result"]
+            self.assertTrue(result["ready"])
+            self.assertEqual(result["options"], "SDL_JOYSTICK_HIDAPI_NINTENDO_CLASSIC=0 "
+                             "SDL_GAMECONTROLLERCONFIG=050000007e0500001920000001800000,"
+                             f"PudgyPad-N64-{project},a:b0,x:b1,lefttrigger:b8,{targets[0]}:b6,"
+                             f"righttrigger:b7,start:b11,{targets[1]}:b10,{targets[2]}:b3,"
+                             "y:b4,b:b2,back:b9,guide:b12,misc1:b5,leftx:a0,lefty:a1,"
+                             "dpup:h0.1,dpright:h0.2,dpdown:h0.4,dpleft:h0.8,platform:Linux,")
+        self.discover.assert_not_called()
+
+    def test_direct_rechecks_driver_and_does_not_fall_back_to_adapter(self):
+        node = self.bluetooth_pad()
+        alias = node / "modalias"
+        value = alias.read_text()
+        for before, after in (("b0005", "b0003"), ("p2019", "p2009"), ("e8001", "e0001"),
+                              ("132,", ""), ("10,11,", "2,10,11,")):
+            alias.write_text(value.replace(before, after))
+            self.assertFalse(quiver.layout("zelda64", connection="bluetooth")["options"])
+        alias.write_text(value)
+        self.assertTrue(quiver.layout("zelda64", connection="bluetooth")["ready"])
+        (node / "device/driver").unlink()
+        self.assertFalse(quiver.layout("zelda64", connection="bluetooth")["ready"])
+        (node / "device/driver").symlink_to(self.root)
+        self.assertFalse(quiver.layout("zelda64", connection="bluetooth")["ready"])
+        alias.unlink()
+        self.assertFalse(quiver.layout("zelda64", connection="bluetooth")["ready"])
+        self.discover.assert_not_called()
+
+    def test_no_ambiguous_bluetooth_pad_or_mixing_paths(self):
+        self.bluetooth_pad()
+        self.bluetooth_pad("event44")
+        self.assertFalse(quiver.layout("zelda64", connection="bluetooth")["options"])
+        self.assertEqual(self.request(project="zelda64", connection="bluetooth",
+                                      inputs=PRESSES)["error"]["code"], "invalid_request")
+        for connection in (None, "auto", [], "hci0"):
+            self.assertEqual(self.request(project="zelda64", connection=connection)["error"]["code"],
+                             "invalid_request")
+        result = self.request(project="zelda64", connection="xinput", inputs=PRESSES)["result"]
+        self.assertNotIn("NINTENDO_CLASSIC", result["options"])
+        self.assertIn("SDL_GAMECONTROLLERCONFIG=0300", result["options"])
+
+    def test_existing_classic_driver_choice_prevents_duplicate_flags(self):
+        self.bluetooth_pad()
+        self.installs["banjo"]["launch"] = {"command": "SDL_JOYSTICK_HIDAPI_NINTENDO_CLASSIC=1"}
+        self.save()
+        result = quiver.layout("banjo", connection="bluetooth")
+        self.assertFalse(result["ready"])
+        self.assertFalse(result["options"])

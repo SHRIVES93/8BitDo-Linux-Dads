@@ -821,11 +821,12 @@ def dispatch(request):
         return _catalog(_text(parameters.get("query", ""), "catalog query", 100, empty=True),
                         parameters.get("verified"))
     if action == "quiver_layout":
-        _keys(parameters, ("project",), ("inputs",))
+        _keys(parameters, ("project",), ("connection", "inputs"))
         if "inputs" in parameters and not isinstance(parameters["inputs"], list):
             raise RequestError("invalid_request", "Provide a list of recorded controls.")
         try:
-            return quiver.layout(parameters["project"], parameters.get("inputs"))
+            return quiver.layout(parameters["project"], parameters.get("inputs"),
+                                 connection=parameters.get("connection", "xinput"))
         except ValueError as exc:
             raise RequestError("invalid_request", str(exc)) from None
     if action == "profiles":

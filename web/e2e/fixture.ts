@@ -509,14 +509,30 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     }
     if (action === 'quiver_layout') {
       const buttons = ['A', 'B', 'Z', 'L', 'R', 'Start', 'C up', 'C down', 'C left', 'C right'];
-      const outputs = ['A', 'X', 'LT', 'LB', 'RT', 'Start', 'Right stick click', 'RB', 'Y', 'B'];
+      const direct = params.connection === 'bluetooth';
+      const outputs =
+        params.project === 'zelda64'
+          ? ['A', 'X', 'LT', 'LB', 'RT', 'Start', 'Right stick click', 'RB', 'Y', 'B']
+          : ['A', 'X', 'LT', 'Right stick click', 'RT', 'Start', 'RB', 'LB', 'Y', 'B'];
+      const mapping = 'SDL_GAMECONTROLLERCONFIG=' + String(params.project);
+      const flags = direct
+        ? 'SDL_JOYSTICK_HIDAPI_NINTENDO_CLASSIC=0 ' + mapping
+        : params.inputs
+          ? mapping
+          : '';
       return {
         ready: !options.missingDevice,
-        message: options.missingDevice ? 'Connect one receiver.' : 'Found an 8BitDo receiver.',
+        message: direct
+          ? options.missingDevice
+            ? 'Connect a Bluetooth N64 controller.'
+            : 'Bluetooth connected. No calibration required.'
+          : options.missingDevice
+            ? 'Connect one receiver.'
+            : 'Found an 8BitDo receiver.',
         existing: true,
         camera: params.project === 'zelda64',
         steps: buttons.map((button, index) => ({ button, output: outputs[index] })),
-        options: params.inputs ? 'SDL_GAMECONTROLLERCONFIG=' + String(params.project) : '',
+        options: options.missingDevice ? '' : flags,
       };
     }
     if (action === 'settings_get') return settings();
