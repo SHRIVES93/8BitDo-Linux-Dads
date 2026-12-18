@@ -7,8 +7,8 @@
 | Step | What changes |
 | --- | --- |
 | Your controller | Saves the model, optional colorway and private label. Each model shares a [verification badge](pudgy-approved.md#results-so-far) across finishes. Connection and wake checks still use the detected device. |
-| Connect | Scanning is read-only. Linking saves the exact USB port and ID or Bluetooth address and adapter. **Apply layout** starts a separate [Pro 3 service](controllers/pro3.md) immediately and at login. |
-| USB wake | Only an approved plan changes the selected adapter or receiver. Saving across restarts and including external hubs are separate choices. [Wake flags and rollback](wake.md#change-wake-in-the-app) |
+| Connect | [PC Bluetooth](user-guide.md#bluetooth-and-missing-tools) starts discovery on request. Turning on the selected radio and pairing or connecting each require confirmation. Trust is optional. Linking saves the exact USB port and ID or Bluetooth address and adapter. **Apply layout** starts a separate [Pro 3 service](controllers/pro3.md) immediately and at login. |
+| USB wake or Bluetooth wake | Bluetooth controller permission and the adapter’s USB wake policy require separate confirmations. Saving USB wake across restarts and including external hubs are separate choices. [Wake flags and rollback](wake.md#change-wake-in-the-app) |
 | TV & Steam | Rechecks the selected connection and [reviewed plan](#what-tv--steam-setup-changes) before applying changes. You can skip this step and keep existing services. |
 | [Console setup](user-guide.md#console-setup) in TV & Steam | Optional desktop changes have their own review. Applying TV setup, enabling login repair and continuing to testing leave them alone. |
 | Test & finish | Runs only the trials you select. Finishing shows saved results without applying skipped changes or marking unanswered checks as passed. |
@@ -23,7 +23,7 @@ PudgyPad refuses stale or conflicting edits. If settings are busy, wait and relo
 
 ## Device and TV details
 
-**Connection details** shows what Linux detected. **Show all USB devices** includes unfamiliar devices. BlueZ lists connected Bluetooth pads. Only a matching USB adapter can supply their wake path.
+**Connection details** shows what Linux detected. **Show all USB devices** includes unfamiliar devices. BlueZ can expose a wake permission for each paired, connected gamepad. The separate USB settings apply only when PudgyPad can match the radio to a USB device.
 
 Changing ports, USB IDs or hub paths can invalidate a pending plan. Identical receivers on the same port can look alike. Review it again. Setup never substitutes another receiver for an unsupported or missing one. You can still test input and available wake options without configuring the TV.
 
@@ -124,7 +124,7 @@ provide the same explicit per-device choice as the graphical guide.
 
 [Test the controller trigger](user-guide.md#tv-controls) with Linux awake. Run the TV check again to inspect its services. Repeating setup skips working components.
 
-In [Settings → Background helpers & recovery](user-guide.md#login-repair), **Stop shortcut** stops the controller monitor, **Stop helper** stops resume actions and **Disable login recovery** clears the recovery copy while keeping current settings. [Restore USB wake separately](wake.md#remove-a-plan).
+In [Settings → Background helpers & recovery](user-guide.md#login-repair), **Stop shortcut** stops the controller monitor, **Stop helper** stops resume actions and **Disable login recovery** clears the recovery copy while keeping current settings. [Turn off Bluetooth controller wake](user-guide.md#bluetooth-and-missing-tools) and [restore USB wake](wake.md#remove-a-plan) separately.
 
 When changing existing settings, TV setup saves a private
 `config.before-setup-*` copy beside the [configuration file](customization/settings.md#configure).
@@ -145,6 +145,8 @@ or changing its color leaves results intact. The app also checks the selected US
 wake policy and actual upstream path, plus the enabled/running states of the
 watcher and resume listener where they affect that check. Changed or unreadable
 context keeps the older observation in history and asks for another test.
+For PC Bluetooth, changes to the controller’s wake permission prompt a
+recheck of wake, picture and audio.
 
 These checks run in the background when you select a connection, re-enter its
 test screen or record a new trial. They do not continuously monitor firmware,

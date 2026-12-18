@@ -988,46 +988,110 @@ export function ShortcutTools({
   );
 }
 
-export function BluetoothPage() {
+interface BluetoothPanelProps {
+  modelId: string;
+  initialAdapter?: string;
+  onAdapterChange: (adapter: string) => void;
+  onConnected: (target: Target) => Promise<void>;
+  onRefresh?: () => Promise<void>;
+}
+
+export function BluetoothPanel(props: BluetoothPanelProps) {
+  return (
+    <section className="bluetooth-pairing" aria-label="Bluetooth pairing">
+      <BluetoothPairing wizard={props} />
+    </section>
+  );
+}
+
+function BluetoothPairing({ wizard }: { wizard?: BluetoothPanelProps }) {
   const app = useApp(),
     [data, setData] = useState<Bluetooth | null>(null),
-    [adapter, setAdapter] = useState(''),
+    [choice, setChoice] = useState(wizard?.initialAdapter || ''),
     [loading, setLoading] = useState(true),
+    [scanned, setScanned] = useState(false),
     [trust, setTrust] = useState(false);
-  const read = useCallback(async () => {
-    setLoading(true);
-    try {
-      const result = await app.client.read<Bluetooth>(
-        'bluetooth_devices',
-        adapter ? { adapter } : {},
-      );
-      setData(result);
-      if (!adapter)
-        setAdapter(
-          result.adapters.find((item) => item.is_default)?.adapter ||
+  const generation = useRef(0),
+    reported = useRef<string | null>(null);
+  const read = useCallback(
+    async (radio?: string) => {
+      const request = ++generation.current;
+      setLoading(true);
+      setScanned(false);
+      try {
+        const result = await app.client.read<Bluetooth>(
+          'bluetooth_devices',
+          radio ? { adapter: radio } : {},
+        );
+        if (request !== generation.current) return;
+        setData(result);
+        // Never silently switch radios if the chosen one disappears.
+        setChoice(
+          (current) =>
+            current ||
+            result.adapters.find((item) => item.is_default)?.adapter ||
             result.adapters[0]?.adapter ||
             '',
         );
-    } catch (error) {
-      app.report(error);
-    } finally {
-      setLoading(false);
-    }
-  }, [app.client, app.report, adapter]);
+      } catch (error) {
+        if (request !== generation.current) return;
+        setData(null);
+        app.report(error);
+      } finally {
+        if (request === generation.current) setLoading(false);
+      }
+    },
+    [app.client, app.report],
+  );
   useEffect(() => {
     void read();
+    return () => {
+      generation.current++;
+    };
   }, [read]);
-  const selectedAdapter = data?.adapters.find((item) => item.adapter === adapter);
+  const selectedAdapter = data?.adapters.find((item) => item.adapter === choice);
+  const adapter = selectedAdapter?.adapter || '';
+  useEffect(() => {
+    if (!wizard || (loading && !data) || reported.current === adapter) return;
+    reported.current = adapter;
+    wizard.onAdapterChange(adapter);
+  }, [adapter, data, loading, wizard]);
+  const busy = loading || app.connection.pending.length > 0;
+  const powerOn = () => {
+    if (!selectedAdapter || selectedAdapter.powered) return;
+    const request = generation.current;
+    const { address, name } = selectedAdapter;
+    app.confirm({
+      title: 'Turn on Bluetooth?',
+      description: 'Other paired devices may reconnect. You can turn this radio off in desktop Bluetooth settings.',
+      summary: [name, adapter, address].filter(Boolean).join(' · '),
+      button: 'Turn on Bluetooth',
+      onConfirm: async () => {
+        if (generation.current !== request) return;
+        await app.run(
+          'bluetooth_power_on',
+          { adapter, address, confirm: true },
+          'Turn on Bluetooth',
+        );
+        if (generation.current === request) await Promise.all([read(), wizard?.onRefresh?.()]);
+      },
+    });
+  };
   const scan = async () => {
+    const request = ++generation.current;
     const result = await app.run<Bluetooth>(
       'bluetooth_scan',
-      { ...(adapter ? { adapter } : {}), seconds: 10 },
+      { adapter, seconds: 10 },
       'Look for Bluetooth controllers',
     );
-    if (result) setData(result);
+    if (result && request === generation.current) {
+      setData(result);
+      setScanned(true);
+    }
   };
   const connect = (device: Device) => {
     const pair = !device.paired;
+    const request = generation.current;
     app.confirm({
       title: `${pair ? 'Pair' : device.connected ? 'Update trust for' : 'Connect'} ${deviceName(device)}?`,
       description: `${targetLabel(device.target)}. ${pair ? 'Keep the controller in pairing mode and follow any approval shown by your desktop.' : 'Use this exact Bluetooth controller and adapter.'}${trust ? ' Mark it trusted so this PC can reconnect to it.' : ' Its existing trust setting will be kept.'}`,
@@ -1037,96 +1101,166 @@ export function BluetoothPage() {
           ? 'Apply trust choice'
           : 'Connect controller',
       onConfirm: async () => {
-        const result = await app.run(
+        if (request !== generation.current) return;
+        const result = await app.run<{ device: Device }>(
           'bluetooth_connect',
-          { adapter: device.adapter, address: device.address, pair, trust, confirm: true },
+          { adapter, address: device.address, pair, trust, confirm: true },
           pair ? 'Pair Bluetooth controller' : 'Connect Bluetooth controller',
         );
-        if (result) {
-          app.setTarget(device.target);
-          await read();
+        if (!result || request !== generation.current) return;
+        const connected = result.device;
+        if (
+          !connected?.paired ||
+          !connected.connected ||
+          targetKey(connected.target) !== targetKey(device.target)
+        ) {
+          app.report(
+            new Error(
+              'Could not confirm this controller on the selected adapter. Refresh Bluetooth and try again.',
+            ),
+          );
+          return;
+        }
+        if (wizard) {
+          setTrust(false);
+          await Promise.all([read(adapter), wizard.onConnected(connected.target)]);
+        } else {
+          app.setTarget(connected.target);
+          await read(adapter);
         }
       },
     });
   };
+  const refresh = (
+    <button
+      className="button secondary"
+      disabled={busy}
+      onClick={() => {
+        void read();
+        void wizard?.onRefresh?.();
+      }}
+    >
+      <Icon name="refresh" />
+      {wizard ? 'Refresh Bluetooth' : 'Refresh'}
+    </button>
+  );
+  // Guided setup shows connected gamepads separately after Linux verifies the input type.
+  const devices = data?.devices.filter(
+    (device) =>
+      device.adapter === adapter &&
+      (!wizard || !device.connected || !device.paired || (trust && !device.trusted)),
+  );
   return (
     <>
-      <Heading
-        eyebrow="A LITTLE LESS CABLE"
-        title="Go wireless."
-        actions={
-          <button
-            className="button secondary"
-            disabled={loading}
-            onClick={() => {
-              void read();
-            }}
-          >
-            <Icon name="refresh" />
-            Refresh
-          </button>
-        }
-      >
-        Put your controller in pairing mode, look for it below, and pair the exact device you
-        recognize.
-      </Heading>
+      {!wizard && (
+        <Heading eyebrow="A LITTLE LESS CABLE" title="Go wireless." actions={refresh}>
+          Put your controller in pairing mode, look for it below, and pair the exact device you
+          recognize.
+        </Heading>
+      )}
       <div className="bluetooth-toolbar panel">
         <label className="field">
           <span>Bluetooth adapter</span>
           <select
+            aria-label="Bluetooth adapter"
             value={adapter}
-            onChange={(event) => setAdapter(event.target.value)}
-            disabled={!data?.adapters.length}
+            onChange={(event) => {
+              const radio = event.target.value;
+              setChoice(radio);
+              setTrust(false);
+              void read(radio);
+            }}
+            disabled={busy || !data?.adapters.length}
           >
             <option value="" disabled>
               Choose an adapter
             </option>
             {data?.adapters.map((item) => (
               <option key={item.adapter} value={item.adapter}>
-                {item.name || item.adapter} · {item.adapter}
+                {item.name ? item.name + ' · ' : ''}
+                {item.adapter}
                 {item.is_default ? ' · default' : ''}
               </option>
             ))}
           </select>
+          {selectedAdapter?.usb_port && selectedAdapter.usb_id && (
+            <small>
+              USB {selectedAdapter.usb_port} · {selectedAdapter.usb_id}
+            </small>
+          )}
         </label>
         <div>
-          <span className={`badge ${selectedAdapter?.powered ? 'good' : 'warn'}`}>
-            {selectedAdapter?.powered ? 'Bluetooth is on' : 'Turn Bluetooth on in desktop settings'}
-          </span>
-          <button
-            className="button primary"
-            disabled={!app.canChange || !selectedAdapter?.powered || !selectedAdapter.is_default}
-            onClick={() => {
-              void scan();
-            }}
-          >
-            <Icon name="search" />
-            Look for controllers
-          </button>
+          {selectedAdapter && (
+            <span className={`badge ${selectedAdapter.powered ? 'good' : 'warn'}`}>
+              {selectedAdapter.powered ? 'Bluetooth is on' : 'Bluetooth is off'}
+            </span>
+          )}
+          {selectedAdapter && !selectedAdapter.powered ? (
+            <button className="button primary" disabled={busy || !app.canChange} onClick={powerOn}>
+              <Icon name="power" /> Turn on Bluetooth
+            </button>
+          ) : (
+            <button
+              className="button primary"
+              disabled={
+                busy || !app.canChange || !selectedAdapter?.powered || !selectedAdapter.is_default
+              }
+              onClick={() => {
+                void scan();
+              }}
+            >
+              <Icon name="search" />
+              Look for controllers
+            </button>
+          )}
         </div>
+        {wizard && refresh}
       </div>
+      {!loading && !selectedAdapter && (
+        <Notice tone="warning">
+          {!data
+            ? 'Could not read Bluetooth devices.'
+            : data.adapters.length
+              ? 'That adapter is unavailable. Choose another adapter or reconnect it.'
+              : 'No Bluetooth adapter found.'}{' '}
+          Check Bluetooth in desktop settings or open Help &amp; recovery, then refresh.
+        </Notice>
+      )}
       {selectedAdapter && !selectedAdapter.is_default && (
         <Notice>
           To scan or start a new connection on this radio, make it the default in your desktop’s
           Bluetooth settings first. Connected devices on this radio can still be managed.
         </Notice>
       )}
-      <label className="check-field">
-        <input
-          type="checkbox"
-          checked={trust}
-          onChange={(event) => setTrust(event.target.checked)}
-        />
-        <span>
-          Trust the controller I choose
-          <small>Allow this PC to reconnect to it later. Only select devices you recognize.</small>
-        </span>
-      </label>
-      {loading && !data ? (
+      {wizard && selectedAdapter?.powered && selectedAdapter.is_default && (
+        <p className="subtle">
+          {wizard.modelId === 'nso-n64'
+            ? 'To pair your N64 controller, unplug its 8BitDo receiver if connected. Hold SYNC until the player lights flash.'
+            : 'To pair a new controller, put it in Bluetooth pairing mode.'}{' '}
+          Choose <strong>Look for controllers</strong> and check the address before pairing.
+        </p>
+      )}
+      {(!wizard || selectedAdapter?.powered) && (
+        <label className="check-field">
+          <input
+            type="checkbox"
+            disabled={busy}
+            checked={trust}
+            onChange={(event) => setTrust(event.target.checked)}
+          />
+          <span>
+            Trust the controller I choose
+            <small>
+              Allow this PC to reconnect to it later. Only select devices you recognize.
+            </small>
+          </span>
+        </label>
+      )}
+      {loading ? (
         <Loader label="Reading Bluetooth devices…" />
-      ) : data?.devices.length ? (
+      ) : devices?.length ? (
         <div className="bluetooth-devices">
-          {data.devices.map((device) => (
+          {devices.map((device) => (
             <article className="panel bluetooth-device" key={targetKey(device.target)}>
               <div className="device-icon">
                 <Icon name="bluetooth" />
@@ -1146,23 +1280,36 @@ export function BluetoothPage() {
               <button
                 className="button secondary"
                 disabled={
+                  busy ||
                   !app.canChange ||
-                  (!device.connected && !selectedAdapter?.is_default) ||
-                  (device.connected && (!trust || device.trusted))
+                  !selectedAdapter?.powered ||
+                  ((!device.connected || !device.paired) && !selectedAdapter.is_default) ||
+                  (device.connected && device.paired && (!trust || device.trusted))
                 }
                 onClick={() => connect(device)}
               >
-                {device.connected ? 'Trust device' : device.paired ? 'Connect' : 'Pair & connect'}
+                {!device.paired ? 'Pair & connect' : device.connected ? 'Trust device' : 'Connect'}
               </button>
             </article>
           ))}
         </div>
-      ) : (
+      ) : !wizard ? (
         <Empty icon="bluetooth" title="Ready when your controller is.">
           Turn on pairing mode, then choose Look for controllers. If no adapter is available, open
           Help & recovery to check the Bluetooth tools.
         </Empty>
-      )}
+      ) : scanned && !data?.devices.length ? (
+        <Notice>No devices found. Restart pairing mode and look for controllers again.</Notice>
+      ) : null}
+    </>
+  );
+}
+
+export function BluetoothPage() {
+  const app = useApp();
+  return (
+    <>
+      <BluetoothPairing />
       <div className="panel next-step">
         <Icon name="controller" />
         <div>

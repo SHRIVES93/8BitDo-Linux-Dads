@@ -33,7 +33,8 @@ READ_ACTIONS = frozenset({
 MUTATION_ACTIONS = frozenset({
     "settings", "listener", "receiver", "startup", "refresh_display", "open_desktop",
     "pro3_apply", "pro3_test", "profile_save", "profile_delete", "profile_steam_player", "setup_apply", "wake_apply", "console_apply",
-    "plex_apply", "settings_save", "display_cycle", "bluetooth_scan", "bluetooth_connect",
+    "plex_apply", "settings_save", "display_cycle", "bluetooth_power_on", "bluetooth_scan",
+    "bluetooth_connect", "bluetooth_wake",
     "shortcut_install", "shortcut_remove", "shortcut_prepare", "steam_launch", "steam_controller_settings",
     "suspend", "resume_test", "verification_record", "dependencies_install",
 })
@@ -163,8 +164,11 @@ def _resolve_target(value):
             (adapter["wake_policy"].get("parents", adapter.get("parents", [])) if adapter else [])
             if parent.get("kind") == "hub" and parent.get("editable", True)
             and parent.get("wakeup") in ("enabled", "disabled")]
-    return {"key": key, "kind": kind, "port": port, "id": identity, "adapter": radio,
-            "name": device.get("name") or "USB device", "hubs": hubs}
+    target = {"key": key, "kind": kind, "port": port, "id": identity, "adapter": radio,
+              "name": device.get("name") or "USB device", "hubs": hubs}
+    if binding["kind"] == "bluetooth":
+        target["wake_allowed"] = device.get("wake_allowed")
+    return target
 
 
 def _devices(all_devices=False):
@@ -676,7 +680,7 @@ def _bluetooth_devices(adapter=None):
         adapters.append({"adapter": name, "address": props["Address"],
                          "name": "".join(c for c in props["Alias"] if c.isprintable()),
                          "powered": props["Powered"], "discovering": props["Discovering"],
-                         "is_default": path == default})
+                         "is_default": path == default, **bluetooth._usb_adapter(name)})
         if adapter and name != adapter:
             continue
         for _path, device in bluetooth._devices(path):
@@ -691,6 +695,36 @@ def _discovery_adapter(adapter=None):
     if adapter is not None and default != "/org/bluez/" + _adapter_name(adapter):
         raise RequestError("adapter_changed", "Bluetooth discovery uses the desktop's default radio. Select this adapter in desktop Bluetooth settings, then refresh before scanning or pairing.")
     return default
+
+
+def _bluetooth_power_on(parameters):
+    _keys(parameters, ("adapter", "address", "confirm"))
+    _confirm(parameters)
+    api._require_graphical()
+    name = _adapter_name(parameters["adapter"])
+    address = _text(parameters["address"], "Radio address", 17)
+    if not re.fullmatch(bluetooth.ADDRESS, address):
+        raise RequestError("invalid_request", "Choose a detected Bluetooth radio.")
+    path = "/org/bluez/" + name
+
+    def powered():
+        props = bluetooth._properties(path, bluetooth.ADAPTER, "Address", "Powered")
+        if props["Address"] != address:
+            raise RequestError("adapter_changed", "The selected radio changed. Refresh Bluetooth and choose it again.")
+        return props["Powered"] is True
+
+    if not powered():
+        bluetooth._run(*bluetooth.BUS, "--timeout=5s", "set-property", "org.bluez", path,
+                       bluetooth.ADAPTER, "Powered", "b", "true")
+        # A radio can still be starting after BlueZ accepts the change.
+        # Recheck its identity on every read without repeating the write.
+        for _ in range(10):
+            if powered():
+                break
+            time.sleep(0.2)
+        else:
+            raise RuntimeError("Bluetooth is still off. Check airplane mode and your desktop Bluetooth settings.")
+    return {"adapter": name, "powered": True, "message": "Bluetooth is on. You can now check for controllers."}
 
 
 def _bluetooth_scan(parameters):
@@ -749,6 +783,45 @@ def _bluetooth_connect(parameters):
     return {"device": {**observed[1], "adapter": adapter,
                        "target": {"kind": "bluetooth", "adapter": adapter, "address": address}},
             "message": "Bluetooth connection verified. Test controller input separately."}
+
+
+def _bluetooth_wake(parameters):
+    _keys(parameters, ("target", "enabled", "confirm"))
+    _confirm(parameters)
+    api._require_graphical()
+    enabled = _boolean(parameters, "enabled")
+    binding = _binding(parameters["target"])
+    if binding["kind"] != "bluetooth":
+        raise RequestError("invalid_request", "Choose a controller paired directly with this PC over Bluetooth.")
+    # Resolve the object on the selected radio, regardless of the desktop
+    # default. Never accept a BlueZ object path from the browser.
+    adapter = "/org/bluez/" + _adapter_name(binding["adapter"])
+    match = bluetooth._find(adapter, binding["address"])
+    if not match:
+        raise RequestError("device_changed", "The selected controller is no longer on this Bluetooth adapter. Refresh devices.")
+    path = match[0]
+
+    def observe():
+        if not bluetooth._is_controller(path):
+            raise RequestError("device_changed", "Select a Bluetooth device that Linux recognizes as a game controller.")
+        allowed = bluetooth._wake_allowed(path)
+        # Cached objects can remain present after a controller disconnects.
+        # Recheck identity and pairing after the optional property queries.
+        live = bluetooth._device(path)
+        if live["address"] != binding["address"] or not live["paired"] or not live["connected"]:
+            raise RequestError("device_changed", "Pair and connect this controller on the selected Bluetooth adapter, then refresh devices.")
+        return allowed
+
+    current = observe()
+    if current is None:
+        raise RequestError("wake_unavailable", "BlueZ did not report a wake permission for this controller. You can continue setup without changing it.")
+    if current != enabled:
+        bluetooth._set_wake_allowed(path, enabled)
+        if observe() is not enabled:
+            raise RuntimeError("Could not verify the Bluetooth wake permission. Refresh devices and check the controller again.")
+    state = "on" if enabled else "off"
+    return {"target": binding, "wake_allowed": enabled, "verified": True,
+            "message": f"Bluetooth wake permission is {state} for this controller. Test PC wake separately."}
 
 
 def _shortcut_key(parameters):
@@ -907,10 +980,14 @@ def dispatch(request):
     if action == "bluetooth_devices":
         _keys(parameters, (), ("adapter",))
         return _bluetooth_devices(parameters.get("adapter"))
+    if action == "bluetooth_power_on":
+        return _bluetooth_power_on(parameters)
     if action == "bluetooth_scan":
         return _bluetooth_scan(parameters)
     if action == "bluetooth_connect":
         return _bluetooth_connect(parameters)
+    if action == "bluetooth_wake":
+        return _bluetooth_wake(parameters)
     if action in {"dependencies_check", "dependencies_install"}:
         _keys(parameters, () if action == "dependencies_check" else ("features", "review", "confirm"),
               ("features",) if action == "dependencies_check" else ())

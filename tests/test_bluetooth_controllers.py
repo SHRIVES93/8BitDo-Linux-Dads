@@ -54,6 +54,16 @@ class ConnectedControllers(unittest.TestCase):
             self.properties[path]["Connected"] = False
         self.assertEqual(bluetooth.connected_controllers(), [])
 
+    def test_wake_permission_is_optional_and_only_boolean_values_are_usable(self):
+        self.properties[self.paths[0]]["WakeAllowed"] = False
+        self.properties[self.paths[1]]["WakeAllowed"] = True
+        for value in (None, "false", 1):
+            with self.subTest(value=value):
+                if value is not None:
+                    self.properties[self.paths[2]]["WakeAllowed"] = value
+                devices = bluetooth.connected_controllers()
+                self.assertEqual([item["wake_allowed"] for item in devices], [False, True, None])
+
     def test_connected_controller_carries_its_own_usb_adapter_mapping(self):
         with patch.object(bluetooth, "_usb_adapter", side_effect=lambda name:
                           {"usb_port": "1-8", "usb_id": "0bda:8771"} if name == "hci1" else {}):

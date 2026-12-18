@@ -1368,6 +1368,20 @@ kbd {
   gap: 1.6rem;
   align-items: start;
 }
+.bluetooth-wake {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bluetooth-wake .connection-pill,
+.bluetooth-pairing .bluetooth-device {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bluetooth-pairing {
+  margin-bottom: 1.5rem;
+}
+.bluetooth-pairing > .subtle {
+  margin-block: 1rem;
+}
 .guidance {
   background: #1d2d29;
   border-color: #3a5246;

@@ -201,6 +201,23 @@ def _usb_adapter(adapter):
     return {}
 
 
+def _wake_allowed(path):
+    """Some BlueZ versions and controllers expose no wake permission."""
+    try:
+        value = _properties(path, DEVICE, "WakeAllowed")["WakeAllowed"]
+    except RuntimeError:
+        return None
+    return value if type(value) is bool else None
+
+
+def _set_wake_allowed(path, enabled):
+    try:
+        _run(*BUS, "--timeout=5s", "set-property", "org.bluez", path, DEVICE,
+             "WakeAllowed", "b", "true" if enabled else "false")
+    except RuntimeError as exc:
+        raise RuntimeError(f"BlueZ could not change the controller’s wake permission. {exc}") from exc
+
+
 def connected_controllers():
     """Read connected controllers on every adapter without starting discovery."""
     devices = []
@@ -213,13 +230,14 @@ def connected_controllers():
         try:
             device = _device(path)
             if device["connected"] and _is_controller(path):
+                allowed = _wake_allowed(path)
                 # Do not present a stale cached device if it disconnected
-                # during the optional category queries.
+                # during the optional category or wake queries.
                 if _properties(path, DEVICE, "Connected")["Connected"]:
                     adapter = match[1]
                     if adapter not in adapters:
                         adapters[adapter] = _usb_adapter(adapter)
-                    devices.append({**device, "adapter": adapter, **adapters[adapter]})
+                    devices.append({**device, "adapter": adapter, "wake_allowed": allowed, **adapters[adapter]})
         except RuntimeError:
             if path in _paths():
                 raise

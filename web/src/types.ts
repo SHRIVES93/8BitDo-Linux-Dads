@@ -61,6 +61,8 @@ export interface Device {
   connected?: boolean;
   paired?: boolean;
   trusted?: boolean;
+  wake_allowed?: boolean | null;
+  wake_target?: Extract<Target, { kind: 'usb' }> | null;
   gamepad?: boolean;
   wakeup?: string;
   wake_policy?: Data;
@@ -123,7 +125,15 @@ export interface Verification {
   latest: Partial<Record<Check, Observation>>;
 }
 export interface Bluetooth {
-  adapters: { adapter: string; name: string; powered: boolean; is_default: boolean }[];
+  adapters: {
+    adapter: string;
+    address: string;
+    name: string;
+    powered: boolean;
+    is_default: boolean;
+    usb_port?: string;
+    usb_id?: string;
+  }[];
   devices: Device[];
 }
 export const CHECKS: Record<Check, string> = {

@@ -4,7 +4,9 @@ about: Share whole-build power/CEC results or fixes for a distribution, desktop 
 title: "[Configuration] "
 ---
 
-Thanks for helping test another setup. Successful configurations, failures and partial results are all useful. Use the [starting configurations](https://github.com/SHRIVES93/pudgypad/blob/main/docs/configurations.md) and mark anything you did not try **untested**.
+Thanks for helping test another setup. Successes, failures and partial results all help. For controller reports, fill in the relevant setup fields and trial table below. Skip the whole-build section unless you tested those features. Mark skipped tests **untested**.
+
+Need help before testing? [Request a setup guide](https://github.com/SHRIVES93/pudgypad/issues/new?template=device-verification.yml) or see the [starting configurations](https://github.com/SHRIVES93/pudgypad/blob/main/docs/configurations.md).
 
 ## Setup
 
@@ -37,7 +39,29 @@ Omit serial numbers, addresses, usernames and private logs. For whole-build WOL,
 
 ## How was this tested?
 
+For a controller bug or compatibility claim, include [hands-on evidence](https://github.com/SHRIVES93/pudgypad/blob/main/CONTRIBUTING.md#help-confirm-another-configuration). Use the trial table below or link a report for this build and setup. Redact any supporting logs, screenshots or clips before sharing.
+
+- Steps to reproduce:
+- Expected result:
+- Observed result or link to the test report:
+
 State whether you personally used this physical setup, ran a VM/container test or only reviewed the configuration. For automated checks, link the workflow run or record the exact commands, tested revision, result and anything simulated. Automated success alone does not confirm hardware behavior.
+
+## What happened
+
+Record installation, login/startup, update and removal results if tried. For the controller test, follow the [two-cycle field checklist](https://github.com/SHRIVES93/pudgypad/blob/main/docs/hardware-notes.md#field-reports). If you only ran one trial, leave the second untested.
+
+| Outcome | Trial 1 | Trial 2 |
+| --- | --- | --- |
+| Receiver connection | untested | untested |
+| PC wake and observed wake source | untested | untested |
+| TV refresh with selected trigger | untested | untested |
+| Audio after refresh/resume | untested | untested |
+| Steam controller input | untested | untested |
+| Big Picture requested exactly once | untested | untested |
+| Optional Xbox/Guide/Home + X shortcut | untested | untested |
+
+A lit receiver alone cannot confirm PC wake. Check PC wake and picture separately. If you made a controller report, review the JSON or the table from `pudgypad hardware matrix controller-test.json` before sharing it.
 
 ## Whole-build power and CEC results, if tested
 
@@ -58,22 +82,6 @@ Attach a reviewed system-report JSON, or fill the table below. Choose **not test
 | Optional remote power button starts a shut-down PC | not tested | |
 
 For **unsupported**, include affirmative documentation for the exact model/action/state: manual title/revision/page, its relevant scope and a matching primary-source link. Failure alone is not proof of missing capability. If the same behavior worked only after a BIOS/OS change or an added adapter, record that change; do not combine it with earlier default-setting results. Keep a new snapshot for materially changed configurations. An all-working or out-of-box claim needs the complete stated set tested on the same build and known baseline.
-
-## What happened
-
-Record installation, login/startup, update and removal results if tried. For the controller test, follow the [two-cycle field checklist](https://github.com/SHRIVES93/pudgypad/blob/main/docs/hardware-notes.md#field-reports). If you only ran one trial, leave the second untested.
-
-| Outcome | Trial 1 | Trial 2 |
-| --- | --- | --- |
-| Receiver connection | untested | untested |
-| PC wake and observed wake source | untested | untested |
-| TV refresh with selected trigger | untested | untested |
-| Audio after refresh/resume | untested | untested |
-| Steam controller input | untested | untested |
-| Big Picture requested exactly once | untested | untested |
-| Optional Xbox/Guide/Home + X shortcut | untested | untested |
-
-A lit receiver alone cannot confirm PC wake. Check PC wake and picture separately. If you made a controller report, review the JSON or the table from `pudgypad hardware matrix controller-test.json` before sharing it.
 
 ## Fixes, workarounds or remaining problems
 
