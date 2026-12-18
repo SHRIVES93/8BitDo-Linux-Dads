@@ -61,6 +61,128 @@ const pairNames: Record<ButtonPair, string> = {
 };
 const noShortcuts: ControllerShortcuts = { steam: 'off', refresh: 'off', sleep: 'off' };
 
+type FirmwareResult = {
+  status: 'reported' | 'unlinked' | 'unavailable' | 'disconnected' | 'changed' | 'ambiguous';
+  version: string | null;
+  source: 'fwupd' | 'bluetooth' | null;
+};
+
+// These are entry points, never a list of releases or a firmware match.
+const onlineModels = new Set([
+  'pro-3', 'lite-2', 'sn30-pro', 'ultimate-2-bluetooth',
+  'ultimate-2-wireless', 'ultimate-2c-wired', 'ultimate-2c-wireless',
+]);
+
+export function FirmwarePanel({ profile }: { profile: Profile }) {
+  const { client, catalog, profiles } = useApp();
+  const [result, setResult] = useState<FirmwareResult | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState(false);
+  const model = catalog?.controllers.find((item) => item.id === profile.model_id);
+  const ownPad = model?.name.startsWith('8BitDo ');
+  const path = profile.connection_type || 'auto';
+  const adapter = viaAdapter(path);
+  const usb = profile.binding?.kind === 'usb';
+  const radio = profile.binding?.kind === 'bluetooth';
+  const linked = profiles.profiles.find((item) => item.id === profile.id);
+  const saved = linked && targetKey(linked.binding) === targetKey(profile.binding) &&
+    linked.model_id === profile.model_id && (linked.connection_type || 'auto') === path;
+  const component = radio ? 'Controller' : adapter ? connectionNames[path]
+    : path === 'receiver' ? '2.4 GHz receiver' : path === 'wired' ? 'Wired device' : 'USB device';
+  const online = onlineModels.has(profile.model_id);
+  const xbox = profile.model_id === 'ultimate-3-mode';
+  const nintendo = profile.model_id.startsWith('nso-') || profile.model_id === 'switch-pro';
+
+  async function check() {
+    setResult(null);
+    setError(false);
+    setChecking(true);
+    try {
+      const reading = await client.read<FirmwareResult>('firmware_check', {
+        id: profile.id, revision: profiles.revision,
+      });
+      setResult(reading);
+    } catch {
+      setError(true);
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  return (
+    <details className="details firmware">
+      <summary>Firmware & updates</summary>
+      {profile.binding && saved ? (
+        <>
+          <p className="firmware-device">
+            <strong>{component}</strong>
+            {profile.binding.kind === 'usb' && <span>USB {profile.binding.port}</span>}
+          </p>
+          {usb && path !== 'wired' && (
+            <p>A USB check can only read the plugged-in device. A wireless controller has its own firmware.</p>
+          )}
+          <button className="button secondary small" type="button" disabled={checking} onClick={check}>
+            {checking ? 'Checking…' : 'Check firmware version'}
+          </button>
+          <div role="status" aria-live="polite">
+            {result?.status === 'reported' && (
+              <p className="firmware-result">
+                <strong>{component} firmware {result.version}</strong>
+                <span>Reported by {result.source === 'fwupd' ? 'fwupd' : 'Bluetooth'}</span>
+              </p>
+            )}
+            {result?.status === 'ambiguous' && <p>More than one matching USB device. Leave only the one you want to check connected and try again.</p>}
+            {result?.status === 'disconnected' && <p>Reconnect the saved USB device to the same port and check again.</p>}
+            {result?.status === 'changed' && <p>The USB connection changed during the check. Try again.</p>}
+            {result?.status === 'unavailable' && (
+              <p>Version unavailable on this connection. {radio && 'Make sure the controller is connected. '}Check with the manufacturer’s updater.</p>
+            )}
+            {(error || result?.status === 'unlinked') && <p>Couldn’t check this device. Refresh PudgyPad and reopen the controller.</p>}
+          </div>
+        </>
+      ) : (
+        <p>{profile.binding ? 'Refresh PudgyPad to check the saved connection.' : 'Link a connection to check its version here.'}</p>
+      )}
+      {ownPad && model && (
+        <section>
+          <h3>{model.name}</h3>
+          {online ? (
+            <>
+              <p>Open in Chrome or Chromium and choose your exact model. Connect the controller by USB. If a receiver is listed, check it separately.</p>
+              <a href="https://web.8bitdo.com/" target="_blank" rel="noopener noreferrer">Open 8BitDo web updater ↗</a>
+            </>
+          ) : (
+            <>
+              {xbox && <p>Choose your exact edition in Ultimate Software X. The Rare 40th Anniversary edition has its own firmware.</p>}
+              <a href="https://app.8bitdo.com/" target="_blank" rel="noopener noreferrer">
+                {xbox ? 'Find Ultimate Software X' : 'Find your model’s 8BitDo software'} ↗
+              </a>
+            </>
+          )}
+        </section>
+      )}
+      {adapter && (
+        <section>
+          <h3>{connectionNames[path]}</h3>
+          <p>Update the adapter separately using 8BitDo’s Upgrade Tool on Windows or macOS.</p>
+          <a href="https://support.8bitdo.com/firmware-updater.html" target="_blank" rel="noopener noreferrer">Get 8BitDo Upgrade Tool ↗</a>
+        </section>
+      )}
+      {nintendo && (
+        <section>
+          <h3>Nintendo controller</h3>
+          <p>Check controller updates on the compatible Nintendo console.</p>
+        </section>
+      )}
+      {!(ownPad || nintendo) && <p>Use the controller manufacturer’s updater for the controller itself.</p>}
+      {(ownPad || adapter) && (
+        <p><a href="https://support.8bitdo.com/" target="_blank" rel="noopener noreferrer">8BitDo support and release notes ↗</a></p>
+      )}
+      <small>Only the manufacturer’s tool installs updates. After updating, reconnect and retest input and wake.</small>
+    </details>
+  );
+}
+
 function ConnectionPicker({
   path, change, binding,
 }: {
@@ -1333,6 +1455,9 @@ export function Wizard() {
               refreshes the displays. Hold ♥ and tap X to repeat and request Big Picture.
               A refresh can interrupt HDMI audio. Save your work before ♥ + B puts the PC to sleep.
             </Notice>
+          )}
+          {profile && (
+            <FirmwarePanel key={app.profiles.revision} profile={profile} />
           )}
           <TrialTools
             target={target}

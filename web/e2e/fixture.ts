@@ -129,6 +129,7 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
     observations: [] as Data[],
     latest: {} as Data,
     wake: false,
+    firmware: { status: 'unavailable', version: null, source: null } as Data,
     receiverId: receiver.id,
     noWakeSwitch: false,
     viaHub: false,
@@ -295,6 +296,7 @@ export async function mockApp(page: Page, options: FixtureOptions = {}) {
         },
         warnings: [],
       };
+    if (action === 'firmware_check') return state.firmware;
     if (action === 'catalog')
       return {
         controllers: [

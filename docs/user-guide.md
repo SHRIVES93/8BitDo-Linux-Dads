@@ -120,6 +120,18 @@ In **Edit → Steam player & connection**, choose the player you actually checke
 
 **Forget linked connection** also clears its wake launch and shortcuts. **Remove this label**, followed by its confirmation, removes the personal label while preserving hardware settings and test history. A USB link identifies a receiver at a port, not a unique controller behind that receiver. To change the model, open the controller’s setup and go **Back** to **Your controller**. See the [label and player reference](quick-setup.md#names-colors-and-steam-players).
 
+## Check firmware
+
+1. Open **My controllers → Edit → Firmware & updates**, or expand **Firmware & updates** in **Test & finish**. Connect the saved device and choose **Check firmware version**.
+2. Check which device the reading belongs to. A wireless controller and its USB receiver can run different firmware. **Version unavailable** means Linux could not confirm the installed version. You can still use the official links.
+3. Follow the manufacturer’s instructions for your exact edition. For the Pro 3, open the [8BitDo web updater](https://web.8bitdo.com/) in Chrome or Chromium and choose **Controller** or **Receiver**. For a standalone USB Wireless Adapter, use the [Upgrade Tool](https://support.8bitdo.com/firmware-updater.html). Check [8BitDo’s software list](https://app.8bitdo.com/) for other models, including the Rare 40th Anniversary edition.
+4. After an update, reconnect the device, check again and retest input and wake.
+
+PudgyPad reads a version only when you ask. USB checks use the optional
+`fwupdmgr` tool. Direct Bluetooth checks use the controller’s optional
+firmware revision field. The check stays local. 8BitDo manages release
+notes, available versions and installation on its own site or in its software.
+
 ## Choose USB wake for each device
 
 For a Pro 3, [check receiver wake in Connect](controllers/pro3.md#check-receiver-wake-without-moving-the-layout) before saving a different port. If you see **Receiver wake unavailable**, a direct connection may still offer [Shared hub wake](wake.md#shared-hub-wake-for-the-pro-3). This separate option persists across reboots and lets other devices on that hub wake the PC too. Choose **Skip USB wake** to leave the settings alone.
