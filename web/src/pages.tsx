@@ -13,6 +13,7 @@ import {
   statusPart,
 } from './components.js';
 import { ConsoleSetup } from './ConsoleSetup.js';
+import { QuiverLayout } from './QuiverLayout.js';
 import { useApp } from './context.js';
 import { exportReport } from './download.js';
 import { WakeResearch } from './WakeResearch.js';
@@ -313,6 +314,7 @@ export function SettingsPage() {
         </Notice>
       )}
       <ConsoleSetup />
+      <QuiverLayout />
       <AutomationControls />
       <ShortcutTools />
     </>

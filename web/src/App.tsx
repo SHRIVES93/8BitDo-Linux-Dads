@@ -543,6 +543,11 @@ function HelpDialog({ close }: { close: () => void }) {
         To use Plex in Big Picture, choose Review Plex HTPC in Console setup. Exit Steam before
         changing the shortcut, artwork or controls. Select the Plex template in Steam to use it.
       </p>
+      <p>
+        In Settings → Quiver layouts, teach PudgyPad the buttons on your NSO Nintendo 64 controller
+        using an 8BitDo adapter in XInput mode. Copy the launch flags into the selected game in
+        Quiver. Remove those flags to undo the layout.
+      </p>
       <HelpPage />
     </dialog>
   );

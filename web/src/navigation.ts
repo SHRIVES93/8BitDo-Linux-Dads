@@ -63,8 +63,18 @@ export function moveFocus(direction: Direction): void {
   next?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
 }
 
+// Share the navigation poll so the same button never goes to both consumers.
+let capture: ((pads: (Gamepad | null)[]) => void) | undefined;
+export function captureGamepad(listener: NonNullable<typeof capture>) {
+  capture = listener;
+  return () => {
+    if (capture === listener) capture = undefined;
+  };
+}
+
 export function installNavigation(back: () => void): () => void {
   let frame = 0,
+    resumeOnRelease = false,
     lastMove = 0,
     held = '',
     lastSelect = false,
@@ -92,7 +102,21 @@ export function installNavigation(back: () => void): () => void {
         /* Keyboard and pointer remain available. */
       }
       const pad = pads.find((item) => item?.connected && item.mapping === 'standard');
-      if (pad) {
+      if (capture) {
+        resumeOnRelease = true;
+        if (!activeDialog()) capture(pads);
+      } else if (resumeOnRelease) {
+        // Canceling with the pointer while holding A or B must not click or go back.
+        resumeOnRelease = pads.some(
+          (item) =>
+            item?.connected &&
+            item.mapping === 'standard' &&
+            (item.buttons.some((button) => button.pressed) ||
+              item.axes.some((axis) => Math.abs(axis) > 0.65)),
+        );
+        lastSelect = lastBack = false;
+        held = '';
+      } else if (pad) {
         const pressed = (index: number) => pad.buttons[index]?.pressed || false;
         const x = pad.axes[0] || 0,
           y = pad.axes[1] || 0;

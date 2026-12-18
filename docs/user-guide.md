@@ -2,7 +2,7 @@
 
 Open **PudgyPad** from the applications menu or run `pudgypad gui`. The app opens in your default browser and works offline on this PC. You don’t need an account. If your session expires, reopen the launcher.
 
-[First setup](#first-setup) · [USB wake](#choose-usb-wake-for-each-device) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Login repair](#login-repair) · [Xbox/Guide/Home + X](#repeat-the-refresh-with-xboxguidehome--x) · [Troubleshooting](#troubleshooting)
+[First setup](#first-setup) · [USB wake](#choose-usb-wake-for-each-device) · [Find a screen](#find-a-screen) · [TV controls](#tv-controls) · [Big Picture](#big-picture) · [Quiver layouts](#quiver-layouts) · [Login repair](#login-repair) · [Xbox/Guide/Home + X](#repeat-the-refresh-with-xboxguidehome--x) · [Troubleshooting](#troubleshooting)
 
 ## First setup
 
@@ -187,6 +187,50 @@ Before trying sleep, save your game and keep a keyboard or the PC’s power butt
 4. Under **Background helpers & recovery**, use **Enable helper** when PudgyPad should run its saved routine after resume. The controller wizard’s **Test saved resume routine** performs a revision-checked copy of those saved actions immediately.
 
 Display mode cycling is an advanced fallback. The app requires a supported active output, a different listed temporary timing, a fresh review, and explicit HDMI-risk acceptance. **Display modes & a temporary test → Review temporary mode test** previews the exact change and restoration. HDMI changes can cause loud soundbar noise even while muted; disconnect affected audio equipment before accepting that option. Check picture, audio, HDR, VRR, color, refresh rate, and other displays afterward. Saving preferences alone does not run a display test.
+
+## Quiver layouts
+
+**Experimental.** Try the original buttons on a Nintendo Switch Online N64
+controller with an 8BitDo USB adapter in XInput mode. The Linux builds of
+Zelda 64: Recompiled 1.2.2 and Banjo: Recompiled 1.0.2 use different
+buttons for L, C-up and C-down. Each project gets its own launch flag.
+Keep the default controls in the game. Physical testing is still needed.
+
+1. Connect just the N64 pad and its adapter. In **Settings → Quiver layouts**,
+   choose the project and select **Check Quiver**. PudgyPad looks for the
+   project in Quiver’s default Linux library and a matching Xbox 360 input
+   (`045e:028e`, xpad). It cannot tell which controller is paired.
+2. Choose **Learn buttons**. Press and release each button as prompted.
+   If two buttons keep reporting the same input, check the adapter mode.
+   Software cannot separate identical signals. Use **Undo last press**
+   to correct a mistake.
+3. Review the assignments and select **Copy launch flags**. In that game’s
+   Quiver page, open **Manage → Setup → Launch options → Launch flags**.
+   Paste the flag first, leave one space before any previous options and save.
+   Avoid combining it with another SDL controller mapping. To set up the
+   other game, select it on the same PudgyPad page and choose **Check Quiver**
+   again. Copy the new flag to that game only.
+4. Start the game from Quiver. If Steam is translating the inputs, use
+   the game’s own Steam entry. Create it with **Add to Steam** in Quiver
+   if needed, choosing **Launch through Quiver** when offered. Restart
+   Steam if prompted. Under the game shortcut’s **Properties → Controller**,
+   disable Steam Input for that shortcut and relaunch. Leave the launcher’s
+   layout alone.
+5. Test movement, A, B, Z, L, R, Start and all four C buttons. Check that
+   a C press activates its item or action without moving the camera.
+   Try another project to confirm that its layout is independent.
+
+**Other controllers** that appear as the same Xbox device may use these
+bindings in that game too. The flag lasts until you remove it, even after
+uninstalling PudgyPad. To undo, remove just the copied
+`SDL_GAMECONTROLLERCONFIG=…` entry in Quiver, restore the shortcut’s
+previous Steam Input choice and restart the game.
+
+**Prefer Steam Input?** Skip the launch flag and use **Manual Steam Input
+layout** in PudgyPad. Enable Steam Input on the game’s own shortcut and
+assign the listed outputs in **Controller Layout**. If you customized
+the game’s controls, follow those bindings instead. Launch that shortcut
+directly from Steam each time.
 
 ## Login repair
 

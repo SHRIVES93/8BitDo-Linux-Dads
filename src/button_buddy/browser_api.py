@@ -18,7 +18,7 @@ import time
 from uuid import UUID
 
 from . import (VERSION, api, bluetooth, config, console_setup, controller_catalog, controller_profiles, decky,
-               dependencies, display, doctor, firmware, operations, plex, power_on, pro3, pro3_test, quicksetup,
+               dependencies, display, doctor, firmware, operations, plex, power_on, pro3, pro3_test, quicksetup, quiver,
                reconnect, session, shortcut, startup, steam, usb, verification, wake, wake_research)
 
 API_VERSION = 1
@@ -26,7 +26,7 @@ MAX_REQUEST = 16384
 READ_ACTIONS = frozenset({
     "status", "operation_status", "operation_list", "catalog", "profiles", "devices", "bluetooth_devices",
     "firmware_check", "pro3_check", "settings_get", "display_modes", "display_diagnose", "display_cycle_preview",
-    "setup_check", "wake_preview", "console_check", "plex_check",
+    "setup_check", "wake_preview", "console_check", "plex_check", "quiver_layout",
     "dependencies_check", "shortcut_inspect", "verification_history", "support_report",
     "system_checks", "decky_check", "power_on", "wake_research", "recovery_status",
 })
@@ -820,6 +820,14 @@ def dispatch(request):
             raise RequestError("invalid_request", "Choose verified or unverified models, or omit the filter.")
         return _catalog(_text(parameters.get("query", ""), "catalog query", 100, empty=True),
                         parameters.get("verified"))
+    if action == "quiver_layout":
+        _keys(parameters, ("project",), ("inputs",))
+        if "inputs" in parameters and not isinstance(parameters["inputs"], list):
+            raise RequestError("invalid_request", "Provide a list of recorded controls.")
+        try:
+            return quiver.layout(parameters["project"], parameters.get("inputs"))
+        except ValueError as exc:
+            raise RequestError("invalid_request", str(exc)) from None
     if action == "profiles":
         _keys(parameters, ())
         return _profiles()

@@ -80,6 +80,7 @@ Once mapped, hold **Xbox/Guide/Home** and tap **X** while the PC is awake. [See 
 | Watch Plex with a controller in Big Picture | [Optional Plex HTPC setup](docs/user-guide.md#plex-in-big-picture) |
 | Refresh the TV automatically on connection | [Controller triggers](docs/reconnect.md) |
 | Pair a different controller or check a driver | [Controllers](docs/controllers/README.md) |
+| Try NSO N64 controls in Zelda or Banjo | [Quiver layouts](docs/user-guide.md#quiver-layouts) |
 | Change Steam, delay or display preferences | [Settings](docs/customization/settings.md) |
 | Use PudgyPad inside Steam Big Picture | [Optional Decky plugin preview](docs/decky.md) |
 | Research network wake or a physical remote power button | [Wake-on-LAN starting point](docs/wake-on-lan.md) and [copyable AI prompt](docs/wake-on-lan-ai-prompt.md) |

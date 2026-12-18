@@ -20209,8 +20209,17 @@ function moveFocus(direction) {
     next?.focus();
     next?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
 }
+// Share the navigation poll so the same button never goes to both consumers.
+let capture;
+function captureGamepad(listener) {
+    capture = listener;
+    return () => {
+        if (capture === listener)
+            capture = undefined;
+    };
+}
 function installNavigation(back) {
-    let frame = 0, lastMove = 0, held = '', lastSelect = false, lastBack = false;
+    let frame = 0, resumeOnRelease = false, lastMove = 0, held = '', lastSelect = false, lastBack = false;
     function key(event) {
         if (event.altKey || event.ctrlKey || event.metaKey || editable(document.activeElement))
             return;
@@ -20238,7 +20247,21 @@ function installNavigation(back) {
                 /* Keyboard and pointer remain available. */
             }
             const pad = pads.find((item) => item?.connected && item.mapping === 'standard');
-            if (pad) {
+            if (capture) {
+                resumeOnRelease = true;
+                if (!activeDialog())
+                    capture(pads);
+            }
+            else if (resumeOnRelease) {
+                // Canceling with the pointer while holding A or B must not click or go back.
+                resumeOnRelease = pads.some((item) => item?.connected &&
+                    item.mapping === 'standard' &&
+                    (item.buttons.some((button) => button.pressed) ||
+                        item.axes.some((axis) => Math.abs(axis) > 0.65)));
+                lastSelect = lastBack = false;
+                held = '';
+            }
+            else if (pad) {
                 const pressed = (index) => pad.buttons[index]?.pressed || false;
                 const x = pad.axes[0] || 0, y = pad.axes[1] || 0;
                 const direction = pressed(12) || y < -0.65
@@ -20521,6 +20544,179 @@ function downloadSystemReport(report) {
     downloadJson(report, `button-buddy-system-report-${new Date().toISOString().slice(0, 10)}.json`);
 }
 
+// Browser standard gamepad indices. Codes 16–19 represent right-stick directions,
+// never the browser's Home button. The host translates these to Linux xpad inputs.
+const inputNames = {
+    0: 'A',
+    1: 'B',
+    2: 'X',
+    3: 'Y',
+    4: 'LB',
+    5: 'RB',
+    6: 'LT',
+    7: 'RT',
+    8: 'Back',
+    9: 'Start',
+    10: 'Left stick click',
+    11: 'Right stick click',
+    16: 'Right stick left',
+    17: 'Right stick right',
+    18: 'Right stick up',
+    19: 'Right stick down',
+};
+const xbox = /\b(?:vendor: 045e product: 028e|045e-028e)\b/i;
+function signals(pad) {
+    const active = [];
+    pad.buttons.forEach((button, index) => {
+        if (button.pressed || button.value > 0.5)
+            active.push(index < 12 ? index : -1);
+    });
+    pad.axes.forEach((value, index) => {
+        if (Math.abs(value) > 0.65) {
+            active.push(index === 2 || index === 3 ? 16 + (index - 2) * 2 + Number(value > 0) : -1);
+        }
+    });
+    return active;
+}
+/** Accept a single press only after a neutral frame on each side of it. */
+class N64Reader {
+    pending = null;
+    armed = false;
+    padIndex;
+    retry = false;
+    hint = '';
+    block(reason, retry = false) {
+        this.armed = false;
+        this.pending = null;
+        this.hint = reason;
+        this.retry = retry;
+    }
+    sample(pads, taken) {
+        const connected = pads.filter((pad) => pad?.connected);
+        const pad = connected[0];
+        if (!pad) {
+            this.block('Tap a button and release it so the browser can see the controller.');
+        }
+        else if (connected.length !== 1) {
+            this.block('Disconnect other controllers and try again.');
+        }
+        else if (pad.mapping !== 'standard' || !xbox.test(pad.id)) {
+            this.block('Use the 8BitDo adapter in XInput mode. The browser must identify it as 045e:028e with standard controls.');
+        }
+        else if (this.padIndex !== undefined && this.padIndex !== pad.index) {
+            this.block('The controller changed. Start over with one adapter.');
+        }
+        else {
+            this.padIndex = pad.index;
+            const active = signals(pad);
+            const code = active[0];
+            if (code === undefined) {
+                this.armed = true;
+                if (this.pending !== null) {
+                    const result = this.pending;
+                    this.pending = null;
+                    this.hint = '';
+                    return result;
+                }
+                if (!this.retry)
+                    this.hint = '';
+            }
+            else if (!this.armed) {
+                if (!this.retry)
+                    this.hint = 'Release all controls first.';
+            }
+            else if (active.length > 1 || (this.pending !== null && code !== this.pending)) {
+                this.block('Try again with just one button. Release it fully before the next press.', true);
+            }
+            else if (code < 0) {
+                this.block('Try again without moving the left stick or pressing the D-pad or Home.', true);
+            }
+            else if (taken.includes(code)) {
+                this.block('Try again. ' +
+                    inputNames[code] +
+                    ' is already assigned. Undo the earlier press if needed.', true);
+            }
+            else {
+                this.retry = false;
+                this.pending = code;
+                this.hint = 'Release to record ' + inputNames[code] + '.';
+            }
+        }
+        return undefined;
+    }
+}
+
+const projects = { zelda64: 'Zelda 64: Recompiled', banjo: 'Banjo: Recompiled' };
+function Learn({ steps, finish, cancel, }) {
+    const [inputs, setInputs] = reactExports.useState([]);
+    const [hint, setHint] = reactExports.useState('');
+    const [reader, setReader] = reactExports.useState(() => new N64Reader());
+    reactExports.useLayoutEffect(() => {
+        return captureGamepad((pads) => {
+            const input = reader.sample(pads, inputs);
+            if (reader.hint !== hint)
+                setHint(reader.hint);
+            if (input === undefined)
+                return;
+            const next = [...inputs, input];
+            if (next.length === steps.length)
+                finish(next);
+            else
+                setInputs(next);
+        });
+    }, [inputs, reader, hint, steps, finish]);
+    function retry(keep) {
+        setInputs(keep);
+        setHint('');
+        setReader(new N64Reader());
+    }
+    return (jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [jsxRuntimeExports.jsxs("div", { role: "status", children: [jsxRuntimeExports.jsxs("p", { className: "eyebrow", children: ["Button ", inputs.length + 1, " of ", steps.length] }), jsxRuntimeExports.jsxs("h3", { children: ["Press ", steps[inputs.length]?.button] }), jsxRuntimeExports.jsx("p", { children: hint || 'Press and release just this button on the N64 controller.' }), inputs.length > 0 && (jsxRuntimeExports.jsxs("p", { className: "subtle", children: ["Last press \u00B7 ", steps[inputs.length - 1]?.button, " \u2192 ", inputNames[inputs.at(-1)]] }))] }), jsxRuntimeExports.jsxs("div", { className: "button-row", children: [jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: !inputs.length, onClick: () => retry(inputs.slice(0, -1)), children: "Undo last press" }), jsxRuntimeExports.jsx("button", { className: "button secondary", onClick: () => retry([]), children: "Start over" }), jsxRuntimeExports.jsx("button", { className: "text-button", onClick: cancel, children: "Cancel learning" })] })] }));
+}
+function Flags({ game, layout }) {
+    const text = reactExports.useRef(null);
+    const [status, setStatus] = reactExports.useState('');
+    async function copy() {
+        try {
+            await navigator.clipboard.writeText(layout.options);
+            setStatus('Copied. Paste the flags into ' + game + ' in Quiver.');
+        }
+        catch {
+            text.current?.focus();
+            text.current?.select();
+            setStatus('Copy the selected launch flags with Ctrl+C.');
+        }
+    }
+    return (jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [jsxRuntimeExports.jsxs("h3", { children: ["Use this layout for ", game] }), jsxRuntimeExports.jsxs("label", { className: "field", children: [jsxRuntimeExports.jsx("span", { children: "Launch flags" }), jsxRuntimeExports.jsx("textarea", { readOnly: true, ref: text, rows: 4, value: layout.options })] }), jsxRuntimeExports.jsx("button", { className: "button primary", onClick: () => void copy(), children: "Copy launch flags" }), jsxRuntimeExports.jsx("p", { role: "status", children: status }), jsxRuntimeExports.jsxs("ol", { className: "action-list", children: [jsxRuntimeExports.jsxs("li", { children: ["Open this game in Quiver and choose", ' ', jsxRuntimeExports.jsx("strong", { children: "Manage \u2192 Setup \u2192 Launch options \u2192 Launch flags" }), "."] }), jsxRuntimeExports.jsxs("li", { children: ["Paste the flags at the start.", ' ', layout.existing && jsxRuntimeExports.jsx("strong", { children: "Keep your existing flags after one space. " }), "Save the changes."] }), jsxRuntimeExports.jsx("li", { children: "Start the game in Quiver and test A, B, Z, R and all four C buttons. If Steam changes the inputs, use the game\u2019s own Quiver shortcut in Steam and disable Steam Input for that shortcut only." })] }), jsxRuntimeExports.jsx("p", { className: "subtle", children: "Other pads with the same device ID may use this layout in this game too. To undo, remove only the copied flags and restore the shortcut\u2019s Steam Input setting." })] }));
+}
+function QuiverLayout() {
+    const app = useApp();
+    const [project, setProject] = reactExports.useState('zelda64');
+    const [layout, setLayout] = reactExports.useState(null);
+    const [inputs, setInputs] = reactExports.useState([]);
+    const [loading, setLoading] = reactExports.useState(false);
+    const [learning, setLearning] = reactExports.useState(false);
+    async function check(learned) {
+        setLearning(false);
+        setLoading(true);
+        setLayout(null);
+        setInputs(learned);
+        try {
+            const params = learned.length ? { project, inputs: learned } : { project };
+            setLayout(await app.client.read('quiver_layout', params));
+        }
+        catch (error) {
+            app.report(error);
+        }
+        finally {
+            setLoading(false);
+        }
+    }
+    return (jsxRuntimeExports.jsxs("section", { className: "panel", "aria-labelledby": "quiver-title", children: [jsxRuntimeExports.jsx("h2", { id: "quiver-title", children: "Quiver layouts" }), jsxRuntimeExports.jsx("p", { children: "Try the original controls with a Nintendo Switch Online (NSO) N64 controller and an 8BitDo USB adapter in XInput mode. PudgyPad prepares a layout for one game. Nothing changes until you save the flags in Quiver." }), jsxRuntimeExports.jsxs("div", { className: "shortcut-layout", children: [jsxRuntimeExports.jsxs("label", { className: "field", children: [jsxRuntimeExports.jsx("span", { children: "Quiver project" }), jsxRuntimeExports.jsx("select", { disabled: loading || learning, value: project, onChange: (event) => {
+                                    setProject(event.target.value);
+                                    setLayout(null);
+                                }, children: Object.entries(projects).map(([value, name]) => (jsxRuntimeExports.jsx("option", { value: value, children: name }, value))) })] }), jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: loading || learning, onClick: () => void check(inputs), children: loading ? 'Checking…' : 'Check Quiver' })] }), !layout && inputs.length > 0 && !loading && (jsxRuntimeExports.jsx("p", { className: "subtle", children: "Check Quiver to reuse the buttons learned on this page with the same adapter." })), layout && (jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [jsxRuntimeExports.jsx(Notice, { tone: layout.ready ? 'info' : 'warning', children: layout.message }), layout.camera && (jsxRuntimeExports.jsx("p", { className: "subtle", children: "Dual-analog camera is on. These assignments send C presses as buttons so they won\u2019t move the camera." })), learning ? (jsxRuntimeExports.jsx(Learn, { steps: layout.steps, finish: (learned) => void check(learned), cancel: () => setLearning(false) })) : (jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [layout.ready && layout.options && jsxRuntimeExports.jsx(Flags, { game: projects[project], layout: layout }), layout.ready && (jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [jsxRuntimeExports.jsx("p", { className: "subtle", children: "Connect only this controller. Gamepad navigation pauses while learning. Use a keyboard or mouse to retry or cancel." }), jsxRuntimeExports.jsx("button", { className: "button secondary", onClick: () => setLearning(true), children: inputs.length ? 'Relearn buttons' : 'Learn buttons' })] })), jsxRuntimeExports.jsxs("details", { className: "details", open: !layout.ready || !!layout.options, children: [jsxRuntimeExports.jsx("summary", { children: inputs.length ? 'Review button assignments' : 'Manual Steam Input layout' }), jsxRuntimeExports.jsx("p", { children: "These outputs assume the game\u2019s default controls. Check any custom bindings first. For manual setup, skip the Quiver flags, enable Steam Input on the game\u2019s own shortcut and assign the matching outputs there." }), jsxRuntimeExports.jsx("dl", { className: "fact-list", children: layout.steps.map(({ button, output }, index) => (jsxRuntimeExports.jsxs("div", { children: [jsxRuntimeExports.jsxs("dt", { children: [button, inputs[index] !== undefined && ' · adapter ' + inputNames[inputs[index]]] }), jsxRuntimeExports.jsx("dd", { children: output })] }, button))) }), jsxRuntimeExports.jsx("p", { children: "The D-pad, left stick and Guide keep their usual inputs. If two buttons send the same signal, check your adapter mode. PudgyPad needs ten distinct inputs." })] })] }))] }))] }));
+}
+
 function documentLink(value) {
     if (typeof value !== 'string')
         return false;
@@ -20743,7 +20939,7 @@ function SettingsPage() {
                                             void loadDisplays();
                                         }, children: "Refresh display modes" }), jsxRuntimeExports.jsx("button", { className: "button secondary", disabled: !app.canChange || !outputs.length, onClick: () => {
                                             void testMode();
-                                        }, children: "Review temporary mode test" })] })] })] })) : (jsxRuntimeExports.jsx(Notice, { tone: "warning", children: "Settings could not be loaded. The saved file is preserved. Use Help & recovery to inspect the current state." })), jsxRuntimeExports.jsx(ConsoleSetup, {}), jsxRuntimeExports.jsx(AutomationControls, {}), jsxRuntimeExports.jsx(ShortcutTools, {})] }));
+                                        }, children: "Review temporary mode test" })] })] })] })) : (jsxRuntimeExports.jsx(Notice, { tone: "warning", children: "Settings could not be loaded. The saved file is preserved. Use Help & recovery to inspect the current state." })), jsxRuntimeExports.jsx(ConsoleSetup, {}), jsxRuntimeExports.jsx(QuiverLayout, {}), jsxRuntimeExports.jsx(AutomationControls, {}), jsxRuntimeExports.jsx(ShortcutTools, {})] }));
 }
 function SettingInput({ field, value, values, outputs, setValue, }) {
     const id = `setting-${field.key}`;
@@ -22316,7 +22512,7 @@ function HelpDialog({ close }) {
     return (jsxRuntimeExports.jsxs("dialog", { ref: dialog, className: "help-dialog", "aria-label": "Help & recovery", onCancel: (event) => {
             event.preventDefault();
             close();
-        }, children: [jsxRuntimeExports.jsxs("div", { className: "help-dialog-top", children: [jsxRuntimeExports.jsx("strong", { children: "Help & recovery" }), jsxRuntimeExports.jsxs("button", { className: "button secondary small", autoFocus: true, onClick: close, children: ["Close help ", jsxRuntimeExports.jsx(Icon, { name: "close" })] })] }), jsxRuntimeExports.jsx("p", { children: "To use a controller without Home, try Start to reconnect. In My controllers, choose Edit \u2192 Controller wake & shortcuts to review launch options. Open Firmware & updates to check a linked device. Only the PC and adapter can wake the system. The shortcuts work while Linux is awake." }), jsxRuntimeExports.jsx("p", { children: "To repeat a TV refresh, open TV & Steam or Settings \u2192 TV refresh shortcut. Preview the PudgyPad community layout for Ctrl+Alt+Shift+R, or set up one button manually to keep your other Guide chords. An active Pro 3 layout already handles Home + X." }), jsxRuntimeExports.jsx("p", { children: "In TV & Steam or Settings, choose Console setup to review or undo startup, pointer and screen lock changes. Manage automatic login in KDE Login Screen. Keep login and locking protection on shared PCs." }), jsxRuntimeExports.jsx("p", { children: "To use Plex in Big Picture, choose Review Plex HTPC in Console setup. Exit Steam before changing the shortcut, artwork or controls. Select the Plex template in Steam to use it." }), jsxRuntimeExports.jsx(HelpPage, {})] }));
+        }, children: [jsxRuntimeExports.jsxs("div", { className: "help-dialog-top", children: [jsxRuntimeExports.jsx("strong", { children: "Help & recovery" }), jsxRuntimeExports.jsxs("button", { className: "button secondary small", autoFocus: true, onClick: close, children: ["Close help ", jsxRuntimeExports.jsx(Icon, { name: "close" })] })] }), jsxRuntimeExports.jsx("p", { children: "To use a controller without Home, try Start to reconnect. In My controllers, choose Edit \u2192 Controller wake & shortcuts to review launch options. Open Firmware & updates to check a linked device. Only the PC and adapter can wake the system. The shortcuts work while Linux is awake." }), jsxRuntimeExports.jsx("p", { children: "To repeat a TV refresh, open TV & Steam or Settings \u2192 TV refresh shortcut. Preview the PudgyPad community layout for Ctrl+Alt+Shift+R, or set up one button manually to keep your other Guide chords. An active Pro 3 layout already handles Home + X." }), jsxRuntimeExports.jsx("p", { children: "In TV & Steam or Settings, choose Console setup to review or undo startup, pointer and screen lock changes. Manage automatic login in KDE Login Screen. Keep login and locking protection on shared PCs." }), jsxRuntimeExports.jsx("p", { children: "To use Plex in Big Picture, choose Review Plex HTPC in Console setup. Exit Steam before changing the shortcut, artwork or controls. Select the Plex template in Steam to use it." }), jsxRuntimeExports.jsx("p", { children: "In Settings \u2192 Quiver layouts, teach PudgyPad the buttons on your NSO Nintendo 64 controller using an 8BitDo adapter in XInput mode. Copy the launch flags into the selected game in Quiver. Remove those flags to undo the layout." }), jsxRuntimeExports.jsx(HelpPage, {})] }));
 }
 function PendingRequests({ state, client, refresh, report, }) {
     const [checking, setChecking] = reactExports.useState(false);
