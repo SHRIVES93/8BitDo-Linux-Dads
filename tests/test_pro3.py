@@ -2,14 +2,15 @@
 from argparse import Namespace
 from contextlib import ExitStack
 from pathlib import Path
+import os
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
 from src.button_buddy import (api, browser_api as web, config, dependencies, display,
-                              pro3, reconnect, session, steam, systemd, usb, verification)
+                              pro3, pro3_test, reconnect, session, steam, systemd, usb, verification)
 
 TARGET = {"kind": "usb", "port": "1-11.4", "id": "2dc8:310b"}
 PORT, ID = TARGET["port"], TARGET["id"]
@@ -33,6 +34,7 @@ class Pro3Tests(unittest.TestCase):
         self.mock(web, "_normal_user")
         self.enabled = self.active = self.fail_start = False
         self.status = ""
+        self.pid = 0
         self.show = self.mock(systemd, "unit_state", side_effect=self.state)
         self.manager = self.mock(reconnect, "manager", side_effect=self.manage)
 
@@ -43,7 +45,7 @@ class Pro3Tests(unittest.TestCase):
         self.assertEqual(name, self.target.name)
         if not self.target.exists():
             return {"LoadState": "not-found", "ActiveState": "inactive"}
-        return {"LoadState": "loaded", "FragmentPath": str(self.target),
+        return {"LoadState": "loaded", "FragmentPath": str(self.target), "MainPID": str(self.pid),
                 "ActiveState": "active" if self.active else "inactive",
                 "UnitFileState": "enabled" if self.enabled else "disabled", "StatusText": self.status}
 
@@ -271,3 +273,55 @@ class Pro3Tests(unittest.TestCase):
         run.assert_not_called()
         self.assertTrue(pro3._action("suspend"))
         run.assert_called_once_with(["systemctl", "suspend"], check=True, timeout=30, stdin=subprocess.DEVNULL)
+
+    def test_button_test_requires_active_layout_and_live_shortcut_acknowledgement(self):
+        self.pid = os.getpid()
+        clock = self.mock(pro3_test, "_now", return_value=200.0)
+        service = pro3_test.Window()
+        peer = MagicMock()
+        peer.__enter__.return_value = peer
+        peer.getsockopt.return_value = pro3_test._CREDENTIALS.pack(self.pid, os.geteuid(), 0)
+        peer.recv.side_effect = lambda size: service.respond(peer.sendall.call_args[0][0], True) or b""
+        connect = self.mock(pro3_test.socket, "socket", return_value=peer)
+
+        def request(review, **changes):
+            return {"api_version": 1, "action": "pro3_test", "parameters": {
+                "target": TARGET, "operation_id": str(uuid4()), "review": review, "confirm": True, **changes}}
+
+        self.assertNotIn("test", self.check())
+        self.assertFalse(web.respond(request("0" * 64))["ok"])
+        connect.assert_not_called()
+        check = self.apply("switch")
+        self.assertFalse(check["test"]["ready"])
+        initial = check["test_review"]
+        self.manager.reset_mock()
+        for changes in ({"confirm": False}, {"target": {**TARGET, "id": "2dc8:2031"}}, {"layout": "switch"},
+                        {"target": {**TARGET, "port": "../1-1"}}):
+            self.assertFalse(web.respond(request(initial, **changes))["ok"])
+        self.assertFalse(web.respond(request(check["choices"]["switch"]["review"]))["ok"])
+        with patch.object(session, "desktop_problem", return_value="Inactive"):
+            self.assertFalse(web.respond(request(initial))["ok"])
+        with patch.dict(self.device, gamepads=["/dev/input/event9"]):
+            self.assertFalse(web.respond(request(initial))["ok"])
+        with patch.object(peer, "recv", return_value=b""):
+            self.assertNotIn("test", self.check())
+            self.assertFalse(web.respond(request(initial))["ok"])
+        self.assertEqual(service.until, 0)
+
+        start = request(initial)
+        response = web.respond(start)
+        self.assertTrue(response["ok"], response)
+        result = response["result"]
+        self.assertEqual(result["test"], dict(ready=True, remaining=20, home=False, refresh=False, suspend=False))
+        self.assertNotEqual(initial, result["test_review"])
+        self.assertEqual(self.check()["test_review"], result["test_review"])
+        self.assertFalse(web.respond(request(result["test_review"]))["ok"])
+        with self.assertRaisesRegex(api.RequestError, "finishes"):
+            self.apply("off")
+        clock.return_value = 225
+        self.assertEqual(web.respond(start), response)
+        self.assertFalse(self.check()["test"]["ready"])
+        self.assertFalse(web.respond(request(initial))["ok"])
+        self.assertEqual(service.until, 220)
+        self.assertEqual(pro3.saved(PORT, ID), "switch")
+        self.manager.assert_not_called()
